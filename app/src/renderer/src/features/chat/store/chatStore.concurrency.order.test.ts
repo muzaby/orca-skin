@@ -5,7 +5,6 @@ import {
   type ConcurrencyOrderScenario,
   type ConcurrencyRefTag
 } from '../../../../../shared/concurrency-order.testfixture'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 import {
   chatActions,
   ingestChatEvent,
@@ -14,6 +13,11 @@ import {
   useChatStore
 } from './chatStore'
 import { installConcurrencyHarness } from './chatStore.concurrency.testfixture'
+import {
+  channelStateEvent,
+  legacyToSessionEvent,
+  type LegacySessionEvent
+} from '../legacySessionEvent.testfixture'
 
 type Step = { column: 'L' | 'C' | 'K'; index: number }
 
@@ -42,7 +46,7 @@ function interleavings(scenario: ConcurrencyOrderScenario): Step[][] {
   return results
 }
 
-function chatEvent(step: ConcurrencyOrderScenario['chat'][number]): NormalizedEvent {
+function chatEvent(step: ConcurrencyOrderScenario['chat'][number]): LegacySessionEvent {
   switch (step) {
     case 'confirm':
       return { type: 'session.updated', sessionId: 's1', patch: {} }
@@ -140,7 +144,10 @@ describe('SD-2 all channel interleavings and every prefix', () => {
                 draft
             } else if (step.column === 'C') {
               const kind = scenario.chat[step.index]
-              ingestChatEvent(chatEvent(kind))
+              // 끝 갱신은 그 응답의 running 뒤에만 온다.
+              if (kind === 'ended' || kind === 'aborted')
+                ingestChatEvent(channelStateEvent('s1', 'running'))
+              ingestChatEvent(legacyToSessionEvent(chatEvent(kind)))
               if (kind === 'recovered') recovered = true
             } else {
               tags = scenario.lists[step.index]

@@ -3,6 +3,7 @@ import type { ClientRef } from '../../../node/contracts/client'
 import { CHANNELS } from '../../../shared/ipc'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
 import { createPermissionModeObserver } from './permission-mode-observer'
+import { sendChatEvent } from '../../../node/infra/ipc/send'
 
 function fixture(sessionId: string | null = 's1'): {
   observer: ReturnType<typeof createPermissionModeObserver>
@@ -21,6 +22,12 @@ function fixture(sessionId: string | null = 's1'): {
     turn,
     observer: createPermissionModeObserver({
       wc: owner as unknown as ClientRef,
+      publisher: {
+        publish: (input) => {
+          if (input.route !== 'background')
+            void sendChatEvent(owner as unknown as ClientRef, input.event as never)
+        }
+      },
       permissionModes: controller,
       getActiveTurn: () => active
     }),
@@ -36,9 +43,9 @@ describe('0249 VP-37 — 실제 권한 보고의 세션 소유권과 확정 순�
     f.observer.report('s1', 'plan')
     expect(f.controller.getCurrentMode('s1')).toBe('plan')
     expect(f.owner.send).toHaveBeenCalledExactlyOnceWith(CHANNELS.chatEvent, {
-      type: 'session.updated',
+      type: 'session.info',
       sessionId: 's1',
-      patch: { permissionMode: 'plan' }
+      oo: { patch: { permissionMode: 'plan' } }
     })
   })
 

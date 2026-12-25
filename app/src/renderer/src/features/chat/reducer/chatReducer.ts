@@ -1,3 +1,4 @@
+import { acpChildToolRun } from '../../../../../shared/acp-child-session'
 import { isFilesystemRoot } from '../../../../../shared/absolute-path'
 import {
   DEFAULT_AGENT_KIND,
@@ -23,7 +24,6 @@ import type {
   GitDiffSummary,
   LoadedMessage,
   LoadedSession,
-  NormalizedEvent,
   PlanReviewRequest,
   ProviderApprovalRequest,
   ProviderReportedTelemetry,
@@ -87,6 +87,15 @@ import {
   validFailure,
   type SavedFailure
 } from '../lib/transcript/turnFailures'
+import type { SessionEvent } from '../../../../../shared/session-events'
+import {
+  awaitsRunning,
+  foregroundChange,
+  segmentEdge,
+  sendOutstanding,
+  stageAfterActivity,
+  type SendStage
+} from '../lib/sessionEventState'
 import { isTurnStart } from '../../../../../shared/history-turn'
 import { contextTokens } from '../lib/telemetry'
 
@@ -231,6 +240,8 @@ export interface Message {
   // 턴-시작 사용자 메시지의 낙관 커밋 ↔ main 이벤트(queued/committed) 합류 키(0068) —
   // 값 = clientRequestId(= 큐 아이템 id = echo 배치 ids[0]). 라이브 뷰 전용, DB 미영속.
   clientId?: string
+  /** 보낸 직후 처리기 삽입 확인(`prompt.accepted`)을 기다리는 보류 버블(0360 D-004). */
+  pending?: boolean
 }
 
 function resetGitReview(
@@ -342,6 +353,8 @@ export interface ChatState extends HeldParts {
   // 세션의 마지막 user 메시지 등 오탐) 없이 SEND 만 정확히 감지하기 위한 카운터.
   sendCount: number
   inflight: boolean
+  // 이 창이 보낸 입력의 단계 — `inflight` 를 무엇이 끄는지 정한다.
+  sendStage: SendStage
   // 사이드바 세션 클릭 또는 부팅 시 lastSessionId 자동 복원으로 메시지를 비동기 로드하는
   // 동안 true. ChatPane 이 인디케이터를 표시한다.
   loadingSession: boolean
@@ -401,8 +414,8 @@ export interface ChatState extends HeldParts {
   gitSnapshotRequest: GitSnapshotRequest | null
   gitRefreshTick: number
   /**
-   * 지금까지 관측한 **턴 종료 신호 수** (0211 ΔV6 D-115). 백엔드 Stop hook 이 낸
-   * `turn.ended` 마다 1 오른다 — git 변경 목록의 자동 조회 계기다.
+   * 지금까지 관측한 **턴 종료 신호 수** (0211 ΔV6 D-115). 어댑터가 낸 `state_update` idle 이
+   * 응답 끝(`session.state` idle) 마다 1 오른다 — git 변경 목록의 자동 조회 계기다.
    *
    * `busy` 전이를 쓰지 않는 이유: 그 값은 `result` 메시지가 만드는 파생이라, 사용자가
    * 지목한 "어시스턴트 메시지가 아니라 stop 훅" 을 표현하지 못한다.
@@ -413,6 +426,10 @@ export interface ChatState extends HeldParts {
    * **다음 턴 종료에 자동으로 풀린다** — 값이 현재 tick 과 같을 때만 숨긴다.
    */
   gitRowClosedAtTick: number | null
+  /** Work 구간 — running 이 정한 구간 id. 첫 표시 내용에서 시작 조각을 쓰고 지운다(0360 R1). */
+  pendingSegment?: string
+  /** Work 구간 — 열린 구간과 마지막 어시스턴트 메시지 id·그 주소의 출처(0360 R2). 끝 조각은 같은 출처로 쓴다. */
+  openSegment?: { id: string; lastAssistantId?: string; lastAssistantSource?: 'owner' }
   diffRequirements: DiffRequirementItem[]
   diffRequirementsRevision: number
   activeDiffRequirementId: string | null
@@ -543,6 +560,7 @@ export const initialChatState: ChatState = {
   ...emptyHeldParts(),
   sendCount: 0,
   inflight: false,
+  sendStage: null,
   activity: IDLE_ACTIVITY,
   listenStartedAt: null,
   loadingSession: false,
@@ -603,6 +621,7 @@ export const initialChatState: ChatState = {
 const TURN_END_RESET: Pick<
   ChatState,
   | 'inflight'
+  | 'sendStage'
   | 'turnProviderKey'
   | 'turnStartedAt'
   | 'retry'
@@ -610,6 +629,7 @@ const TURN_END_RESET: Pick<
   | 'turnInputKeys'
 > = {
   inflight: false,
+  sendStage: null,
   turnInputKeys: [],
   turnProviderKey: null,
   turnStartedAt: null,
@@ -656,7 +676,7 @@ export interface TaskStopError {
 export type ChatAction =
   // 턴 시작 전이 — user 버블은 붙이지 않는다(버블은 낙관 커밋 또는 echo 커밋이 별도로).
   // 자동 연속 턴(send 없는 턴)도 store 가 활동 이벤트에서 같은 액션으로 전이시킨다.
-  | { type: 'BEGIN_TURN'; fromActivity?: boolean }
+  | { type: 'BEGIN_TURN' }
   | { type: 'SET_AGENT_KIND'; kind: import('../../../../../shared/agent-kind').AgentKind }
   // 사용자 메시지 커밋 버블. 턴-시작 send 는 낙관 커밋(clientId=clientRequestId, 0068)으로
   // 즉시 붙고, steer 예약·핸드오프 자동 메시지는 echo 커밋(message.committed)으로 붙는다 —
@@ -671,6 +691,7 @@ export type ChatAction =
       requirements?: DiffRequirementAnchor[]
       clientId?: string
       origin?: ReceivedMessageOrigin
+      pending?: boolean
     }
   // 낙관 커밋 롤백(0068) — send invoke 자체가 거부됐을 때만(큐 미적재 = echo 도 안 옴).
   | { type: 'DROP_UNCOMMITTED_USER'; clientId: string }
@@ -692,12 +713,13 @@ export type ChatAction =
       parts: AppMessagePart[]
       diagnostic?: TranscriptDiagnostic
     }
-  | { type: 'RECV_EVENT'; event: NormalizedEvent }
+  | { type: 'RECV_EVENT'; event: SessionEvent }
   // 턴이 message.completed 없이 끝났을 때(telemetry 도착 시점) live 버퍼의 잔여 텍스트를
   // text 파트로 굳힌다. 버퍼 소유자는 chatStore — reducer 는 텍스트만 받는다.
   | { type: 'COMMIT_PENDING_TEXT'; text: string; messageKey?: string }
   | { type: 'NEW_CHAT'; projectId?: string | null }
   | { type: 'CANCEL_CHAT' }
+  | { type: 'HIDE_PROGRESS' }
   // 실행 프로세스(에이전트 호스트)가 죽었다(0324 AC29′). 진행 중이던 턴은 오류로 끝나고 입력을 다시
   // 받는다. 활동 상태는 처음으로 돌린다 — 다시 뜬 호스트의 활동 번호는 처음부터 센다.
   | { type: 'HOST_LOST'; error: ClassifiedError }
@@ -963,6 +985,23 @@ function todoStartAfterFailureReplay(before: Message[], start: number, after: Me
   return first ? after.findIndex((message) => message.id === first.id) : after.length
 }
 
+// ΔV3(R2): 구간 id 의 시작 조각이 대화에 있고 끝 조각이 없으면, 그 시작 뒤 마지막 어시스턴트 메시지 id.
+// 시작 조각이 이 창에서 생겼든 불러온 대화에 있었든 같다. 끝 조각이 이미 있으면(첫 끝이 결과) undefined.
+function openBoundaryTail(messages: readonly Message[], id: string): string | undefined {
+  let begin = -1
+  for (let i = 0; i < messages.length; i += 1) {
+    for (const part of messages[i].parts) {
+      if (part.type !== 'response_boundary' || part.boundary.id !== id) continue
+      if (part.boundary.phase === 'end') return undefined
+      begin = i
+    }
+  }
+  if (begin < 0) return undefined
+  for (let i = messages.length - 1; i >= begin; i -= 1)
+    if (messages[i].role === 'assistant') return messages[i].id
+  return undefined
+}
+
 export function fromLoadedMessage(message: LoadedMessage): Message {
   const result: Message = {
     ...(message.deferredBody ? { deferredBody: message.deferredBody } : {}),
@@ -1016,18 +1055,16 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ),
         permissionModeError: false
       }
-    case 'BEGIN_TURN': {
-      const turnInputKeys = action.fromActivity ? state.turnInputKeys : []
-      const first = turnInputKeys.length
-        ? messageOrderFor(state).messagePosition(turnInputKeys[0])
-        : -1
+    // 이 창의 보내기 — 보낸 순간 진행을 켠다. 그 뒤의 단계는 `sendStage` 가 든다.
+    case 'BEGIN_TURN':
       return {
         ...state,
-        turnInputKeys,
+        turnInputKeys: [],
         agentKindLocked: true,
         sendCount: state.sendCount + 1,
-        openCodeTodoTurnStartIndex: first < 0 ? state.messages.length : first,
+        openCodeTodoTurnStartIndex: state.messages.length,
         inflight: true,
+        sendStage: 'sent',
         // 0119: 이 턴이 쓰는 provider 고정 — 이후 SET_MODEL 이 providerKey 를 바꿔도
         // steer 게이트가 진행 턴의 provider 를 기억한다.
         turnProviderKey: state.providerKey,
@@ -1038,14 +1075,14 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         error: undefined,
         retry: undefined
       }
-    }
 
     case 'APPEND_COMMITTED_USER_MESSAGE': {
       const id =
         action.messageKey ??
         (action.clientId !== undefined ? userMessageId([action.clientId]) : undefined)
       const order = messageOrderFor(state)
-      if (id !== undefined && order.messagePosition(id) >= 0) return state
+      const existingPos = id !== undefined ? order.messagePosition(id) : -1
+      if (existingPos >= 0 && !state.messages[existingPos].pending) return state
       const userParts: AppMessagePart[] = [
         { type: 'text', text: action.text, ...(action.origin ? { origin: action.origin } : {}) }
       ]
@@ -1064,9 +1101,11 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         role: 'user',
         createdAt: action.createdAt ?? Date.now(),
         parts: userParts,
-        ...(action.clientId !== undefined ? { clientId: action.clientId } : {})
+        ...(action.clientId !== undefined ? { clientId: action.clientId } : {}),
+        ...(action.pending ? { pending: true as const } : {})
       }
       const optimistic = new Set<number>()
+      if (existingPos >= 0 && state.messages[existingPos].pending) optimistic.add(existingPos)
       for (const clientId of action.ids ?? []) {
         const position = order.messagePosition(userMessageId([clientId]))
         if (position >= 0 && state.messages[position].role === 'user') optimistic.add(position)
@@ -1137,109 +1176,366 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
 
     case 'RECV_EVENT': {
       const ev = action.event
+      const OO_META = 'com.orcinus-orca/'
+      const childToolRun = acpChildToolRun
+      const metaOf = (acp: unknown): Record<string, unknown> =>
+        ((acp as { _meta?: Record<string, unknown> | null } | undefined)?._meta ?? {}) as Record<
+          string,
+          unknown
+        >
+      const contentText = (content: unknown): string => {
+        if (Array.isArray(content)) {
+          return content
+            .flatMap((block) =>
+              block &&
+              typeof block === 'object' &&
+              (block as { type?: unknown }).type === 'text' &&
+              typeof (block as { text?: unknown }).text === 'string'
+                ? [(block as { text: string }).text]
+                : []
+            )
+            .join('')
+        }
+        if (
+          content &&
+          typeof content === 'object' &&
+          (content as { type?: unknown }).type === 'text' &&
+          typeof (content as { text?: unknown }).text === 'string'
+        ) {
+          return (content as { text: string }).text
+        }
+        return ''
+      }
+      const appendDisplayPart = (
+        base: ChatState,
+        part: AppMessagePart,
+        messageKey?: string,
+        messageKeySource?: 'owner',
+        parentToolRunId?: string
+      ): TranscriptState & Pick<ChatState, 'pendingSegment' | 'openSegment'> => {
+        if (
+          parentToolRunId === undefined &&
+          base.agentKind === 'work' &&
+          base.pendingSegment !== undefined
+        ) {
+          const id = base.pendingSegment
+          const withBegin = appendAssistantPart(
+            base,
+            responseBoundaryPart({ phase: 'begin', id }),
+            messageKey,
+            messageKeySource
+          )
+          const withPart = appendAssistantPart(withBegin, part, messageKey, messageKeySource)
+          const lastAssistantId = messageKey ?? withPart.messages[withPart.messages.length - 1]?.id
+          return {
+            ...withPart,
+            pendingSegment: undefined,
+            openSegment: {
+              id,
+              lastAssistantId,
+              ...(messageKey !== undefined && messageKeySource === 'owner'
+                ? { lastAssistantSource: 'owner' as const }
+                : {})
+            }
+          }
+        }
+        const withPart = appendAssistantPart(base, part, messageKey, messageKeySource)
+        if (parentToolRunId === undefined && base.openSegment !== undefined) {
+          const lastAssistantId = messageKey ?? withPart.messages[withPart.messages.length - 1]?.id
+          const lastAssistantSource =
+            messageKey !== undefined && messageKeySource === 'owner' ? 'owner' : undefined
+          return {
+            ...withPart,
+            pendingSegment: base.pendingSegment,
+            openSegment: {
+              id: base.openSegment.id,
+              lastAssistantId,
+              ...(lastAssistantSource ? { lastAssistantSource } : {})
+            }
+          }
+        }
+        return {
+          ...withPart,
+          pendingSegment: base.pendingSegment,
+          openSegment: base.openSegment
+        }
+      }
+
       switch (ev.type) {
         case 'session.schedules':
-          // main 내부 공급자 신호는 순서 정보가 없다. renderer는 revision 있는 activity만 받는다.
           return state
 
-        case 'session.updated':
-          // sessionId 발급 시점(claude init) → pendingProjectId 역할 종료(binding 완료). cwd 갱신.
+        case 'session.info': {
+          const patch = ev.oo?.patch
+          if (!patch) return state
           return {
             ...state,
-            agentKind: ev.patch.agentKind ?? state.agentKind,
+            agentKind: patch.agentKind ?? state.agentKind,
             permissionMode:
-              ev.patch.permissionMode ??
-              (ev.patch.agentKind !== undefined
-                ? permissionModeForAgent(state.permissionMode, ev.patch.agentKind)
+              patch.permissionMode ??
+              (patch.agentKind !== undefined
+                ? permissionModeForAgent(state.permissionMode, patch.agentKind)
                 : state.permissionMode),
             permissionModeError:
-              ev.patch.permissionMode !== undefined ? false : state.permissionModeError,
+              patch.permissionMode !== undefined ? false : state.permissionModeError,
             agentKindLocked: true,
+            // 세션 id 전의 멈춤은 에이전트에 닿지 않았다 — 끝나지 않은 보내기의 진행을 다시 켠다(ADR-031).
+            inflight: sendOutstanding(state),
             sessionId: ev.sessionId,
-            backend: state.sessionId
-              ? state.backend
-              : (ev.patch.backend ?? state.backend ?? 'claude'),
-            cwd: ev.patch.cwd ?? state.cwd,
-            ...(ev.patch.cwd !== undefined && ev.patch.cwd !== state.cwd
-              ? resetGitReview(state)
-              : {}),
-            // patch 병합은 **누락 = 기존값 보존**이다(0212 §10 EP-02).
-            // `worktree` 는 세 상태를 구분해야 해서(부재 / `null` = 소실 폴백의 삭제 명령 /
-            // 객체 = 덮어쓰기) `undefined` 비교가 아니라 **키 유무**로 판정한다(0211 D-022).
-            worktree: Object.hasOwn(ev.patch, 'worktree') ? ev.patch.worktree! : state.worktree,
-            ...(Object.hasOwn(ev.patch, 'worktree') && ev.patch.worktree === null
+            backend: state.sessionId ? state.backend : (patch.backend ?? state.backend ?? 'claude'),
+            cwd: patch.cwd ?? state.cwd,
+            ...(patch.cwd !== undefined && patch.cwd !== state.cwd ? resetGitReview(state) : {}),
+            worktree: Object.hasOwn(patch, 'worktree') ? patch.worktree! : state.worktree,
+            ...(Object.hasOwn(patch, 'worktree') && patch.worktree === null
               ? { worktreeIsolation: false }
               : {}),
-            // 준비가 끝났다 — 여기부터는 기존 진행 표시가 말한다(0211 §10 EP-04 둘째 지점).
             worktreePrepareStep: null,
-            // 두 축은 `null` 이 값이 아니라 조건부 spread 로 충분하다 — 무조건 대입하면
-            // `model` 만 든 두 번째 session.updated 가 기능 게이트를 지운다.
-            ...(ev.patch.agentTools !== undefined ? { agentTools: ev.patch.agentTools } : {}),
-            ...(ev.patch.cliVersion !== undefined ? { cliVersion: ev.patch.cliVersion } : {}),
+            ...(patch.agentTools !== undefined ? { agentTools: patch.agentTools } : {}),
+            ...(patch.cliVersion !== undefined ? { cliVersion: patch.cliVersion } : {}),
             pendingProjectId: null,
             projectId:
-              ev.patch.projectId !== undefined
-                ? ev.patch.projectId
+              patch.projectId !== undefined
+                ? patch.projectId
                 : (state.pendingProjectId ?? state.projectId),
             retry: undefined
           }
+        }
 
-        // 0211 — 격리 준비 진행. main 이 경계마다 보낸 것을 그대로 담는다.
-        case 'worktree.preparing':
-          return { ...state, worktreePrepareStep: ev.step }
+        case 'worktree.progress':
+          return ev.oo ? { ...state, worktreePrepareStep: ev.oo.step } : state
 
-        // message.delta · message.reasoning.delta 는 reducer 에 도달하지 않는다 —
-        // chatStore.receive 가 live 슬라이스(transient)로 라우팅해 커밋 상태(이 reducer)는
-        // 델타 프레임에 불변으로 남는다(델타당 transcript 재렌더 0).
+        case 'session.message': {
+          const acp = ev.acp
+          if (!acp) return state
+          const parentToolRunId = childToolRun(ev.sessionId)
+          if (acp.sessionUpdate === 'agent_thought') {
+            const sig = metaOf(acp)[`${OO_META}signature`]
+            return {
+              ...state,
+              retry: undefined,
+              ...appendDisplayPart(
+                state,
+                {
+                  type: 'reasoning',
+                  text: contentText(acp.content),
+                  ...(parentToolRunId !== undefined ? { parentToolRunId } : {}),
+                  ...(typeof sig === 'string' ? { signature: sig } : {})
+                },
+                ev.oo?.messageKey,
+                ev.oo?.messageKeySource,
+                parentToolRunId
+              )
+            }
+          }
+          if (acp.sessionUpdate === 'agent_message') {
+            return {
+              ...state,
+              retry: undefined,
+              ...appendDisplayPart(
+                state,
+                {
+                  type: 'text',
+                  text: contentText(acp.content),
+                  ...(parentToolRunId !== undefined ? { parentToolRunId } : {})
+                },
+                ev.oo?.messageKey,
+                ev.oo?.messageKeySource,
+                parentToolRunId
+              )
+            }
+          }
+          return state
+        }
 
-        case 'message.reasoning':
-          // 완성 사고 블록 → 영속 reasoning 파트. 라이브 프리뷰(live.reasoning)는 store 가 비운다.
-          return {
-            ...state,
-            retry: undefined,
-            ...appendAssistantPart(
+        case 'session.tool': {
+          const settled = ev.oo?.settled
+          if (settled) {
+            let next: TranscriptState & Pick<ChatState, 'pendingSegment' | 'openSegment'> =
+              appendDisplayPart(
+                state,
+                {
+                  type: 'tool_result',
+                  toolRunId: settled.toolCallId,
+                  result: settled.result,
+                  isError: settled.isError,
+                  ...(settled.nonExecution ? { nonExecution: settled.nonExecution } : {}),
+                  ...(settled.durationMs !== undefined ? { durationMs: settled.durationMs } : {}),
+                  ...(settled.parentToolRunId !== undefined
+                    ? { parentToolRunId: settled.parentToolRunId }
+                    : {}),
+                  ...(settled.structuredOutput !== undefined
+                    ? { structuredOutput: settled.structuredOutput }
+                    : {})
+                },
+                ev.oo?.messageKey,
+                ev.oo?.messageKeySource,
+                settled.parentToolRunId
+              )
+            const artifact = settled.isError ? undefined : ev.oo?.artifact
+            if (artifact) {
+              const order = messageOrderFor(next, ev.oo?.messageKey === undefined)
+              const ownerId = ev.oo?.messageKey ?? order.toolCallOwner(settled.toolCallId)
+              const owner = ownerId === undefined ? -1 : order.messagePosition(ownerId)
+              const part = {
+                type: 'artifact' as const,
+                artifact,
+                ...(settled.parentToolRunId ? { parentToolRunId: settled.parentToolRunId } : {})
+              }
+              next =
+                (owner < 0 || !!state.messages[owner]?.deferredBody) &&
+                ev.oo?.messageKey !== undefined &&
+                ev.oo?.messageKeySource === 'owner' &&
+                (!state.historyComplete || !!state.messages[owner]?.deferredBody)
+                  ? { ...next, ...holdPart(next, 'heldPatches', ev.oo.messageKey, part) }
+                  : { ...next, ...appendOwnedArtifact(next, owner, part) }
+            }
+            return {
+              ...state,
+              ...next,
+              retry: undefined,
+              stoppingTaskIds: withoutId(state.stoppingTaskIds, settled.toolCallId),
+              pausedTaskIds: withoutId(state.pausedTaskIds, settled.toolCallId),
+              backgroundingTaskIds: withoutId(state.backgroundingTaskIds, settled.toolCallId),
+              unseenSettledTaskKeys: markCompletedAgentTask(
+                { ...state, ...next },
+                {
+                  toolRunId: settled.toolCallId,
+                  isError: settled.isError,
+                  structuredOutput: settled.structuredOutput
+                }
+              )
+            }
+          }
+          const acp = ev.acp
+          if (acp?.sessionUpdate !== 'tool_call_update') return state
+          const meta = metaOf(acp)
+          const parentToolRunId = childToolRun(ev.sessionId)
+          const status = acp.status
+          const isFinal = status === 'completed' || status === 'failed' || status === 'cancelled'
+          if (!isFinal) {
+            const toolName =
+              (typeof (acp as { name?: unknown }).name === 'string'
+                ? ((acp as { name?: string }).name as string)
+                : undefined) ??
+              acp.title ??
+              ''
+            const providerTool = meta[`${OO_META}providerTool`]
+            const editPreview = meta[`${OO_META}editPreview`]
+            return {
+              ...state,
+              retry: undefined,
+              ...appendDisplayPart(
+                state,
+                {
+                  type: 'tool_call',
+                  toolRunId: acp.toolCallId,
+                  toolName,
+                  args: acp.rawInput,
+                  ...(providerTool !== undefined
+                    ? {
+                        providerTool: providerTool as Extract<
+                          AppMessagePart,
+                          { type: 'tool_call' }
+                        >['providerTool']
+                      }
+                    : {}),
+                  ...(parentToolRunId !== undefined ? { parentToolRunId } : {}),
+                  ...(editPreview !== undefined
+                    ? {
+                        editPreview: editPreview as Extract<
+                          AppMessagePart,
+                          { type: 'tool_call' }
+                        >['editPreview']
+                      }
+                    : {})
+                },
+                ev.oo?.messageKey,
+                ev.oo?.messageKeySource,
+                parentToolRunId
+              )
+            }
+          }
+          const isError =
+            status === 'failed' ? true : status === 'cancelled' ? (ev.oo?.isError ?? false) : false
+          const result = ev.oo?.askAnswer ?? acp.rawOutput
+          const durationMs = meta[`${OO_META}durationMs`]
+          const structuredOutput = meta[`${OO_META}structuredOutput`]
+          const nonExecution = meta[`${OO_META}nonExecution`]
+          let next: TranscriptState & Pick<ChatState, 'pendingSegment' | 'openSegment'> =
+            appendDisplayPart(
               state,
               {
-                type: 'reasoning',
-                text: ev.text,
-                ...(ev.parentToolRunId !== undefined
-                  ? { parentToolRunId: ev.parentToolRunId }
+                type: 'tool_result',
+                toolRunId: acp.toolCallId,
+                result,
+                isError,
+                ...(nonExecution !== undefined
+                  ? {
+                      nonExecution: nonExecution as Extract<
+                        AppMessagePart,
+                        { type: 'tool_result' }
+                      >['nonExecution']
+                    }
                   : {}),
-                ...(ev.signature !== undefined ? { signature: ev.signature } : {})
+                ...(typeof durationMs === 'number' ? { durationMs } : {}),
+                ...(parentToolRunId !== undefined ? { parentToolRunId } : {}),
+                ...(structuredOutput !== undefined ? { structuredOutput } : {})
               },
-              ev.messageKey,
-              ev.messageKeySource
+              ev.oo?.messageKey,
+              ev.oo?.messageKeySource,
+              parentToolRunId
             )
+          const artifact = isError ? undefined : ev.oo?.artifact
+          if (artifact) {
+            const order = messageOrderFor(next, ev.oo?.messageKey === undefined)
+            const ownerId = ev.oo?.messageKey ?? order.toolCallOwner(acp.toolCallId)
+            const owner = ownerId === undefined ? -1 : order.messagePosition(ownerId)
+            const part = {
+              type: 'artifact' as const,
+              artifact,
+              ...(parentToolRunId ? { parentToolRunId } : {})
+            }
+            next =
+              (owner < 0 || !!state.messages[owner]?.deferredBody) &&
+              ev.oo?.messageKey !== undefined &&
+              ev.oo?.messageKeySource === 'owner' &&
+              (!state.historyComplete || !!state.messages[owner]?.deferredBody)
+                ? { ...next, ...holdPart(next, 'heldPatches', ev.oo.messageKey, part) }
+                : { ...next, ...appendOwnedArtifact(next, owner, part) }
           }
-
-        case 'response.boundary':
           return {
             ...state,
-            ...appendAssistantPart(
-              state,
-              responseBoundaryPart(ev.boundary),
-              ev.messageKey,
-              ev.messageKeySource
+            ...next,
+            retry: undefined,
+            stoppingTaskIds: withoutId(state.stoppingTaskIds, acp.toolCallId),
+            pausedTaskIds: withoutId(state.pausedTaskIds, acp.toolCallId),
+            backgroundingTaskIds: withoutId(state.backgroundingTaskIds, acp.toolCallId),
+            unseenSettledTaskKeys: markCompletedAgentTask(
+              { ...state, ...next },
+              { toolRunId: acp.toolCallId, isError, structuredOutput }
             )
           }
+        }
 
-        case 'output.captured': {
-          if (!ev.artifact) return state
-          // Main이 검증한 소유권만 연결한다. 도구 ID가 있으면 응답 경계로 대체하지 않는다.
+        case 'artifact.published': {
+          const artifact = ev.oo?.artifact
+          const toolCallId = ev.oo?.toolCallId
+          const responseId = ev.oo?.responseId
+          if (!artifact || (toolCallId === undefined && responseId === undefined)) return state
           const order = messageOrderFor(state, true)
           const ownerId =
-            ev.toolRunId !== undefined
-              ? order.toolCallOwner(ev.toolRunId)
-              : ev.responseId === undefined
+            toolCallId !== undefined
+              ? order.toolCallOwner(toolCallId)
+              : responseId === undefined
                 ? undefined
-                : order.responseOwner(ev.responseId)
+                : order.responseOwner(responseId)
           const owner = ownerId === undefined ? -1 : order.messagePosition(ownerId)
-          const part = { type: 'artifact' as const, artifact: ev.artifact }
+          const part = { type: 'artifact' as const, artifact }
           if (
             owner < 0 &&
             (!state.historyComplete || state.messages.some((message) => message.deferredBody))
           ) {
-            const ref = outputOwnerReference(ev.toolRunId, ev.responseId)
+            const ref = outputOwnerReference(toolCallId, responseId)
             if (ref !== undefined) {
               const held = holdPart(state, 'heldOutputs', ref, part)
               return held === state ? state : { ...state, ...held }
@@ -1249,297 +1545,281 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           return next === state ? state : { ...state, ...next }
         }
 
-        case 'message.completed':
-          // 스트리밍 델타는 라이브 리프가 보여줬으니, 완성본을 text 파트로 굳힌다.
-          // (live.text 클리어는 store 가 담당.)
+        case 'session.notice': {
+          const retry = ev.oo?.retry
+          if (!retry) return state
           return {
             ...state,
-            retry: undefined,
-            ...appendAssistantPart(
-              state,
-              {
-                type: 'text',
-                text: ev.message.text,
-                ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {})
-              },
-              ev.messageKey,
-              ev.messageKeySource
-            )
-          }
-
-        case 'tool.call.started':
-          return {
-            ...state,
-            retry: undefined,
-            ...appendAssistantPart(
-              state,
-              {
-                type: 'tool_call',
-                toolRunId: ev.toolRunId,
-                toolName: ev.toolName,
-                args: ev.args,
-                ...(ev.providerTool ? { providerTool: ev.providerTool } : {}),
-                ...(ev.parentToolRunId !== undefined
-                  ? { parentToolRunId: ev.parentToolRunId }
-                  : {}),
-                // 실행 전 편집 미리보기(0229) — 결과가 오기 전까지 카드가 실제 줄번호를 그리는
-                // 유일한 입력이다. 영속되지 않으므로 재로드 후에는 결과 패치가 같은 자리를 채운다.
-                ...(ev.editPreview !== undefined ? { editPreview: ev.editPreview } : {})
-              },
-              ev.messageKey,
-              ev.messageKeySource
-            )
-          }
-
-        case 'tool.call.completed': {
-          let next = appendAssistantPart(
-            state,
-            {
-              type: 'tool_result',
-              toolRunId: ev.toolRunId,
-              result: ev.result,
-              isError: ev.isError,
-              ...(ev.nonExecution ? { nonExecution: ev.nonExecution } : {}),
-              ...(ev.durationMs !== undefined ? { durationMs: ev.durationMs } : {}),
-              ...(ev.parentToolRunId !== undefined ? { parentToolRunId: ev.parentToolRunId } : {}),
-              // TaskXXX 구조화 출력(0204) — 라이브 파트가 이것을 빠뜨리면 작업 타일이 재로드
-              // 전까지 비어 보인다(writer 영속과 같은 필드를 실어야 한다).
-              ...(ev.structuredOutput !== undefined
-                ? { structuredOutput: ev.structuredOutput }
-                : {})
-            },
-            ev.messageKey,
-            ev.messageKeySource
-          )
-          // 게시 성공은 원래 호출 메시지에만 연결한다. 늦은 결과를 마지막 턴으로 추정하지 않는다.
-          const artifact = ev.isError ? undefined : ev.artifact
-          if (artifact) {
-            const order = messageOrderFor(next, ev.messageKey === undefined)
-            const ownerId = ev.messageKey ?? order.toolCallOwner(ev.toolRunId)
-            const owner = ownerId === undefined ? -1 : order.messagePosition(ownerId)
-            const part = {
-              type: 'artifact' as const,
-              artifact,
-              ...(ev.parentToolRunId ? { parentToolRunId: ev.parentToolRunId } : {})
+            retry: {
+              attempt: retry.attempt,
+              max: retry.maxRetries,
+              category: retry.error.category
             }
-            next =
-              (owner < 0 || !!state.messages[owner]?.deferredBody) &&
-              ev.messageKey !== undefined &&
-              ev.messageKeySource === 'owner' &&
-              (!state.historyComplete || !!state.messages[owner]?.deferredBody)
-                ? { ...next, ...holdPart(next, 'heldPatches', ev.messageKey, part) }
-                : appendOwnedArtifact(next, owner, part)
-          }
-          // 부모 Task 의 권위 결과 도착 = 중단 대기 종료(확정·watchdog·채널 사망 공통 경로).
-          const stoppingTaskIds = withoutId(state.stoppingTaskIds, ev.toolRunId)
-          // 라이브 상태 표식들도 같은 자리에서 끝난다(0212) — 정착한 태스크는 일시정지도
-          // 전환 중도 아니다. 배열 identity 는 내용이 안 바뀌면 유지한다(memo 보존).
-          const pausedTaskIds = withoutId(state.pausedTaskIds, ev.toolRunId)
-          const backgroundingTaskIds = withoutId(state.backgroundingTaskIds, ev.toolRunId)
-          return {
-            ...state,
-            ...next,
-            retry: undefined,
-            stoppingTaskIds,
-            pausedTaskIds,
-            backgroundingTaskIds,
-            unseenSettledTaskKeys: markCompletedAgentTask({ ...state, ...next }, ev)
           }
         }
 
-        case 'turn.retrying':
-          return {
-            ...state,
-            retry: { attempt: ev.attempt, max: ev.maxRetries, category: ev.error.category }
-          }
-
-        case 'session.compacted':
-          // SDK 네이티브 압축 완료(0064 handoff) — 경계 마커 파트로 커밋(재로드는 DB 파트 복원).
-          // 압축 전 이력 기준의 lastTelemetry 는 경계에서 무효 — 지워서 도넛/경고가 압축 전
-          // 값에 고착되지 않게 한다(0065). 이어지는 telemetry(요약 크기 근사 또는 경계 이후
-          // 실측)가 다시 채우고, 못 채우는 엣지에서는 '미측정'(도넛 비표시)이 정직한 상태다.
+        case 'session.compaction': {
+          const acp = ev.acp
+          if (acp?.sessionUpdate !== 'compaction_update' || acp.status !== 'completed') return state
+          const meta = metaOf(acp)
+          const trigger = meta[`${OO_META}trigger`]
+          const preTokens = meta[`${OO_META}preTokens`]
+          const postTokens = meta[`${OO_META}postTokens`]
           return {
             ...state,
             retry: undefined,
             lastTelemetry: undefined,
-            ...appendAssistantPart(
+            ...appendDisplayPart(
               state,
               {
                 type: 'compact_boundary',
-                ...(ev.trigger !== undefined ? { trigger: ev.trigger } : {}),
-                ...(ev.preTokens !== undefined ? { preTokens: ev.preTokens } : {}),
-                ...(ev.postTokens !== undefined ? { postTokens: ev.postTokens } : {})
+                ...(trigger !== undefined
+                  ? {
+                      trigger: trigger as Extract<
+                        AppMessagePart,
+                        { type: 'compact_boundary' }
+                      >['trigger']
+                    }
+                  : {}),
+                ...(typeof preTokens === 'number' ? { preTokens } : {}),
+                ...(typeof postTokens === 'number' ? { postTokens } : {})
               },
-              ev.messageKey,
-              ev.messageKeySource
+              ev.oo?.messageKey,
+              ev.oo?.messageKeySource
             )
-          }
-
-        case 'telemetry': {
-          const telemetry = ev.usage
-          // 잔여 라이브 텍스트(message.completed 없이 끝난 턴)의 커밋은 store 가 telemetry 직전에
-          // COMMIT_PENDING_TEXT 로 선행 dispatch 한다 — 버퍼 소유가 store 로 이동했기 때문.
-          return {
-            ...state,
-            ...TURN_END_RESET,
-            // 도넛/패널은 lastTelemetry 파생(컨텍스트 사용량 소스). 컨텍스트 0인 턴(/context 등
-            // 로컬 슬래시 명령 — 모델 미호출)은 직전 도넛 값을 덮어쓰지 않게 스킵한다.
-            // 0186 — 같은 조건에서 **그 턴이 실제로 쓴 provider** 를 함께 굳힌다. BEGIN_TURN 이
-            // 고정해 둔 turnProviderKey 를 쓴다(SET_MODEL 이 그 사이 바꿨어도 턴의 값이 남는다).
-            ...(telemetry && (contextTokens(telemetry) > 0 || telemetry.contextTokens === 0)
-              ? {
-                  lastTelemetry: telemetry,
-                  lastTelemetryProviderKey: state.turnProviderKey ?? state.providerKey
-                }
-              : {}),
-            // 세션 비용 누산(0122 r2) — costUsd 는 턴 단위(원장 행과 동일 단위)라 단순 합산.
-            // 컨텍스트 게이트와 무관하게 비용이 보고된 턴은 전부 계상한다(/compact 요약 턴 등).
-            ...(telemetry?.costUsd != null
-              ? { sessionCostUsd: (state.sessionCostUsd ?? 0) + telemetry.costUsd }
-              : {})
           }
         }
 
-        case 'permission.requested':
-          // 권한 요청을 종류별 UI 상태로 분기. ask/plan 은 approvalId === action.request.requestId,
-          // tool 은 ev.approvalId 를 키로 단일 permissionRespond 채널로 회신한다.
-          if (ev.action.kind === 'ask_question') {
+        case 'session.permission': {
+          const oo = ev.oo
+          if (!oo) return state
+          if (oo.action) {
+            if (oo.action.kind === 'ask_question') {
+              return {
+                ...state,
+                retry: undefined,
+                pendingRequestOrder: [
+                  ...state.pendingRequestOrder,
+                  { kind: 'ask_question', requestId: oo.action.request.requestId }
+                ],
+                pendingAsks: [
+                  ...state.pendingAsks,
+                  {
+                    ...oo.action.request,
+                    ...(oo.action.providerRequest
+                      ? { providerRequest: oo.action.providerRequest }
+                      : {})
+                  }
+                ]
+              }
+            }
+            if (oo.action.kind === 'plan_review') {
+              const correction =
+                ev.sessionId && state.sessionId && ev.sessionId !== state.sessionId
+                  ? undefined
+                  : planReviewToolInput(oo.action)
+              return {
+                ...state,
+                ...correctPlanToolInput(state, correction),
+                retry: undefined,
+                pendingPlanReview: {
+                  ...oo.action.request,
+                  ...(oo.action.providerRequest
+                    ? { providerRequest: oo.action.providerRequest }
+                    : {})
+                },
+                planContent: oo.action.request.plan
+              }
+            }
+            if (!oo.approvalId) return state
             return {
               ...state,
               retry: undefined,
               pendingRequestOrder: [
                 ...state.pendingRequestOrder,
-                { kind: 'ask_question', requestId: ev.action.request.requestId }
+                { kind: 'tool_approval', requestId: oo.approvalId }
               ],
-              pendingAsks: [
-                ...state.pendingAsks,
+              pendingToolApprovals: [
+                ...state.pendingToolApprovals,
                 {
-                  ...ev.action.request,
-                  ...(ev.action.providerRequest
-                    ? { providerRequest: ev.action.providerRequest }
+                  approvalId: oo.approvalId,
+                  toolName: oo.action.toolName,
+                  input: oo.action.input,
+                  ...(oo.action.providerRequest
+                    ? { providerRequest: oo.action.providerRequest }
                     : {})
                 }
               ]
             }
           }
-          if (ev.action.kind === 'plan_review') {
-            // 계획 도착 → 액션 게이트 설정 + 우측 타일에 내용 표시 + 자동 오픈(auto-trigger).
-            const correction =
-              ev.sessionId && state.sessionId && ev.sessionId !== state.sessionId
-                ? undefined
-                : planReviewToolInput(ev.action)
+          if (oo.resolution && oo.approvalId) {
             return {
               ...state,
-              ...correctPlanToolInput(state, correction),
               retry: undefined,
-              pendingPlanReview: {
-                ...ev.action.request,
-                ...(ev.action.providerRequest ? { providerRequest: ev.action.providerRequest } : {})
-              },
-              planContent: ev.action.request.plan
+              pendingAsks: state.pendingAsks.filter((a) => a.requestId !== oo.approvalId),
+              pendingToolApprovals: state.pendingToolApprovals.filter(
+                (a) => a.approvalId !== oo.approvalId
+              ),
+              pendingRequestOrder: state.pendingRequestOrder.filter(
+                (request) => request.requestId !== oo.approvalId
+              ),
+              ...(state.pendingPlanReview?.requestId === oo.approvalId
+                ? { pendingPlanReview: null }
+                : {})
             }
           }
-          // tool_approval — 위험 도구 실행 승인 게이트. approvalId 로 응답을 라우팅한다.
-          // 동시 요청(서브에이전트·병렬 tool_use)은 덮어쓰지 않고 큐에 append 한다.
-          return {
-            ...state,
-            retry: undefined,
-            pendingRequestOrder: [
-              ...state.pendingRequestOrder,
-              { kind: 'tool_approval', requestId: ev.approvalId }
-            ],
-            pendingToolApprovals: [
-              ...state.pendingToolApprovals,
-              {
-                approvalId: ev.approvalId,
-                toolName: ev.action.toolName,
-                input: ev.action.input,
-                ...(ev.action.providerRequest ? { providerRequest: ev.action.providerRequest } : {})
-              }
-            ]
-          }
+          return state
+        }
 
-        case 'permission.resolved':
-          // 보통 카드는 사용자 respond 시 로컬 RESOLVE_* 로 이미 닫힌다(아래 filter 는 idempotent).
-          // 단 SDK 가 권한요청을 *취소*하면(사용자 클릭 없이) 이 이벤트만 오므로, approvalId 로
-          // 남은 카드(ask/plan/tool)를 정리해 "먹통 카드"가 남지 않게 한다.
+        case 'session.activity': {
+          const act = ev.oo?.activity
+          if (!act || act.revision <= state.activity.revision) return state
+          const stage = stageAfterActivity(state.sendStage, act)
           return {
             ...state,
-            retry: undefined,
-            pendingAsks: state.pendingAsks.filter((a) => a.requestId !== ev.approvalId),
-            pendingToolApprovals: state.pendingToolApprovals.filter(
-              (a) => a.approvalId !== ev.approvalId
-            ),
-            pendingRequestOrder: state.pendingRequestOrder.filter(
-              (request) => request.requestId !== ev.approvalId
-            ),
-            ...(state.pendingPlanReview?.requestId === ev.approvalId
-              ? { pendingPlanReview: null }
-              : {})
-          }
-
-        case 'chat.activity': {
-          if (ev.revision <= state.activity.revision) return state
-          // **`listening` 은 transport 에서만 파생한다**(0167 AC6 — 잔여와 직교). `busy` 를 섞으면
-          // 0154 가 **의도적으로 남기는** orphaned 예약 하나로 `sessionBusy` 가 무한 true 가 되어
-          // 보고 ②-a(마지막 답변 뒤 애니메이션 지속)를 그대로 재현한다. 대기 이유는 애니메이션이
-          // 아니라 **라벨·개수**(StatusLine facts)와 **잔여 Notice**(Composer)로 알린다.
-          //
-          // **`inflight` 는 라이브 경로에서 renderer 소유다**(0143 유지 — 애니메이션 정책 불변).
-          // 스냅샷의 `foreground` 는 **라벨 전용**이고, 여기서 `inflight` 를 덮으면
-          // BEGIN_TURN/TURN_END_RESET/CANCEL_CHAT 의 낙관적 판정을 뒤늦은 스냅샷이 되돌린다
-          // (초기 동기화만 예외 — LOAD_SESSION hydrate 는 로컬 진실이 없으므로 스냅샷을 쓴다).
-          return {
-            ...state,
-            activity: activityOf(ev),
-            ...(ev.sessionSchedules !== undefined ? { sessionSchedules: ev.sessionSchedules } : {}),
-            ...(ev.pendingSessionWakeup !== undefined
-              ? { pendingSessionWakeup: ev.pendingSessionWakeup }
+            ...(stage === 'released'
+              ? { ...TURN_END_RESET, ...childApprovalState(state) }
+              : { sendStage: stage }),
+            activity: activityOf(act),
+            ...(act.sessionSchedules !== undefined
+              ? { sessionSchedules: act.sessionSchedules }
+              : {}),
+            ...(act.pendingSessionWakeup !== undefined
+              ? { pendingSessionWakeup: act.pendingSessionWakeup }
               : {}),
             listenStartedAt:
-              ev.transport === 'listening' ? (state.listenStartedAt ?? Date.now()) : null
+              act.transport === 'listening' ? (state.listenStartedAt ?? Date.now()) : null
           }
         }
 
-        case 'subagent.task': {
-          // 라이브 메타는 store transient(patchSubagentMeta)가 소유 — reducer 에는 **백그라운드
-          // 완료 통지**(settled + background, main 권위 게이팅)만 도달해 subagent_notice 파트로
-          // 물질화한다(writer 영속과 동형 — 재로드와 동일 위치·내용). toolRunId 멱등.
-          if (ev.phase !== 'settled' || ev.background !== true) return state
-          if (messageOrderFor(state, true).noticeOwner(ev.toolUseId) !== undefined) return state
-          // **배지는 켜지 않는다**(0215 D-016). `작업` 타일은 이제 `TaskCreate` 할 일만 보여주므로
-          // 서브에이전트 정착으로 배지를 켜면 눌러도 그 항목이 없다. 완료 통지 파트는 그대로
-          // 남으므로 알림 경로가 0이 되지는 않는다(0204 D-004 의 통지 절반은 유지).
+        case 'session.task': {
+          const notice = ev.oo?.notice
+          if (!notice || ev.oo?.background !== true) return state
+          if (messageOrderFor(state, true).noticeOwner(notice.toolCallId) !== undefined)
+            return state
           return {
             ...state,
-            ...appendAssistantPart(
+            ...appendDisplayPart(
               state,
-              subagentNoticePart(ev),
-              ev.messageKey,
-              ev.messageKeySource
+              subagentNoticePart({
+                toolUseId: notice.toolCallId,
+                ...(notice.status !== undefined ? { status: notice.status } : {}),
+                ...(notice.durationMs !== undefined ? { durationMs: notice.durationMs } : {}),
+                ...(notice.summary !== undefined ? { summary: notice.summary } : {})
+              }),
+              ev.oo?.messageKey,
+              ev.oo?.messageKeySource
             )
           }
         }
 
-        // 0211 ΔV6 D-115 · §10 EP-46 ④ — 백엔드 Stop hook 이 낸 턴 종료 신호. **terminal 이
-        // 아니다**: 턴을 닫는 것은 여전히 `telemetry` 이고 여기서는 계기 하나만 올린다.
-        case 'turn.ended':
-          return { ...state, turnEndTick: state.turnEndTick + 1 }
-
-        case 'turn.aborted':
-          return {
-            ...state,
-            ...TURN_END_RESET,
-            ...childApprovalState(state)
+        case 'session.state': {
+          const acp = ev.acp
+          if (acp?.sessionUpdate === 'usage_update') {
+            if (state.sessionId && ev.sessionId !== state.sessionId) return state
+            const telemetry = metaOf(acp)[`${OO_META}usage`] as
+              ProviderReportedTelemetry | undefined
+            return {
+              ...state,
+              ...(telemetry && (contextTokens(telemetry) > 0 || telemetry.contextTokens === 0)
+                ? {
+                    lastTelemetry: telemetry,
+                    lastTelemetryProviderKey: state.turnProviderKey ?? state.providerKey
+                  }
+                : {}),
+              ...(telemetry?.costUsd != null
+                ? { sessionCostUsd: (state.sessionCostUsd ?? 0) + telemetry.costUsd }
+                : {})
+            }
           }
-
-        case 'error':
-          if (ev.failure) {
-            if (!validFailure(state, ev) || state.acknowledgedFailures.has(ev.failure.failureId))
+          if (acp?.sessionUpdate === 'state_update') {
+            let next = state
+            // 세션 id 가 아직 없는 초안(init 전)은 첫 채널 상태 갱신의 세션을 채널로 삼는다 — 그래야 그 턴의 끝이 게이트를 푼다.
+            const channel = state.sessionId ?? ev.sessionId
+            const edge = segmentEdge(ev, channel)
+            if (state.agentKind === 'work' && edge) {
+              if (edge.phase === 'begin') {
+                if (!next.openSegment) next = { ...next, pendingSegment: edge.id }
+              } else {
+                next = { ...next, pendingSegment: undefined }
+                if (next.openSegment && next.openSegment.id === edge.id) {
+                  next = {
+                    ...next,
+                    ...appendAssistantPart(
+                      next,
+                      responseBoundaryPart({
+                        phase: 'end',
+                        id: edge.id,
+                        outcome: edge.outcome
+                      }),
+                      next.openSegment.lastAssistantId,
+                      next.openSegment.lastAssistantSource
+                    ),
+                    openSegment: undefined
+                  }
+                } else if (!next.openSegment) {
+                  // ΔV3(R2): 불러온 대화에 시작 조각만 있는 구간도 같은 id 의 끝으로 닫는다.
+                  const tail = openBoundaryTail(next.messages, edge.id)
+                  if (tail !== undefined)
+                    next = {
+                      ...next,
+                      ...appendAssistantPart(
+                        next,
+                        responseBoundaryPart({ phase: 'end', id: edge.id, outcome: edge.outcome }),
+                        tail
+                      )
+                    }
+                }
+              }
+            }
+            const fg = foregroundChange(ev, channel)
+            if (fg === 'begin') {
+              if (!sendOutstanding(next)) {
+                const first = next.turnInputKeys.length
+                  ? messageOrderFor(next).messagePosition(next.turnInputKeys[0])
+                  : -1
+                next = {
+                  ...next,
+                  agentKindLocked: true,
+                  sendCount: next.sendCount + 1,
+                  openCodeTodoTurnStartIndex: first < 0 ? next.messages.length : first,
+                  inflight: true,
+                  turnProviderKey: next.providerKey,
+                  turnStartedAt: Date.now(),
+                  worktreePrepareStep: null,
+                  error: undefined,
+                  retry: undefined
+                }
+              } else if (awaitsRunning(next.sendStage)) {
+                // 이 창이 보낸 입력의 응답이 시작됐다 — 보낸 순간 세운 시작 시각과 앵커를 그대로 쓴다.
+                next = {
+                  ...next,
+                  inflight: true,
+                  sendStage: null,
+                  worktreePrepareStep: null,
+                  retry: undefined
+                }
+              }
+            } else if (fg === 'end') {
+              // 중단(cancelled)은 작업 결과물을 만들지 않았으므로 턴 종료 계기가 아니다(0211 D-114).
+              const aborted = (acp as { stopReason?: string }).stopReason === 'cancelled'
+              next = {
+                ...next,
+                // 끝은 언제나 앞선 running 의 끝이다 — 보낸 입력이 running 을 기다리는 중이면 앞 응답의 늦은 끝이다.
+                ...(awaitsRunning(next.sendStage)
+                  ? {}
+                  : { ...TURN_END_RESET, ...childApprovalState(next) }),
+                turnEndTick: next.turnEndTick + (aborted ? 0 : 1)
+              }
+            }
+            return next
+          }
+          if (ev.oo?.failure && ev.oo.error) {
+            if (!validFailure(state, ev) || state.acknowledgedFailures.has(ev.oo.failure.failureId))
               return state
-            const part: SavedFailure = { type: 'error', error: ev.error, failure: ev.failure }
+            const part: SavedFailure = { type: 'error', error: ev.oo.error, failure: ev.oo.failure }
             const acknowledgedFailures = new Map(state.acknowledgedFailures)
-            acknowledgedFailures.set(ev.failure.failureId, part)
+            acknowledgedFailures.set(ev.oo.failure.failureId, part)
             const messages = restoreTurnFailures(state.messages, [part])
             return {
               ...state,
@@ -1548,25 +1828,45 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 state.openCodeTodoTurnStartIndex,
                 messages
               ),
-              ...(receiptEndsTurn(state, ev)
-                ? { ...TURN_END_RESET, ...childApprovalState(state) }
-                : {}),
               ...(messages === state.messages
                 ? {}
                 : writeMessages(state, messages, {
                     kind: 'reset',
                     complete: state.historyComplete
                   })),
+              ...(awaitsRunning(state.sendStage) && receiptEndsTurn(state, ev)
+                ? { ...TURN_END_RESET, ...childApprovalState(state) }
+                : {}),
               acknowledgedFailures
             }
           }
-          // main 요청은 broker abort 와 함께 비우되 SDK signal 로 계속 살아 있는 child 요청은 남긴다.
+          if (ev.oo?.error) {
+            return {
+              ...state,
+              ...(awaitsRunning(state.sendStage)
+                ? { ...TURN_END_RESET, ...childApprovalState(state) }
+                : {}),
+              error: ev.oo.error
+            }
+          }
+          return state
+        }
+
+        // 대기열 등록 — 에이전트가 이 창의 입력을 받았고 그 응답은 아직 시작하지 않았다. 대기 줄 항목은 store 가 넘기지 않는다.
+        case 'prompt.queued':
+          return sendOutstanding(state) ? { ...state, sendStage: 'taken' } : state
+
+        case 'prompt.cancelled': {
+          // 기다리던 보내기의 입력이 모두 회수됐으면 running 은 오지 않는다. 대기 줄 항목만 회수됐으면 진행은 그대로다.
+          const recalled = awaitsRunning(state.sendStage) && state.turnInputKeys.length === 0
+          const error = ev.oo?.error
+          if (!recalled && !error) return state
           return {
             ...state,
-            error: ev.error,
-            ...TURN_END_RESET,
-            ...childApprovalState(state)
+            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),
+            ...(error ? { error } : {})
           }
+        }
       }
       return state
     }
@@ -1672,14 +1972,27 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         ...TURN_END_RESET,
+        sendStage: 'stopped',
         error: undefined,
         activity: { ...state.activity, transport: 'idle' },
         listenStartedAt: null,
         ...childApprovalState(state)
       }
 
+    // 세션 id 전의 멈춤 — 에이전트에 닿지 않으므로 표시만 끈다. 보내기는 단계로 남아 세션 id 가 오거나 실패할 때까지 이어진다.
+    case 'HIDE_PROGRESS':
+      return {
+        ...state,
+        inflight: false,
+        sendStage: state.inflight && !awaitsRunning(state.sendStage) ? 'taken' : state.sendStage
+      }
+
     case 'HOST_LOST': {
-      const busy = state.inflight || state.activity.transport !== 'idle'
+      // 보내는 중 메시지도 보내기 진행이다(0360 R7) — 입력은 store 가 거절처럼 되돌린 뒤 여기서 오류로 닫는다.
+      const busy =
+        state.inflight ||
+        state.activity.transport !== 'idle' ||
+        state.messages.some((message) => message.pending === true)
       if (!busy) {
         return state.activity === IDLE_ACTIVITY ? state : { ...state, activity: IDLE_ACTIVITY }
       }
@@ -1926,6 +2239,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           ? {
               activity: state.activity,
               inflight: state.inflight,
+              sendStage: state.sendStage,
               listenStartedAt: state.listenStartedAt
             }
           : activity
@@ -1934,6 +2248,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 // **hydrate 만 스냅샷으로 inflight 를 세운다** — 세션 전환·재접속 시점에는 로컬
                 // 진실(BEGIN_TURN 이력)이 없기 때문(G-4 초기 동기화). 라이브 스냅샷은 건드리지 않는다.
                 inflight: activity.foreground !== 'idle',
+                sendStage: activity.foreground === 'preparing' ? 'taken' : null,
                 listenStartedAt: activity.transport === 'listening' ? Date.now() : null
               }
             : {}),
@@ -2228,7 +2543,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         gitSnapshot: { ...state.gitSnapshot, sidebarVisible: action.visible }
       }
 
-    // 0211 ΔV6 D-114 · §10 EP-48 ① — 닫은 시점의 tick 을 적는다. 다음 `turn.ended` 가
+    // 0211 ΔV6 D-114 · §10 EP-48 ① — 닫은 시점의 tick 을 적는다. 다음 `session.state`(idle) 가
     // tick 을 올리면 값이 달라져 노출 판정이 스스로 풀린다(별도 해제 액션이 없다).
     case 'CLOSE_GIT_ROW':
       return { ...state, gitRowClosedAtTick: state.turnEndTick }
@@ -2454,7 +2769,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
 // 않는다: 전이의 권위는 TaskUpdate 의 statusChange 다.
 function markCompletedAgentTask(
   state: ChatState,
-  ev: Extract<NormalizedEvent, { type: 'tool.call.completed' }>
+  ev: { toolRunId: string; isError: boolean; structuredOutput?: unknown }
 ): string[] {
   if (ev.structuredOutput === undefined || ev.isError) return state.unseenSettledTaskKeys
   const order = messageOrderFor(state, true)

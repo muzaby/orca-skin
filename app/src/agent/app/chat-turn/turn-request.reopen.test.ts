@@ -48,10 +48,9 @@ describe('initial submission reopen delegates use the commit key and claims', ()
     f.setBatches([f.reserve('m1')])
     expect(f.request.commitInitialSubmission!()).toBe(true)
     expect(f.request.canSubmitInitial!()).toBe(false)
-    // The commit announced ownership for a stored session; the reopen must not announce anything.
+    // 0360 D-007: 커밋의 소유 통지(`message.submitted`)는 창으로 가지 않는다 — 커밋도 재개방도 창에 보내지 않는다.
     const ownership = f.send.mock.calls.length
-    expect(ownership).toBe(options.dbSessionId ? 1 : 0)
-    if (options.dbSessionId) expect(f.send.mock.calls[0][1]).toMatchObject({ submitted: true })
+    expect(ownership).toBe(0)
     expect(f.request.canReopenInitialSubmission!()).toBe(true)
     expect(f.request.canSubmitInitial!()).toBe(false)
     expect(f.request.reopenInitialSubmission!()).toBe(true)
@@ -63,7 +62,7 @@ describe('initial submission reopen delegates use the commit key and claims', ()
     ['W1 a stored session', { dbSessionId: 's1', queueKey: 'q-other' }],
     ['W2 a new session', { dbSessionId: null, queueKey: 'new:1' }]
   ])(
-    'W4 %s rollback returns the input to held and announces it only with a session id',
+    'W4 %s rollback returns the input to held and sends no window frame (message.submitted retired, D-007)',
     (_name, options) => {
       const f = assemble(options)
       f.setBatches([f.reserve('m1')])
@@ -71,27 +70,20 @@ describe('initial submission reopen delegates use the commit key and claims', ()
       expect(
         f.queue.pending(options.dbSessionId ?? options.queueKey).map((item) => item.id)
       ).toEqual(['m1'])
-      expect(f.send.mock.calls.map((call) => call[1])).toEqual(
-        options.dbSessionId
-          ? [{ type: 'message.submitted', sessionId: 's1', ids: ['m1'], submitted: false }]
-          : []
-      )
+      // 0360 D-007: `message.submitted` 는 후계가 없어 창으로 보내지 않는다(`sendSubmitted` no-op).
+      expect(f.send).not.toHaveBeenCalled()
     }
   )
 
-  it('W5 announces every message id of a committed batch and nothing when the commit is refused', () => {
+  it('W5 commits every message of a batch once and refuses a second commit (no retired submitted frame)', () => {
     const f = assemble({ dbSessionId: 's1', queueKey: 'q-other' })
     f.queue.enqueue('s1', { text: 'm1' }, 1, 'm1')
     f.queue.enqueue('s1', { text: 'm2' }, 2, 'm2')
     f.setBatches([f.queue.reserveHeld('s1', 'u1', 'chain-1')!])
     expect(f.request.commitInitialSubmission!()).toBe(true)
-    const announced = [
-      { type: 'message.submitted', sessionId: 's1', ids: ['m1', 'm2'], submitted: true }
-    ]
-    expect(f.send.mock.calls.map((call) => call[1])).toEqual(announced)
     f.queue.confirm('s1', { kind: 'echo', uuid: 'u1' })
     expect(f.request.commitInitialSubmission!()).toBe(false)
-    expect(f.send.mock.calls.map((call) => call[1])).toEqual(announced)
+    expect(f.send).not.toHaveBeenCalled()
   })
 
   it('W3 follows the current initial batches through the getter', () => {

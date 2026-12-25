@@ -1,0 +1,1085 @@
+{
+  "stream": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '답', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '답', id: 2, messageKey: 'a:<id3>', native: ['st3-assistant', 'st5-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {signature: 's', text: '음'}, toolRunId: null, type: 'reasoning'}",
+      "  {payload: {text: '답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {signature: 's', text: '음', type: 'reasoning'}",
+      "  {text: '답', type: 'text'}"
+    ]
+  },
+  "compactOnly": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '질문', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '', id: 2, messageKey: 'a:<id3>', native: ['co2-system'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {postTokens: 100, preTokens: 1000, trigger: 'manual'}, toolRunId: null, type: 'compact_boundary'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 100, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {postTokens: 100, preTokens: 1000, trigger: 'manual', type: 'compact_boundary'}"
+    ]
+  },
+  "denied": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '알겠습니다', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '알겠습니다', id: 2, messageKey: 'a:<id3>', native: ['de2-assistant', 'de3-user', 'de4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {command: 'rm'}, toolName: 'Bash'}, toolRunId: 'toolu_de', type: 'tool_call'}",
+      "  {payload: {isError: true, nonExecution: {kind: 'user-rejected', source: 'sdk', userFeedback: '하지 마'}, result: '거부됨'}, toolRunId: 'toolu_de', type: 'tool_result'}",
+      "  {payload: {text: '알겠습니다'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {command: 'rm'}, toolName: 'Bash', toolRunId: 'toolu_de', type: 'tool_call'}",
+      "  {isError: true, nonExecution: {kind: 'user-rejected', source: 'sdk', userFeedback: '하지 마'}, result: '거부됨', toolRunId: 'toolu_de', type: 'tool_result'}",
+      "  {text: '알겠습니다', type: 'text'}"
+    ]
+  },
+  "skipped": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '알겠습니다', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '알겠습니다', id: 2, messageKey: 'a:<id3>', native: ['sk2-assistant', 'sk3-user', 'sk4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {command: 'ls'}, toolName: 'Bash'}, toolRunId: 'toolu_sk', type: 'tool_call'}",
+      "  {payload: {isError: false, nonExecution: {kind: 'cancelled', source: 'sdk'}, result: '건너뜀'}, toolRunId: 'toolu_sk', type: 'tool_result'}",
+      "  {payload: {text: '알겠습니다'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {command: 'ls'}, toolName: 'Bash', toolRunId: 'toolu_sk', type: 'tool_call'}",
+      "  {isError: false, nonExecution: {kind: 'cancelled', source: 'sdk'}, result: '건너뜀', toolRunId: 'toolu_sk', type: 'tool_result'}",
+      "  {text: '알겠습니다', type: 'text'}"
+    ]
+  },
+  "orphan": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '읽겠습니다', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '읽겠습니다', id: 2, messageKey: 'a:<id3>', native: ['or2-assistant', 'or2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '읽겠습니다'}, toolRunId: null, type: 'text'}",
+      "  {payload: {args: {file_path: 'a'}, toolName: 'Read'}, toolRunId: 'toolu_or', type: 'tool_call'}",
+      "  {payload: {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}}, toolRunId: 'toolu_or', type: 'tool_result'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '읽겠습니다', type: 'text'}",
+      "  {args: {file_path: 'a'}, toolName: 'Read', toolRunId: 'toolu_or', type: 'tool_call'}",
+      "  {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}, toolRunId: 'toolu_or', type: 'tool_result'}"
+    ]
+  },
+  "retractReplaced": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '다시 하겠습니다', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '읽겠습니다다시 하겠습니다', id: 2, messageKey: 'a:<id3>', native: ['rr2-assistant', 'rr2-assistant', 'rr3-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '읽겠습니다'}, toolRunId: null, type: 'text'}",
+      "  {payload: {args: {file_path: 'a'}, toolName: 'Read'}, toolRunId: 'toolu_rr', type: 'tool_call'}",
+      "  {payload: {isError: true, nonExecution: {kind: 'retracted', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}}, toolRunId: 'toolu_rr', type: 'tool_result'}",
+      "  {payload: {text: '다시 하겠습니다'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '읽겠습니다', type: 'text'}",
+      "  {args: {file_path: 'a'}, toolName: 'Read', toolRunId: 'toolu_rr', type: 'tool_call'}",
+      "  {isError: true, nonExecution: {kind: 'retracted', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}, toolRunId: 'toolu_rr', type: 'tool_result'}",
+      "  {text: '다시 하겠습니다', type: 'text'}"
+    ]
+  },
+  "retractRefused": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '다른 답', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '다른 답', id: 2, messageKey: 'a:<id3>', native: ['rf2-assistant', 'rf4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {file_path: 'a'}, toolName: 'Read'}, toolRunId: 'toolu_rf', type: 'tool_call'}",
+      "  {payload: {isError: true, nonExecution: {kind: 'retracted', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}}, toolRunId: 'toolu_rf', type: 'tool_result'}",
+      "  {payload: {text: '다른 답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {file_path: 'a'}, toolName: 'Read', toolRunId: 'toolu_rf', type: 'tool_call'}",
+      "  {isError: true, nonExecution: {kind: 'retracted', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}, toolRunId: 'toolu_rf', type: 'tool_result'}",
+      "  {text: '다른 답', type: 'text'}"
+    ]
+  },
+  "retractLateResult": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '다시', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '다시', id: 2, messageKey: 'a:<id3>', native: ['rl2-assistant', 'rl3-assistant', 'rl4-user'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {file_path: 'a'}, toolName: 'Read'}, toolRunId: 'toolu_rl', type: 'tool_call'}",
+      "  {payload: {isError: false, result: '늦은 결과'}, toolRunId: 'toolu_rl', type: 'tool_result'}",
+      "  {payload: {text: '다시'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {file_path: 'a'}, toolName: 'Read', toolRunId: 'toolu_rl', type: 'tool_call'}",
+      "  {isError: false, result: '늦은 결과', toolRunId: 'toolu_rl', type: 'tool_result'}",
+      "  {text: '다시', type: 'text'}"
+    ]
+  },
+  "retractAfterResult": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '다시', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '다시', id: 2, messageKey: 'a:<id3>', native: ['ra2-assistant', 'ra3-user', 'ra4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {file_path: 'a'}, toolName: 'Read'}, toolRunId: 'toolu_ra', type: 'tool_call'}",
+      "  {payload: {isError: false, result: '내용'}, toolRunId: 'toolu_ra', type: 'tool_result'}",
+      "  {payload: {text: '다시'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {file_path: 'a'}, toolName: 'Read', toolRunId: 'toolu_ra', type: 'tool_call'}",
+      "  {isError: false, result: '내용', toolRunId: 'toolu_ra', type: 'tool_result'}",
+      "  {text: '다시', type: 'text'}"
+    ]
+  },
+  "shell": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '끝났습니다', projectId: null, providerKey: 'claude', title: '백그라운드로 돌려 줘'}",
+      "message {complete: 1, content: '백그라운드로 돌려 줘', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '백그라운드로 돌려 줘'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '돌리겠습니다끝났습니다', id: 2, messageKey: 'a:<id3>', native: ['bg-call', 'bg-call', 'bg-returned', 'bg-answer'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '돌리겠습니다'}, toolRunId: null, type: 'text'}",
+      "  {payload: {args: {command: 'sleep 5 && echo done', run_in_background: true}, toolName: 'Bash'}, toolRunId: 'toolu_bg', type: 'tool_call'}",
+      "  {payload: {isError: false, result: {summary: 'done'}}, toolRunId: 'toolu_bg', type: 'tool_result'}",
+      "  {payload: {status: 'completed', summary: 'done', toolRunId: 'toolu_bg'}, toolRunId: 'toolu_bg', type: 'subagent_notice'}",
+      "  {payload: {text: '끝났습니다'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '백그라운드로 돌려 줘', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '돌리겠습니다', type: 'text'}",
+      "  {args: {command: 'sleep 5 && echo done', run_in_background: true}, toolName: 'Bash', toolRunId: 'toolu_bg', type: 'tool_call'}",
+      "  {isError: false, result: {summary: 'done'}, toolRunId: 'toolu_bg', type: 'tool_result'}",
+      "  {status: 'completed', summary: 'done', toolRunId: 'toolu_bg', type: 'subagent_notice'}",
+      "  {text: '끝났습니다', type: 'text'}"
+    ]
+  },
+  "shellFailed": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '띄웠다', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '띄웠다', id: 2, messageKey: 'a:<id3>', native: ['sf2-assistant', 'sf5-user', 'sf6-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {command: 'false', run_in_background: true}, toolName: 'Bash'}, toolRunId: 'toolu_sf', type: 'tool_call'}",
+      "  {payload: {isError: true, result: {cause: '죽음', message: '서브에이전트가 중단되었습니다.', reason: 'aborted'}}, toolRunId: 'toolu_sf', type: 'tool_result'}",
+      "  {payload: {text: '띄웠다'}, toolRunId: null, type: 'text'}",
+      "  {payload: {status: 'stopped', summary: '죽음', toolRunId: 'toolu_sf'}, toolRunId: 'toolu_sf', type: 'subagent_notice'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {command: 'false', run_in_background: true}, toolName: 'Bash', toolRunId: 'toolu_sf', type: 'tool_call'}",
+      "  {isError: true, result: {cause: '죽음', message: '서브에이전트가 중단되었습니다.', reason: 'aborted'}, toolRunId: 'toolu_sf', type: 'tool_result'}",
+      "  {text: '띄웠다', type: 'text'}",
+      "  {status: 'stopped', summary: '죽음', toolRunId: 'toolu_sf', type: 'subagent_notice'}"
+    ]
+  },
+  "shellForeground": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '끝', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '끝', id: 2, messageKey: 'a:<id3>', native: ['sg2-assistant', 'sg5-user', 'sg6-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {command: 'sleep 9'}, toolName: 'Bash'}, toolRunId: 'toolu_sg', type: 'tool_call'}",
+      "  {payload: {isError: false, result: 'ok'}, toolRunId: 'toolu_sg', type: 'tool_result'}",
+      "  {payload: {text: '끝'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {command: 'sleep 9'}, toolName: 'Bash', toolRunId: 'toolu_sg', type: 'tool_call'}",
+      "  {isError: false, result: 'ok', toolRunId: 'toolu_sg', type: 'tool_result'}",
+      "  {text: '끝', type: 'text'}"
+    ]
+  },
+  "monitor": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '지켜본다', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '지켜본다', id: 2, messageKey: 'a:<id3>', native: ['mo2-assistant', 'mo5-user', 'mo6-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {command: 'tail'}, toolName: 'Monitor'}, toolRunId: 'toolu_mo', type: 'tool_call'}",
+      "  {payload: {isError: false, result: {summary: '관찰 끝'}}, toolRunId: 'toolu_mo', type: 'tool_result'}",
+      "  {payload: {text: '지켜본다'}, toolRunId: null, type: 'text'}",
+      "  {payload: {status: 'completed', summary: '관찰 끝', toolRunId: 'toolu_mo'}, toolRunId: 'toolu_mo', type: 'subagent_notice'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {command: 'tail'}, toolName: 'Monitor', toolRunId: 'toolu_mo', type: 'tool_call'}",
+      "  {isError: false, result: {summary: '관찰 끝'}, toolRunId: 'toolu_mo', type: 'tool_result'}",
+      "  {text: '지켜본다', type: 'text'}",
+      "  {status: 'completed', summary: '관찰 끝', toolRunId: 'toolu_mo', type: 'subagent_notice'}"
+    ]
+  },
+  "taskBackground": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '띄웠습니다', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '띄웠습니다', id: 2, messageKey: 'a:<id3>', native: ['tb2-assistant', 'tb4-user', 'tb5-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {description: '찾기', prompt: 'p', run_in_background: true}, toolName: 'Agent'}, toolRunId: 'toolu_tb', type: 'tool_call'}",
+      "  {payload: {isError: false, result: {summary: '끝났다'}, subagentMeta: {durationMs: 5, toolUses: 2}}, toolRunId: 'toolu_tb', type: 'tool_result'}",
+      "  {payload: {text: '띄웠습니다'}, toolRunId: null, type: 'text'}",
+      "  {payload: {durationMs: 5, status: 'completed', summary: '끝났다', toolRunId: 'toolu_tb'}, toolRunId: 'toolu_tb', type: 'subagent_notice'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {description: '찾기', prompt: 'p', run_in_background: true}, toolName: 'Agent', toolRunId: 'toolu_tb', type: 'tool_call'}",
+      "  {isError: false, result: {summary: '끝났다'}, toolRunId: 'toolu_tb', type: 'tool_result'}",
+      "  {text: '띄웠습니다', type: 'text'}",
+      "  {durationMs: 5, status: 'completed', summary: '끝났다', toolRunId: 'toolu_tb', type: 'subagent_notice'}"
+    ]
+  },
+  "taskForeground": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '끝', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '끝', id: 2, messageKey: 'a:<id3>', native: ['tf2-assistant', 'tf6-user', 'tf7-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {description: '찾기', prompt: 'p'}, toolName: 'Agent'}, toolRunId: 'toolu_tf', type: 'tool_call'}",
+      "  {payload: {parentToolRunId: 'toolu_tf', text: '하위 글'}, toolRunId: null, type: 'text'}",
+      "  {payload: {args: {file_path: 'c'}, parentToolRunId: 'toolu_tf', toolName: 'Read'}, toolRunId: 'toolu_child', type: 'tool_call'}",
+      "  {payload: {isError: false, result: '하위 결과'}, toolRunId: 'toolu_tf', type: 'tool_result'}",
+      "  {payload: {isError: true, parentToolRunId: 'toolu_tf', result: {message: '서브에이전트 중단으로 종료됨', reason: 'aborted'}}, toolRunId: 'toolu_child', type: 'tool_result'}",
+      "  {payload: {text: '끝'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {description: '찾기', prompt: 'p'}, toolName: 'Agent', toolRunId: 'toolu_tf', type: 'tool_call'}",
+      "  {parentToolRunId: 'toolu_tf', text: '하위 글', type: 'text'}",
+      "  {args: {file_path: 'c'}, parentToolRunId: 'toolu_tf', toolName: 'Read', toolRunId: 'toolu_child', type: 'tool_call'}",
+      "  {isError: false, result: '하위 결과', toolRunId: 'toolu_tf', type: 'tool_result'}",
+      "  {isError: true, parentToolRunId: 'toolu_tf', result: {message: '서브에이전트 중단으로 종료됨', reason: 'aborted'}, toolRunId: 'toolu_child', type: 'tool_result'}",
+      "  {text: '끝', type: 'text'}"
+    ]
+  },
+  "taskAfterTurn": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '결과를 정리하면', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '띄웠습니다', id: 2, messageKey: 'a:<id3>', native: ['ta2-assistant', 'ta4-user', 'ta5-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {description: '찾기', prompt: 'p', run_in_background: true}, toolName: 'Agent'}, toolRunId: 'toolu_ta', type: 'tool_call'}",
+      "  {payload: {isError: false, result: {summary: '끝났다'}, subagentMeta: {durationMs: 5, toolUses: 2}}, toolRunId: 'toolu_ta', type: 'tool_result'}",
+      "  {payload: {text: '띄웠습니다'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '결과를 정리하면', id: 3, messageKey: 'a:<id4>', native: ['taa-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {parentToolRunId: 'toolu_ta', text: '하위 본문'}, toolRunId: null, type: 'text'}",
+      "  {payload: {args: {file_path: 'a'}, parentToolRunId: 'toolu_ta', toolName: 'Read'}, toolRunId: 'toolu_tac', type: 'tool_call'}",
+      "  {payload: {isError: false, parentToolRunId: 'toolu_ta', result: '내용'}, toolRunId: 'toolu_tac', type: 'tool_result'}",
+      "  {payload: {durationMs: 5, status: 'completed', summary: '끝났다', toolRunId: 'toolu_ta'}, toolRunId: 'toolu_ta', type: 'subagent_notice'}",
+      "  {payload: {text: '결과를 정리하면'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}",
+      "usage {messageId: 3, usage: {costUsd: 0, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {description: '찾기', prompt: 'p', run_in_background: true}, toolName: 'Agent', toolRunId: 'toolu_ta', type: 'tool_call'}",
+      "  {isError: false, result: {agentId: 'task3', description: '찾기', isAsync: true, outputFile: 'o', prompt: 'p', status: 'async_launched'}, structuredOutput: {agentId: 'task3', description: '찾기', isAsync: true, outputFile: 'o', prompt: 'p', status: 'async_launched'}, toolRunId: 'toolu_ta', type: 'tool_result'}",
+      "  {text: '띄웠습니다', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id4>', role: 'assistant'}",
+      "  {parentToolRunId: 'toolu_ta', text: '하위 본문', type: 'text'}",
+      "  {args: {file_path: 'a'}, parentToolRunId: 'toolu_ta', toolName: 'Read', toolRunId: 'toolu_tac', type: 'tool_call'}",
+      "  {isError: false, parentToolRunId: 'toolu_ta', result: '내용', toolRunId: 'toolu_tac', type: 'tool_result'}",
+      "  {durationMs: 5, status: 'completed', summary: '끝났다', toolRunId: 'toolu_ta', type: 'subagent_notice'}",
+      "  {isError: false, result: {summary: '끝났다'}, toolRunId: 'toolu_ta', type: 'tool_result'}",
+      "  {text: '결과를 정리하면', type: 'text'}"
+    ]
+  },
+  "taskWhileDraining": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '띄웠', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '띄웠', id: 2, messageKey: 'a:<id3>', native: ['td2-assistant', 'td4-user', 'td5-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {args: {description: '찾기', prompt: 'p', run_in_background: true}, toolName: 'Agent'}, toolRunId: 'toolu_td', type: 'tool_call'}",
+      "  {payload: {isError: false, result: {summary: '끝났다'}, subagentMeta: {durationMs: 5, toolUses: 2}}, toolRunId: 'toolu_td', type: 'tool_result'}",
+      "  {payload: {text: '띄웠'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '자동 답', id: 3, messageKey: 'a:<id4>', native: ['tda-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {parentToolRunId: 'toolu_td', text: '하위 본문'}, toolRunId: null, type: 'text'}",
+      "  {payload: {durationMs: 5, status: 'completed', summary: '끝났다', toolRunId: 'toolu_td'}, toolRunId: 'toolu_td', type: 'subagent_notice'}",
+      "  {payload: {text: '자동 답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: null, usage: {costUsd: 0, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {args: {description: '찾기', prompt: 'p', run_in_background: true}, toolName: 'Agent', toolRunId: 'toolu_td', type: 'tool_call'}",
+      "  {isError: false, result: {agentId: 'task4', description: '찾기', isAsync: true, outputFile: 'o', prompt: 'p', status: 'async_launched'}, structuredOutput: {agentId: 'task4', description: '찾기', isAsync: true, outputFile: 'o', prompt: 'p', status: 'async_launched'}, toolRunId: 'toolu_td', type: 'tool_result'}",
+      "  {text: '띄웠', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id4>', role: 'assistant'}",
+      "  {parentToolRunId: 'toolu_td', text: '하위 본문', type: 'text'}",
+      "  {durationMs: 5, status: 'completed', summary: '끝났다', toolRunId: 'toolu_td', type: 'subagent_notice'}",
+      "  {isError: false, result: {summary: '끝났다'}, toolRunId: 'toolu_td', type: 'tool_result'}",
+      "  {text: '자동 답', type: 'text'}"
+    ]
+  },
+  "ownInputHook": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '예약 답', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '첫 답', id: 2, messageKey: 'a:<id3>', native: ['oh2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '첫 답'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '예약된 일', id: 3, messageKey: 'i:<id4>', native: [], role: 'user', sessionId: 's1'}",
+      "  {payload: {origin: {format: 'plain', kind: 'scheduled'}, text: '예약된 일'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '예약 답', id: 4, messageKey: 'a:<id5>', native: ['oh3-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '예약 답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 4, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '첫 답', type: 'text'}",
+      "message {createdAt: '<t>', id: 'i:<id4>', role: 'user'}",
+      "  {origin: {format: 'plain', kind: 'scheduled'}, text: '예약된 일', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {text: '예약 답', type: 'text'}"
+    ]
+  },
+  "ownInputMessage": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '둘째 답', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '첫 답', id: 2, messageKey: 'a:<id3>', native: ['om2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '첫 답'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '완료 알림', id: 3, messageKey: 'i:om3-user', native: ['om3-user'], role: 'user', sessionId: 's1'}",
+      "  {payload: {origin: {format: 'plain', kind: 'automatic'}, text: '완료 알림'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘째 답', id: 4, messageKey: 'a:<id4>', native: ['om4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '둘째 답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 4, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '첫 답', type: 'text'}",
+      "message {createdAt: '<t>', id: 'i:om3-user', role: 'user'}",
+      "  {origin: {format: 'plain', kind: 'automatic'}, text: '완료 알림', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id4>', role: 'assistant'}",
+      "  {text: '둘째 답', type: 'text'}"
+    ]
+  },
+  "ownInputThenClosed": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '예약된 일', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '첫 답', id: 2, messageKey: 'a:<id3>', native: ['oc2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '첫 답'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '예약된 일', id: 3, messageKey: 'i:<id4>', native: [], role: 'user', sessionId: 's1'}",
+      "  {payload: {origin: {format: 'plain', kind: 'scheduled'}, text: '예약된 일'}, toolRunId: null, type: 'text'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '첫 답', type: 'text'}",
+      "message {createdAt: '<t>', id: 'i:<id4>', role: 'user'}",
+      "  {origin: {format: 'plain', kind: 'scheduled'}, text: '예약된 일', type: 'text'}"
+    ]
+  },
+  "ownInputThenFail": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '예약된 일', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '첫 답', id: 2, messageKey: 'a:<id5>', native: ['of2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '첫 답'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '예약된 일', id: 3, messageKey: 'i:<id6>', native: [], role: 'user', sessionId: 's1'}",
+      "  {payload: {origin: {format: 'plain', kind: 'scheduled'}, text: '예약된 일'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {text: '첫 답', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}",
+      "message {createdAt: '<t>', id: 'i:<id6>', role: 'user'}",
+      "  {origin: {format: 'plain', kind: 'scheduled'}, text: '예약된 일', type: 'text'}"
+    ]
+  },
+  "autoReply": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '자동 답', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '첫 답', id: 2, messageKey: 'a:<id3>', native: ['ar2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '첫 답'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '자동 답', id: 3, messageKey: 'a:<id4>', native: ['ar4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '자동 답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}",
+      "usage {messageId: 3, usage: {costUsd: 0, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '첫 답', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id4>', role: 'assistant'}",
+      "  {text: '자동 답', type: 'text'}"
+    ]
+  },
+  "autoReplyWork": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '둘째 답', projectId: null, providerKey: 'claude', title: '하나'}",
+      "message {complete: 1, content: '하나', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '하나'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '첫 답', id: 2, messageKey: 'a:<id4>', native: ['aw2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id5>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {text: '첫 답'}, toolRunId: null, type: 'text'}",
+      "  {payload: {boundary: {id: '<id5>', outcome: 'ended', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "message {complete: 1, content: '자동 답', id: 3, messageKey: 'a:<id6>', native: ['aw4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id7>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {text: '자동 답'}, toolRunId: null, type: 'text'}",
+      "  {payload: {boundary: {id: '<id7>', outcome: 'ended', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "message {complete: 1, content: '둘', id: 4, messageKey: 'u:<id3>', native: ['<id3>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '둘'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘째 답', id: 5, messageKey: 'a:<id8>', native: ['aw6-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id9>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {text: '둘째 답'}, toolRunId: null, type: 'text'}",
+      "  {payload: {boundary: {id: '<id9>', outcome: 'ended', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}",
+      "usage {messageId: 3, usage: {costUsd: 0, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}",
+      "usage {messageId: 5, usage: {costUsd: 0, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '하나', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id4>', role: 'assistant'}",
+      "  {boundary: {id: '<id5>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {text: '첫 답', type: 'text'}",
+      "  {boundary: {id: '<id5>', outcome: 'ended', phase: 'end'}, type: 'response_boundary'}",
+      "message {createdAt: '<t>', id: 'a:<id6>', role: 'assistant'}",
+      "  {boundary: {id: '<id7>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {text: '자동 답', type: 'text'}",
+      "  {boundary: {id: '<id7>', outcome: 'ended', phase: 'end'}, type: 'response_boundary'}",
+      "message {clientId: '<id3>', createdAt: '<t>', id: 'u:<id3>', role: 'user'}",
+      "  {text: '둘', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id8>', role: 'assistant'}",
+      "  {boundary: {id: '<id9>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {text: '둘째 답', type: 'text'}",
+      "  {boundary: {id: '<id9>', outcome: 'ended', phase: 'end'}, type: 'response_boundary'}"
+    ]
+  },
+  "hookBeforeInit": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '작업한 답', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '작업한 답', id: 2, messageKey: 'a:<id3>', native: ['hb2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id4>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {text: '작업한 답'}, toolRunId: null, type: 'text'}",
+      "  {payload: {boundary: {id: '<id4>', outcome: 'ended', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {boundary: {id: '<id4>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {text: '작업한 답', type: 'text'}",
+      "  {boundary: {id: '<id4>', outcome: 'ended', phase: 'end'}, type: 'response_boundary'}"
+    ]
+  },
+  "failAfterText": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '하다가', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id3>', native: ['ft2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "  {error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "failWithOpenTool": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '하다가', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id3>', native: ['fo2-assistant', 'fo2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "  {payload: {args: {command: 'ls'}, toolName: 'Bash'}, toolRunId: 'toolu_fo', type: 'tool_call'}",
+      "  {payload: {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}}, toolRunId: 'toolu_fo', type: 'tool_result'}",
+      "failure {active: true, error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "  {args: {command: 'ls'}, toolName: 'Bash', toolRunId: 'toolu_fo', type: 'tool_call'}",
+      "  {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}, toolRunId: 'toolu_fo', type: 'tool_result'}",
+      "  {error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "failUnbound": {
+    "rows": [],
+    "window": [
+      "draft:0364 {error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, live: {reasoning: '', text: ''}, progress: [false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', pending: true, role: 'user'}",
+      "  {text: '질문', type: 'text'}"
+    ]
+  },
+  "failAfterInit": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '질문', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "failTwice": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '하다가', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id5>', native: ['fd2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "maxTurns": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '하다가', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id5>', native: ['mt2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'stream_error', message: '최대 턴', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {error: {category: 'stream_error', message: '최대 턴', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "harnessAborted": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '하다가', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id5>', native: ['ha2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'stream_error', message: '중단', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {error: {category: 'stream_error', message: '중단', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "failThenNext": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '둘째 답', projectId: null, providerKey: 'claude', title: '하나'}",
+      "message {complete: 1, content: '하나', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '하나'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id6>', native: ['fn2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘', id: 3, messageKey: 'u:<id3>', native: ['<id3>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '둘'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘째 답', id: 4, messageKey: 'a:<id7>', native: ['fn4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '둘째 답'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id4>', failureId: '<id5>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}",
+      "usage {messageId: 4, usage: {costUsd: 0, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '하나', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id6>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id4>', role: 'assistant'}",
+      "  {error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id4>', failureId: '<id5>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}",
+      "message {clientId: '<id3>', createdAt: '<t>', id: 'u:<id3>', role: 'user'}",
+      "  {text: '둘', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id7>', role: 'assistant'}",
+      "  {text: '둘째 답', type: 'text'}"
+    ]
+  },
+  "endWithoutResult": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '답', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '답', id: 2, messageKey: 'a:<id3>', native: ['ew2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '답'}, toolRunId: null, type: 'text'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '답', type: 'text'}"
+    ]
+  },
+  "endWithOpenTool": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '답', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '답', id: 2, messageKey: 'a:<id3>', native: ['eo2-assistant', 'eo2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '답'}, toolRunId: null, type: 'text'}",
+      "  {payload: {args: {command: 'ls'}, toolName: 'Bash'}, toolRunId: 'toolu_eo', type: 'tool_call'}",
+      "  {payload: {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}}, toolRunId: 'toolu_eo', type: 'tool_result'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {text: '답', type: 'text'}",
+      "  {args: {command: 'ls'}, toolName: 'Bash', toolRunId: 'toolu_eo', type: 'tool_call'}",
+      "  {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}, toolRunId: 'toolu_eo', type: 'tool_result'}"
+    ]
+  },
+  "workError": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '하다가', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id3>', native: ['we2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id5>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "  {payload: {boundary: {id: '<id5>', outcome: 'failed', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "failure {active: true, error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>', responseBoundaryId: '<id5>'}, nativeMessageId: null, sessionId: 's1'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {boundary: {id: '<id5>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {text: '하다가', type: 'text'}",
+      "  {boundary: {id: '<id5>', outcome: 'failed', phase: 'end'}, type: 'response_boundary'}",
+      "  {error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>', responseBoundaryId: '<id5>'}, type: 'error'}"
+    ]
+  },
+  "workFail": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '하다가', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id3>', native: ['wf2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id5>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "  {payload: {boundary: {id: '<id5>', outcome: 'failed', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "failure {active: true, error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>', responseBoundaryId: '<id5>'}, nativeMessageId: null, sessionId: 's1'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {boundary: {id: '<id5>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {text: '하다가', type: 'text'}",
+      "  {boundary: {id: '<id5>', outcome: 'failed', phase: 'end'}, type: 'response_boundary'}",
+      "  {error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>', responseBoundaryId: '<id5>'}, type: 'error'}"
+    ]
+  },
+  "workErrorAfterRelist": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '하다가', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id3>', native: ['wr4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id5>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "  {payload: {boundary: {id: '<id5>', outcome: 'failed', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "failure {active: true, error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>', responseBoundaryId: '<id5>'}, nativeMessageId: null, sessionId: 's1'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {boundary: {id: '<id5>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {text: '하다가', type: 'text'}",
+      "  {boundary: {id: '<id5>', outcome: 'failed', phase: 'end'}, type: 'response_boundary'}",
+      "  {error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>', responseBoundaryId: '<id5>'}, type: 'error'}"
+    ]
+  },
+  "workErrorAfterCompact": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '질문', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '', id: 2, messageKey: 'a:<id5>', native: ['wc2-system'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {postTokens: 100, preTokens: 1000, trigger: 'auto'}, toolRunId: null, type: 'compact_boundary'}",
+      "failure {active: true, error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 100, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {postTokens: 100, preTokens: 1000, trigger: 'auto', type: 'compact_boundary'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "workOrphans": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '질문', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '', id: 2, messageKey: 'a:<id3>', native: ['wo2-assistant', 'wo2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id4>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {args: {file_path: 'a'}, toolName: 'Read'}, toolRunId: 'toolu_woa', type: 'tool_call'}",
+      "  {payload: {args: {file_path: 'b'}, toolName: 'Read'}, toolRunId: 'toolu_wob', type: 'tool_call'}",
+      "  {payload: {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}}, toolRunId: 'toolu_woa', type: 'tool_result'}",
+      "  {payload: {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}}, toolRunId: 'toolu_wob', type: 'tool_result'}",
+      "  {payload: {boundary: {id: '<id4>', outcome: 'ended', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {boundary: {id: '<id4>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {args: {file_path: 'a'}, toolName: 'Read', toolRunId: 'toolu_woa', type: 'tool_call'}",
+      "  {args: {file_path: 'b'}, toolName: 'Read', toolRunId: 'toolu_wob', type: 'tool_call'}",
+      "  {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}, toolRunId: 'toolu_woa', type: 'tool_result'}",
+      "  {isError: true, nonExecution: {kind: 'no_result', source: 'host'}, result: {message: '실행되지 않았습니다', reason: 'not_executed'}, toolRunId: 'toolu_wob', type: 'tool_result'}",
+      "  {boundary: {id: '<id4>', outcome: 'ended', phase: 'end'}, type: 'response_boundary'}"
+    ]
+  },
+  "workFailAfterInit": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '질문', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "workEmptyError": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '질문', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}",
+      "usage {messageId: null, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {error: {category: 'stream_error', message: '하네스 실행 오류', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "workEmptyFail": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '질문', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "failure {active: true, error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, nativeMessageId: null, sessionId: 's1'}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {error: {category: 'provider_connection_error', message: 'spawn died', provider: 'claude', retryable: true}, failure: {assistantMessageKey: 'a:<id3>', failureId: '<id4>', occurredAt: '<t>', ownerUserMessageKey: 'u:<id1>'}, type: 'error'}"
+    ]
+  },
+  "workSubagent": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '끝', projectId: null, providerKey: 'claude', title: '질문'}",
+      "message {complete: 1, content: '질문', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '질문'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '끝', id: 2, messageKey: 'a:<id3>', native: ['ws2-assistant', 'ws4-user', 'ws5-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id4>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {args: {description: '찾기', prompt: '찾아라'}, toolName: 'Agent'}, toolRunId: 'toolu_ws', type: 'tool_call'}",
+      "  {payload: {parentToolRunId: 'toolu_ws', text: '하위가 찾았다'}, toolRunId: null, type: 'text'}",
+      "  {payload: {isError: false, result: '하위 결과'}, toolRunId: 'toolu_ws', type: 'tool_result'}",
+      "  {payload: {text: '끝'}, toolRunId: null, type: 'text'}",
+      "  {payload: {boundary: {id: '<id4>', outcome: 'ended', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "usage {messageId: 2, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '질문', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id3>', role: 'assistant'}",
+      "  {boundary: {id: '<id4>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {args: {description: '찾기', prompt: '찾아라'}, toolName: 'Agent', toolRunId: 'toolu_ws', type: 'tool_call'}",
+      "  {parentToolRunId: 'toolu_ws', text: '하위가 찾았다', type: 'text'}",
+      "  {isError: false, result: '하위 결과', toolRunId: 'toolu_ws', type: 'tool_result'}",
+      "  {text: '끝', type: 'text'}",
+      "  {boundary: {id: '<id4>', outcome: 'ended', phase: 'end'}, type: 'response_boundary'}"
+    ]
+  },
+  "interruptThenNext": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '둘째 답', projectId: null, providerKey: 'claude', title: '하나'}",
+      "message {complete: 1, content: '하나', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '하나'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id5>', native: ['in2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘', id: 3, messageKey: 'u:<id3>', native: ['<id3>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '둘'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘째 답', id: 4, messageKey: 'a:<id6>', native: ['in5-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '둘째 답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 4, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '하나', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "message {clientId: '<id3>', createdAt: '<t>', id: 'u:<id3>', role: 'user'}",
+      "  {text: '둘', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id6>', role: 'assistant'}",
+      "  {text: '둘째 답', type: 'text'}"
+    ]
+  },
+  "interruptOpenTool": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '둘째 답', projectId: null, providerKey: 'claude', title: '하나'}",
+      "message {complete: 1, content: '하나', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '하나'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id5>', native: ['io2-assistant', 'io2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "  {payload: {args: {command: 'ls'}, toolName: 'Bash'}, toolRunId: 'toolu_io', type: 'tool_call'}",
+      "  {payload: {isError: true, result: {message: '사용자가 중단했습니다', reason: 'aborted'}}, toolRunId: 'toolu_io', type: 'tool_result'}",
+      "message {complete: 1, content: '둘', id: 3, messageKey: 'u:<id3>', native: ['<id3>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '둘'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘째 답', id: 4, messageKey: 'a:<id6>', native: ['io5-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '둘째 답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 4, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '하나', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "  {args: {command: 'ls'}, toolName: 'Bash', toolRunId: 'toolu_io', type: 'tool_call'}",
+      "  {isError: true, result: {message: '사용자가 중단했습니다', reason: 'aborted'}, toolRunId: 'toolu_io', type: 'tool_result'}",
+      "message {clientId: '<id3>', createdAt: '<t>', id: 'u:<id3>', role: 'user'}",
+      "  {text: '둘', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id6>', role: 'assistant'}",
+      "  {text: '둘째 답', type: 'text'}"
+    ]
+  },
+  "interruptThenClosed": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', preview: '둘째 답', projectId: null, providerKey: 'claude', title: null}",
+      "message {complete: 1, content: '하나', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '하나'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id5>', native: ['ic2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘', id: 3, messageKey: 'u:<id3>', native: ['<id3>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '둘'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘째 답', id: 4, messageKey: 'a:<id6>', native: ['ic4-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '둘째 답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 4, usage: {costUsd: 0.01, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '하나', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "message {clientId: '<id3>', createdAt: '<t>', id: 'u:<id3>', role: 'user'}",
+      "  {text: '둘', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id6>', role: 'assistant'}",
+      "  {text: '둘째 답', type: 'text'}"
+    ]
+  },
+  "interruptThenSettled": {
+    "rows": [
+      "session {agentKind: 'code', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '둘째 답', projectId: null, providerKey: 'claude', title: '하나'}",
+      "message {complete: 1, content: '하나', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '하나'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id4>', native: ['is2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘', id: 3, messageKey: 'u:<id3>', native: ['<id3>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '둘'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘째 답', id: 4, messageKey: 'a:<id5>', native: ['is5-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {text: '둘째 답'}, toolRunId: null, type: 'text'}",
+      "usage {messageId: 4, usage: {costUsd: 0, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '하나', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id4>', role: 'assistant'}",
+      "  {text: '하다가', type: 'text'}",
+      "message {clientId: '<id3>', createdAt: '<t>', id: 'u:<id3>', role: 'user'}",
+      "  {text: '둘', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id5>', role: 'assistant'}",
+      "  {text: '둘째 답', type: 'text'}"
+    ]
+  },
+  "interruptThenSettledWork": {
+    "rows": [
+      "session {agentKind: 'work', backend: 'claude', baselineOid: undefined, baselineRef: undefined, createdAt: '<t>', cwd: 'C:/oo/0364', extraDirs: undefined, id: 's1', modelFamily: null, preview: '둘째 답', projectId: null, providerKey: 'claude', title: '하나'}",
+      "message {complete: 1, content: '하나', id: 1, messageKey: 'u:<id1>', native: ['<id1>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '하나'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '하다가', id: 2, messageKey: 'a:<id4>', native: ['iw2-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id5>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {text: '하다가'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘', id: 3, messageKey: 'u:<id3>', native: ['<id3>'], role: 'user', sessionId: 's1'}",
+      "  {payload: {text: '둘'}, toolRunId: null, type: 'text'}",
+      "message {complete: 1, content: '둘째 답', id: 4, messageKey: 'a:<id6>', native: ['iw5-assistant'], role: 'assistant', sessionId: 's1'}",
+      "  {payload: {boundary: {id: '<id7>', phase: 'begin'}}, toolRunId: null, type: 'response_boundary'}",
+      "  {payload: {text: '둘째 답'}, toolRunId: null, type: 'text'}",
+      "  {payload: {boundary: {id: '<id7>', outcome: 'ended', phase: 'end'}}, toolRunId: null, type: 'response_boundary'}",
+      "usage {messageId: 4, usage: {costUsd: 0, durationMs: 1, inputTokens: 10, numTurns: 1, outputTokens: 5}}"
+    ],
+    "window": [
+      "s1 {error: null, live: {reasoning: '', text: ''}, progress: [false, true, false, true, false]}",
+      "message {clientId: '<id1>', createdAt: '<t>', id: 'u:<id1>', role: 'user'}",
+      "  {text: '하나', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id4>', role: 'assistant'}",
+      "  {boundary: {id: '<id5>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {text: '하다가', type: 'text'}",
+      "  {boundary: {id: '<id5>', outcome: 'aborted', phase: 'end'}, type: 'response_boundary'}",
+      "message {clientId: '<id3>', createdAt: '<t>', id: 'u:<id3>', role: 'user'}",
+      "  {text: '둘', type: 'text'}",
+      "message {createdAt: '<t>', id: 'a:<id6>', role: 'assistant'}",
+      "  {boundary: {id: '<id7>', phase: 'begin'}, type: 'response_boundary'}",
+      "  {text: '둘째 답', type: 'text'}",
+      "  {boundary: {id: '<id7>', outcome: 'ended', phase: 'end'}, type: 'response_boundary'}"
+    ]
+  }
+}

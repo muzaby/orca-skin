@@ -57,24 +57,30 @@ describe('TranscriptViewport.transition (VP-22 · SD-02 ↔ ST-02 · EP-10 ④ �
       { reserve: true }
     )
     const scrollRef = { current: scroller }
-    const render = (): void =>
+    const render = (reserve = true): void =>
       dom!.render(
         createElement(TranscriptViewport<ViewportBlockBase>, {
           snapshot,
           scrollRef,
           estimateSizePx: 80,
-          enableReserveGap: true,
-          renderBlock: (block) => createElement('div', null, block.key)
+          enableReserveGap: reserve,
+          renderBlock: (block) => createElement('div', null, block.key),
+          footer: createElement('p', { 'data-status': '' })
         })
       )
     render()
     const gap = (): number =>
-      (dom!.query('[data-reserve-spacer]')?.props.style as { height: number })?.height
+      (dom!.query('[data-reserve-spacer]')?.props.style as { minHeight: number })?.minHeight
     const initial = gap()
     expect(initial).toBeGreaterThan(0)
     Object.defineProperty(scroller, 'scrollHeight', { value: 80 + initial })
     render()
     expect(gap()).toBe(initial)
+    // 0367 D-004: the spacer is the footer's own minimum height, so the status stands inside it.
+    expect(dom.query('[data-reserve-spacer]')!.querySelector('[data-status]')).toBeTruthy()
+    render(false)
+    expect(dom.query('[data-reserve-spacer]')).toBeNull()
+    expect(dom.query('[data-status]')!.parentElement!.props.style).toBeUndefined()
   })
 
   it('sending after a 5,000-block answer keeps mounted count, keys, measurements, expansion and selection (no row mounts — ΔV2 D-103)', () => {

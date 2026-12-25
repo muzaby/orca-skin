@@ -4,7 +4,7 @@ import { CHANNELS } from '../../shared/ipc'
 import { PermissionModeController } from '../features/approvals/permission-mode-controller'
 import { resolveAgentProfile } from '../../node/features/agents/profiles'
 import { BackgroundController } from '../features/chat/background-controller'
-import type { BackgroundEvent } from '../../shared/background-task'
+import type { BackgroundFact } from '../../shared/background-task'
 
 const harness = vi.hoisted(() => ({
   requests: [] as Array<{
@@ -12,7 +12,7 @@ const harness = vi.hoisted(() => ({
       model?: string
       extensions: unknown
       onChannelFailed?: () => void
-      onProviderEvent?: (event: BackgroundEvent) => void
+      onProviderEvent?: (event: BackgroundFact) => void
     }
     kind?: string
   }>,
@@ -144,7 +144,6 @@ function installHarness(options: {
               }
             : {}),
           skills: [],
-          hooks: { normalized: {} },
           runtimeTools: { revision, servers: new Map() }
         }
         built.push(snapshot)
@@ -256,7 +255,7 @@ function installHarness(options: {
       getCwd: () => '/workspace'
     }),
     supervisor,
-    bus: { emit: vi.fn() },
+    publisher: { publish: vi.fn() },
     approvals: { isSessionAllowed: vi.fn(), register: vi.fn() },
     persistence: { flushAskAnswers: vi.fn() },
     permissionModes: new PermissionModeController(),
@@ -313,7 +312,7 @@ describe('registerChatHandlers runtime-tool continuation wiring (0158)', () => {
     const observe = vi.spyOn(BackgroundController.prototype, 'observe').mockImplementation(() => {})
     try {
       await send()
-      const event: BackgroundEvent = {
+      const event: BackgroundFact = {
         type: 'background.snapshot',
         sessionId: 'session-1',
         source: { generation: 'query-1', sequence: 1, receivedAt: 1, replay: false },

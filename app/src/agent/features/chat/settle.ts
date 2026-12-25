@@ -4,10 +4,15 @@
 // 있었으나 TurnCoordinator(reduce 단계)와 cancel/stopSubagent 핸들러·앱 종료 정리(router)가
 // 공유하므로 L1 로 내리고 persist/forward 를 주입받는 순수 함수로 만든다(0052).
 
-import type { NormalizedEvent } from '../../../shared/ipc'
+import {
+  toolSettlementEvent,
+  type ProcessorEvent,
+  type TaskFacts
+} from '../../contracts/session-facts'
+import type { SessionEvent, ToolSettlement } from '../../../shared/session-events'
 import type { TurnContext } from '../../../node/contracts/turn'
-import type { TurnEmit } from '../../contracts/bus-events'
-import { createSubagentSettlementEvents } from './subagent-settlement'
+import type { TurnEmit } from '../../contracts/session-publisher'
+import { subagentSettlements } from './subagent-settlement'
 import type { GovernedLiveTurn } from '../../../node/contracts/ports'
 import { isBackgroundTerminal, type BackgroundSessionState } from '../../../shared/background-task'
 import type { HostNonExecutionKind } from '../../../shared/tool-outcome'
@@ -56,6 +61,9 @@ function preservedToolRuns<W>(
   return preserved
 }
 
+const settlementOf = <W>(turn: TurnContext<W>, settled: ToolSettlement): SessionEvent =>
+  toolSettlementEvent(turn.dbSessionId ?? '', settled)
+
 // 턴 중단/실패 시 아직 열린 도구 실행을 abort/failed 마커 tool_result 로 정착시킨다.
 // AskUserQuestion tool_result 합성(flushAskAnswers)과 동형의 보정 — toolRunId 멱등(upsert).
 // 합성 이벤트는 turn.event 버스로 방출된다(history 영속 ∥ renderer 중계) — 스트리밍 이벤트와 동일
@@ -74,35 +82,25 @@ export function settleOpenToolRuns<W>(
       : { reason: 'failed', message: '오류로 중단되었습니다' }
   for (const [toolRunId, info] of turn.openToolRuns) {
     if (preserved.has(toolRunId)) continue
-    const ev = {
-      type: 'tool.call.completed',
-      sessionId: turn.dbSessionId ?? '',
-      toolRunId,
-      result,
-      isError: true,
-      ...(info.parentToolRunId !== undefined ? { parentToolRunId: info.parentToolRunId } : {})
-    } as const
-    emit(turn, ev)
+    emit(
+      turn,
+      settlementOf(turn, {
+        toolCallId: toolRunId,
+        result,
+        isError: true,
+        parentToolRunId: info.parentToolRunId
+      })
+    )
     turn.openToolRuns.delete(toolRunId)
   }
 }
 
-// 결과 없이 끝난 도구의 host 정착(0239 D-004·D-006·D-015) — 이벤트 종류만 고르는 순수 선별.
-//   no_result  턴 terminal 직전. 보존 집합 밖의 열린 실행을 **부모 상태와 관계없이** 고른다.
-//              상태를 받지 못하면(세션 id 미확정) 백그라운드 여부를 알 수 없어 부모 있는
-//              실행은 남긴다.
-//   retracted  SDK 공개 철회 신호가 지목한 id 중 **아직 열린 것만** 고른다. 결과가 이미 온 도구의
-//              실행 사실은 지우지 않는다(D-006).
+// 결과 없이 끝난 도구의 선별(0239 D-004·D-015) — 턴 terminal 직전, 보존 집합 밖의 열린 실행을 **부모 상태와 관계없이**
+// 고른다. 상태를 받지 못하면(세션 id 미확정) 백그라운드 여부를 알 수 없어 부모 있는 실행은 남긴다.
 export function orphanToolRunIds<W>(
   turn: TurnContext<W>,
-  cause: HostNonExecutionKind,
-  background: BackgroundSessionState | undefined,
-  only?: readonly string[]
+  background: BackgroundSessionState | undefined
 ): string[] {
-  if (cause === 'retracted') {
-    const wanted = new Set(only ?? [])
-    return [...turn.openToolRuns.keys()].filter((id) => wanted.has(id))
-  }
   const preserved = preservedToolRuns(turn, background)
   const out: string[] = []
   for (const [toolRunId, info] of turn.openToolRuns) {
@@ -113,48 +111,63 @@ export function orphanToolRunIds<W>(
   return out
 }
 
-// 고른 실행을 `실행되지 않음` 결과로 정착한다. 결과 본문은 고정 문구 1개이고 사유는
-// `nonExecution:{source:'host'}` 가 싣는다 — 표시 분류는 사유만 본다(D-009).
+// `실행되지 않음` 결과 — 본문은 고정 문구 1개이고 사유는 `nonExecution:{source:'host'}` 가 싣는다. 표시 분류는 사유만
+// 본다(D-009).
+function notExecuted(
+  toolCallId: string,
+  info: { parentToolRunId?: string },
+  kind: HostNonExecutionKind
+): ToolSettlement {
+  return {
+    toolCallId,
+    result: { reason: 'not_executed', message: '실행되지 않았습니다' },
+    isError: true,
+    parentToolRunId: info.parentToolRunId,
+    nonExecution: { source: 'host', kind }
+  }
+}
+
 export function settleOrphanToolRuns<W>(
   turn: TurnContext<W>,
   emit: TurnEmit<W>,
-  cause: HostNonExecutionKind,
-  background: BackgroundSessionState | undefined,
-  only?: readonly string[]
+  background: BackgroundSessionState | undefined
 ): void {
   if (turn.openToolRuns.size === 0) return
-  for (const toolRunId of orphanToolRunIds(turn, cause, background, only)) {
+  for (const toolRunId of orphanToolRunIds(turn, background)) {
     const info = turn.openToolRuns.get(toolRunId)
     if (!info) continue
-    emit(turn, {
-      type: 'tool.call.completed',
-      sessionId: turn.dbSessionId ?? '',
-      toolRunId,
-      result: { reason: 'not_executed', message: '실행되지 않았습니다' },
-      isError: true,
-      ...(info.parentToolRunId !== undefined ? { parentToolRunId: info.parentToolRunId } : {}),
-      nonExecution: { source: 'host', kind: cause }
-    })
+    emit(turn, settlementOf(turn, notExecuted(toolRunId, info, 'no_result')))
     turn.openToolRuns.delete(toolRunId)
   }
 }
 
-// subagent.task settled(stopped/failed/completed) 수신 또는 사용자 중단 클릭 시 부모 Task 와
+// 철회(0239 D-006 · 0362 D-013) — 하네스가 거둔 도구 호출이 **아직 열려 있을 때만** 그 자리에서 정착한다. 받은 갱신에 정착을
+// 실어 한 번만 낸다. 결과가 이미 온 도구의 실행 사실은 지우지 않으므로 그 철회는 버린다.
+export function settleRetractedToolRun<W>(
+  turn: TurnContext<W>,
+  emit: TurnEmit<W>,
+  ev: ProcessorEvent,
+  toolCallId: string
+): void {
+  const info = turn.openToolRuns.get(toolCallId)
+  if (!info) return
+  const settled = notExecuted(toolCallId, info, 'retracted')
+  emit(turn, { ...ev, oo: { settled } } as SessionEvent<'session.tool'>)
+  turn.openToolRuns.delete(toolCallId)
+}
+
+// 하네스 작업의 정착(stopped/failed/completed) 수신 시 그 작업을 띄운 부모 도구 호출과
 // 해당 부모 아래 열린 child 도구를 transcript 권위 tool_result 로 정착한다. SDK stopTask 는 제어
 // 신호이고, 이 정착 이벤트들이 루트/전용 transcript 의 UI 상태 SSOT 다.
 export function settleSubagentTask<W>(
   turn: TurnContext<W>,
   emit: TurnEmit<W>,
-  ev: Extract<NormalizedEvent, { type: 'subagent.task' }>
+  task: TaskFacts
 ): void {
-  const events = createSubagentSettlementEvents({
-    sessionId: turn.dbSessionId ?? ev.sessionId,
-    task: ev,
-    openToolRuns: turn.openToolRuns
-  })
-  for (const out of events) {
-    emit(turn, out)
-    turn.openToolRuns.delete(out.toolRunId)
+  const settlements = subagentSettlements(task, turn.openToolRuns)
+  for (const settled of settlements) {
+    emit(turn, settlementOf(turn, settled))
+    turn.openToolRuns.delete(settled.toolCallId)
   }
 }
 

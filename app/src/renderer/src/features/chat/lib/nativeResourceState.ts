@@ -9,6 +9,7 @@ import {
 } from '../../../shared/api/bridge'
 import { sessionApi } from '../../../shared/api/ipc'
 import { NATIVE_RESOURCE_FRESH_MS } from '../../../../../shared/native-resources'
+import { backgroundFactOf } from '../../../../../shared/background-fact-event'
 import { reportError } from '../../../shared/errors'
 
 export type NativeResourcesView =
@@ -232,11 +233,12 @@ export function nativeResourceState(
       }
     })
     onBackgroundEventIfAvailable((event) => {
-      if (event.type !== 'background.connection') return
+      const fact = backgroundFactOf(event)
+      if (fact?.type !== 'background.connection') return
       for (const state of owned.values()) {
-        if (state.request !== event.sessionId) continue
-        if (event.state === 'terminated') state.retire(event.source.generation)
-        else if (event.state === 'connected') state.reconnect()
+        if (state.request !== fact.sessionId) continue
+        if (fact.state === 'terminated') state.retire(fact.source.generation)
+        else if (fact.state === 'connected') state.reconnect()
       }
     })
   }

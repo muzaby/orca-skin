@@ -12,10 +12,10 @@
 |---|---|---|
 | IPC 채널 | **126** | `app/src/shared/ipc.ts` |
 | IPC 도메인 | **29** | `app/src/shared/ipc.ts` |
-| NormalizedEvent variant | **29** | `app/src/shared/ipc.ts` |
+| 세션 이벤트 종류 | **15** | `app/src/shared/session-events.ts` |
 | settings 키 | **27** | `app/src/node/shared/protocol.ts` |
 | main 수직 슬라이스 | **16** | `app/src/{main,agent,data,node}/features/` |
-| main contracts 모듈 | **6** | `app/src/{main,agent,data,node}/contracts/` |
+| main contracts 모듈 | **7** | `app/src/{main,agent,data,node}/contracts/` |
 | IPC 핸들러 | **24** | `app/src/{main,agent,data,node}/app/handlers/` |
 | DB 마이그레이션 | **40** | `app/src/data/infra/db/migrations/` |
 | renderer feature | **14** | `app/src/renderer/src/features/` |
@@ -30,9 +30,9 @@
 
 `session 13` · `chat 12` · `schedule 10` · `artifact 8` · `files 7` · `skills 7` · `extensions 6` · `project 6` · `provider 6` · `update 6` · `cost 5` · `engine 5` · `git 4` · `mcp 4` · `composer 3` · `error 3` · `window 3` · `boot 2` · `debug 2` · `harness 2` · `install 2` · `permission 2` · `settings 2` · `agent 1` · `backend 1` · `concurrency 1` · `log 1` · `notify 1` · `search 1`
 
-### NormalizedEvent variant (29)
+### 세션 이벤트 종류 (15)
 
-`ChatActivitySnapshot` · `artifact.published` · `error` · `input.echo` · `input.received` · `message.cancelled` · `message.committed` · `message.completed` · `message.delta` · `message.queued` · `message.reasoning` · `message.reasoning.delta` · `message.submitted` · `output.captured` · `permission.requested` · `permission.resolved` · `response.boundary` · `session.compacted` · `session.schedules` · `session.updated` · `subagent.task` · `telemetry` · `tool.call.completed` · `tool.call.retracted` · `tool.call.started` · `turn.aborted` · `turn.ended` · `turn.retrying` · `worktree.preparing`
+`artifact.published` · `prompt.accepted` · `prompt.cancelled` · `prompt.queued` · `session.activity` · `session.compaction` · `session.info` · `session.message` · `session.notice` · `session.permission` · `session.schedules` · `session.state` · `session.task` · `session.tool` · `worktree.progress`
 
 ### settings 키 (27)
 
@@ -42,9 +42,9 @@
 
 `agents` · `approvals` · `artifacts` · `auth` · `chat` · `extensions` · `gate` · `harnesses` · `history` · `orchestration` · `plugins` · `scheduled-tasks` · `scheduler` · `sessions` · `usage` · `worktrees`
 
-### main contracts 모듈 (6)
+### main contracts 모듈 (7)
 
-`auth` · `bus-events` · `client` · `ports` · `session-state` · `turn`
+`auth` · `client` · `ports` · `session-facts` · `session-publisher` · `session-state` · `turn`
 
 ### IPC 핸들러 (24)
 

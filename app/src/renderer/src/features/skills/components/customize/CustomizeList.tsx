@@ -1,4 +1,3 @@
-import { catalogResourceKey } from '../../../../../../shared/native-resources'
 import type { McpServer, ProviderInfo, SkillInfo } from '../../../../../../shared/ipc'
 import { useI18n } from '../../../../shared/i18n'
 import { CatalogListRow } from '../../../../shared/ui/CatalogListRow'
@@ -29,7 +28,6 @@ export function CustomizeList({
   providers,
   selectedId,
   nativeMcp = [],
-  failedWrites,
   onNativeToggle,
   onSkillToggle,
 
@@ -43,7 +41,6 @@ export function CustomizeList({
   providers: ProviderInfo[]
   selectedId?: string | null
   nativeMcp?: { backend: Backend; resource: NativeResource }[]
-  failedWrites?: ReadonlyMap<string, boolean>
   onNativeToggle?: (
     backend: Backend,
     resource: NativeResource,
@@ -104,7 +101,6 @@ export function CustomizeList({
     <ExtensionChoice
       key={`${entry.backend}:${entry.resource.kind}:${entry.resource.id}`}
       entry={entry}
-      failedTarget={failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
       onToggle={onNativeToggle}
     />
   )

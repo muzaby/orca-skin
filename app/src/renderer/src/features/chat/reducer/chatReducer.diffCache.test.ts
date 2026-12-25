@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GitDiffPatch } from '../../../../../shared/ipc'
 import { chatReducer, initialChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const request = { key: 'repo-session', generation: 1 }
 const a = { kind: 'commit', sha: 'a' } as const
@@ -24,7 +25,11 @@ describe('completed commit cache', () => {
     state = chatReducer(state, { type: 'RECEIVE_GIT_PATCH', request, comparison: a, patch })
     state = chatReducer(state, {
       type: 'RECV_EVENT',
-      event: { type: 'session.updated', sessionId: 's', patch: { cwd: '/new-repo' } }
+      event: legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's',
+        patch: { cwd: '/new-repo' }
+      })
     })
     expect(state.gitSnapshot.patch).toBeNull()
     expect(state.gitSnapshotRequest).toBeNull()

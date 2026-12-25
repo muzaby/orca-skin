@@ -4,6 +4,7 @@ import type { NativeResources } from '../../shared/native-resources'
 import type { ResolvedHarnessSettings } from '../adapters/common/harness-config'
 import type { NativeHistoryResult } from '../../node/adapters/common/native-history'
 import { AdapterRegistry } from '../adapters/common/registry'
+import { fakeAcpAgent } from '../adapters/common/acp-connection.testfixture'
 import type { TurnRequest } from '../adapters/common/turn'
 import type { SessionAdapter } from '../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../node/contracts/ports'
@@ -45,7 +46,6 @@ function createAgentRefresh(
 }
 
 const idle: ChatActivitySnapshot = {
-  type: 'chat.activity',
   sessionId: 's',
   revision: 1,
   foreground: 'idle',
@@ -200,40 +200,39 @@ describe('native history composition', () => {
           { name: 'plugin:review', source: 'plugin', description: 'Review', argumentHint: '' }
         ]
       }
-      let closed = false
-      let queued = 1
-      let wake: (() => void) | undefined
+      let resolveRun: (() => void) | undefined
+      const fake = fakeAcpAgent()
+      const endTurn = (sessionId: string): void => {
+        fake.client.update({
+          sessionId,
+          update: { sessionUpdate: 'state_update', state: 'running' }
+        })
+        fake.client.update({
+          sessionId,
+          update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+        })
+      }
       const close = vi.fn(() => {
-        closed = true
-        wake?.()
+        resolveRun?.()
       })
       const pushTurn = vi.fn(async () => {
-        queued++
-        wake?.()
+        endTurn('s')
         return { kind: 'accepted' as const }
       })
-      const sendMessage = vi.fn((request: TurnRequest) => ({
-        providerGeneration: resources.generation,
-        nativeResources: async () => resources,
-        pushTurn,
-        eventBatches: (async function* () {
-          let sequence = 0
-          while (!closed) {
-            while (queued > 0) {
-              queued--
-              yield {
-                sequence: sequence++,
-                events: [{ type: 'telemetry' as const, sessionId: request.sessionId! }]
-              }
-            }
-            if (!closed)
-              await new Promise<void>((resolve) => {
-                wake = resolve
-              })
-          }
-        })(),
-        close
-      }))
+      const sendMessage = vi.fn((request: TurnRequest) => {
+        queueMicrotask(() => endTurn(request.sessionId!))
+        return {
+          agent: fake.agent,
+          providerGeneration: resources.generation,
+          nativeResources: async () => resources,
+          pushTurn,
+          run: () =>
+            new Promise<{ unbound: [] }>((resolve) => {
+              resolveRun = () => resolve({ unbound: [] })
+            }),
+          close
+        }
+      })
       const execution = { id: backend, sendMessage } as unknown as RuntimeSessionAdapter
       const supervisor = new RuntimeSupervisor()
       const previous = new SessionRuntime(execution)
@@ -241,9 +240,9 @@ describe('native history composition', () => {
         sessionId: 's',
         text: 'first',
         cwd: '/actual/worktree',
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       }
-      for await (const event of previous.send(request)) expect(event.type).toBe('telemetry')
+      for await (const event of previous.send(request)) expect(event.type).toBe('session.state')
       supervisor.releaseRuntime('s', previous)
       expect(supervisor.peekRuntime('s')).toBe(previous)
       const refresh = createAgentRefresh(f.ctx, {
@@ -275,7 +274,7 @@ describe('native history composition', () => {
         cwd: prepared.value.sessionMeta!.cwd!,
         env: prepared.value.resolved.prepared.env
       }))
-        expect(event.type).toBe('telemetry')
+        expect(event.type).toBe('session.state')
       expect(sendMessage).toHaveBeenCalledOnce()
       expect(pushTurn).toHaveBeenCalledExactlyOnceWith({ text: 'next input' })
       expect(prepared.value.resolved.prepared.env).toMatchObject({ PROVIDER_ENV: 'override' })

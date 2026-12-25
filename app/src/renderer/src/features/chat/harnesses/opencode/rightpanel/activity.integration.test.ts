@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest'
 import {
   applyBackgroundEvent,
   emptyBackgroundState,
-  type BackgroundEvent
+  type BackgroundFact
 } from '../../../../../../../shared/background-task'
-import type { NormalizedEvent } from '../../../../../../../shared/ipc'
 import { OPENCODE_ACTIVITY_SAMPLE } from '../../../../../../../shared/contract-opencode-activity.testfixture'
 import { chatReducer, initialChatState } from '../../../reducer/chatReducer'
 import { partsText } from '../../../lib/parts'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../../../legacySessionEvent.testfixture'
 
 describe('OpenCode activity to panel projection', () => {
   it('consumes normalized child parts and journal progress through the production reducers', () => {
@@ -22,10 +22,10 @@ describe('OpenCode activity to panel projection', () => {
       for (const item of step.events)
         state = chatReducer(state, {
           type: 'RECV_EVENT',
-          event: item as NormalizedEvent
+          event: legacyToSessionEvent(item as LegacySessionEvent)
         }) as typeof state
-      for (const item of step.providerEvents)
-        background = applyBackgroundEvent(background, item as BackgroundEvent)
+      for (const item of step.facts)
+        background = applyBackgroundEvent(background, item as BackgroundFact)
     }
     expect(partsText(state.messages.flatMap((message) => message.parts))).not.toContain(
       'Found source'

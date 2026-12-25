@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState } from './chatReducer'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 
 describe('S6 recovered worktree isolation', () => {
   it.each([
@@ -16,7 +16,11 @@ describe('S6 recovered worktree isolation', () => {
     }
     const next = chatReducer(state, {
       type: 'RECV_EVENT',
-      event: { type: 'session.updated', sessionId: 's1', patch } as NormalizedEvent
+      event: legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's1',
+        patch
+      } as LegacySessionEvent)
     })
     expect(next.worktreeIsolation).toBe(isolated)
     expect(next.worktree).toEqual('worktree' in patch ? patch.worktree : state.worktree)

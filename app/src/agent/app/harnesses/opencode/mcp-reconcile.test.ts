@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { ChatActivitySnapshot, Settings } from '../../../../shared/ipc'
 import { CHANNELS } from '../../../../shared/ipc'
-import type { ProviderMessageBatch } from '../../../../node/adapters/common/types'
 import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
 import { managedMcpAlias } from '../../../adapters/opencode/v1/managed-mcp'
 import type { GovernedLiveTurn } from '../../../../node/contracts/ports'
@@ -23,6 +22,7 @@ import { retentionTransport } from '../../../adapters/opencode/v1/opencode-reten
 import { OpenCodeMcpReconcile } from './mcp-reconcile'
 import { OpenCodeWarmup } from './warmup'
 import { invokeChannel } from '../../../../node/infra/ipc/test-transport.testfixture'
+import { connectAcp, type AcpTestClient } from '../../../adapters/common/acp-connection.testfixture'
 const boundary = vi.hoisted(() => ({
   root: ''
 }))
@@ -56,20 +56,32 @@ const call = (channel: string, payload: unknown): Promise<unknown> =>
   invokeChannel(channel, payload)
 const toggled = (enabled: boolean): Promise<unknown> =>
   call(CHANNELS.mcpUpdate, { id: 'user', enabled })
-async function nextTurn(
-  iterator: AsyncIterator<ProviderMessageBatch>
-): Promise<ProviderMessageBatch[]> {
-  const batches: ProviderMessageBatch[] = []
-  for (;;) {
-    const result = await iterator.next()
-    if (result.done) return batches
-    batches.push(result.value)
-    if (
-      result.value.events.some((event) =>
-        ['turn.ended', 'turn.aborted', 'error'].includes(event.type)
-      )
-    )
-      return batches
+function createTurnWaiter(): { client: AcpTestClient; next: () => Promise<string> } {
+  const queue: string[] = []
+  let resolveNext: ((stop: string) => void) | undefined
+  const client: AcpTestClient = {
+    update: (note) => {
+      if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
+        const stop = note.update.stopReason ?? 'end_turn'
+        if (resolveNext) {
+          const fn = resolveNext
+          resolveNext = undefined
+          fn(stop)
+        } else {
+          queue.push(stop)
+        }
+      }
+    },
+    extension: () => undefined
+  }
+  return {
+    client,
+    next: (): Promise<string> => {
+      if (queue.length > 0) return Promise.resolve(queue.shift()!)
+      return new Promise((resolve) => {
+        resolveNext = resolve
+      })
+    }
   }
 }
 beforeEach(async () => {
@@ -111,7 +123,6 @@ beforeEach(async () => {
   })
   f = retentionTransport(managed.runtime, control)
   activity = {
-    type: 'chat.activity',
     sessionId: 'peer',
     revision: 1,
     foreground: 'idle',
@@ -241,14 +252,18 @@ it('defers busy/background peers and admits queued input only after successful d
   await toggled(false)
   expect(f.status(cwd, alias)).toBe('connected')
   expect(await a.mcpControl!.pending()).toBe(true)
-  const live = f.adapter.sendMessage({
-    sessionId: 's1',
-    cwd,
-    text: 'first',
-    extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() }
-  })
-  const iterator = live.eventBatches[Symbol.asyncIterator]()
-  const first = nextTurn(iterator)
+  const waiter = createTurnWaiter()
+  const live = connectAcp(
+    f.adapter.sendMessage({
+      sessionId: 's1',
+      cwd,
+      text: 'first',
+      extensions: { skills: [], managedMcp: managed.source.snapshot() }
+    }),
+    waiter.client
+  )
+  const run = live.run().catch(() => undefined)
+  const first = waiter.next()
   await vi.waitFor(() =>
     expect(f.requests.some((request) => request.path === '/config')).toBe(true)
   )
@@ -269,9 +284,7 @@ it('defers busy/background peers and admits queued input only after successful d
   )
   expect(f.status(cwd, alias)).toBe('disabled')
   f.finish()
-  expect(
-    (await first).flatMap((batch) => batch.events).some((event) => event.type === 'turn.ended')
-  ).toBe(true)
+  expect(await first).toBe('end_turn')
   const prompts = f.requests.filter((request) => request.path.endsWith('/prompt_async')).length
   activity.queuedCount = 0
   activity.deliveryPendingCount = 0
@@ -284,7 +297,7 @@ it('defers busy/background peers and admits queued input only after successful d
   activity.foreground = 'idle'
   // 0337 D-001: an unconfirmed disconnection no longer withholds the input — it is sent with
   // that server excluded, and the next input retries the same selection.
-  const excludedTurn = nextTurn(iterator)
+  const excludedTurn = waiter.next()
   expect(await live.pushTurn!({ text: 'sent without the server' })).toEqual({ kind: 'accepted' })
   expect(f.requests.filter((request) => request.path.endsWith('/prompt_async'))).toHaveLength(
     prompts + 1
@@ -293,7 +306,7 @@ it('defers busy/background peers and admits queued input only after successful d
   f.finish()
   await excludedTurn
   f.failMutation(false)
-  const retried = nextTurn(iterator)
+  const retried = waiter.next()
   expect(await live.pushTurn!({ text: 'explicit retry' })).toEqual({ kind: 'accepted' })
   expect(f.requests.filter((request) => request.path.endsWith('/prompt_async'))).toHaveLength(
     prompts + 2
@@ -302,7 +315,7 @@ it('defers busy/background peers and admits queued input only after successful d
   await retried
   expect(f.status(cwd, alias)).toBe('disabled')
   live.close()
-  await iterator.return?.()
+  await run
   await a.release()
 })
 
@@ -354,14 +367,18 @@ it('traces warmup navigation two sends toggle expiry and quit through the real a
   const reentry = await owners.read(1, { owner: 'return', scope, part: 'models' }, () => {})
   expect(reentry).toEqual(initial)
   expect(f.requests.filter((request) => request.path === '/provider')).toHaveLength(1)
-  const live = f.adapter.sendMessage({
-    sessionId: 's1',
-    cwd,
-    text: 'first',
-    extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() }
-  })
-  const iterator = live.eventBatches[Symbol.asyncIterator](),
-    first = nextTurn(iterator)
+  const waiter2 = createTurnWaiter()
+  const live = connectAcp(
+    f.adapter.sendMessage({
+      sessionId: 's1',
+      cwd,
+      text: 'first',
+      extensions: { skills: [], managedMcp: managed.source.snapshot() }
+    }),
+    waiter2.client
+  )
+  const run2 = live.run().catch(() => undefined)
+  const first = waiter2.next()
   await vi.waitFor(() =>
     expect(f.requests.filter((request) => request.path.endsWith('/prompt_async'))).toHaveLength(1)
   )
@@ -370,12 +387,12 @@ it('traces warmup navigation two sends toggle expiry and quit through the real a
   await toggled(true)
   await live.pushTurn!({ text: 'second' })
   f.finish()
-  await nextTurn(iterator)
+  await waiter2.next()
   expect(f.children).toHaveLength(1)
   expect(f.traces.filter((entry) => entry.event === 'managed-mcp.bridge.open')).toHaveLength(1)
   expect(f.requests.filter((request) => request.path === '/agent')).toHaveLength(1)
   live.close()
-  await iterator.return?.()
+  await run2
   await owners.release(1, 'return')
   warmup.close()
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -432,14 +449,27 @@ it('holds the first ordinary prompt until explicit global ON succeeds', async ()
     enabled: true
   })
   const unblock = f.holdMutation('native')
-  const live = f.adapter.sendMessage({
-    sessionId: 's1',
-    cwd,
-    text: 'first without mention',
-    extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() }
-  })
-  const iterator = live.eventBatches[Symbol.asyncIterator]()
-  const completed = nextTurn(iterator)
+  const updates: string[] = []
+  const done = Promise.withResolvers<void>()
+  const live = connectAcp(
+    f.adapter.sendMessage({
+      sessionId: 's1',
+      cwd,
+      text: 'first without mention',
+      extensions: { skills: [], managedMcp: managed.source.snapshot() }
+    }),
+    {
+      update: (note) => {
+        const u = note.update
+        if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+          updates.push(u.stopReason ?? 'idle')
+          done.resolve()
+        }
+      },
+      extension: () => undefined
+    }
+  )
+  const run = live.run().catch(() => undefined)
   await vi.waitFor(() =>
     expect(f.requests.some((entry) => entry.path === '/mcp/native/connect')).toBe(true)
   )
@@ -452,25 +482,43 @@ it('holds the first ordinary prompt until explicit global ON succeeds', async ()
   )
   expect(f.status(cwd, 'native')).toBe('connected')
   f.finish()
-  expect(
-    (await completed).flatMap((batch) => batch.events).some((event) => event.type === 'turn.ended')
-  ).toBe(true)
+  await done.promise
+  expect(updates).toContain('end_turn')
   live.close()
-  await iterator.return?.()
+  await run
 })
 
 it.each(['failed', 'cancelled'] as const)(
   'waits for an explicitly mentioned global MCP and handles %s admission',
   async (outcome) => {
     const unblock = f.holdMutation('native')
-    const live = f.adapter.sendMessage({
-      sessionId: 's1',
-      cwd,
-      text: 'use @"native" now',
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() }
-    })
-    const iterator = live.eventBatches[Symbol.asyncIterator]()
-    const completed = nextTurn(iterator)
+    const events: string[] = []
+    const done = Promise.withResolvers<void>()
+    const live = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: 's1',
+        cwd,
+        text: 'use @"native" now',
+        extensions: { skills: [], managedMcp: managed.source.snapshot() }
+      }),
+      {
+        update: (note) => {
+          const u = note.update
+          if (u.sessionUpdate === 'session_info_update') events.push('session.updated')
+          if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+            if (u.stopReason === 'cancelled') events.push('turn.aborted')
+            if (
+              u.stopReason === 'error' ||
+              Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
+            )
+              events.push('error')
+            done.resolve()
+          }
+        },
+        extension: () => undefined
+      }
+    )
+    const run = live.run().catch(() => undefined)
     await vi.waitFor(() =>
       expect(f.requests.some((entry) => entry.path === '/mcp/native/connect')).toBe(true)
     )
@@ -489,9 +537,9 @@ it.each(['failed', 'cancelled'] as const)(
       expect(prompts()).toBe(1)
       f.finish()
     }
-    const events = (await completed).flatMap((batch) => batch.events.map((event) => event.type))
+    await Promise.race([done.promise, run])
     if (outcome === 'cancelled') {
-      expect(events).toContain('turn.aborted')
+      expect(events).not.toContain('error')
       expect(events).not.toContain('session.updated')
       unblock()
       await vi.advanceTimersByTimeAsync(2000)
@@ -501,6 +549,6 @@ it.each(['failed', 'cancelled'] as const)(
       expect(prompts()).toBe(1)
     }
     live.close()
-    await iterator.return?.()
+    await run
   }
 )

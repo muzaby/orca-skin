@@ -17,6 +17,7 @@ import { OpenCodeInstances } from './instance-lifecycle'
 import { nativePathKey, sameNativePath } from './native-storage'
 import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
 import { reportError } from '../../../../node/infra/error-report'
+import { connectAcp } from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 const adapters: OpenCodeAdapter[] = []
@@ -397,19 +398,22 @@ describe('Owned server, directory lifecycle and actual SDK composition', () => {
       else if (consumer === 'history')
         operation = f.adapter.readHistory({ cwd: 'C:/one', sessionId: 's1' })
       else {
-        const live = f.adapter.sendMessage({
-          sessionId: 's1',
-          cwd: 'C:/one',
-          text: 'Hello',
-          extensions: { skills: [], hooks: { normalized: {} } }
-        })
-        operation = (async () => {
-          for await (const batch of live.eventBatches)
-            if (batch.events.some((e) => e.type === 'turn.ended')) {
-              live.close()
-              break
-            }
-        })()
+        const live = connectAcp(
+          f.adapter.sendMessage({
+            sessionId: 's1',
+            cwd: 'C:/one',
+            text: 'Hello',
+            extensions: { skills: [] }
+          }),
+          {
+            update: (note) => {
+              if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle')
+                live.close()
+            },
+            extension: () => undefined
+          }
+        )
+        operation = live.run().then(() => undefined)
       }
       const settled = vi.fn()
       const result = operation.then((value) => {

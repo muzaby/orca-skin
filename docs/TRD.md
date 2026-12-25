@@ -62,7 +62,7 @@ PRD §6.1 의 F1~F10 을 *수용 기준* 으로 구체화한다.
 | F19 | **런타임 모델 카탈로그** | `features/harnesses/common/runtime-catalog.ts` | 인증 뒤 Claude Code `availableModels` 수집 · 무효화 범위 · Fable 계열 · SDK 고정 핀 갱신. [ux-domains.md](arch/frontend/ux-domains.md) "Agent/model UX" | 0198·0202·0238·0246·0258 |
 | F20 | **실행 env 확장** | `adapters/common/harness-config.ts` · `app/deployment/spawn-env.ts` · `SessionAdapter.agentSpawnEnv` | host-managed provider 표식 · 폐쇄망 spawn env 주입점 · Code/Work 종류별 env. [security.md](arch/backend/security.md) "Agent provider auth token" | 0200·0207·0235 |
 | F21 | **Git 컴포저 행 · diff 타일** | `GitRow` · `DiffTileContent` · `infra/git/` 게이트웨이 | 브랜치·변경량·커밋별 패치·댓글 anchor, git 실행 횟수 축소. [IPC_CONTRACT §2.6-b](./IPC_CONTRACT.md) · [state.md](arch/frontend/state.md) §1.2.1 | 0201·0206·0241 |
-| F22 | **Git worktree 격리 세션** | `features/worktrees/` · `app/chat-turn/prepare-worktree.ts` | 신규 세션을 managed worktree 에서 실행 · 수명·표시명(`managed_worktrees`). IPC_CONTRACT §2.6-b 주석·§3 `worktree.preparing` | 0209~0211 |
+| F22 | **Git worktree 격리 세션** | `features/worktrees/` · `app/chat-turn/prepare-worktree.ts` | 신규 세션을 managed worktree 에서 실행 · 수명·표시명(`managed_worktrees`). IPC_CONTRACT §2.6-b 주석·§3 `worktree.progress` | 0209~0211 |
 | F23 | **TaskXXX 패널** | `TaskToolBody` · 계획/작업 패널 | 할 일 도구 4종 표시 · 기능 가용성 판정 · 재개. [claude-taskxxx-spec.md](claude-taskxxx-spec.md) | 0204·0212·0213·0215 |
 | F24 | **산출물 게시 · 아티팩트** | `features/artifacts`(main·renderer) · `publish_artifact` runtime tool | 게시 카드 · `/artifacts` 목록 · 공통 파일 뷰어 · Temp 앱 폴더 범위. [persistence.md](arch/backend/persistence.md) §1.4 · IPC_CONTRACT §2.6-a | 0223·0226·0230·0252·0257 |
 | F25 | **Work / Code 에이전트** | `features/agents` · `AgentModeToggle` · Work transcript 투영 | 종류별 프롬프트(`# Agent`)·권한 정책·표시. [system-prompt.md](arch/backend/system-prompt.md) · [rendering.md](arch/frontend/rendering.md) "Work/Code 표현" | 0224·0228·0234 |
@@ -109,6 +109,7 @@ electron-vite 환경 기준. 표 밖 의존성 추가 시 **사용자 승인 필
 | 마크다운 렌더링 | react-markdown + remark-gfm + shiki, 워커의 unified·remark-parse·remark-rehype, 화면의 hast-util-to-jsx-runtime | `^9` / `^4` / `^1`, 워커 파서 `^11`, JSX 변환 `^2` | 확정 (Phase A `feat-pretty-ui` 도입) | GFM (표·체크박스) + 코드 블록 syntax highlighting. shiki 번들은 11개 언어 (ts/js/tsx/jsx/python/bash/json/yaml/html/css/markdown) 로 제한 |
 | LLM 백엔드 SDK (Claude) | `@anthropic-ai/claude-agent-sdk` | **exact pin** (`app/package.json` — 모델 세대 추가 시 갱신) | 확정 (Phase 3 채택, 2026-05-18) | TypeScript SDK. 진입점 `query({ prompt, options })` — 대화는 세션당 장수명 채널(§7.1). 플랫폼별 native binary 는 `optionalDependencies` 자동 처리. 최소 요구 Node.js 18.14+. API 명세 SSOT 는 `docs/spec/claude/agent-sdk/typescript.md` |
 | HTTP (opencode) | `@opencode-ai/sdk` | 1.18.27 (exact) | 확정 | Orcinus orca가 소유한 CLI 서버의 SDK client; [기준/제약](opencode-sdk-spec.md) |
+| ACP(에이전트 포트) | `@agentclientprotocol/sdk` | 2.15.0 (exact) — `/experimental/v2` 진입점 | 사용자 승인 (2026-12-15) | 타입·메서드 상수·오류·앱 연결. 프록시(타입 `app/src/shared/acp/sdk.ts` · 값 `app/src/agent/adapters/common/acp-sdk.ts`)로만 import 한다 — [ADR-026](decisions/026-acp-sdk-adoption.md) · [ADR-030](decisions/030-acp-sdk-connect.md) |
 | 표준 MCP bridge | `@modelcontextprotocol/sdk` | 1.29.0 (exact) | 사용자 승인 | main 소유 loopback 서버에서 application 도구를 노출한다. [보안 경계](arch/backend/security.md) 참조 |
 | IPC | Electron 기본 ipcRenderer/ipcMain | — | 확정 | 별도 RPC 라이브러리 금지. main→renderer 는 Electron 가 ordered + lossless 보장 — 별도 메시지큐 미도입 (멀티 세션도 1채널 + `sessionId` 라우팅, [arch/frontend/state.md](arch/frontend/state.md) §2) |
 | IPC 보안 | `@electron-toolkit/preload` + contextBridge | ^3 | 확정 | preload 화이트리스트 |
@@ -151,7 +152,7 @@ electron-vite 환경 기준. 표 밖 의존성 추가 시 **사용자 승인 필
 | 채널 | 방향 | 요청 페이로드 (TS) | 응답·스트림 | zod 스키마 |
 |---|---|---|---|---|
 | `oo:chat:send` | R→M (invoke) | `SendChatMessage` = `{ sessionId: string \| null; text: string }` | `Promise<void>` (ack). 응답은 `oo:chat:event` 스트림 | SendChatMessage |
-| `oo:chat:event` | M→R (send) | — | `NormalizedEvent` (반복) | NormalizedEvent union (IPC_CONTRACT §3) |
+| `oo:chat:event` | M→R (send) | — | `SessionEvent` (반복) | `SessionEvent` union (IPC_CONTRACT §3) |
 | `oo:chat:cancel` | R→M (invoke) | `CancelChat` = `{ sessionId: string }` | `Promise<void>` — `AbortSignal` 전파 | CancelChat |
 | `oo:backend:list` | R→M (invoke) | — | `BackendListResult` = `{ backends: { id: Backend; installed: boolean; version?: string }[]; active?: Backend }` | (검증 생략) |
 | `oo:install:start` | R→M (invoke) | `StartInstall` = `{ backend: Backend }` | `Promise<void>` (ack). 진행은 `oo:install:status` 스트림. 현재 claude 는 SDK `optionalDependencies` 자동 해소 → 즉시 `done: true` | StartInstall |
@@ -181,7 +182,7 @@ Phase 2 범위 밖 (예약 — 도입 시점에 재등록):
 interface OoApi {
   chat: {
     send(req: { sessionId: string | null; text: string }): Promise<void>;
-    onEvent(handler: (ev: NormalizedEvent) => void): () => void;  // unsubscribe 함수 반환
+    onEvent(handler: (ev: SessionEvent) => void): () => void;  // unsubscribe 함수 반환
     cancel(sessionId: string): Promise<void>;
   };
   backend: {
@@ -219,7 +220,7 @@ Renderer 코드는 `window.oo.*` 만으로 통신 (ipcRenderer 직접 접근 금
 
 ### 5.4 스트림 종료 신호
 
-- `oo:chat:event` 스트림: `NormalizedEvent` 의 `telemetry`(구 `result`)·`error`·`turn.aborted` 중 하나가 **턴을 닫는다** → Renderer가 `inflight` 플래그 해제. `turn.ended`(Stop hook)는 terminal 이 아니다 (IPC_CONTRACT §3).
+- `oo:chat:event` 스트림: 채널 세션의 ACP `state_update` 중 끝 사유(`stopReason`)가 있는 `idle` 하나가 **턴을 닫는다** → Renderer가 `inflight` 플래그 해제. 사용량 갱신과 실패 알림은 닫지 않는다 ([ADR-028](decisions/028-session-events-screen.md)).
 - `oo:install:status` 스트림: `{ step: 'complete' | 'failed' }` 도착 시 설치 프로세스 종료.
 
 ---
@@ -234,17 +235,17 @@ TS 타입 정의의 단일 출처. 구현은 `app/src/shared/ipc.ts` (zod-free) 
 type Backend = 'claude';
 ```
 
-### 6.2 NormalizedEvent (어댑터→Renderer 정규화 스트림)
+### 6.2 SessionEvent (창·호스트 간 세션 이벤트 스트림)
 
-와이어 `oo:chat:event`의 현행 타입은 [shared/ipc.ts](../app/src/shared/ipc.ts)의 `NormalizedEvent`다. Claude 원본은 [claude-map.ts](../app/src/agent/adapters/claude/map.ts)가 정규화하며, 원본 SDK 타입을 renderer에 직접 전달하지 않는다.
+와이어 `oo:chat:event`의 현행 타입은 [shared/session-events.ts](../app/src/shared/session-events.ts)의 `SessionEvent`다. 어댑터는 원본 신호를 내부 `HarnessEvent` 로 해석한 뒤 ACP v2([shared/acp/v2.ts](../app/src/shared/acp/v2.ts))로 출력하며, 원본 SDK 타입을 renderer에 직접 전달하지 않는다.
 멀티세션 이벤트는 `sessionId`로 라우팅한다. 동시성·큐는 [runtime-ipc.md](arch/backend/runtime-ipc.md), renderer 소비는 [state.md](arch/frontend/state.md)가 설명한다.
 
 도구 이름·입력의 백엔드 간 표준화는 PRD OQ10의 미결정이다. OpenCode mapping은 [연구 가이드](etc/study/opencode/orca-migration-guide.md)의 권고이며 아직 이 와이어에 연결하지 않았다.
 
 ### 6.3 SessionAdapter (공통 인터페이스)
 
-계약 정본은 [adapters/common/types.ts](../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`·`ProviderMessageBatch`, 입력은 [adapters/common/turn.ts](../app/src/agent/adapters/common/turn.ts)의 `TurnRequest`다.
-`sendMessage(req)`는 `LiveTurn`을 반환하고 소비자는 `eventBatches`를 읽는다. `describe`·`complete`·`classifyError`와 제어 메서드도 새 어댑터의 이식 범위이며, 단순 HTTP prompt 연결만으로 구현이 끝나지 않는다.
+계약 정본은 [adapters/common/types.ts](../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`, 입력은 [adapters/common/turn.ts](../app/src/agent/adapters/common/turn.ts)의 `TurnRequest`다.
+`sendMessage(req)`는 `LiveTurn`을 반환하고, 처리기는 `run()`으로 채널을 돌리며 하네스가 한 일을 ACP v2 갱신으로 받는다. `describe`·`complete`·`classifyError`와 제어 메서드도 새 어댑터의 이식 범위이며, 단순 HTTP prompt 연결만으로 구현이 끝나지 않는다.
 현행 책임은 [adapters.md](arch/backend/adapters.md), OpenCode와의 차이는 [연구 가이드](etc/study/opencode/orca-migration-guide.md)를 참조한다.
 
 ### 6.4 세션 목록 DTO
@@ -374,7 +375,7 @@ const q = query({
     // permissionMode · canUseTool · hooks · plugins · settings · env — adapters.md §1.3·§1.7
   }
 });
-for await (const msg of q) yield claudeToNormalized(msg); // SDKMessage → NormalizedEvent[] (claude-map.ts)
+for await (const msg of q) /* SDKMessage → HarnessEvent → ACP v2 (adapters/claude/map.ts) */
 ```
 
 - `prompt: AsyncIterable<SDKUserMessage>`: 한 번 spawn 한 채널에 턴마다 `pushTurn` 으로 입력을 넣는다(첨부 이미지·텍스트 블록 포함 — `buildTurnContent`). 채널이 죽으면 다음 send 가 spawn+resume 콜드 패스로 간다.
@@ -384,7 +385,7 @@ for await (const msg of q) yield claudeToNormalized(msg); // SDKMessage → Norm
 
 **첫 응답에서 sessionId 추출**:
 - 첫 SDKMessage 가 `SDKSystemMessage(subtype: 'init')` — 그 `session_id` 필드 추출
-- 현행 구현은 `session.updated` 등 `NormalizedEvent`로 정규화한다 ([claude-map.ts](../app/src/agent/adapters/claude/map.ts), TRD §6.2).
+- 현행 구현은 `session.info` 등 `SessionEvent`로 전달한다 ([claude-map.ts](../app/src/agent/adapters/claude/map.ts), TRD §6.2).
 - Renderer 가 받아서 `state.sessionId` 에 저장
 
 **인증 만료 감지**:
@@ -505,7 +506,7 @@ Phase 1 MVP 범위 밖. **anchor 수준만 언급** (자세한 설계는 향후)
 - **(anchor) OpenAI Compatible 백엔드** — `SessionAdapter` 인터페이스 재활용 가능. 3번째 어댑터 구현체 추가.
 - ~~(anchor) Agent SDK 고급 기능~~ — **구현됨**: `permissionMode` / `canUseTool` / `hooks` / `createSdkMcpServer`(runtime tool) / `plugins` / `forkSession` / `AsyncIterable<SDKUserMessage>` 스트리밍 입력 — 채택 표는 [arch/backend/adapters.md](arch/backend/adapters.md) §1.7. `startup()` 사전 워밍은 쓰지 않는다. 권한 **기본 정책값**은 OQ9 로 열려 있다.
 - **(anchor) 어댑터 도구명 정규화 (OQ10)** — claude vs opencode 의 `tool_use.name` / `tool_use.input` 차이 해소 정책. PRD §11 OQ10 결정 후 어댑터별 매핑 표 확정.
-- ~~(anchor) ChatEvent sessionId 확장~~ — **구현됨**: 모든 `NormalizedEvent` 가 `sessionId` 를 싣고 renderer store 가 키 라우팅한다(IPC 1채널 유지 — [arch/frontend/state.md](arch/frontend/state.md) §2).
+- ~~(anchor) ChatEvent sessionId 확장~~ — **구현됨**: 모든 `SessionEvent` 가 `sessionId` 를 싣고 renderer store 가 키 라우팅한다(IPC 1채널 유지 — [arch/frontend/state.md](arch/frontend/state.md) §2).
 - **(구현됨) MCP & Skill 통합 레이어** — 정규 소스 = `~/.config/orcinus-orca/sources/mcp/mcp.json`(순정 Claude `mcpServers` 스키마 + `${VAR}`, 평문 비밀 0). 비밀은 secret-store(safeStorage, env-var 이름 키잉), enabled/description 은 settings. `${VAR}` resolver = `${BINDING:<id>}` → secret-store → allowlist env(미해결 시 서버 드롭). **변환기**(`resolveMcpConfig`, 순수 — opencode 대칭 짝은 미구현). 배포기가 활성 MCP·skill 을 `dist/<engine>/plugins/orcinus-orca/` plugin 패키지로 렌더하고 query 는 `options.plugins` 로 로드한다(0058). 사용자 `~/.claude/skills` 는 wrapper plugin, 설정 범위는 `settingSources: ['project','local']`(0117). agents·commands 는 engine-specific 이라 배포하지 않는다. 상세 [standardization.md](arch/backend/standardization.md) §5.1 · [security.md](arch/backend/security.md) §1.4.
 - **(anchor) Captures 확장** — PRD §9 Future Scope. 별도 IPC 도메인 + 모듈 추가. (Projects 는 구현됨 — §2 F30·IPC_CONTRACT §2.7-b.)
 - ~~(anchor) 멀티 세션 / 과거 대화 목록~~ — **구현 완료** (세션별 SessionRuntime + 사이드바 세션 목록 + FTS 검색 — runtime-ipc.md §1). 비활성 세션 표시는 nav 세션 행 상태 아이콘(0249·0254)으로 구현했고 세션 탭은 두지 않는다.
@@ -523,7 +524,7 @@ Phase 1 MVP 범위 밖. **anchor 수준만 언급** (자세한 설계는 향후)
 
 ### 단위 테스트 (Vitest)
 
-- **어댑터**: `NormalizedEvent` 정규화 (`claude/map.ts` — SDKMessage→NormalizedEvent), 에러 감지 (auth.expired 패턴, SDK throw 처리)
+- **어댑터**: `HarnessEvent` 해석과 ACP v2 출력 (`claude/map.ts` — SDKMessage→`HarnessEvent`), 에러 감지 (auth.expired 패턴, SDK throw 처리)
 - **Reducer**: `chatReducer` 액션별 상태 전이 정확성 (parts/ask/permission 계열 스위트)
 - **IPC 검증**: zod 스키마 (SendChatMessage, Settings, InstallStatus 등 — `protocol.*.test.ts`)
 - **런타임/기능 슬라이스**: scheduler(cron 검증·겹침 방지)·usage(집계/한도 파생)·updater(재시작 게이트)·boot-report 등 — 각 슬라이스 동거 `*.test.ts`

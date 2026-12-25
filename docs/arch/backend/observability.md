@@ -58,9 +58,9 @@ rg -o "\.info\('[a-z.]+'" app/src/main --glob '!**/*.test.ts' | sed "s/.*'\(.*\)
 
 - prod 파일에 남는 것 = 카탈로그 `info` + 모든 `warn`/`error`. 그 외는 `debug`(dev 전용).
 - 앱 생명주기·부팅 스텝·DB 마이그레이션·세션 생성/재개·chat 턴 시작/완료/실패(메타만)·엔진 spawn·업데이터·스케줄러·확장 배포·설정 변경(키 이름만)·IPC 검증 실패.
-- **금지**: 프롬프트/응답/도구 입출력 원문 · 스트리밍 델타(`message.delta`·`message.reasoning.delta` — **전 레벨·전 경로**, 구 콘솔 wire 덤프 포함, 사용자 결정 2026-07-18) · 함수 진입/종료 · 렌더링 상태 변경 · 비밀(마스킹 의무).
-- **dev 전용 예외(사용자 결정 2026-07-18)**: 디버그 패널 "로그" 스위치 ON 일 때만 발화하는 `ipc.wire.event` debug 레코드는 outbound `NormalizedEvent` payload 전체(redaction·8KB 절단 통과)를 실을 수 있다 — debug 레벨 + 스위치 게이트의 이중 방어. 델타 2종은 이 예외에서도 제외.
-- **prod opt-in 예외(0144, 사용자 결정 2026-07-22)**: orcinus-orca.json `"debug": true` 면 prod 도 `ipc.wire.event` 스트림을 파일에 남긴다 — 단 sink 가 `stripMessageContent` 로 **메시지 본문**(`text`·`message`·`attachmentViews`)을 제거하고 `type`·`sessionId`·`toolName` 등 비내용 메타만 남긴다. 대화 내용 유출 없이 흐름만 재구성하기 위함. dev sink(위)는 풀 payload 유지(무회귀). 델타 2종은 prod 경로에서도 제외. **범위 밖**: `tool.call.*` args/result(도구 I/O)는 요구 범위 밖으로 유지되나 redaction(비밀 마스킹·8KB 절단)은 계속 통과 — 완전 제거는 후속 판단.
+- **금지**: 프롬프트/응답/도구 입출력 원문 · 스트리밍 델타(`agent_message_chunk`·`agent_thought_chunk` — **전 레벨·전 경로**, 구 콘솔 wire 덤프 포함, 사용자 결정 2026-07-18) · 함수 진입/종료 · 렌더링 상태 변경 · 비밀(마스킹 의무).
+- **dev 전용 예외(사용자 결정 2026-07-18)**: 디버그 패널 "로그" 스위치 ON 일 때만 발화하는 `ipc.wire.event` debug 레코드는 창에 보내는 세션 이벤트 payload 전체(redaction·8KB 절단 통과)를 실을 수 있다 — debug 레벨 + 스위치 게이트의 이중 방어. 델타 2종은 이 예외에서도 제외.
+- **prod opt-in 예외(0144, 사용자 결정 2026-07-22)**: orcinus-orca.json `"debug": true` 면 prod 도 `ipc.wire.event` 스트림을 파일에 남긴다 — 단 sink 가 `stripMessageContent` 로 **메시지 본문**(메시지 갱신의 `content` · 대기 입력의 ACP 블록 · `oo.text` · `oo.attachmentViews`)을 제거하고 종류·세션·메시지 id 등 비내용 메타만 남긴다. 대화 내용 유출 없이 흐름만 재구성하기 위함. dev sink(위)는 풀 payload 유지(무회귀). 델타 2종은 prod 경로에서도 제외. **범위 밖**: `tool_call_update` 의 입력·출력(도구 I/O)은 요구 범위 밖으로 유지되나 redaction(비밀 마스킹·8KB 절단)은 계속 통과 — 완전 제거는 후속 판단.
 - 로그 문자열은 영어(root AGENTS.md §6).
 
 ## 6. 비범위 / Future

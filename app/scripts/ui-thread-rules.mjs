@@ -177,7 +177,12 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
             for (const host of rule.hosts) {
               if (!zFrom.has(host)) continue
               if (rule.allow?.[host]?.includes(rest)) continue
-              fail('e', file, imp.line, `구역(${host})에서 금지 패키지 \`${target.package}\` import`)
+              fail(
+                'e',
+                file,
+                imp.line,
+                `구역(${host})에서 금지 패키지 \`${target.package}\` import`
+              )
             }
           }
         }
@@ -218,7 +223,8 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
 
   const importers = new Map(prod.map((f) => [f, []]))
   for (const f of prod) {
-    for (const edge of edges.get(f)) importers.get(edge.to).push({ from: f, typeOnly: edge.typeOnly })
+    for (const edge of edges.get(f))
+      importers.get(edge.to).push({ from: f, typeOnly: edge.typeOnly })
   }
 
   const place = (assigned) => {
@@ -240,7 +246,7 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
       if (base) subject.set(f, base)
     }
     // P3 — 값 참조를 따라 결합을 내린다.
-    for (let changed = true; changed; ) {
+    for (let changed = true; changed;) {
       changed = false
       for (const f of prod) {
         const from = subject.get(f)
@@ -257,7 +263,7 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
     }
     // P5 — 값으로 닿지 않는 파일은 참조하는 파일들의 결합.
     const typed = new Map()
-    for (let changed = true; changed; ) {
+    for (let changed = true; changed;) {
       changed = false
       for (const f of prod) {
         if (subject.has(f)) continue
@@ -306,7 +312,12 @@ export function judgeExecution({ files, importsOf, resolve, exists, allowed = AL
   for (const f of prod) {
     const expected = subject.get(f)
     if (expected && expected !== rootOf(f)) {
-      fail('m', f, 0, `판정된 실행 주체 자리 \`src/${expected}/\` 와 위치 \`src/${rootOf(f)}/\` 가 다르다`)
+      fail(
+        'm',
+        f,
+        0,
+        `판정된 실행 주체 자리 \`src/${expected}/\` 와 위치 \`src/${rootOf(f)}/\` 가 다르다`
+      )
     }
   }
 
@@ -916,6 +927,116 @@ export const ALLOWED = {
       {
         file: 'scripts/policy/worktree-root-wiring.test.ts',
         reason: 'worktree 루트를 파생하는 모든 호출 자리의 컴포지션 소스 스윕'
+      },
+      {
+        file: 'scripts/policy/legacy-hook-contract.test.ts',
+        reason: '결정형 hook 계약 잔재 스윕(ADR-014) — 소스·현재 상태 문서를 문자열로 읽는다'
+      },
+      {
+        file: 'scripts/policy/session-protocol-docs.test.ts',
+        reason: 'ADR-015 ↔ Node 쪽 규칙(app/src/AGENTS.md)·현재 상태 문서의 경로·링크 대조'
+      },
+      {
+        file: 'scripts/policy/session-event-exits.test.ts',
+        reason: '에이전트 호스트 소스의 세션 이벤트 출구 전수 스윕(0346 IT-01)'
+      },
+      {
+        file: 'scripts/policy/session-publisher-adr.test.ts',
+        reason: 'ADR-016 ↔ 현재 상태 문서의 경로·버스 서술 대조(0346 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-agent-port-adr.test.ts',
+        reason: 'ADR-017 ↔ 목록·라우팅·용어집·정규화 계층 문서의 에이전트 포트 대조(0347 AT-03)'
+      },
+      {
+        file: 'scripts/policy/opencode-acp-port-docs.test.ts',
+        reason: '정규화 계층 문서 ↔ OpenCode 에이전트 포트 대응 경로 대조(0348 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-session-processor-adr.test.ts',
+        reason: 'ADR-018 ↔ 목록·라우팅·정규화 계층 문서의 세션 처리기 대조(0350 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-content-adr.test.ts',
+        reason: 'ADR-019 ↔ 목록·라우팅·정규화 계층 문서의 내용 갱신·확장·하위 세션 대조(0351 AT-03)'
+      },
+      {
+        file: 'scripts/policy/acp-config-adr.test.ts',
+        reason:
+          'ADR-020 ↔ 목록·라우팅·정규화 계층 문서의 설정 옵션·같은 공급자 모델 변경 대조(0352 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-prompt-adr.test.ts',
+        reason: 'ADR-021 ↔ 목록·라우팅·정규화 계층 문서의 포트 prompt 제출 대조(0353 AT-03)'
+      },
+      {
+        file: 'scripts/policy/acp-insertion-adr.test.ts',
+        reason:
+          'ADR-022 ↔ 목록·라우팅·정규화 계층·런타임·IPC 계약 문서의 삽입 확정 대조(0354 AT-03)'
+      },
+      {
+        file: 'scripts/policy/acp-user-requests-adr.test.ts',
+        reason: 'ADR-023 ↔ 목록·라우팅·정규화 계층 문서의 사용자 응답 요청 대조(0355 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-background-adr.test.ts',
+        reason: 'ADR-024 ↔ 목록·라우팅·정규화 계층 문서의 백그라운드 갱신 대조(0356 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-control-adr.test.ts',
+        reason: 'ADR-025 ↔ 목록·라우팅·정규화 계층 문서의 백그라운드 제어 대조(0357 AT-02)'
+      },
+      {
+        file: 'scripts/policy/acp-sdk-proxy.test.ts',
+        reason:
+          'ACP SDK 지정자가 프록시 층 두 파일에만 있는지 저장소 전체를 스윕(0358 AT-01 · ADR-026)'
+      },
+      {
+        file: 'scripts/policy/acp-sdk-adr.test.ts',
+        reason: 'ADR-026 ↔ ADR-015·목록·라우팅·정규화 계층 문서의 ACP SDK 채택 대조(0358 AT-02)'
+      },
+      {
+        file: 'scripts/policy/session-events-storage-adr.test.ts',
+        reason: 'ADR-027 ↔ ADR-015·목록·라우팅·런타임 문서의 저장 세션 이벤트 계약 대조(0359 AT-02)'
+      },
+      {
+        file: 'scripts/policy/session-events-screen-adr.test.ts',
+        reason:
+          'ADR-028 ↔ ADR-015·ADR-027·목록·라우팅·IPC·화면 상태 문서의 창 세션 이벤트 계약 대조(0360 AT-02)'
+      },
+      {
+        file: 'scripts/policy/shell-lifecycle-adr.test.ts',
+        reason:
+          'ADR-029 ↔ 실행 모델 수명 이벤트 행·ADR-015·ADR 목록·라우팅 문서의 셸 수명 이벤트 이름 대조(0361 AT-01)'
+      },
+      {
+        file: 'scripts/policy/background-facts-retired.test.ts',
+        reason:
+          '0363 AT-02 — app/src 프로덕션 소스·현재 상태 문서의 옛 백그라운드 이름 스윕과 백그라운드 문서·IPC 계약 대조'
+      },
+      {
+        file: 'scripts/policy/background-facts-types.test.ts',
+        reason:
+          '0363 IT-04 — 에이전트 확장 갱신·노드 묶음·공용 세션 이벤트 타입을 함께 컴파일해 끝 상태 타입 대조'
+      },
+      {
+        file: 'scripts/policy/processor-events-retired.test.ts',
+        reason:
+          '0364 AT-02 — 어댑터 밖 에이전트·노드 공용 소스의 옛 출력 이름 스윕과 로그 문서의 델타 이름 대조'
+      },
+      {
+        file: 'scripts/policy/acp-only-output.test.ts',
+        reason:
+          '0365 AT-02 — 코드·실기 도구·현재 상태 문서의 옛 이벤트 이름·종류 스윕과 IPC 계약 3절 행 대조'
+      },
+      {
+        file: 'scripts/policy/acp-sdk-connect.test.ts',
+        reason:
+          '0366 AT-02 — 코드·실기 도구의 옛 포트 이름 스윕, SDK 앱을 만드는 두 자리와 결정 기록·현재 상태 문서 대조'
+      },
+      {
+        file: 'scripts/policy/send-progress-adr.test.ts',
+        reason: '0367 AT-04 — 보내기 진행 표시의 결정 기록과 현재 상태 문서 대조'
       }
     ],
     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
@@ -923,6 +1044,40 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/artifact-sdk-live.test.ts',
         reason: '실제 SDK·CLI 평가(opt-in) — 에이전트 발행기·어댑터와 데이터 기록기를 함께 조립'
+      },
+      {
+        file: 'scripts/e2e/claude-acp-port.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — 에이전트 포트의 삽입·상태 갱신과 prompt·cancel 실측(0347 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/claude-acp-content.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — ACP v2 내용 갱신·하위 세션 소개·확장 전달 실측(0351 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/claude-acp-config.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — ACP v2 설정 옵션(model·effort·permission_mode) 전환과 채널 유지 실측(0352 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/claude-acp-background.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — ACP v2 백그라운드 셸 터미널·명령 패치·목록·종료 실측(0356 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/claude-acp-cancel.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — ACP v2 백그라운드 셸 terminal/cancel 중지·종료·재중지 거부 실측(0357 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/opencode-acp-port.cli.integration.test.ts',
+        reason:
+          '실제 OpenCode CLI 통합 — 에이전트 포트의 삽입·상태 갱신과 prompt·cancel 실측(0348 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/opencode-acp-content.cli.integration.test.ts',
+        reason: '실제 OpenCode CLI 통합 — ACP v2 내용 갱신·완료·유휴 상태 실측(0351 AT-02)'
       },
       {
         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
@@ -947,6 +1102,61 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/managed-mcp.cli.integration.test.ts',
         reason: '실제 OpenCode CLI 가 데이터 쪽 관리 MCP 문서를 읽는 통합'
+      },
+      {
+        file: 'scripts/e2e/session-events-storage.test.ts',
+        reason:
+          '0359 AT-01 — 에이전트 어댑터·처리기·송신기와 데이터 수신기·기록기를 함께 조립해 저장 골든 대조'
+      },
+      {
+        file: 'scripts/e2e/session-events-source.test.ts',
+        reason:
+          '0359 IT-01 — 에이전트 처리기 client 수신 ACP 열과 저장 프레임·데이터 기록을 함께 조립해 단일 원천 대조'
+      },
+      {
+        file: 'scripts/e2e/session-events-screen.test.ts',
+        reason:
+          '0360 AT-01 — 에이전트 어댑터·처리기·송신기·데이터 기록기와 화면 store 를 함께 조립해 화면 골든 대조'
+      },
+      {
+        file: 'scripts/e2e/session-events-screen-source.test.ts',
+        reason:
+          '0360 IT-01 — 에이전트 처리기 client 수신 ACP 열과 창 프레임·저장 프레임을 함께 조립해 단일 원천 대조'
+      },
+      {
+        file: 'scripts/e2e/session-events-harness.testfixture.ts',
+        reason: '0359 AT-01·IT-01 공용 조립 하네스 — 에이전트 송신기와 데이터 기록기 연결'
+      },
+      {
+        file: 'scripts/e2e/session-events-storage.testfixture.ts',
+        reason: '0359 AT-01·IT-01 공용 입력 표본 — 에이전트 어댑터·송신기와 데이터 기록기 대조 입력'
+      },
+      {
+        file: 'scripts/e2e/background-facts.test.ts',
+        reason:
+          '0363 AT-01 — 에이전트 어댑터·처리기·제어기와 데이터 수신기·기록 질의, 창 패널 store 를 함께 조립해 백그라운드 골든 대조'
+      },
+      {
+        file: 'scripts/e2e/background-facts.testfixture.ts',
+        reason: '0363 AT-01 입력 표본·가짜 기록 DB — 데이터 기록 질의 대조 입력'
+      },
+      {
+        file: 'scripts/e2e/processor-turns.test.ts',
+        reason:
+          '0364 AT-01 — 에이전트 어댑터·처리기·조정자·송신기와 데이터 수신기·기록기, 창 store 를 함께 조립해 대화 골든 대조'
+      },
+      {
+        file: 'scripts/e2e/processor-turns.testfixture.ts',
+        reason: '0364 AT-01 입력 표본 — 하네스 메시지와 데이터 기록기 대조 입력'
+      },
+      {
+        file: 'scripts/e2e/send-progress.test.ts',
+        reason:
+          '0367 IT-01 — 에이전트 보내기·중단 핸들러·점유·조정자·발행기와 화면 store 를 함께 조립해 진행 표시가 켜지고 꺼지는 자리 대조'
+      },
+      {
+        file: 'scripts/e2e/send-progress.testfixture.ts',
+        reason: '0367 IT-01 조립 하네스 — 에이전트 보내기 경로와 화면 store 연결'
       }
     ]
   }

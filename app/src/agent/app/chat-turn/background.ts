@@ -1,11 +1,11 @@
 import { CHANNELS } from '../../../shared/ipc'
+import { backgroundFactEvent } from '../../../shared/background-fact-event'
 import {
   BackgroundStateSchema,
   StopBackgroundTaskSchema,
   PromoteBackgroundTaskSchema
 } from '../../../node/shared/protocol'
 import { BackgroundController } from '../../features/chat/background-controller'
-import { broadcastBackgroundEvent } from '../../../node/infra/ipc/send'
 import { handle } from '../../../node/infra/ipc/handle'
 import type { ChatDeps } from './deps'
 
@@ -14,7 +14,8 @@ export function registerBackgroundHandlers(deps: ChatDeps): BackgroundController
     tracker: deps.backgroundTasks,
     persist: (event, committed) => deps.persistence.persistProviderEvent(event, committed),
     load: deps.loadBackgroundEvents,
-    publish: broadcastBackgroundEvent,
+    publish: (fact) =>
+      deps.publisher.publish({ route: 'background', event: backgroundFactEvent(fact) }),
     runtime: (sessionId) => {
       const live = deps.supervisor.peekRuntime(sessionId)
       return live

@@ -60,7 +60,8 @@ export interface BackgroundCallPatch {
   usage?: unknown
 }
 type Envelope = { sessionId: string; source: BackgroundEventSource }
-export type BackgroundEvent = Envelope &
+/** 하네스가 낸 백그라운드 사실 — 기록 행 모양 그대로다(ACP 확장 `_com.orcinus-orca/background_fact` 의 `fact`). */
+export type BackgroundFact = Envelope &
   (
     | {
         type: 'background.task'
@@ -97,7 +98,8 @@ export type BackgroundEvent = Envelope &
         error?: string
       }
   )
-export type ProviderMessageEvent = Envelope & {
+/** 하네스 원본 기록 — 기록만 한다(ACP 확장 `_com.orcinus-orca/provider_message` 의 `record`). */
+export type ProviderMessageRecord = Envelope & {
   type: 'provider.message'
   raw: unknown
   interpretationErrors?: string[]
@@ -253,7 +255,7 @@ function freshTask(taskId: string, source: BackgroundEventSource): BackgroundTas
     terminalEvidence: []
   }
 }
-export function backgroundEventKey(event: BackgroundEvent | ProviderMessageEvent): string {
+export function backgroundEventKey(event: BackgroundFact | ProviderMessageRecord): string {
   const { source, ...payload } = event
   return JSON.stringify([source.generation, source.uuid ?? source.sequence, payload])
 }
@@ -286,7 +288,7 @@ function mergeTask(
 }
 export function applyBackgroundEvent(
   state: BackgroundSessionState,
-  event: BackgroundEvent
+  event: BackgroundFact
 ): BackgroundSessionState {
   const eventKey = backgroundEventKey(event)
   if (state.seenEvents?.[eventKey]) return state

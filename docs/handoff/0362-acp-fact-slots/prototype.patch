@@ -1,0 +1,403 @@
+diff --git a/app/src/agent/adapters/claude/adapter.ts b/app/src/agent/adapters/claude/adapter.ts
+index 2575e9a..544089e 100644
+--- a/app/src/agent/adapters/claude/adapter.ts
++++ b/app/src/agent/adapters/claude/adapter.ts
+@@ -1271,17 +1271,21 @@ export class ClaudeAdapter implements SessionAdapter {
+             phase: 'sendMessage'
+           })
+           const event = errorEvent(classified, ctx.sessionId)
++          // The iterator itself failed during this submitted response, rather than replaying
++          // a provider terminal. A queued/rolled-back input still lacks a committed owner.
++          if (submittedPrompt) event.responseInputIds = [submittedPrompt]
++          // 분류된 실패는 구간을 닫는 idle 이 싣는다(0362) — 실패 신호를 끝보다 먼저 준다. 다른 갱신의 차례는 그대로다.
++          for (const signal of acpContent.map([event])) lifecycle.apply(signal)
+           lifecycle.apply({
+             kind: 'ended',
+             stopReason: 'error',
+             error: { code: ACP_INTERNAL_ERROR, message: classified.message }
+           })
+-          // The iterator itself failed during this submitted response, rather than replaying
+-          // a provider terminal. A queued/rolled-back input still lacks a committed owner.
+-          if (submittedPrompt) event.responseInputIds = [submittedPrompt]
++          for (const signal of acpContent.map(events)) lifecycle.apply(signal)
+           events.push(event)
++        } else {
++          for (const signal of acpContent.map(events)) lifecycle.apply(signal)
+         }
+-        for (const signal of acpContent.map(events)) lifecycle.apply(signal)
+         if (events.length > 0) yield { sequence: sequence++, events }
+       } finally {
+         // 어떤 경로로 끝나든 입력 스트림을 닫아(멱등) 핸들/서브프로세스 누수를 막는다.
+diff --git a/app/src/agent/adapters/common/acp-content.ts b/app/src/agent/adapters/common/acp-content.ts
+index f1c81b7..960ae5e 100644
+--- a/app/src/agent/adapters/common/acp-content.ts
++++ b/app/src/agent/adapters/common/acp-content.ts
+@@ -29,6 +29,7 @@ import type {
+ import type { NormalizedEvent } from '../../../shared/ipc'
+ import { ACP_INTERNAL_ERROR, type AcpLifecycleSignal } from './acp-port'
+ import { acpChildSession, acpChildToolRun } from '../../../shared/acp-child-session'
++import { withIsErrorMeta, withRetractedMeta, withSessionMeta } from './acp-oo-meta'
+ 
+ const META = 'com.orcinus-orca/'
+ 
+@@ -78,7 +79,9 @@ function meta(fields: Record<string, unknown>): AcpMeta | undefined {
+ }
+ const withMeta = <T extends object>(update: T, fields: Record<string, unknown>): T => {
+   const value = meta(fields)
+-  return value ? { ...update, _meta: value } : update
++  if (!value) return update
++  const prior = (update as { _meta?: AcpMeta | null })._meta
++  return { ...update, _meta: prior ? { ...prior, ...value } : value }
+ }
+ 
+ /** 작업 단계 → 하위 세션 상태. started 는 running, 정착은 idle(완료 end_turn · 실패 error · 멈춤 cancelled). */
+@@ -448,22 +451,20 @@ export function createAcpContent(
+               : event.isError
+                 ? 'failed'
+                 : 'completed'
++            const settled = {
++              sessionUpdate: 'tool_call_update' as const,
++              toolCallId: event.toolRunId,
++              status,
++              rawOutput: event.result
++            }
+             emit(
+-              withMeta(
+-                {
+-                  sessionUpdate: 'tool_call_update' as const,
+-                  toolCallId: event.toolRunId,
+-                  status,
+-                  rawOutput: event.result
+-                },
+-                {
+-                  nativeMessageId: event.nativeMessageId,
+-                  durationMs: event.durationMs,
+-                  subagentMeta: event.subagentMeta,
+-                  structuredOutput: event.structuredOutput,
+-                  nonExecution: event.nonExecution
+-                }
+-              ),
++              withMeta(status === 'cancelled' ? withIsErrorMeta(settled, event.isError) : settled, {
++                nativeMessageId: event.nativeMessageId,
++                durationMs: event.durationMs,
++                subagentMeta: event.subagentMeta,
++                structuredOutput: event.structuredOutput,
++                nonExecution: event.nonExecution
++              }),
+               session
+             )
+             break
+@@ -471,7 +472,11 @@ export function createAcpContent(
+           case 'tool.call.retracted':
+             for (const toolRunId of event.toolRunIds)
+               emit(
+-                { sessionUpdate: 'tool_call_update', toolCallId: toolRunId, status: 'cancelled' },
++                withRetractedMeta({
++                  sessionUpdate: 'tool_call_update' as const,
++                  toolCallId: toolRunId,
++                  status: 'cancelled' as const
++                }),
+                 toolSession.get(toolRunId)
+               )
+             break
+@@ -538,9 +543,22 @@ export function createAcpContent(
+               )
+             break
+           case 'error':
++            open.clear()
++            out.push({
++              kind: 'failed',
++              error: event.error,
++              ...(event.responseInputIds?.length
++                ? { responseInputIds: event.responseInputIds }
++                : {}),
++              ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})
++            })
++            break
+           case 'turn.aborted':
+             open.clear()
+             break
++          case 'session.updated':
++            emit(withSessionMeta({ sessionUpdate: 'session_info_update' as const }, event.patch))
++            break
+           case 'session.compacted':
+             emit(
+               withMeta(
+diff --git a/app/src/agent/adapters/common/acp-lifecycle.ts b/app/src/agent/adapters/common/acp-lifecycle.ts
+index 8ceac13..677c799 100644
+--- a/app/src/agent/adapters/common/acp-lifecycle.ts
++++ b/app/src/agent/adapters/common/acp-lifecycle.ts
+@@ -18,6 +18,7 @@ import type {
+   AcpStopReason
+ } from '../../../shared/acp/v2'
+ import type { AcpBackgroundWork } from '../../../shared/acp/v2'
++import { withErrorMeta, withFailureMeta } from './acp-oo-meta'
+ import {
+   ACP_ORIGIN_META,
+   ACP_REQUEST_CANCELLED,
+@@ -47,6 +48,7 @@ export interface AcpLifecycle {
+ }
+ 
+ type Waiter = { resolve(response: AcpPromptResponse): void; reject(error: unknown): void }
++type WithMetaUpdate = { sessionUpdate?: unknown; _meta?: Record<string, unknown> | null }
+ type UserMessage = Extract<AcpSessionUpdate, { sessionUpdate: 'user_message' }>
+ 
+ const notInserted = (): AcpPortError =>
+@@ -76,6 +78,28 @@ export function createAcpLifecycle(
+   const held: { update: OoAcpSessionUpdate; session?: string }[] = []
+   const binding: { resolve(sessionId: string): void; reject(error: unknown): void }[] = []
+   let requests = 0
++  // 아직 싣지 않은 분류된 실패(0362) — 받은 차례대로 idle 하나에 하나씩 싣는다.
++  const failures: Extract<AcpLifecycleSignal, { kind: 'failed' }>[] = []
++  const withFailure = <T extends WithMetaUpdate>(update: T): T => {
++    const failure = failures.shift()
++    if (!failure) return update
++    const { error, responseInputIds, nativeMessageId } = failure
++    const ids = {
++      ...(responseInputIds?.length ? { responseInputIds } : {}),
++      ...(nativeMessageId ? { nativeMessageId } : {})
++    }
++    const carried = withErrorMeta(update, error)
++    return (Object.keys(ids).length > 0 ? withFailureMeta(carried, ids) : carried) as T
++  }
++  // idle 에서 남은 실패마다 idle 을 다시 알린다 — 끝 사유 없이(지금 끝난 턴이 없다: 화면 · 저장이 끝으로 세지 않는다).
++  const announceFailures = (): void => {
++    while (failures.length > 0)
++      send(
++        withBackground(
++          withFailure({ sessionUpdate: 'state_update' as const, state: 'idle' as const })
++        )
++      )
++  }
+   // 백그라운드 목록 — 처음 알린 뒤로는 모든 state_update 가 싣는다(ADR-024). 알리기 전에는 싣지 않는다(not reported).
+   let background: AcpBackgroundWork[] | undefined
+   const withBackground = <T extends object>(update: T): T =>
+@@ -110,8 +134,9 @@ export function createAcpLifecycle(
+         ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }
+         : { sessionUpdate: 'state_update', state: 'idle', stopReason }
+     cancelling = false
+-    send(withBackground(withSegment(update)))
++    send(withBackground(withSegment(withFailure(update))))
+     segment = undefined
++    announceFailures()
+   }
+ 
+   const machine: AcpLifecycle = {
+@@ -153,6 +178,10 @@ export function createAcpLifecycle(
+         case 'ended':
+           end(signal.stopReason, signal.error)
+           return
++        case 'failed':
++          failures.push(signal)
++          if (state === 'idle') announceFailures()
++          return
+         case 'update':
+           send(signal.update, signal.session)
+           return
+diff --git a/app/src/agent/adapters/common/acp-oo-meta.ts b/app/src/agent/adapters/common/acp-oo-meta.ts
+new file mode 100644
+index 0000000..e3710d6
+--- /dev/null
++++ b/app/src/agent/adapters/common/acp-oo-meta.ts
+@@ -0,0 +1,86 @@
++// ACP 에 자리가 없는 어댑터 사실의 `_meta` 자리(0362 · ADR-019 확장 규칙). 어댑터(수명 기계 · 내용 대응)가 그 갱신의
++// `_meta` 에 싣고, 처리기가 읽는다 — 키와 읽기 규칙의 SSOT 다.
++import type { ClassifiedError, NormalizedEvent } from '../../../shared/ipc'
++
++export type SessionPatch = Extract<NormalizedEvent, { type: 'session.updated' }>['patch']
++export interface FailureMeta {
++  responseInputIds?: string[]
++  nativeMessageId?: string
++}
++
++export const OO_ERROR_META = 'com.orcinus-orca/error'
++export const OO_FAILURE_META = 'com.orcinus-orca/failure'
++export const OO_SESSION_META = 'com.orcinus-orca/session'
++export const OO_RETRACTED_META = 'com.orcinus-orca/retracted'
++export const OO_IS_ERROR_META = 'com.orcinus-orca/isError'
++
++type Meta = Record<string, unknown> | null | undefined
++type WithMeta = { sessionUpdate?: unknown; _meta?: Record<string, unknown> | null }
++type Carried<T> = T & { _meta: Record<string, unknown> }
++
++function metaWith<T extends WithMeta>(update: T, key: string, value: unknown): Carried<T> {
++  return { ...update, _meta: { ...update._meta, [key]: value } }
++}
++const record = (value: unknown): Record<string, unknown> | undefined =>
++  value && typeof value === 'object' && !Array.isArray(value)
++    ? (value as Record<string, unknown>)
++    : undefined
++
++export function withErrorMeta<T extends WithMeta>(update: T, error: ClassifiedError): Carried<T> {
++  const { category, message, retryable, provider } = error
++  return metaWith(update, OO_ERROR_META, {
++    category,
++    message,
++    retryable,
++    ...(provider !== undefined ? { provider } : {})
++  })
++}
++export function errorOfMeta(meta: Meta): ClassifiedError | undefined {
++  const value = record(meta?.[OO_ERROR_META])
++  if (!value) return undefined
++  const { category, message, retryable, provider } = value
++  if (typeof category !== 'string' || category === '') return undefined
++  if (typeof message !== 'string' || typeof retryable !== 'boolean') return undefined
++  return {
++    category,
++    message,
++    retryable,
++    ...(typeof provider === 'string' ? { provider } : {})
++  } as ClassifiedError
++}
++export function withFailureMeta<T extends WithMeta>(update: T, failure: FailureMeta): Carried<T> {
++  return metaWith(update, OO_FAILURE_META, failure)
++}
++export function failureOfMeta(meta: Meta): FailureMeta | undefined {
++  const value = record(meta?.[OO_FAILURE_META])
++  if (!value) return undefined
++  const ids = Array.isArray(value.responseInputIds)
++    ? value.responseInputIds.filter((id): id is string => typeof id === 'string')
++    : undefined
++  const out: FailureMeta = {
++    ...(ids !== undefined && ids.length > 0 ? { responseInputIds: ids } : {}),
++    ...(typeof value.nativeMessageId === 'string' && value.nativeMessageId !== ''
++      ? { nativeMessageId: value.nativeMessageId }
++      : {})
++  }
++  return Object.keys(out).length > 0 ? out : undefined
++}
++export function withSessionMeta<T extends WithMeta>(update: T, patch: SessionPatch): Carried<T> {
++  return metaWith(update, OO_SESSION_META, patch)
++}
++export function sessionPatchOfMeta(meta: Meta): SessionPatch | undefined {
++  return record(meta?.[OO_SESSION_META]) as SessionPatch | undefined
++}
++export function withRetractedMeta<T extends WithMeta>(update: T): Carried<T> {
++  return metaWith(update, OO_RETRACTED_META, true)
++}
++export function isRetractedMeta(meta: Meta): boolean {
++  return meta?.[OO_RETRACTED_META] === true
++}
++export function withIsErrorMeta<T extends WithMeta>(update: T, isError: boolean): Carried<T> {
++  return metaWith(update, OO_IS_ERROR_META, isError)
++}
++export function isErrorOfMeta(meta: Meta): boolean | undefined {
++  const value = meta?.[OO_IS_ERROR_META]
++  return typeof value === 'boolean' ? value : undefined
++}
+diff --git a/app/src/agent/adapters/common/acp-port.ts b/app/src/agent/adapters/common/acp-port.ts
+index 06c521e..cc5c2b5 100644
+--- a/app/src/agent/adapters/common/acp-port.ts
++++ b/app/src/agent/adapters/common/acp-port.ts
+@@ -164,6 +164,13 @@ export type AcpLifecycleSignal =
+   | { kind: 'blocked'; key: string }
+   | { kind: 'unblocked'; key: string }
+   | { kind: 'ended'; stopReason: AcpStopReason; error?: AcpError }
++  /** 어댑터가 분류한 실패(0362) — 그 구간을 닫는 idle 의 `_meta` 에 싣는다. idle 이면 idle 을 다시 알린다. */
++  | {
++      kind: 'failed'
++      error: import('../../../shared/ipc').ClassifiedError
++      responseInputIds?: string[]
++      nativeMessageId?: string
++    }
+   /** 내용 갱신 — 그대로 보낸다. `session` 이 있으면 그 하위 세션의 갱신이고, 없으면 이 채널의 세션이다. */
+   | { kind: 'update'; update: OoAcpSessionUpdate; session?: string }
+   /**
+diff --git a/app/src/agent/adapters/opencode/v1/channel.ts b/app/src/agent/adapters/opencode/v1/channel.ts
+index e25f406..41e5079 100644
+--- a/app/src/agent/adapters/opencode/v1/channel.ts
++++ b/app/src/agent/adapters/opencode/v1/channel.ts
+@@ -420,13 +420,15 @@ export function openCodeChannel(
+       if (!sessionId) throw new Error('OpenCode 세션 생성 실패')
+       acpSignals ??= new OpenCodeAcpSignals(sessionId)
+       lifecycle.bind(sessionId)
+-      publish([
++      const confirmed: NormalizedEvent[] = [
+         {
+           type: 'session.updated',
+           sessionId,
+           patch: { backend: 'opencode', cwd: req.cwd, ...(req.model ? { model: req.model } : {}) }
+         }
+-      ])
++      ]
++      for (const signal of acpContent.map(confirmed)) lifecycle.apply(signal)
++      publish(confirmed)
+       activity = new OpenCodeActivityMapper(
+         sessionId,
+         createOpenCodeMessageId(),
+@@ -792,18 +794,7 @@ export function openCodeChannel(
+           })
+         }
+         const mapped = activity.map(event)
+-        if (acpSignals) {
+-          const received = mapped.events.flatMap((value) =>
+-            value.type === 'input.received' && value.uuid
+-              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]
+-              : []
+-          )
+-          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
+-            ...acpContent.background(mapped.providerEvents),
+-            ...acpContent.map(mapped.events)
+-          ]))
+-            lifecycle.apply(acpSignal)
+-        }
++        // 세션 오류의 소유 증명을 ACP 대응보다 먼저 채운다(0362) — 실패 신호가 최종 분류 · 응답 입력 id · native id 를 싣는다.
+         const rootFailure = mapped.events.find((value) => value.type === 'error')
+         if (
+           event.type === 'session.error' &&
+@@ -823,6 +814,18 @@ export function openCodeChannel(
+           else if (!req.sessionId && submissionEpoch === 1 && submittedPrompt)
+             rootFailure.responseInputIds = [submittedPrompt]
+         }
++        if (acpSignals) {
++          const received = mapped.events.flatMap((value) =>
++            value.type === 'input.received' && value.uuid
++              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]
++              : []
++          )
++          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
++            ...acpContent.background(mapped.providerEvents),
++            ...acpContent.map(mapped.events)
++          ]))
++            lifecycle.apply(acpSignal)
++        }
+         if (mapped.events.some((value) => value.type === 'input.received')) {
+           responseOpen = true
+           if (mainApproval.signal.aborted) mainApproval = new AbortController()
+@@ -869,6 +872,15 @@ export function openCodeChannel(
+       // signal.reason 은 중단된 뒤에만 있고, req.signal 이 끊기면 signal 도 끊긴다(AbortSignal.any).
+       const cancelledRun =
+         admission.signal.aborted || req.signal?.aborted || signal.reason?.name === 'AbortError'
++      const failure: NormalizedEvent | undefined = cancelledRun
++        ? undefined
++        : {
++            type: 'error',
++            ...(sessionId ? { sessionId } : {}),
++            error: classifyOpenCodeError(error, 'provider_connection_error')
++          }
++      if (failure && !closed)
++        for (const acpSignal of acpContent.map([failure])) lifecycle.apply(acpSignal)
+       if (!cancelledRun)
+         lifecycle.apply({
+           kind: 'ended',
+@@ -878,18 +890,7 @@ export function openCodeChannel(
+             message: error instanceof Error ? error.message : String(error)
+           }
+         })
+-      if (!closed)
+-        publish(
+-          cancelledRun
+-            ? [aborted()]
+-            : [
+-                {
+-                  type: 'error',
+-                  ...(sessionId ? { sessionId } : {}),
+-                  error: classifyOpenCodeError(error, 'provider_connection_error')
+-                }
+-              ]
+-        )
++      if (!closed) publish(cancelledRun ? [aborted()] : [failure!])
+     } finally {
+       waitPhase.end()
+       mainApproval.abort()

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../../shared/ipc'
+import type { SessionEvent } from '../../../../shared/session-events'
 import { useProjectCatalogSync } from './useProjectCatalogSync'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../../features/chat/legacySessionEvent.testfixture'
 import { useProjectsStore } from '../../features/projects/store/projectsStore'
 import {
   projectNavActions,
@@ -8,7 +9,7 @@ import {
 } from '../../features/sessions/store/projectNavStore'
 
 const h = vi.hoisted(() => ({
-  receive: null as ((event: NormalizedEvent) => void) | null,
+  receive: null as ((event: SessionEvent) => void) | null,
   cleanup: null as (() => void) | null,
   refresh: vi.fn(async () => [{ id: 'created', name: 'Created project', cwd: 'D:/created' }]),
   load: vi.fn(async () => {}),
@@ -22,7 +23,7 @@ vi.mock('react', () => ({
 vi.mock('../../shared/api/ipc', () => ({
   projectApi: { list: h.refresh },
   chatApi: {
-    onEvent: (listener: (event: NormalizedEvent) => void) => {
+    onEvent: (listener: (event: SessionEvent) => void) => {
       h.receive = listener
       return h.unsubscribe
     }
@@ -40,14 +41,16 @@ beforeEach(() => {
   useProjectNavStore.setState({ expanded: {}, announced: new Set() })
   useProjectsStore.setState({ list: [], loading: true })
 })
-const event = (projectId: string, created?: boolean): NormalizedEvent => ({
-  type: 'session.updated',
-  sessionId: 's1',
-  patch: {
-    projectId,
-    ...(created !== undefined ? { projectCreated: created } : {})
-  }
-})
+// 창이 받는 세션 이벤트 모양이다 — 프로젝트 생성 영수증은 `session.info` 의 `oo.patch` 로 온다(0360 §10-A).
+const event = (projectId: string, created?: boolean): SessionEvent =>
+  legacyToSessionEvent({
+    type: 'session.updated',
+    sessionId: 's1',
+    patch: {
+      projectId,
+      ...(created !== undefined ? { projectCreated: created } : {})
+    }
+  } as LegacySessionEvent)
 
 describe('newly created session projects expand from the main receipt', () => {
   it('ignores loading and existing projects, then expands the created ID before its catalog row arrives', async () => {

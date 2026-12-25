@@ -1,0 +1,50 @@
+// 0367 verify 2 — D2 재현. app/src/renderer/src/features/chat/store/verify2-d2.probe.test.ts 로 복사하고 app/ 에서 돌린다:
+// node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/verify2-d2.probe.test.ts
+// 실제 호스트 포트 클라이언트(`createHostPortClient`)와 화면 store 를 잇고, 세션 id 를 받기 전에 에이전트 호스트를 잃는다.
+// 순서는 `transport/install.ts` 와 같다 — `hostExited()`(기다리던 요청 거부) 다음에 수명 통지 `exited`.
+import { expect, it, vi } from 'vitest'
+import { createHostPortClient } from '../../../shared/api/transport/host-port'
+import type { ChatState } from '../reducer/chatReducer'
+import { chatActions, onHostLifecycle, useChatStore } from './chatStore'
+import { installChatStoreHarness } from './chatStore.testHarness'
+
+const HISTORY = ['하나', '답', '둘', '답'].map((text, index) => ({
+  id: `m${index}`,
+  role: index % 2 ? 'assistant' : 'user',
+  parts: [{ type: 'text', text }]
+})) as unknown as ChatState['messages']
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+
+it.each([
+  ['새 대화', () => (chatActions.newChat(), chatActions.send('첫 메시지'))],
+  ['이어가기', () => chatActions.startHandoff()]
+])('%s 를 시작하다 호스트를 잃어도 다음 새 대화가 나간다', async (_what, begin) => {
+  const { chatSend } = installChatStoreHarness({ messages: HISTORY })
+  const client = createHostPortClient({ host: 'agent', requestConnect: vi.fn() } as never)
+  const posted: unknown[] = []
+  const attach = (): void =>
+    client.attachPort({
+      postMessage: (message: unknown) => posted.push(message),
+      onMessage: () => {},
+      close: () => {}
+    } as never)
+  chatSend.mockImplementation((payload: unknown) => client.invoke('oo:chat:send', payload))
+  attach()
+  expect(begin()).toBe(true)
+  expect(posted).toHaveLength(1)
+
+  client.hostExited()
+  onHostLifecycle({ kind: 'exited', host: 'agent' } as never)
+  await settle()
+  const { sessions, activeKey } = useChatStore.getState()
+  expect(sessions[activeKey]!.session.inflight).toBe(false)
+  attach()
+
+  chatActions.newChat()
+  expect(chatActions.send('다음 새 대화')).toBe(true)
+  await settle()
+  expect({ posted: posted.length, waiting: useChatStore.getState().newChatQueue.length }).toEqual({
+    posted: 2,
+    waiting: 0
+  })
+})

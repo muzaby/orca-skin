@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PromptExecution } from '../../../../../shared/scheduled-tasks'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { flushRaf, installChatStoreHarness, type ChatStoreHarness } from './chatStore.testHarness'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 // 기본값(code·high·auto_classified)과 전부 다른 값 — 하나라도 기본값으로 새면 단언이 깨진다.
 const execution: PromptExecution = {
@@ -49,9 +50,10 @@ describe('chatActions.startDetachedChat', () => {
     const state = useChatStore.getState()
     expect(state.activeKey).toBe('s')
     expect(state.pendingNewChatKey).toBe(draftKey)
-    // draft 는 첫 사용자 메시지가 커밋된 진행 중 대화다.
+    // draft 는 첫 사용자 메시지가 보류로 서고 진행이 켜진 대화다(ADR-031).
     const draft = state.sessions[draftKey!]!.session
     expect(draft.inflight).toBe(true)
+    expect(draft.messages[0]!.pending).toBe(true)
     expect(draft.pendingProjectId).toBe('project-a')
     expect(draft.messages.map((message) => message.role)).toEqual(['user'])
     // 앞뒤 공백 정리는 여기 한 곳이다 — 전송 payload 와 낙관 커밋한 메시지가 같은 본문이다.
@@ -66,7 +68,9 @@ describe('chatActions.startDetachedChat', () => {
 
   it('세션 id 가 발급되면 그 id 로 끝나고 활성 대화는 그대로다', async () => {
     const started = chatActions.startDetachedChat(input)
-    ingestChatEvent({ type: 'session.updated', sessionId: 'session-new', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'session-new', patch: {} })
+    )
     flushRaf()
     await expect(started).resolves.toEqual({ sessionId: 'session-new' })
     const state = useChatStore.getState()
@@ -78,14 +82,51 @@ describe('chatActions.startDetachedChat', () => {
 
   it('세션을 얻지 못하고 오류로 끝나면 그 사유로 실패한다', async () => {
     const started = chatActions.startDetachedChat(input)
-    ingestChatEvent({
-      type: 'error',
-      error: { kind: 'provider_connection_error', message: '로그인이 필요합니다', retryable: false }
-    } as never)
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'error',
+        error: {
+          category: 'provider_connection_error',
+          message: '로그인이 필요합니다',
+          retryable: false
+        }
+      })
+    )
     flushRaf()
     await expect(started).rejects.toThrow('로그인이 필요합니다')
     expect(useChatStore.getState().activeKey).toBe('s')
     expect(useChatStore.getState().pendingNewChatKey).toBeNull()
+  })
+
+  it('세션 id 없이 점유가 풀리면 실패한다', async () => {
+    const started = chatActions.startDetachedChat(input)
+    const [draftKey] = draftKeys()
+    for (const [revision, foreground] of ['preparing', 'idle'].entries())
+      ingestChatEvent({
+        type: 'session.activity',
+        sessionId: draftKey,
+        oo: {
+          activity: {
+            sessionId: draftKey,
+            revision: revision + 1,
+            foreground,
+            transport: 'idle',
+            queuedCount: 0,
+            deliveryPendingCount: 0,
+            residualCount: 0,
+            backgroundTaskCount: 0
+          }
+        }
+      } as never)
+    await expect(started).rejects.toThrow('start_failed')
+  })
+
+  it('세션 id 를 받기 전에 멈춰도 실패가 아니다 — 받은 세션 id 로 끝난다', async () => {
+    const started = chatActions.startDetachedChat(input)
+    useChatStore.setState({ activeKey: draftKeys()[0]! })
+    chatActions.cancel()
+    ingestChatEvent({ type: 'session.info', sessionId: 'n1', oo: { patch: {} } } as never)
+    await expect(started).resolves.toEqual({ sessionId: 'n1' })
   })
 
   it('세션 id 없이 대화가 지워지면 실패한다', async () => {
@@ -111,7 +152,9 @@ describe('chatActions.startDetachedChat', () => {
       const started = chatActions.startDetachedChat(input)
       expect(stops).toHaveLength(1)
       expect(stops[0]).not.toHaveBeenCalled()
-      ingestChatEvent({ type: 'session.updated', sessionId: 'session-new', patch: {} })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'session.updated', sessionId: 'session-new', patch: {} })
+      )
       flushRaf()
       await started
       expect(stops[0]).toHaveBeenCalledTimes(1)
@@ -126,13 +169,17 @@ describe('chatActions.startDetachedChat', () => {
     expect(harness.chatSend).toHaveBeenCalledTimes(1)
     expect(useChatStore.getState().newChatQueue).toHaveLength(1)
 
-    ingestChatEvent({ type: 'session.updated', sessionId: 'session-1', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'session-1', patch: {} })
+    )
     flushRaf()
     await expect(first).resolves.toEqual({ sessionId: 'session-1' })
     expect(harness.chatSend).toHaveBeenCalledTimes(2)
     expect(harness.chatSend.mock.calls[1]![0]).toMatchObject({ text: '두 번째' })
 
-    ingestChatEvent({ type: 'session.updated', sessionId: 'session-2', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'session-2', patch: {} })
+    )
     flushRaf()
     await expect(second).resolves.toEqual({ sessionId: 'session-2' })
     expect(useChatStore.getState().activeKey).toBe('s')

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { abortResumePolicy, decidePostTurnStep, postTurnHoldsSession } from './post-turn'
+import {
+  abortResumePolicy,
+  decidePostTurnStep,
+  holdsInitialInput,
+  postTurnHoldsSession
+} from './post-turn'
 
 describe('0250 abortResumePolicy', () => {
   it('일반 중단은 재개하지 않는다', () => {
@@ -125,5 +130,39 @@ describe('postTurnHoldsSession (0153)', () => {
     ]) {
       expect(postTurnHoldsSession(decidePostTurnStep(state))).toBe(true)
     }
+  })
+})
+
+// 0350 표 U2 — 새 체인의 첫 입력 보류 판정(MD-02 · VP-06). 살아 있는 채널이 응답 중이거나 적체가 있을 때만 보류한다.
+// 입력 `sessionId` 칸은 규칙 칸 밖의 분기(세션 없는 턴)를 덮으려고 더했다 — 보류 뒤 턴-후 루프는 세션이 있어야 돈다.
+describe('holdsInitialInput (0350 표 U2)', () => {
+  it.each([
+    [
+      '칸 1: 채널 없음 — 응답 중·적체가 있어도 보내지 않는다',
+      { sessionId: 's1', channelAlive: false, channelBusy: true, hasBacklog: true },
+      false
+    ],
+    [
+      '칸 2: 응답 중 — 보류',
+      { sessionId: 's1', channelAlive: true, channelBusy: true, hasBacklog: false },
+      true
+    ],
+    [
+      '칸 3: 적체 — 보류',
+      { sessionId: 's1', channelAlive: true, channelBusy: false, hasBacklog: true },
+      true
+    ],
+    [
+      '칸 4: 유휴·적체 없음 — 바로 보낸다',
+      { sessionId: 's1', channelAlive: true, channelBusy: false, hasBacklog: false },
+      false
+    ],
+    [
+      '칸 5: 세션 없는 턴 — 응답 중이어도 보낸다(첫 실행이 세션을 정한다)',
+      { sessionId: null, channelAlive: true, channelBusy: true, hasBacklog: true },
+      false
+    ]
+  ])('%s', (_label, input, expected) => {
+    expect(holdsInitialInput(input)).toBe(expected)
   })
 })

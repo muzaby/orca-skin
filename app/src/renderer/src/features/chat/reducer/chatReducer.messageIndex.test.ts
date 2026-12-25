@@ -3,6 +3,7 @@ import type { AppMessagePart } from '../../../../../shared/ipc'
 import { newTranscriptChanges } from '../lib/transcript/changeLog'
 import { messageOrderFor } from '../lib/transcript/messageOrder'
 import { chatReducer, initialChatState, type ChatState, type Message } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 describe('VP-12 chatReducer indexed lookups (EP-6 ③~⑨, 10,000 messages, 0 unrelated parts reads)', () => {
   it('routes output.captured, tool.call.completed, user idempotence, drop, subagent notice and task completion without scanning 10,000 unrelated messages', () => {
@@ -45,7 +46,7 @@ describe('VP-12 chatReducer indexed lookups (EP-6 ③~⑨, 10,000 messages, 0 un
     // ③ & ⑤: output.captured at index 1 -> 0 unrelated parts reads
     state = chatReducer(state, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'output.captured',
         sessionId: 's',
         toolRunId: 'early-tool',
@@ -53,21 +54,21 @@ describe('VP-12 chatReducer indexed lookups (EP-6 ③~⑨, 10,000 messages, 0 un
           AppMessagePart,
           { type: 'artifact' }
         >['artifact']
-      }
+      })
     })
     expect(state.messages[1].parts.some((p) => p.type === 'artifact')).toBe(true)
 
     // ④: tool.call.completed at tail -> 0 unrelated parts reads
     state = chatReducer(state, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'tool.call.completed',
         sessionId: 's',
         toolRunId: 'tail-tool',
         result: 'ok',
         isError: false,
         messageKey: 'hist:9999'
-      }
+      })
     })
     expect(
       state.messages[9_999].parts.some(

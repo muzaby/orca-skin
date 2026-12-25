@@ -11,6 +11,7 @@ import type { ApprovalCoordinator } from '../../features/approvals/coordinator'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
 import { createApprovalRequester } from './approval'
+import { sendChatEvent } from '../../../node/infra/ipc/send'
 
 const sent = vi.hoisted(() => ({ events: [] as unknown[] }))
 vi.mock('../../../node/infra/ipc/send', () => ({
@@ -38,6 +39,12 @@ function setup(dbSessionId: string | null): {
   const permissionModes = new PermissionModeController()
   const request = createApprovalRequester({
     wc: {} as ClientRef,
+    // 발행기 흉내 — 중계 경로는 창 직접 전송(옛 sendChatEvent 스파이)으로 간다.
+    publisher: {
+      publish: (input) => {
+        if (input.route !== 'background') void sendChatEvent({} as ClientRef, input.event as never)
+      }
+    },
     approvals: {
       isSessionAllowed: () => false,
       register: (id: string, _turn: unknown, signal: AbortSignal) =>
@@ -52,20 +59,40 @@ function setup(dbSessionId: string | null): {
 
 const { approvalId } = APPROVAL_SAMPLE
 
+function sessionPermissionOf(event: unknown): Record<string, unknown> {
+  const legacy = event as {
+    type: string
+    sessionId?: string
+    approvalId: string
+    origin?: string
+    action?: unknown
+    resolution?: unknown
+  }
+  return {
+    type: 'session.permission',
+    sessionId: legacy.sessionId ?? '',
+    oo:
+      legacy.type === 'permission.requested'
+        ? { approvalId: legacy.approvalId, origin: legacy.origin, action: legacy.action }
+        : { approvalId: legacy.approvalId, resolution: legacy.resolution }
+  }
+}
+
 describe('승인 요청기 — 세션 확정 전 요청', () => {
   it.each(['askQuestion', 'planReview', 'toolApproval'] as const)(
     '%s 요청은 표본의 permission.requested 를 내고 계획 요청만 저장 입력으로도 간다',
     async (kind) => {
       const sample = APPROVAL_SAMPLE.draft[kind]
+      const expected = sessionPermissionOf(sample.requested)
       const { broker, persist, request } = setup(null)
       const pending = request(sample.action as PermissionAction)
-      expect(sent.events).toEqual([sample.requested])
+      expect(sent.events).toEqual([expected])
       expect(persist.mock.calls.map((call) => call[1])).toEqual(
-        kind === 'planReview' ? [sample.requested] : []
+        kind === 'planReview' ? [expected] : []
       )
       broker.resolve(approvalId, { behavior: 'deny' })
       expect(await pending).toEqual({ behavior: 'deny' })
-      expect(sent.events[1]).toEqual(APPROVAL_SAMPLE.resolved.deny)
+      expect(sent.events[1]).toEqual(sessionPermissionOf(APPROVAL_SAMPLE.resolved.deny))
     }
   )
 
@@ -77,7 +104,7 @@ describe('승인 요청기 — 세션 확정 전 요청', () => {
       const pending = request(APPROVAL_SAMPLE.draft[kind].action as PermissionAction, sdk.signal)
       sdk.abort()
       expect(await pending).toEqual({ behavior: 'deny' })
-      expect(sent.events[1]).toEqual(APPROVAL_SAMPLE.resolved.deny)
+      expect(sent.events[1]).toEqual(sessionPermissionOf(APPROVAL_SAMPLE.resolved.deny))
     }
   )
 
@@ -87,7 +114,7 @@ describe('승인 요청기 — 세션 확정 전 요청', () => {
     turn.dbSessionId = 'promoted'
     broker.resolve(approvalId, { behavior: 'allow' })
     await pending
-    expect(sent.events[1]).toEqual(APPROVAL_SAMPLE.resolved.allowPromoted)
+    expect(sent.events[1]).toEqual(sessionPermissionOf(APPROVAL_SAMPLE.resolved.allowPromoted))
   })
 })
 
@@ -116,10 +143,12 @@ describe('ExitPlanMode 권한 요청', () => {
     async (scope) => {
       const sample = APPROVAL_SAMPLE.plan[scope]
       const { run, pending } = await ask(scope)
-      expect(sent.events[0]).toEqual(sample.requested)
+      expect(sent.events[0]).toEqual(sessionPermissionOf(sample.requested))
       run.broker.resolve(approvalId, APPROVAL_SAMPLE.responses.approve as ApprovalResolution)
       expect(await pending).toEqual(sample.accepted.result)
-      if (scope === 'main') expect(sent.events[1]).toEqual(APPROVAL_SAMPLE.resolved.owned)
+      if (scope === 'main') {
+        expect(sent.events[1]).toEqual(sessionPermissionOf(APPROVAL_SAMPLE.resolved.owned))
+      }
       expect(run.permissionModes.getCurrentMode(APPROVAL_SAMPLE.plan.sessionId)).toBe(
         sample.accepted.mode
       )

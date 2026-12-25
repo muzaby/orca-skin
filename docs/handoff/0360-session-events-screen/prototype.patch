@@ -1,0 +1,463 @@
+diff --git a/app/src/agent/adapters/common/acp-lifecycle.ts b/app/src/agent/adapters/common/acp-lifecycle.ts
+index 4ce951710..8ceac1345 100644
+--- a/app/src/agent/adapters/common/acp-lifecycle.ts
++++ b/app/src/agent/adapters/common/acp-lifecycle.ts
+@@ -8,7 +8,9 @@
+ // - 세션 id 를 정하기 전 갱신은 순서대로 모았다가 정할 때 보낸다. 하위 세션의 내용 갱신도 같은 줄에 선다.
+ // - 닫기: 진행 중이면 idle(cancelled), 삽입을 기다리던 prompt 는 요청 취소(-32800)로 거부한다.
+ 
++import { randomUUID } from 'node:crypto'
+ import { isOoAcpExtension, type OoAcpSessionUpdate } from './acp-extensions'
++import { SEGMENT_META } from '../../../shared/session-segment'
+ import type {
+   AcpError,
+   AcpPromptResponse,
+@@ -50,8 +52,21 @@ type UserMessage = Extract<AcpSessionUpdate, { sessionUpdate: 'user_message' }>
+ const notInserted = (): AcpPortError =>
+   new AcpPortError({ code: ACP_REQUEST_CANCELLED, message: '채널이 닫혀 삽입되지 않았다' })
+ 
+-export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpLifecycle {
++export function createAcpLifecycle(
++  client?: AcpClientPort,
++  sessionId = '',
++  newId: () => string = randomUUID
++): AcpLifecycle {
+   let bound = sessionId
++  // 지금 running 구간의 id — idle 에서 running 으로 들어갈 때 정하고, 구간을 닫는 idle 에 싣는다.
++  let segment: string | undefined
++  const withSegment = <T extends object>(update: T): T =>
++    segment
++      ? {
++          ...update,
++          _meta: { ...(update as { _meta?: object })._meta, [SEGMENT_META]: segment }
++        }
++      : update
+   let state: AcpForegroundState = 'idle'
+   let cancelling = false
+   let closed = false
+@@ -81,8 +96,9 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
+   }
+   const enter = (next: 'running' | 'requires_action'): void => {
+     if (state === next) return
++    if (state === 'idle') segment = newId()
+     state = next
+-    send(withBackground({ sessionUpdate: 'state_update' as const, state: next }))
++    send(withBackground(withSegment({ sessionUpdate: 'state_update' as const, state: next })))
+   }
+   const end = (stopReason: AcpStopReason, error?: AcpError): void => {
+     if (state === 'idle') return
+@@ -94,7 +110,8 @@ export function createAcpLifecycle(client?: AcpClientPort, sessionId = ''): AcpL
+         ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }
+         : { sessionUpdate: 'state_update', state: 'idle', stopReason }
+     cancelling = false
+-    send(withBackground(update))
++    send(withBackground(withSegment(update)))
++    segment = undefined
+   }
+ 
+   const machine: AcpLifecycle = {
+diff --git a/app/src/agent/app/agent-host/persistence-sender.ts b/app/src/agent/app/agent-host/persistence-sender.ts
+index 82826f21f..cc12c30e8 100644
+--- a/app/src/agent/app/agent-host/persistence-sender.ts
++++ b/app/src/agent/app/agent-host/persistence-sender.ts
+@@ -310,12 +310,9 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
+     switch (ev.type) {
+       case 'session.updated':
+         return { type: 'session.info', sessionId: ev.sessionId, oo: { patch: ev.patch } }
++      // Work 구간은 수명 기계의 상태 갱신이 싣는다(0360 D-006) — 조정자의 응답 구간 이벤트는 저장하지 않는다.
+       case 'response.boundary':
+-        return {
+-          type: 'session.state',
+-          sessionId: ev.sessionId,
+-          oo: { ...group, responseBoundary: ev.boundary }
+-        }
++        return undefined
+       case 'tool.call.completed':
+         if (paired) return undefined
+         return {
+diff --git a/app/src/agent/features/chat/turn-coordinator.ts b/app/src/agent/features/chat/turn-coordinator.ts
+index fe955233a..c3d3f340a 100644
+--- a/app/src/agent/features/chat/turn-coordinator.ts
++++ b/app/src/agent/features/chat/turn-coordinator.ts
+@@ -353,11 +353,9 @@ export class TurnCoordinator<W = unknown> {
+           failed: boundaryFailed,
+           terminal: boundaryTerminal
+         })
+-      this.emit(turn, {
+-        type: 'response.boundary',
+-        sessionId: turn.dbSessionId,
+-        boundary: { phase: 'end', id, outcome }
+-      })
++      // 0360 시제품: Work 구간은 수명 기계의 상태 갱신(`_meta` 구간 id)이 싣는다 — 조정자는 구간 이벤트를 내지 않는다.
++      void id
++      void outcome
+     }
+     const closeBeforeUser = (): void => closeBoundary('unknown')
+     const closeAfterFailure = (): void => {
+@@ -562,11 +560,6 @@ export class TurnCoordinator<W = unknown> {
+                 boundaryFailed = false
+                 boundaryAborted = false
+                 boundaryTerminal = false
+-                this.emit(turn, {
+-                  type: 'response.boundary',
+-                  sessionId: turn.dbSessionId,
+-                  boundary: { phase: 'begin', id: boundaryId }
+-                })
+               }
+               if (boundaryId) {
+                 if (ev.type === 'error') boundaryFailed = true
+diff --git a/app/src/data/features/history/writer.ts b/app/src/data/features/history/writer.ts
+index b5b485270..9528b554c 100644
+--- a/app/src/data/features/history/writer.ts
++++ b/app/src/data/features/history/writer.ts
+@@ -15,7 +15,7 @@ import type {
+ import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
+ import type { AttachmentView, DiffRequirementAnchor, TurnFailureReceipt } from '../../../shared/ipc'
+ import type { SessionEvent, ToolSettlement } from '../../../shared/session-events'
+-import type { ResponseBoundary } from '../../../shared/response-boundary'
++import { segmentOf, segmentOutcome } from '../../../shared/session-segment'
+ import { acpChildToolRun } from '../../../node/shared/acp-child-session'
+ import { subagentNoticePart } from '../../../shared/ipc'
+ import { responseBoundaryPart } from '../../../shared/response-boundary'
+@@ -354,20 +354,33 @@ export class HistoryWriter {
+     let artifact: ArtifactRef | undefined
+     switch (event.type) {
+       case 'session.state': {
+-        const boundary = event.oo?.responseBoundary
+-        if (boundary) {
+-          this.persistResponseBoundary(turn, event.sessionId, boundary, event.oo?.messageKey)
+-          break
+-        }
+-        // 채널 세션의 응답 끝(idle · 끝 사유) — 진행 중 어시스턴트 메시지를 마감한다.
++        // 채널 세션의 상태 갱신 — running 은 Work 구간을 정하고(시작 조각은 첫 표시 내용에서), 끝 사유 있는 idle 은
++        // 구간을 끝 결과로 닫고 진행 중 어시스턴트 메시지를 마감한다(0360 D-006).
+         const acp = event.acp
+-        if (
+-          acp?.sessionUpdate === 'state_update' &&
+-          acp.state === 'idle' &&
+-          acp.stopReason !== undefined &&
+-          event.sessionId === turn.dbSessionId
+-        )
++        if (acp?.sessionUpdate !== 'state_update' || event.sessionId !== turn.dbSessionId) break
++        const segment = segmentOf(acp._meta)
++        const work = this.shouldPersistResponseBoundary(turn.agentKind)
++        if (acp.state === 'running' && work && segment !== undefined && !turn.responseBoundary)
++          turn.pendingSegment = segment
++        if (acp.state === 'idle' && acp.stopReason != null) {
++          delete turn.pendingSegment
++          const open = turn.responseBoundary
++          if (work && open && open.id === segment) {
++            const { type, ...payload } = responseBoundaryPart({
++              phase: 'end',
++              id: open.id,
++              outcome: segmentOutcome(acp.stopReason)
++            })
++            this.db.appendPart({
++              messageId: open.messageId,
++              type,
++              toolRunId: null,
++              payloadJson: JSON.stringify(payload)
++            })
++            delete turn.responseBoundary
++          }
+           this.finalizeTurn(turn)
++        }
+         break
+       }
+       case 'session.info':
+@@ -380,6 +393,7 @@ export class HistoryWriter {
+         const parentToolRunId = acpChildToolRun(event.sessionId)
+         const text = contentText(acp.content)
+         const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
++        if (parentToolRunId === undefined) this.openSegment(turn, id)
+         persistedMessageId = id
+         nativeMessageId = metaString(acp._meta, 'nativeMessageId')
+         if (acp.sessionUpdate === 'agent_thought') {
+@@ -423,6 +437,7 @@ export class HistoryWriter {
+         if (settled) {
+           if (!turn.dbSessionId) break
+           const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
++          if (settled.parentToolRunId === undefined) this.openSegment(turn, id)
+           persistedMessageId = id
+           artifact = this.persistToolResult(turn, id, {
+             ...settled,
+@@ -452,6 +467,7 @@ export class HistoryWriter {
+         if (!turn.dbSessionId) break
+         const meta = (acp._meta ?? {}) as Record<string, unknown>
+         const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
++        if (parentToolRunId === undefined) this.openSegment(turn, id)
+         persistedMessageId = id
+         artifact = this.persistToolResult(turn, id, {
+           toolCallId: acp.toolCallId,
+@@ -521,6 +537,7 @@ export class HistoryWriter {
+         if (acp.status !== 'completed') break
+         const meta = (acp._meta ?? {}) as Record<string, unknown>
+         const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
++        this.openSegment(turn, id)
+         persistedMessageId = id
+         nativeMessageId = metaString(acp._meta, 'nativeMessageId')
+         this.db.appendPart({
+@@ -544,6 +561,7 @@ export class HistoryWriter {
+         const notice = event.oo?.notice
+         if (!turn.dbSessionId || !notice) break
+         const id = this.ensureAssistantMessage(turn, turn.dbSessionId, event.oo?.messageKey)
++        this.openSegment(turn, id)
+         persistedMessageId = id
+         // 파트 내용은 renderer 와 같은 빌더로 만든다(0149) — 라이브/재로드 동치의 전제.
+         const { type, ...noticePayload } = subagentNoticePart({
+@@ -569,33 +587,14 @@ export class HistoryWriter {
+     return artifact
+   }
+ 
+-  // Work 응답 구간 조각(처리기가 정한 구간 — 1단계는 지금 기준).
+-  private persistResponseBoundary(
+-    turn: TurnContext,
+-    sessionId: string,
+-    boundary: ResponseBoundary,
+-    messageKey: string | undefined
+-  ): void {
+-    if (
+-      !this.shouldPersistResponseBoundary(turn.agentKind) ||
+-      !turn.dbSessionId ||
+-      sessionId !== turn.dbSessionId
+-    )
+-      return
+-    let messageId: number
+-    if (boundary.phase === 'begin') {
+-      if (turn.responseBoundary) return
+-      messageId = this.ensureAssistantMessage(turn, turn.dbSessionId, messageKey)
+-    } else if (messageKey !== undefined) {
+-      messageId = this.ensureAssistantMessage(turn, turn.dbSessionId, messageKey)
+-    } else {
+-      if (turn.responseBoundary?.id !== boundary.id) return
+-      messageId = turn.responseBoundary.messageId
+-    }
+-    const { type, ...payload } = responseBoundaryPart(boundary)
++  // Work 구간 시작 조각 — running 이 정한 구간의 첫 표시 내용 앞에 쓴다(0360 D-006).
++  private openSegment(turn: TurnContext, messageId: number): void {
++    const id = turn.pendingSegment
++    if (id === undefined) return
++    delete turn.pendingSegment
++    const { type, ...payload } = responseBoundaryPart({ phase: 'begin', id })
+     this.db.appendPart({ messageId, type, toolRunId: null, payloadJson: JSON.stringify(payload) })
+-    if (boundary.phase === 'begin') turn.responseBoundary = { id: boundary.id, messageId }
+-    else if (turn.responseBoundary?.id === boundary.id) delete turn.responseBoundary
++    turn.responseBoundary = { id, messageId }
+   }
+ 
+   // claude 의 system/init — sessionId 발급 시점. sessions row 생성 + 세션 메타 선반영.
+@@ -676,6 +675,7 @@ export class HistoryWriter {
+     }
+     if (!turn.dbSessionId) return undefined
+     const id = this.ensureAssistantMessage(turn, turn.dbSessionId, input.messageKey)
++    if (input.parentToolRunId === undefined) this.openSegment(turn, id)
+     this.db.appendPart({
+       messageId: id,
+       type: 'tool_call',
+diff --git a/app/src/node/contracts/turn.ts b/app/src/node/contracts/turn.ts
+index df628aeb3..71bdf88d3 100644
+--- a/app/src/node/contracts/turn.ts
++++ b/app/src/node/contracts/turn.ts
+@@ -45,6 +45,8 @@ export interface TurnContext<W = unknown> {
+   // writer의 현재 표시 구간 주소. telemetry가 currentAssistantMessageId를 비워도 end의
+   // 대상 메시지를 보존하며, 새/연속 턴에는 상속하지 않는다.
+   responseBoundary?: { id: string; messageId: number }
++  // Work 구간 — running 이 정한 구간 id. 첫 표시 내용에서 시작 조각을 쓰고 지운다(0360 D-006).
++  pendingSegment?: string
+   assistantText: string
+   pendingAskAnswers: Array<{
+     toolUseId: string
+diff --git a/app/src/renderer/src/features/chat/lib/sessionEventState.ts b/app/src/renderer/src/features/chat/lib/sessionEventState.ts
+new file mode 100644
+index 000000000..be907903f
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/lib/sessionEventState.ts
+@@ -0,0 +1,61 @@
++// 화면 수신 규칙의 순수부(0360 §10-C · ADR-028) — 창 세션 이벤트에서 진행·끝·Work 구간·삽입 확인을 읽는다.
++//
++// 진행 = 채널 세션 `state_update` running · requires_action, 끝 = 채널 세션 `state_update` idle(끝 사유) 하나. 모델 출력 ·
++// 사용량 · 하위 세션 상태 · 끝 사유 없는 상태 갱신(백그라운드 목록)은 진행을 바꾸지 않는다. Work 구간은 수명 기계가 상태
++// 갱신에 실은 구간 id(`_meta["com.orcinus-orca/segment"]`)로 열고 닫는다. store · reducer 는 이 함수들만으로 판정한다.
++
++import type { SessionEvent } from '../../../../../shared/session-events'
++import {
++  segmentOf,
++  segmentOutcome,
++  type SegmentOutcome
++} from '../../../../../shared/session-segment'
++
++export type ForegroundChange = 'begin' | 'end' | null
++export type SegmentEdge =
++  { phase: 'begin'; id: string } | { phase: 'end'; id: string; outcome: SegmentOutcome }
++
++type StateUpdate = {
++  sessionUpdate: 'state_update'
++  state: string
++  stopReason?: string
++  _meta?: Record<string, unknown> | null
++}
++
++function channelState(event: SessionEvent, channelSessionId: string | null): StateUpdate | null {
++  if (event.type !== 'session.state' || !channelSessionId) return null
++  if (event.sessionId !== channelSessionId) return null
++  const update = event.acp as StateUpdate | undefined
++  return update?.sessionUpdate === 'state_update' ? update : null
++}
++
++/** 채널 세션의 진행 전이. running·requires_action 은 진행, 끝 사유 있는 idle 은 끝, 나머지는 없음. */
++export function foregroundChange(
++  event: SessionEvent,
++  channelSessionId: string | null
++): ForegroundChange {
++  const update = channelState(event, channelSessionId)
++  if (!update) return null
++  if (update.state === 'running' || update.state === 'requires_action') return 'begin'
++  if (update.state === 'idle' && update.stopReason !== undefined) return 'end'
++  return null
++}
++
++/** 채널 세션 상태 갱신의 구간 가장자리 — running 은 시작, 끝 사유 있는 idle 은 끝. 구간 id 가 없으면 없음. */
++export function segmentEdge(
++  event: SessionEvent,
++  channelSessionId: string | null
++): SegmentEdge | null {
++  const update = channelState(event, channelSessionId)
++  const id = segmentOf(update?._meta)
++  if (!update || id === undefined) return null
++  if (update.state === 'running') return { phase: 'begin', id }
++  if (update.state === 'idle' && update.stopReason !== undefined)
++    return { phase: 'end', id, outcome: segmentOutcome(update.stopReason) }
++  return null
++}
++
++/** 삽입 확인이 정식 버블로 바꿀 보류 요청 id. 삽입 확인이 아니면 빈 목록. */
++export function acceptedIds(event: SessionEvent): readonly string[] {
++  return event.type === 'prompt.accepted' ? (event.oo?.ids ?? []) : []
++}
+diff --git a/app/src/shared/session-events.ts b/app/src/shared/session-events.ts
+index 107148556..af86e184c 100644
+--- a/app/src/shared/session-events.ts
++++ b/app/src/shared/session-events.ts
+@@ -3,8 +3,21 @@
+ // 창 포트·피어 포트로 가는 세션 이벤트는 Orcinus orca 규약이다. 주 종류는 아래 이름이고, ACP v2 값은
+ // 에이전트 포트가 낸 모양 그대로 필드로만 싣는다. 이벤트마다의 Orcinus orca 고유 필드와 채널 전환은
+ // 새 어휘로 옮기는 handoff 가 정한다(1단계 저장 — 0359 · ADR-027). 런타임 코드를 두지 않는다.
+-import type { ClassifiedError, NormalizedEvent, SubagentTaskMeta, TurnFailureReceipt } from './ipc'
+-import type { ResponseBoundary } from './response-boundary'
++import type { ArtifactRef } from './artifacts'
++import type {
++  ApprovalResolution,
++  AttachmentView,
++  ChatActivitySnapshot,
++  ClassifiedError,
++  DiffRequirementAnchor,
++  NormalizedEvent,
++  PermissionAction,
++  PermissionOrigin,
++  SubagentTaskMeta,
++  TurnFailureReceipt,
++  WorktreePrepareStep
++} from './ipc'
++import type { ReceivedMessageOrigin } from './session-schedules'
+ import type { NonExecution } from './tool-outcome'
+ import type {
+   AcpMethod,
+@@ -105,6 +118,7 @@ export type SessionEventAcpValues = Checked<
+ /** 어시스턴트 메시지 묶음 키 — 화면과 DB 가 같은 키로 어시스턴트 메시지를 묶는다(`a:<id>`). */
+ interface MessageGroup {
+   messageKey?: string
++  messageKeySource?: 'owner'
+ }
+ 
+ /** 처리기가 정한 도구 결과(실행되지 않음 · 중단 · 하위 작업 정착) — 포트가 내지 않은 사실이라 ACP 값이 없다. */
+@@ -134,28 +148,53 @@ type OoValueTable = {
+     isError?: boolean
+     askAnswer?: { answers: Record<string, string | string[]>; response?: string }
+     settled?: ToolSettlement
++    artifact?: ArtifactRef
+   }
+-  /** 응답 구간(Work)과 턴 실패 영수증은 처리기가 정한다. */
++  /** 턴 실패 영수증은 처리기가 정한다(구간 id 는 ACP 확장 `_meta`). */
+   'session.state': MessageGroup & {
+-    responseBoundary?: ResponseBoundary
+     error?: ClassifiedError
+     failure?: TurnFailureReceipt
+     nativeMessageId?: string
+   }
+-  'session.permission': { planReview?: { toolCallId: string; input: unknown } }
+-  'session.task': MessageGroup & { notice?: SubagentNotice }
++  'session.permission': {
++    planReview?: { toolCallId: string; input: unknown }
++    approvalId?: string
++    origin?: PermissionOrigin
++    action?: PermissionAction
++    resolution?: ApprovalResolution
++  }
++  'session.task': MessageGroup & { notice?: SubagentNotice; background?: true }
+   /** 세션 확정과 패치 — 패치가 있으면 세션이 정해졌다. */
+   'session.info': { patch?: Extract<NormalizedEvent, { type: 'session.updated' }>['patch'] }
+   'session.compaction': MessageGroup
+-  'session.notice': never
++  'session.notice': { retry?: { attempt: number; maxRetries: number; error: ClassifiedError } }
+   'session.schedules': never
+-  'session.activity': never
+-  'prompt.queued': never
+-  'prompt.accepted': never
+-  'prompt.cancelled': never
++  'session.activity': { activity: Omit<ChatActivitySnapshot, 'type'> }
++  'prompt.queued': {
++    id: string
++    createdAt: number
++    requirements?: DiffRequirementAnchor[]
++    attachmentViews?: AttachmentView[]
++  }
++  'prompt.accepted': {
++    ids: string[]
++    messageKey: string
++    rowId: number
++    createdAt: number
++    text: string
++    requirements?: DiffRequirementAnchor[]
++    attachmentViews?: AttachmentView[]
++    origin?: ReceivedMessageOrigin
++  }
++  'prompt.cancelled': { ids: string[]; error?: ClassifiedError }
+   /** 하네스가 담은 출력 — 확인 전 출판 id. 확인된 참조는 저장 응답이다. */
+-  'artifact.published': MessageGroup & { toolCallId?: string; publicationId?: string }
+-  'worktree.progress': never
++  'artifact.published': MessageGroup & {
++    toolCallId?: string
++    publicationId?: string
++    artifact?: ArtifactRef
++    responseId?: string
++  }
++  'worktree.progress': { step: WorktreePrepareStep }
+ }
+ 
+ /**
+diff --git a/app/src/shared/session-segment.ts b/app/src/shared/session-segment.ts
+new file mode 100644
+index 000000000..3b31431f2
+--- /dev/null
++++ b/app/src/shared/session-segment.ts
+@@ -0,0 +1,20 @@
++// Work 응답 구간(0360 D-006 · ADR-028) — 수명 기계가 running 구간마다 정하는 구간 id 의 ACP 확장 키와 끝 결과 규칙. 수명 기계
++// (에이전트 호스트) · 기록기(데이터 호스트) · 화면이 같은 규칙을 쓴다.
++
++/** 상태 갱신 `_meta` 의 구간 id 키(ADR-019 확장 규칙). */
++export const SEGMENT_META = 'com.orcinus-orca/segment'
++
++export type SegmentOutcome = 'ended' | 'aborted' | 'failed'
++
++/** idle 끝 사유 → 구간 결과. 취소는 중단, 오류는 실패, 그 밖의 끝은 끝남이다. */
++export function segmentOutcome(stopReason: string): SegmentOutcome {
++  if (stopReason === 'cancelled') return 'aborted'
++  if (stopReason === 'error') return 'failed'
++  return 'ended'
++}
++
++/** 상태 갱신 `_meta` 의 구간 id. 없거나 빈 값이면 undefined. */
++export function segmentOf(meta: unknown): string | undefined {
++  const id = (meta as Record<string, unknown> | null | undefined)?.[SEGMENT_META]
++  return typeof id === 'string' && id !== '' ? id : undefined
++}

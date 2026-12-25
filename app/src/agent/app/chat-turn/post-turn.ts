@@ -15,6 +15,7 @@ import type { SessionActivityProjector } from '../../features/chat/session-activ
 import {
   abortResumePolicy,
   decidePostTurnStep,
+  holdsInitialInput,
   postTurnHoldsSession
 } from '../../features/chat/post-turn'
 import type { SessionRuntime } from '../../features/sessions/session-runtime'
@@ -87,10 +88,19 @@ export async function runTurnWithContinuations(
     activity.setTransport(sessionId, 'idle')
   }
 
+  // 0350 — 채널이 응답 중이거나 적체가 있으면 첫 입력도 보류한다(D-002). 아래 루프가 그 구간을 먼저
+  // 듣고 idle 뒤 flush 로 보낸다. 보류한 첫 입력은 실패로 되돌아온 입력(returnedInput)이 아니다.
+  let heldInitial = holdsInitialInput({
+    sessionId: turn.dbSessionId,
+    channelAlive: runtime.channelAlive,
+    channelBusy: runtime.channelBusy,
+    hasBacklog: runtime.hasUnframedBacklog
+  })
   try {
     // 준비 중 중단된 입력은 전송하지 않는다. 예약 유지 Stop이면 아래에서 새 수신 child를 연다.
     if (!turn.controller.signal.aborted) {
-      await coordinator.run(turn, request, { sharedPathProjectId })
+      if (heldInitial) request.rollbackInitialSubmission?.()
+      else await coordinator.run(turn, request, { sharedPathProjectId })
     }
     // 자동 연속 턴(0067 AC7) — 응답 중 예약된 held 잔여를 턴 종료 뒤 즉시 다음 턴으로 잇는다.
     // 사용자 개입 없음. 체인 중단(lease controller abort)
@@ -121,6 +131,7 @@ export async function runTurnWithContinuations(
       // 같은 실패가 backoff 없이 반복된다. 사용자 Stop(예약 유지)은 아래 기존 경로가 판정한다.
       const heldIds = new Set(pendingMessages.pending(sessionId).map((item) => item.id))
       const returnedInput =
+        !heldInitial &&
         !activeTurn.controller.signal.aborted &&
         (deps.getInitialBatches?.() ?? []).some((batch) => batch.ids.some((id) => heldIds.has(id)))
       let step = decidePostTurnStep({
@@ -263,6 +274,7 @@ export async function runTurnWithContinuations(
       }
       if (!batch) break
       deps.setInitialBatches([...contPreludes, batch])
+      heldInitial = false
       const contTurn = makeContinuationTurn(deps.getActiveTurn())
       supervisor.startResume(sessionId, contTurn)
       deps.setActiveTurn(contTurn)

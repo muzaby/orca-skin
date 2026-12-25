@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "handoff": "0346",
+  "label": "r1.2",
+  "kind": "impl",
+  "task": "T2",
+  "dryRun": false,
+  "head": "c3885a8c7f03ebc1422651b37f1189a6d293d6f5",
+  "dirty": true,
+  "roundBase": "b4a8fafe3dcae73ccd003be8869898b8f8f5f8a7",
+  "previous": null,
+  "startedAt": "2026-12-11T06:31:14.143Z",
+  "finishedAt": "2026-12-11T06:31:24.018Z",
+  "elapsedSeconds": 10,
+  "budgetSeconds": 150,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher.test.ts",
+      "target": "app/src/agent/features/sessions/session-publisher.stages.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-order.test.ts",
+      "target": "app/src/agent/app/agent-host/session-order.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher-exits.test.ts",
+      "target": "app/scripts/policy/session-event-exits.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher-docs.test.ts",
+      "target": "app/scripts/policy/session-publisher-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/session-event-exits.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1293,
+      "summary": "vitest 4 passed (4)"
+    },
+    {
+      "id": "VP-05",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/turn-coordinator.test.ts src/agent/features/chat/turn-coordinator.message-identity.test.ts src/agent/features/chat/turn-coordinator.response-boundary.test.ts src/agent/features/chat/turn-coordinator.turn-failure.test.ts src/agent/app/agent-host/persistence-sender.test.ts src/agent/app/agent-host/persistence-sender.contract.test.ts src/agent/app/agent-host/persistence-sender.continuity.test.ts src/agent/app/agent-host/persistence-sender.scenarios.test.ts src/agent/app/agent-host/settlement.contract.test.ts scripts/policy/host-assemblies-order.test.ts src/agent/app/chat-turn",
+      "result": "pass",
+      "code": 0,
+      "ms": 8566,
+      "summary": "vitest 684 passed (684)"
+    }
+  ],
+  "coreSites": [],
+  "oracles": [],
+  "mutants": [],
+  "findings": [],
+  "verdict": "PASS"
+}

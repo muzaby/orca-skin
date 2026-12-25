@@ -1,13 +1,20 @@
+import {
+  channelStateEvent,
+  legacyToSessionEvent,
+  type LegacySessionEvent
+} from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
 import { partsText, partsToolCalls, partsAttachments } from '../lib/parts'
-import type { AttachmentView, NormalizedEvent, LoadedSession } from '../../../../../shared/ipc'
+import type { AttachmentView, LoadedSession } from '../../../../../shared/ipc'
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: LegacySessionEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
-const apply = (s: ChatState, evs: NormalizedEvent[]): ChatState =>
+const apply = (s: ChatState, evs: LegacySessionEvent[]): ChatState =>
   evs.reduce((acc, ev) => chatReducer(acc, recv(ev)), s)
 
 // 0067 pending-first — 구 SEND_USER_MESSAGE(턴 시작+user 버블)의 테스트 등가물:
@@ -201,8 +208,9 @@ describe('chatReducer — AppMessagePart 모델', () => {
     expect(s.lastTelemetry?.inputTokens).toBe(200)
   })
 
-  it('컨텍스트 0인 telemetry(/context 등)는 lastTelemetry 를 덮지 않고 턴만 종료한다', () => {
-    let s = sendUser(initialChatState, 'q1')
+  it('컨텍스트 0인 telemetry(/context 등)는 lastTelemetry 를 덮지 않는다 — 턴 종료는 채널 idle 로만(0360 D-003)', () => {
+    // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다.
+    let s = sendUser({ ...initialChatState, sessionId: 's' }, 'q1')
     s = apply(s, [
       {
         type: 'telemetry',
@@ -214,9 +222,12 @@ describe('chatReducer — AppMessagePart 모델', () => {
 
     // 빈 컨텍스트 턴 — usage 가 출력만/없음 → 직전 도넛 값 보존, 단 inflight 은 false 로.
     s = sendUser(s, '/context')
+    s = chatReducer(s, { type: 'RECV_EVENT', event: channelStateEvent('s', 'running') })
     s = apply(s, [{ type: 'telemetry', sessionId: 's', usage: { outputTokens: 10 } }])
     expect(s.lastTelemetry?.inputTokens).toBe(5000)
     expect(s.lastTelemetry?.cacheReadTokens).toBe(12000)
+    expect(s.inflight).toBe(true)
+    s = apply(s, [{ type: 'turn.ended', sessionId: 's' }])
     expect(s.inflight).toBe(false)
 
     // usage 자체가 없는 telemetry 도 보존(회귀 가드).

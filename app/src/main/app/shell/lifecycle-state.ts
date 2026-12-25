@@ -12,11 +12,11 @@ export class LifecycleState {
   apply(event: LifecycleEvent): void {
     const { sessionId } = event
     switch (event.type) {
-      case 'turn.started':
+      case 'session.busy':
         this.failed.delete(sessionId)
         if (!this.active.has(sessionId)) this.changed(() => this.active.add(sessionId))
         return
-      case 'turn.ended':
+      case 'session.idle':
         // 모르는 세션의 종료는 변화가 없다.
         if (!this.active.has(sessionId) && !this.awaitingApproval.has(sessionId)) return
         this.changed(() => {
@@ -29,7 +29,7 @@ export class LifecycleState {
           this.changed(() => this.awaitingApproval.add(sessionId))
         }
         return
-      case 'session.ended':
+      case 'session.deleted':
         if (!this.knows(sessionId)) return
         this.changed(() => {
           this.active.delete(sessionId)

@@ -4,6 +4,7 @@ import * as errors from '../../../shared/errors'
 import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { panelActions, useRightPanelStore } from './rightPanelStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 function deferred<T>(): {
   promise: Promise<T>
@@ -164,7 +165,13 @@ describe('native history refresh on cached session reopen', () => {
     const pending = deferred<LoadedSession>()
     load.mockReturnValueOnce(pending.promise)
     const operation = chatActions.loadSession('s')
-    ingestChatEvent({ type: 'message.completed', sessionId: 's', message: { text: 'live answer' } })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: 'live answer' }
+      })
+    )
     const live = useChatStore.getState().sessions.s
     pending.resolve(snapshot('obsolete archive'))
     await operation
@@ -179,7 +186,13 @@ describe('native history refresh on cached session reopen', () => {
     const pending = deferred<LoadedSession>()
     load.mockReturnValueOnce(pending.promise)
     const operation = chatActions.loadSession('s')
-    ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'buffered live' } })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.delta',
+        sessionId: 's',
+        delta: { text: 'buffered live' }
+      })
+    )
     pending.resolve(snapshot('obsolete archive'))
     await operation
     expect(useChatStore.getState().sessions.s.session.messages[0].parts).toEqual([
@@ -190,7 +203,15 @@ describe('native history refresh on cached session reopen', () => {
   })
 
   it('flushes live data received before the refresh and preserves an already active runtime', async () => {
-    ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'already running' } })
+    // 진행 중인 런타임은 채널 세션 running 이 표시한다(D-003) — 델타만으로는 턴이 열리지 않는다.
+    ingestChatEvent(channelStateEvent('s', 'running'))
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.delta',
+        sessionId: 's',
+        delta: { text: 'already running' }
+      })
+    )
     await chatActions.loadSession('s')
     expect(load).toHaveBeenCalledTimes(1)
     expect(useChatStore.getState().sessions.s.live.text).toBe('already running')
@@ -272,7 +293,13 @@ describe('native history refresh on cached session reopen', () => {
     const pending = deferred<LoadedSession>()
     load.mockReturnValueOnce(pending.promise)
     const operation = chatActions.loadSession('s')
-    ingestChatEvent({ type: 'message.completed', sessionId: 's', message: { text: 'fresh live' } })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        message: { text: 'fresh live' }
+      })
+    )
     pending.resolve(snapshot('stale'))
     await operation
     const session = useChatStore.getState().sessions.s.session
@@ -348,7 +375,9 @@ it.each(['live', 'send', 'remove', 'leave', 'new-load'] as const)(
     await chatActions.loadSession('s')
     await frames()
     if (change === 'live')
-      ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'live' } })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'live' } })
+      )
     if (change === 'send') chatActions.send('new input')
     if (change === 'remove') chatActions.handleSessionDeleted('s')
     if (change === 'leave' || change === 'new-load') leaveSession()

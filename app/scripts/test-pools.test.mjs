@@ -2,7 +2,16 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -685,7 +694,10 @@ describe('시험 수집 루트 — src · scripts/policy · scripts/e2e (0341 AC
 
   test('e2e 규칙은 scripts/e2e/ 경로만 io 로 보낸다', () => {
     const clean = 'expect(1).toBe(1)'
-    assert.deepEqual(classifyTestSource(clean, 'scripts/e2e/x.test.ts'), { pool: 'io', reasons: ['e2e'] })
+    assert.deepEqual(classifyTestSource(clean, 'scripts/e2e/x.test.ts'), {
+      pool: 'io',
+      reasons: ['e2e']
+    })
     assert.equal(classifyTestSource(clean, 'scripts/policy/x.test.ts').pool, 'unit')
     assert.equal(classifyTestSource(clean, 'src/agent/e2e/x.test.ts').pool, 'unit')
     assert.equal(classifyTestSource(clean, 'scripts/e2e-notes/x.test.ts').pool, 'unit')
@@ -702,8 +714,12 @@ describe('installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)', () =>
   // 호출을 세는 가짜 fs — 감쌌을 때 원 함수가 불리는지(허용)와 막히는지(위반)를 가른다.
   function fakeFs() {
     const calls = []
-    const sync = (name) => (...args) => (calls.push([name, args[0]]), `${name}:ok`)
-    const promise = (name) => async (...args) => (calls.push([`promises.${name}`, args[0]]), `${name}:ok`)
+    const sync =
+      (name) =>
+      (...args) => (calls.push([name, args[0]]), `${name}:ok`)
+    const promise =
+      (name) =>
+      async (...args) => (calls.push([`promises.${name}`, args[0]]), `${name}:ok`)
     return {
       calls,
       readFileSync: sync('readFileSync'),
@@ -729,7 +745,8 @@ describe('installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)', () =>
       await assert.rejects(() => fs.promises[name](target), /src\/agent\/app\/context\.ts/, name)
     assert.equal(fs.calls.length, 0)
     assert.equal(state.violations.length, 6)
-    for (const message of state.violations) assert.ok(message.includes('src/agent/app/context.ts'), message)
+    for (const message of state.violations)
+      assert.ok(message.includes('src/agent/app/context.ts'), message)
   })
 
   test('허용 경로(자기 주체·공용·src·src 밖)는 원 함수로 넘어가고 기록이 없다', async () => {
@@ -819,5 +836,29 @@ describe('installSourceReadGuard — 실행 중 소스 읽기 (0341 AC2)', () =>
     const error = drainGuardViolations(state)
     assert.match(error.message, /src\/agent\/app\/context\.ts.*\(외 1건\)/)
     assert.equal(drainGuardViolations(state), null)
+  })
+})
+
+describe('partitionTestFiles — 일시 파일 소멸(ENOENT) 내성', () => {
+  test('readdirSync 이후 statSync 전에 사라진 파일(ENOENT)은 건너뛰고 정상 파일만 분류한다', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'oo-pool-enoent-'))
+    try {
+      mkdirSync(join(dir, 'src'), { recursive: true })
+      writeFileSync(join(dir, 'src', 'keep.test.ts'), 'expect(1).toBe(1)\n')
+      try {
+        symlinkSync(join(dir, 'src', 'missing-target.ts'), join(dir, 'src', 'vanished.test.ts'))
+      } catch (error) {
+        if (process.platform === 'win32' && error?.code === 'EPERM') {
+          t.skip('Windows requires symlink privilege')
+          return
+        }
+        throw error
+      }
+      const { io, unit } = partitionTestFiles(dir)
+      assert.deepEqual(unit, ['src/keep.test.ts'])
+      assert.deepEqual(io, [])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { load } from 'cheerio'
 import { describe, expect, it } from 'vitest'
-import type { AppMessagePart, LoadedSession, NormalizedEvent } from '../../../../../../shared/ipc'
+import type { AppMessagePart, LoadedSession } from '../../../../../../shared/ipc'
 import { PLAN_REVIEW_PARTS } from '../../../../../../shared/contract-history-parts.testfixture'
 import { PLAN_REVIEW_FLOWS } from '../../../../../../shared/contract-turn-events.testfixture'
 import { chatReducer, initialChatState, type ChatState } from '../../reducer/chatReducer'
@@ -11,10 +11,11 @@ import { createSegmentCache } from '../../lib/segmentCache'
 import { agentUiPolicy } from '../../lib/agentPresentation'
 import { ToolCard } from '../../harnesses/claude/transcript/ToolCard'
 import { WorkToolBody } from '../../harnesses/claude/transcript/WorkToolBody'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../../legacySessionEvent.testfixture'
 
-const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
-  chatReducer(state, { type: 'RECV_EVENT', event })
-const started = (id: string, input: unknown, toolName = 'ExitPlanMode'): NormalizedEvent => ({
+const recv = (state: ChatState, event: LegacySessionEvent): ChatState =>
+  chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
+const started = (id: string, input: unknown, toolName = 'ExitPlanMode'): LegacySessionEvent => ({
   type: 'tool.call.started',
   sessionId: 'plan-session',
   toolRunId: id,
@@ -24,7 +25,7 @@ const started = (id: string, input: unknown, toolName = 'ExitPlanMode'): Normali
 const review = (
   input: Record<string, unknown>,
   source: Record<string, unknown> = {}
-): Extract<NormalizedEvent, { type: 'permission.requested' }> => ({
+): Extract<LegacySessionEvent, { type: 'permission.requested' }> => ({
   type: 'permission.requested',
   sessionId: 'plan-session',
   approvalId: 'approval',
@@ -73,7 +74,7 @@ describe('0249 ΔV3 VP-35 — 계획 입력의 라이브/재로드 도구 카드
     (order) => {
       const { approved, original, orders } = PLAN_REVIEW_FLOWS
       let state = initial()
-      for (const { event } of orders[order].steps) state = recv(state, event as NormalizedEvent)
+      for (const { event } of orders[order].steps) state = recv(state, event as LegacySessionEvent)
       expect(state.permissionMode).toBe('plan')
       const live = state.messages.flatMap((message) => message.parts)
       if (order === 'started-first') expectCards(live, approved)
@@ -112,7 +113,7 @@ describe('0249 ΔV3 VP-35 — 계획 입력의 라이브/재로드 도구 카드
     state = recv(state, {
       ...started('exit', original),
       parentToolRunId: 'parent'
-    } as NormalizedEvent)
+    } as LegacySessionEvent)
     state = recv(state, {
       type: 'tool.call.completed',
       sessionId: 'plan-session',

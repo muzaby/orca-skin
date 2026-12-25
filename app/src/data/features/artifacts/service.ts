@@ -14,7 +14,11 @@ import {
   readOutputInput,
   readStableFile
 } from '../../../node/features/artifacts/files'
-import { artifactError, artifactInput, classifyFileError } from '../../../node/features/artifacts/validation'
+import {
+  artifactError,
+  artifactInput,
+  classifyFileError
+} from '../../../node/features/artifacts/validation'
 import {
   artifactPreview,
   MAX_ARTIFACT_BYTES,

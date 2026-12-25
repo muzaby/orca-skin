@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
-import type { NormalizedEvent } from '../../../shared/ipc'
-import { TypedBus } from '../../infra/bus'
+import type { SessionEvent } from '../../../shared/session-events'
+import { sessionEventOfAcp } from '../../contracts/session-facts'
+import { publisherOver } from './turn-publisher.testfixture'
 import { BackgroundTaskTracker } from './background-tasks'
 import { PendingMessageQueue } from './pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from './turn-coordinator'
@@ -28,14 +28,14 @@ const turnFor = (): TurnContext<ClientRef> =>
     subagentTypes: new Map(),
     blockedSubagents: new Set()
   }) as unknown as TurnContext<ClientRef>
-const text: NormalizedEvent = {
-  type: 'message.completed',
-  sessionId: 's1',
-  message: { text: 'searchable answer' }
-}
+const text: SessionEvent = sessionEventOfAcp('s1', {
+  sessionUpdate: 'agent_message',
+  messageId: 'a1',
+  content: [{ type: 'text', text: 'searchable answer' }]
+})
 
 describe('Work response boundary composition', () => {
-  it('persists the actual coordinator stream around initial and steer user commits in live order', async () => {
+  it('persists the coordinator stream around initial and steer commits in live order, without response boundaries (D-006)', async () => {
     const turn = turnFor()
     const queue = new PendingMessageQueue()
     queue.enqueue('s1', { text: 'initial' }, 1, 'first')
@@ -48,18 +48,23 @@ describe('Work response boundary composition', () => {
       send: async function* () {
         yield text
         yield {
-          type: 'input.echo',
+          type: 'processor.inserted',
           sessionId: 's1',
           text: second.text,
           uuid: second.uuid
         } as const
         yield text
-        yield { type: 'telemetry', sessionId: 's1' } as const
+        yield sessionEventOfAcp('s1', {
+          sessionUpdate: 'usage_update',
+          used: 0,
+          size: 1,
+          _meta: { 'com.orcinus-orca/usage': {} }
+        })
       }
     } as unknown as CoordinatorRuntime
     // 저장 쪽에 간 것과 창에 간 것을 한 열로 기록한다 — 둘의 순서가 곧 라이브 순서다.
     const order: string[] = []
-    const live: NormalizedEvent[] = []
+    const live: SessionEvent[] = []
     const persist: TurnPersistSink<ClientRef> = {
       persist: (_turn, ev) => void order.push('persist:' + ev.type),
       flushAskAnswers: () => {},
@@ -68,14 +73,8 @@ describe('Work response boundary composition', () => {
         return order.filter((entry) => entry.startsWith('commit:')).length
       }
     }
-    const bus = new TypedBus<OoBusEvents<ClientRef>>()
-    bus.on('turn.event', ({ turn, ev }) => persist.persist(turn, ev), { critical: true })
-    bus.on('turn.event', ({ ev }) => live.push(ev))
-    const coordinator = new TurnCoordinator({
-      runtime,
-      bus,
-      persist,
-      forward: {
+    const publisher = publisherOver<ClientRef>(
+      {
         relay: (_turn, event) => {
           live.push(event)
         },
@@ -83,6 +82,13 @@ describe('Work response boundary composition', () => {
           live.push(event)
         }
       },
+      [(turn, ev) => persist.persist(turn, ev as never), (_turn, ev) => void live.push(ev)],
+      { forwardTurn: false }
+    )
+    const coordinator = new TurnCoordinator({
+      runtime,
+      publisher,
+      persist,
       registry: { promote: () => {} },
       classifyError: () => ({ category: 'stream_error', message: 'failed', retryable: false }),
       activeTurns: { begin: () => {}, confirm: () => {}, end: () => {} },
@@ -95,23 +101,20 @@ describe('Work response boundary composition', () => {
       { sessionId: 's1', text: first.text, promptUuid: first.uuid } as TurnRequest,
       { sharedPathProjectId: null }
     )
-    const boundaries = live
-      .filter((event) => event.type === 'response.boundary')
-      .map((event) => event.boundary)
-    expect(boundaries.map((boundary) => boundary.phase)).toEqual(['begin', 'end', 'begin', 'end'])
-    expect(boundaries[1]).toMatchObject({ outcome: 'unknown' })
-    expect(boundaries[3]).toMatchObject({ outcome: 'ended' })
-    expect(live[0]).toMatchObject({ type: 'message.committed', text: 'initial' })
-    // 저장 쪽도 같은 경계를 같은 순서로 받는다 — 첫 입력과 steer 커밋이 각 응답을 가른다.
+    // D-006: 조정자는 응답 경계(`response.boundary`)를 내지 않는다 — 구간 가장자리는 수명 기계의 상태 갱신이 정한다.
+    expect(
+      live.filter((event) => (event as { type: string }).type === 'response.boundary')
+    ).toEqual([])
+    expect(live[0]).toMatchObject({ type: 'prompt.accepted', oo: { text: 'initial' } })
+    // 저장 쪽도 같은 순서로 받는다 — 첫 입력 커밋은 첫 응답 앞, steer 커밋은 첫 응답 뒤 둘째 응답 앞.
     expect(order.filter((entry) => entry.startsWith('commit:'))).toEqual([
       'commit:initial',
       'commit:steer'
     ])
-    const persistedBoundaries = order.filter((entry) => entry === 'persist:response.boundary')
-    expect(persistedBoundaries).toHaveLength(boundaries.length)
-    expect(order.indexOf('commit:initial')).toBeLessThan(order.indexOf('persist:response.boundary'))
-    expect(order.indexOf('commit:steer')).toBeGreaterThan(
-      order.indexOf('persist:response.boundary')
-    )
+    const firstResponse = order.indexOf('persist:session.message')
+    const secondResponse = order.lastIndexOf('persist:session.message')
+    expect(order.indexOf('commit:initial')).toBeLessThan(firstResponse)
+    expect(order.indexOf('commit:steer')).toBeGreaterThan(firstResponse)
+    expect(order.indexOf('commit:steer')).toBeLessThan(secondResponse)
   })
 })

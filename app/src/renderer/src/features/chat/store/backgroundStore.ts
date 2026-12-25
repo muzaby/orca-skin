@@ -4,9 +4,13 @@ import {
   applyBackgroundEvent,
   backgroundKey,
   emptyBackgroundState,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundSessionState
 } from '../../../../../shared/background-task'
+import {
+  backgroundFactOf,
+  type BackgroundFactEvent
+} from '../../../../../shared/background-fact-event'
 import {
   backgroundCallDisplay,
   backgroundTaskDisplay,
@@ -109,20 +113,22 @@ export function dismissCompletedBackgroundItems(
     }
   })
 }
-const loadingEvents = new Map<string, BackgroundEvent[]>()
+const loadingEvents = new Map<string, BackgroundFact[]>()
 const removed = new Set<string>()
-export function ingestBackgroundEvent(event: BackgroundEvent): void {
-  if (removed.has(event.sessionId)) return
-  loadingEvents.get(event.sessionId)?.push(event)
+/** 창 통지(사실을 실은 세션 이벤트)의 백그라운드 사실을 그 세션 상태에 접는다. */
+export function ingestBackgroundEvent(event: BackgroundFactEvent): void {
+  const fact = backgroundFactOf(event)
+  if (!fact || removed.has(fact.sessionId)) return
+  loadingEvents.get(fact.sessionId)?.push(fact)
   useBackgroundStore.setState((store) => {
-    const view = store.sessions[event.sessionId] ?? {
+    const view = store.sessions[fact.sessionId] ?? {
       state: emptyBackgroundState(),
       loading: false
     }
     return {
       sessions: {
         ...store.sessions,
-        [event.sessionId]: { ...view, state: applyBackgroundEvent(view.state, event) }
+        [fact.sessionId]: { ...view, state: applyBackgroundEvent(view.state, fact) }
       }
     }
   })
@@ -145,7 +151,7 @@ export function selectBackgroundItem(
 export async function refreshBackgroundState(sessionId: string): Promise<void> {
   if (loadingEvents.has(sessionId)) return
   removed.delete(sessionId)
-  const events: BackgroundEvent[] = []
+  const events: BackgroundFact[] = []
   loadingEvents.set(sessionId, events)
   useBackgroundStore.setState((store) => ({
     sessions: {

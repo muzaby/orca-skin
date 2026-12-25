@@ -3,7 +3,7 @@
 // `./ipc.ts` 의 typed API 를 쓴다. `window.oo` 를 직접 읽는 자리는 `shared/api/` 뿐이다
 // (가드 `check-ui-thread` 규칙 (h)).
 
-import type { BackgroundEvent } from '../../../../shared/background-task'
+import type { BackgroundFactEvent } from '../../../../shared/background-fact-event'
 
 type Oo = Window['oo']
 
@@ -26,6 +26,6 @@ export function onNativeResourcesChangedIfAvailable(handler: NativeResourcesHand
   oo()?.session?.onNativeResourcesChanged?.(handler)
 }
 
-export function onBackgroundEventIfAvailable(handler: (event: BackgroundEvent) => void): void {
+export function onBackgroundEventIfAvailable(handler: (event: BackgroundFactEvent) => void): void {
   oo()?.chat?.onBackgroundEvent?.(handler)
 }

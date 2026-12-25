@@ -20,7 +20,7 @@ import { scaleMs, scaledBudget } from '../test-time.mjs'
 vi.setConfig(scaledBudget({ testTimeout: 120_000, hookTimeout: 30_000 }))
 
 const SDK = '@anthropic-ai/claude-agent-sdk'
-const EXTENSIONS: TurnRequest['extensions'] = { skills: [], hooks: { normalized: {} } }
+const EXTENSIONS: TurnRequest['extensions'] = { skills: [] }
 
 interface ModelRequest {
   effort?: string
@@ -163,6 +163,25 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
 })
 
+// 처리기 이벤트(0364 S-12 — 옛 이벤트가 아니라 세션 이벤트다): 세션 id 는 세션 설정을 실은 이벤트, 실패는 응답을 닫는 idle 의
+// `_meta`(어느 세션에도 묶이지 못한 실패는 `oo.error`), 끝은 끝 사유가 있는 idle 이다.
+interface TurnEvent {
+  type: string
+  sessionId: string
+  acp?: {
+    sessionUpdate?: string
+    state?: string
+    stopReason?: string
+    size?: number
+    _meta?: Record<string, unknown> | null
+  }
+  oo?: { patch?: unknown; error?: unknown }
+}
+const failed = (event: TurnEvent): boolean =>
+  event.acp?._meta?.['com.orcinus-orca/error'] !== undefined || event.oo?.error !== undefined
+const ended = (event: TurnEvent): boolean =>
+  event.acp?.state === 'idle' && event.acp.stopReason !== undefined
+
 it('0342 SD-01 — 같은 CLI 채널에서 권한 모드(plan → default)와 effort(high → low)를 턴 사이에 바꾼다', async () => {
   const cli = await bundledCliVersion()
   expect(atLeast(cli, '2.1.337'), `CLI ${cli}`).toBe(true)
@@ -180,7 +199,7 @@ it('0342 SD-01 — 같은 CLI 채널에서 권한 모드(plan → default)와 ef
     const stop = setTimeout(() => runtime.close(), scaleMs(45_000))
     let finished = false
     try {
-      for await (const event of runtime.send({
+      for await (const item of runtime.send({
         sessionId: nativeId,
         text: `Live channel fixture ${marker}.`,
         cwd,
@@ -190,14 +209,15 @@ it('0342 SD-01 — 같은 CLI 채널에서 권한 모드(plan → default)와 ef
         extensions: EXTENSIONS,
         onPermissionModeChanged: (_sessionId, mode) => modes.push(mode)
       })) {
-        if (event.type === 'error') throw new Error(JSON.stringify(event))
-        if (event.type === 'session.updated') nativeId = event.sessionId
-        if (event.type === 'telemetry') finished = true
+        const event = item as unknown as TurnEvent
+        if (failed(event)) throw new Error(JSON.stringify(event))
+        if (event.oo?.patch) nativeId = event.sessionId
+        if (ended(event)) finished = true
       }
     } finally {
       clearTimeout(stop)
     }
-    expect(finished, `${marker} 이 telemetry 로 끝난다`).toBe(true)
+    expect(finished, `${marker} 이 끝난다`).toBe(true)
     expect(runtime.channelAlive, `${marker} 뒤 채널`).toBe(true)
   }
   const efforts = (marker: string): (string | undefined)[] =>

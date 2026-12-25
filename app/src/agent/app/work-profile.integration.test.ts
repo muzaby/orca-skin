@@ -27,9 +27,13 @@ import { resolveAgentProfile } from '../../node/features/agents/profiles'
 import { ExtensionBuilder } from '../features/extensions/common/builder'
 import { prepareAgentExtensionProfile } from './harnesses/registry'
 import { sendPrepared } from '../adapters/claude/prepared.testfixture'
+import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
+import type { LiveTurn } from '../../node/adapters/common/types'
+import { connectAcp } from '../adapters/common/acp-connection.testfixture'
 
 it('composes Work only into the SDK header while retaining Code execution, tools, plugins and approval', async () => {
   const root = mkdtempSync(join(tmpdir(), 'orcinus-orca-profile-query-'))
+  const lives: LiveTurn[] = []
   try {
     mkdirSync(join(root, '.claude-plugin'))
     writeFileSync(join(root, '.claude-plugin/plugin.json'), JSON.stringify({ name: 'fixture' }))
@@ -78,17 +82,20 @@ it('composes Work only into the SDK header while retaining Code execution, tools
         resolve('resources/claude-plugins/work-profile')
       )
       const extensions = await builder.build(null, null, profile)
-      const live = await sendPrepared(adapter, {
-        sessionId: null,
-        text: 'same user prompt',
-        cwd: root,
-        env: { CLAUDE_CONFIG_DIR: join(root, 'native-config') },
-        extraDirs: [join(root, 'reference')],
-        model: 'fixture-model',
-        permissionMode: 'accept_edits',
-        extensions,
-        requestApproval
-      })
+      const live = connectAcp(
+        await sendPrepared(adapter, {
+          sessionId: `work-profile-${kind}`,
+          text: 'same user prompt',
+          cwd: root,
+          env: { CLAUDE_CONFIG_DIR: join(root, 'native-config') },
+          extraDirs: [join(root, 'reference')],
+          model: 'fixture-model',
+          permissionMode: 'accept_edits',
+          extensions
+        }),
+        acpApprovalClient(requestApproval)
+      )
+      lives.push(live)
       const call = queryMock.mock.calls.at(-1)![0] as {
         prompt: AsyncIterable<unknown>
         options: Options
@@ -96,7 +103,6 @@ it('composes Work only into the SDK header while retaining Code execution, tools
       options.push(call.options)
       const firstInput = await call.prompt[Symbol.asyncIterator]().next()
       expect(firstInput.value).toMatchObject({ message: { content: 'same user prompt' } })
-      live.close()
     }
     expect(queryMock).toHaveBeenCalledTimes(2)
     const [code, work] = options
@@ -145,6 +151,7 @@ it('composes Work only into the SDK header while retaining Code execution, tools
       )
     ).not.toContain('# Agent')
   } finally {
+    for (const live of lives) live.close()
     rmSync(root, { recursive: true, force: true })
   }
 })

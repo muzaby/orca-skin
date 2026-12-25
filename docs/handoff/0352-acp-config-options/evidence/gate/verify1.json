@@ -1,0 +1,1681 @@
+{
+  "version": 1,
+  "handoff": "0352",
+  "label": "verify1",
+  "kind": "verify",
+  "task": null,
+  "dryRun": false,
+  "head": "2e367f7bc5bd7da3be358c6a3b3a52b01c9e7ac0",
+  "dirty": false,
+  "roundBase": "7179d781f",
+  "previous": null,
+  "startedAt": "2026-12-14T02:23:20.600Z",
+  "finishedAt": "2026-12-14T02:24:53.472Z",
+  "elapsedSeconds": 93,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/acp-config.contract.test.ts",
+      "target": "app/src/agent/adapters/common/acp-config.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/session-runtime.acp-config.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/opencode-channel.acp-config.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-config.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/respawn-inputs.same-provider-model.test.ts",
+      "target": "app/src/agent/app/chat-turn/respawn-inputs.same-provider-model.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/claude-acp-config.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-config.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/acp-config-adr.test.ts",
+      "target": "app/scripts/policy/acp-config-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/features/sessions/acp-session-state.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 681,
+      "summary": "vitest 18 passed (18)"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/respawn-policy.test.ts src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1827,
+      "summary": "vitest 15 passed (15)"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts src/agent/adapters/claude/adapter.effort.test.ts src/agent/adapters/claude/adapter.live-control.test.ts src/agent/adapters/opencode/v1/adapter.persistent.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4647,
+      "summary": "vitest 43 passed (43)"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 830,
+      "summary": "vitest 7 passed (7)"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/respawn-inputs.same-provider-model.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 773,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1087,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts src/agent/features/sessions/session-runtime.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1471,
+      "summary": "vitest 126 passed (126)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-acp-config.cli.integration.test.ts scripts/e2e/claude-live-channel.cli.integration.test.ts scripts/e2e/claude-acp-content.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4168,
+      "summary": "vitest 5 passed (5)"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-config-adr.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 728,
+      "summary": "vitest 3 passed (3)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-config.ts",
+      "lines": "1-122",
+      "cite": "MD-01 · D-004 — 목록은 늘 전체 · 바뀌면 적용 → 갱신 → 응답 · 같은 값은 하네스를 부르지 않음 · 모르는 id·선택형 아님·받지 않는 값 -32602 · 적용·목록 읽기 실패 -32603 · 실패하면 그대로 · 하네스 보고는 다를 때만 알림 · 요청은 차례대로",
+      "terms": 14,
+      "inRound": 14
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1069-1131",
+      "cite": "SD-01 · D-002·D-003 — push 전에 알린 설정 중 지금 값과 다른 것만 포트로 · -32602 는 건너뜀 · 그 밖 실패는 턴 오류 · 모델을 바꾸면 채널의 지금 모델·권한 판단 모델 갱신 · 대화 중 권한 모드·모델 변경은 알린 설정이면 포트로",
+      "terms": 21,
+      "inRound": 19
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/sessions/respawn-policy.ts",
+      "lines": "27-41",
+      "cite": "AR-03 · D-003 — 같은 공급자 안 모델 변경은 채널을 다시 띄우지 않는다(0128 대체), 공급자 경계는 다시 띄운다",
+      "terms": 9,
+      "inRound": 0
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "60-75",
+      "cite": "MD-02 · D-002 — 채널 세션의 config_option_update 만 설정 지금 값으로 · 하위 세션 것은 아니다 · 채널이 내려가면 비운다",
+      "terms": 10,
+      "inRound": 3
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "637-689",
+      "cite": "MD-03 · D-005 — Claude 설정 옵션 model·permission_mode·effort 의 선택지·받는 값·적용(setModel·setPermissionMode·applyFlagSettings)",
+      "terms": 12,
+      "inRound": 12
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "127-189",
+      "cite": "MD-04 · D-006 — OpenCode 설정 옵션 model·agent·variant 의 선택지·받는 값(목록 확인)과 다음 prompt 에 싣는 값",
+      "terms": 22,
+      "inRound": 22
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "result": "pass",
+      "ms": 842,
+      "summary": "vitest 4 passed (4)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/common/acp-config.contract.test.ts",
+      "result": "pass",
+      "ms": 711,
+      "summary": "vitest 7 passed (7)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+      "result": "pass",
+      "ms": 757,
+      "summary": "vitest 12 passed (12)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "result": "pass",
+      "ms": 883,
+      "summary": "vitest 13 passed (13)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+      "result": "pass",
+      "ms": 752,
+      "summary": "vitest 13 passed (13)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+      "result": "pass",
+      "ms": 1318,
+      "summary": "vitest 5 passed (5)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+      "result": "pass",
+      "ms": 1113,
+      "summary": "vitest 6 passed (6)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 927,
+      "summary": "vitest 1 failed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "      ['permission_mode', req.permissionMode],\n      ['effort', req.effort],",
+        "new": "      ['permission_mode', req.effort],\n      ['effort', req.permissionMode],",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "reason": "SD-01 · D-002 — 턴 요청 필드는 같은 이름의 설정 id 로 간다(권한 모드·effort 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 896,
+      "summary": "vitest 1 failed | 1 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "        if (error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS) continue",
+        "new": "        if (error instanceof AcpPortError && error.error.code === -32603) continue",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "reason": "SD-01 · D-003 — 받지 않는 값은 건너뛰고 적용 실패는 턴 오류다(두 오류 코드 맞바꿈)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 734,
+      "summary": "vitest 1 failed | 1 passed (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "old": "    current.set(spec.configId, value)\n    announce()",
+        "new": "    announce()\n    current.set(spec.configId, value)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/common/acp-config.contract.test.ts",
+        "reason": "AR-01 · D-004 — 갱신은 바뀐 값을 싣는다(값 바꾸기와 알리기 차례 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:62-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 795,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:62-ternary1",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 62,
+        "old": "      const all = options.some((option) => option.value === value)\n        ? options\n        : [{ value, name: value }, ...options]",
+        "new": "      const all = options",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:62-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 740,
+      "summary": "vitest 2 failed | 10 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:62-ternary2",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 62,
+        "old": "      const all = options.some((option) => option.value === value)\n        ? options\n        : [{ value, name: value }, ...options]",
+        "new": "      const all = [{ value, name: value }, ...options]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:64-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 842,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:64-spread1",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 64,
+        "old": "        : [{ value, name: value }, ...options]",
+        "new": "        : [{ value, name: value }]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:80-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 787,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:80-if1",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 80,
+        "old": "    if (!spec) throw invalid(`모르는 설정: ${request.configId}`)",
+        "new": "    if (false) throw invalid(`모르는 설정: ${request.configId}`)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:81-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 715,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:81-if1",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 81,
+        "old": "    if (request.type !== 'id') throw invalid(`선택형 설정이다: ${request.configId}`)",
+        "new": "    if (false) throw invalid(`선택형 설정이다: ${request.configId}`)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:83-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 820,
+      "summary": "vitest 2 failed | 10 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:83-if1",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 83,
+        "old": "    if (value === current.get(spec.configId)) return { configOptions: list() }",
+        "new": "    if (false) return { configOptions: list() }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:90-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 782,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:90-ternary1",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 90,
+        "old": "        message: error instanceof Error ? error.message : String(error)",
+        "new": "        message: error.message",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:90-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 832,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:90-ternary2",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 90,
+        "old": "        message: error instanceof Error ? error.message : String(error)",
+        "new": "        message: String(error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:93-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 778,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:93-if1",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 93,
+        "old": "    if (!accepted) throw invalid(`받지 않는 값: ${request.configId}=${value}`)",
+        "new": "    if (false) throw invalid(`받지 않는 값: ${request.configId}=${value}`)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:99-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 703,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:99-ternary1",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 99,
+        "old": "        message: error instanceof Error ? error.message : String(error)",
+        "new": "        message: error.message",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:99-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 673,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:99-ternary2",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 99,
+        "old": "        message: error instanceof Error ? error.message : String(error)",
+        "new": "        message: String(error)",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:116-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 676,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:116-if1",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 116,
+        "old": "      if (!current.has(configId) || current.get(configId) === value) return",
+        "new": "      if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:116-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 717,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:116-or2",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 116,
+        "old": "      if (!current.has(configId) || current.get(configId) === value) return",
+        "new": "      if (current.get(configId) === value) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-config.ts:116-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 729,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-config.ts:116-or3",
+        "file": "src/agent/adapters/common/acp-config.ts",
+        "line": 116,
+        "old": "      if (!current.has(configId) || current.get(configId) === value) return",
+        "new": "      if (!current.has(configId)) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-config.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1072-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 858,
+      "summary": "vitest 1 failed | 9 passed | 3 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1072-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1072,
+        "old": "    if (!(await this.setConfig(live, 'permission_mode', mode))) await live.setPermissionMode(mode)",
+        "new": "    if (false) await live.setPermissionMode(mode)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1082-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 908,
+      "summary": "Duration  382ms (transform 313ms, setup 165ms, import 289ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1082-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1082,
+        "old": "    if (!port?.setConfigOption || !this.acpState.config.has(configId)) return false",
+        "new": "    if (false) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1082-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 812,
+      "summary": "vitest 1 failed | 3 passed | 1 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1082-or2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1082,
+        "old": "    if (!port?.setConfigOption || !this.acpState.config.has(configId)) return false",
+        "new": "    if (!this.acpState.config.has(configId)) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1082-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 975,
+      "summary": "vitest 1 failed | 2 passed | 7 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1082-or3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1082,
+        "old": "    if (!port?.setConfigOption || !this.acpState.config.has(configId)) return false",
+        "new": "    if (!port?.setConfigOption) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1083-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 936,
+      "summary": "vitest 1 failed | 2 passed | 7 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1083-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1083,
+        "old": "    if (this.acpState.config.get(configId) === value) return true",
+        "new": "    if (false) return true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1085-nullish1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 879,
+      "summary": "vitest 1 failed | 5 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1085-nullish1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1085,
+        "old": "      sessionId: this.acpState.configSession ?? '',",
+        "new": "      sessionId: '',",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1085-nullish2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 930,
+      "summary": "vitest 1 failed | 4 passed | 1 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1085-nullish2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1085,
+        "old": "      sessionId: this.acpState.configSession ?? '',",
+        "new": "      sessionId: this.acpState.configSession,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1107-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 829,
+      "summary": "vitest 1 failed | 6 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1107-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1107,
+        "old": "      if (value === undefined) continue",
+        "new": "      if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1109-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 798,
+      "summary": "vitest 1 failed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1109-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1109,
+        "old": "        if (!(await this.setConfig(live, configId, value))) continue",
+        "new": "        if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1111-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 864,
+      "summary": "vitest 1 failed | 5 passed | 5 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1111-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1111,
+        "old": "        if (error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS) continue",
+        "new": "        if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1111-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 815,
+      "summary": "vitest 1 failed | 7 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1111-and2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1111,
+        "old": "        if (error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS) continue",
+        "new": "        if (error.error.code === ACP_INVALID_PARAMS) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1111-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 881,
+      "summary": "vitest 1 failed | 6 passed | 5 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1111-and3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1111,
+        "old": "        if (error instanceof AcpPortError && error.error.code === ACP_INVALID_PARAMS) continue",
+        "new": "        if (error instanceof AcpPortError) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1114-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 962,
+      "summary": "vitest 1 failed | 1 passed | 8 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1114-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1114,
+        "old": "      if (configId === 'model') {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1116-nullish1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 979,
+      "summary": "vitest 1 failed | 2 passed | 7 skipped (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1116-nullish1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1116,
+        "old": "        this.spawnedPermissionModelValue = req.permissionModel ?? req.model",
+        "new": "        this.spawnedPermissionModelValue = req.model",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1116-nullish2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 903,
+      "summary": "vitest 1 failed | 8 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1116-nullish2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1116,
+        "old": "        this.spawnedPermissionModelValue = req.permissionModel ?? req.model",
+        "new": "        this.spawnedPermissionModelValue = req.permissionModel",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1127-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 919,
+      "summary": "vitest 1 failed | 9 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1127-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1127,
+        "old": "    if (!live) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1128-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 780,
+      "summary": "vitest 1 failed | 10 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1128-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1128,
+        "old": "    if (!(await this.setConfig(live, 'model', model ?? ACP_CONFIG_DEFAULT)))",
+        "new": "    if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1128-nullish2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 811,
+      "summary": "vitest 1 failed | 12 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1128-nullish2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1128,
+        "old": "    if (!(await this.setConfig(live, 'model', model ?? ACP_CONFIG_DEFAULT)))",
+        "new": "    if (!(await this.setConfig(live, 'model', ACP_CONFIG_DEFAULT)))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1128-nullish3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 903,
+      "summary": "vitest 1 failed | 11 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1128-nullish3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1128,
+        "old": "    if (!(await this.setConfig(live, 'model', model ?? ACP_CONFIG_DEFAULT)))",
+        "new": "    if (!(await this.setConfig(live, 'model', model)))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:67-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 746,
+      "summary": "vitest 2 failed | 11 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:67-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 67,
+        "old": "        update.sessionUpdate === 'config_option_update' &&\n        !children.has(notification.sessionId)",
+        "new": "        false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:67-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 679,
+      "summary": "vitest 10 failed | 3 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:67-and2",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 67,
+        "old": "        update.sessionUpdate === 'config_option_update' &&\n        !children.has(notification.sessionId)",
+        "new": "        !children.has(notification.sessionId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:68-and1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 651,
+      "summary": "vitest 1 failed | 12 passed (13)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:68-and1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 68,
+        "old": "        update.sessionUpdate === 'config_option_update' &&\n        !children.has(notification.sessionId)",
+        "new": "        update.sessionUpdate === 'config_option_update'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:638-nullish1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1347,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:638-nullish1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 638,
+        "old": "    const modelChoices = req.modelOptions ?? []",
+        "new": "    const modelChoices = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:638-nullish2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1299,
+      "summary": "vitest 5 failed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:638-nullish2",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 638,
+        "old": "    const modelChoices = req.modelOptions ?? []",
+        "new": "    const modelChoices = req.modelOptions",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:645-nullish1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1315,
+      "summary": "vitest 2 failed | 3 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:645-nullish1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 645,
+        "old": "          initial: model ?? ACP_CONFIG_DEFAULT,",
+        "new": "          initial: ACP_CONFIG_DEFAULT,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:645-nullish2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1335,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:645-nullish2",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 645,
+        "old": "          initial: model ?? ACP_CONFIG_DEFAULT,",
+        "new": "          initial: model,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:648-or1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1224,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:648-or1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 648,
+        "old": "            modelChoices.length === 0 || modelChoices.some((choice) => choice.value === value),",
+        "new": "            modelChoices.some((choice) => choice.value === value),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:648-or2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1331,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:648-or2",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 648,
+        "old": "            modelChoices.length === 0 || modelChoices.some((choice) => choice.value === value),",
+        "new": "            modelChoices.length === 0,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:652-ternary1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1234,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:652-ternary1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 652,
+        "old": "                value === ACP_CONFIG_DEFAULT ? undefined : value,",
+        "new": "                undefined,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:652-ternary2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1248,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:652-ternary2",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 652,
+        "old": "                value === ACP_CONFIG_DEFAULT ? undefined : value,",
+        "new": "                value,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:662-nullish1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1172,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:662-nullish1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 662,
+        "old": "          initial: permissionMode ?? 'default',",
+        "new": "          initial: 'default',",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:662-nullish2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1302,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:662-nullish2",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 662,
+        "old": "          initial: permissionMode ?? 'default',",
+        "new": "          initial: permissionMode,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:675-nullish1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1236,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:675-nullish1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 675,
+        "old": "          initial: effort ?? ACP_CONFIG_DEFAULT,",
+        "new": "          initial: ACP_CONFIG_DEFAULT,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:675-nullish2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1309,
+      "summary": "vitest 1 failed | 4 passed (5)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:675-nullish2",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 675,
+        "old": "          initial: effort ?? ACP_CONFIG_DEFAULT,",
+        "new": "          initial: effort,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:128-nullish1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1116,
+      "summary": "vitest 1 failed | 1 passed | 4 skipped (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:128-nullish1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 128,
+        "old": "  const modelChoices = req.modelOptions ?? []",
+        "new": "  const modelChoices = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:128-nullish2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1103,
+      "summary": "vitest 1 failed | 1 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:128-nullish2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 128,
+        "old": "  const modelChoices = req.modelOptions ?? []",
+        "new": "  const modelChoices = req.modelOptions",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:138-nullish1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 904,
+      "summary": "vitest 1 failed | 5 skipped (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:138-nullish1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 138,
+        "old": "        initial: req.model ?? ACP_CONFIG_DEFAULT,",
+        "new": "        initial: ACP_CONFIG_DEFAULT,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:138-nullish2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 996,
+      "summary": "vitest 1 failed | 4 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:138-nullish2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 138,
+        "old": "        initial: req.model ?? ACP_CONFIG_DEFAULT,",
+        "new": "        initial: req.model,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:141-or1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1135,
+      "summary": "vitest 1 failed | 3 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:141-or1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 141,
+        "old": "          modelChoices.length === 0 || modelChoices.some((choice) => choice.value === value),",
+        "new": "          modelChoices.some((choice) => choice.value === value),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:141-or2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 920,
+      "summary": "vitest 1 failed | 5 skipped (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:141-or2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 141,
+        "old": "          modelChoices.length === 0 || modelChoices.some((choice) => choice.value === value),",
+        "new": "          modelChoices.length === 0,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:148-nullish1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1162,
+      "summary": "vitest 1 failed | 4 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:148-nullish1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 148,
+        "old": "        initial: req.harnessAgent ?? ACP_CONFIG_DEFAULT,",
+        "new": "        initial: ACP_CONFIG_DEFAULT,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:148-nullish2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1001,
+      "summary": "vitest 1 failed | 5 skipped (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:148-nullish2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 148,
+        "old": "        initial: req.harnessAgent ?? ACP_CONFIG_DEFAULT,",
+        "new": "        initial: req.harnessAgent,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:149-spread1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1070,
+      "summary": "vitest 1 failed | 4 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:149-spread1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 149,
+        "old": "        options: () => [{ value: ACP_CONFIG_DEFAULT, name: '기본' }, ...agentChoices],",
+        "new": "        options: () => [{ value: ACP_CONFIG_DEFAULT, name: '기본' }],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:151-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 848,
+      "summary": "vitest 1 failed | 2 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:151-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 151,
+        "old": "          if (value === ACP_CONFIG_DEFAULT) return true",
+        "new": "          if (false) return true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:152-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 858,
+      "summary": "vitest 1 failed | 1 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:152-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 152,
+        "old": "          if (!connection) return false",
+        "new": "          if (false) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:163-nullish1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 914,
+      "summary": "vitest 1 failed | 4 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:163-nullish1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 163,
+        "old": "        initial: req.modelVariant ?? ACP_CONFIG_DEFAULT,",
+        "new": "        initial: ACP_CONFIG_DEFAULT,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:163-nullish2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 878,
+      "summary": "vitest 1 failed | 5 skipped (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:163-nullish2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 163,
+        "old": "        initial: req.modelVariant ?? ACP_CONFIG_DEFAULT,",
+        "new": "        initial: req.modelVariant,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:164-spread1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 902,
+      "summary": "vitest 1 failed | 3 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:164-spread1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 164,
+        "old": "        options: () => [{ value: ACP_CONFIG_DEFAULT, name: '기본' }, ...variantChoices],",
+        "new": "        options: () => [{ value: ACP_CONFIG_DEFAULT, name: '기본' }],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:166-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 852,
+      "summary": "vitest 1 failed | 2 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:166-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 166,
+        "old": "          if (value === ACP_CONFIG_DEFAULT) return true",
+        "new": "          if (false) return true",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:167-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 887,
+      "summary": "vitest 1 failed | 1 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:167-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 167,
+        "old": "          if (!connection) return false",
+        "new": "          if (false) return false",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:170-nullish1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 872,
+      "summary": "vitest 1 failed | 5 skipped (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:170-nullish1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 170,
+        "old": "            (await connection.models(catalogSignal())).find((item) => item.id === model)\n              ?.variants ?? []",
+        "new": "            []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:171-nullish1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 926,
+      "summary": "vitest 1 failed | 4 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:171-nullish1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 171,
+        "old": "            (await connection.models(catalogSignal())).find((item) => item.id === model)\n              ?.variants ?? []",
+        "new": "            (await connection.models(catalogSignal())).find((item) => item.id === model)\n              ?.variants",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:188-ternary1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 926,
+      "summary": "vitest 1 failed | 4 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:188-ternary1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 188,
+        "old": "    return value && value !== ACP_CONFIG_DEFAULT ? value : undefined",
+        "new": "    return value",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:188-ternary2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 880,
+      "summary": "vitest 1 failed | 5 skipped (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:188-ternary2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 188,
+        "old": "    return value && value !== ACP_CONFIG_DEFAULT ? value : undefined",
+        "new": "    return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:188-and3",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 989,
+      "summary": "vitest 1 failed | 4 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:188-and3",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 188,
+        "old": "    return value && value !== ACP_CONFIG_DEFAULT ? value : undefined",
+        "new": "    return value !== ACP_CONFIG_DEFAULT ? value : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:188-and4",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1064,
+      "summary": "vitest 1 failed | 4 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:188-and4",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 188,
+        "old": "    return value && value !== ACP_CONFIG_DEFAULT ? value : undefined",
+        "new": "    return value ? value : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

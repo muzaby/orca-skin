@@ -296,7 +296,12 @@ export class HistoryIndexQueries {
   localTail(
     id: string,
     state: IndexState
-  ): { headers: HistoryMessageHeader[]; parts: import('../../../node/infra/db/types').LoadedPartRow[] } | undefined {
+  ):
+    | {
+        headers: HistoryMessageHeader[]
+        parts: import('../../../node/infra/db/types').LoadedPartRow[]
+      }
+    | undefined {
     if (
       !state.published ||
       state.rebuild ||

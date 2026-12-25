@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import type { AgentKind } from '../../../shared/agent-kind'
 import type { TurnExtensions, TurnRequest } from '../../adapters/common/turn'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { DbQueries } from '../../../data/infra/db'
 import type { Settings } from '../../../shared/ipc'
@@ -86,6 +87,7 @@ vi.mock('../../features/chat/turn-coordinator', () => ({
 }))
 
 import { handleChatSend } from './send'
+import { sendingPublisher } from './publisher.testfixture'
 import { ExtensionBuilder } from '../../features/extensions/common/builder'
 import { resolveAgentProfile } from '../../../node/features/agents/profiles'
 import { withFakeData } from '../context.testfixture'
@@ -155,7 +157,7 @@ function harness(cwd: string, pluginPath = plugin) {
       ensureExtensionsDeployedForTurn: vi.fn(async () => {})
     }),
     supervisor,
-    bus: {},
+    publisher: sendingPublisher(mocks.sendChatEvent),
     approvals: {},
     persistence: {},
     permissionModes: { setMode: vi.fn(), getCurrentMode: () => 'accept_edits' },
@@ -194,13 +196,22 @@ describe('Work profile production send wiring', () => {
         }
       const sendMessage = vi.fn<RuntimeSessionAdapter['sendMessage']>((request) => {
         request.recovery?.onPrompt('native-receipt')
+        const fake = fakeAcpAgent({ cancel: async () => ({ stillQueued: [] }) })
+        queueMicrotask(() => {
+          fake.client.update({
+            sessionId: 'existing',
+            update: { sessionUpdate: 'state_update', state: 'running' }
+          })
+          fake.client.update({
+            sessionId: 'existing',
+            update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+          })
+        })
         return {
-          eventBatches: (async function* () {
-            yield { sequence: 1, events: [{ type: 'turn.ended' as const, sessionId: 'existing' }] }
-          })(),
+          agent: fake.agent,
+          run: () => new Promise(() => undefined),
           close: () => {},
           setPermissionMode: async () => {},
-          interrupt: async () => ({ stillQueued: [] }),
           setModel: async () => {},
           stopTask: async () => {},
           backgroundTask: async () => false
@@ -371,8 +382,10 @@ describe('Work profile production send wiring', () => {
       expect(mocks.sendChatEvent).toHaveBeenCalledWith(
         current.sender,
         expect.objectContaining({
-          type: 'error',
-          error: { message: expect.stringContaining('Work 프로필 리소스') }
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: { message: expect.stringContaining('Work 프로필 리소스') }
+          })
         })
       )
       expect(await readdir(cwd)).toEqual([])
@@ -407,8 +420,10 @@ describe('Work profile production send wiring', () => {
       expect(mocks.sendChatEvent).toHaveBeenCalledWith(
         current.sender,
         expect.objectContaining({
-          type: 'error',
-          error: { message: expect.stringContaining('Work 프로필 리소스') }
+          type: 'prompt.cancelled',
+          oo: expect.objectContaining({
+            error: { message: expect.stringContaining('Work 프로필 리소스') }
+          })
         })
       )
     } finally {

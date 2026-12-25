@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 const { queryMock, messages, captured } = vi.hoisted(() => {
   const messages: unknown[] = []
-  const captured: { canUseTool?: unknown } = {}
+  const captured: { canUseTool?: unknown; release?: () => void } = {}
   return {
     messages,
     captured,
@@ -18,10 +18,14 @@ const { queryMock, messages, captured } = vi.hoisted(() => {
       return {
         async *[Symbol.asyncIterator]() {
           for (const msg of messages) yield msg
+          await new Promise<void>((resolve) => {
+            captured.release = resolve
+          })
         },
         setPermissionMode: vi.fn(),
         interrupt: vi.fn(),
-        setModel: vi.fn()
+        setModel: vi.fn(),
+        close: vi.fn(() => captured.release?.())
       }
     })
   }
@@ -32,7 +36,9 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
 import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
+import { connectAcp } from '../common/acp-connection.testfixture'
 import { sendPrepared } from './prepared.testfixture'
+import { acpApprovalClient } from '../common/acp-requests.testfixture'
 
 type CanUseTool = (
   toolName: string,
@@ -54,14 +60,19 @@ async function drive(narrative: string | null): Promise<PermissionAction[]> {
     sessionId: 's1',
     text: 'hello',
     cwd: '/tmp',
-    extensions: { skills: [], hooks: { normalized: {} } },
-    requestApproval
+    extensions: { skills: [] }
   }
-  const live = await sendPrepared(new ClaudeAdapter(), req)
-  // 스트림을 끝까지 소비해야 매퍼가 assistant 텍스트를 ctx 에 남긴다.
-  for await (const _batch of live.eventBatches) void _batch
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), req),
+    acpApprovalClient(requestApproval)
+  )
+  if (narrative !== null) {
+    void live.run().catch(() => undefined)
+    await Promise.resolve()
+  }
   const canUseTool = captured.canUseTool as CanUseTool
   await canUseTool('ExitPlanMode', {}, {})
+  live.close()
   return seen
 }
 

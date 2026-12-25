@@ -14,7 +14,7 @@
 | 부트 시퀀스 · main 프로세스 구조 | [`arch/backend/overview.md`](arch/backend/overview.md) |
 | Main 구조·성능 진단 및 경량화 결과 | [`etc/study/main-structure/diagnosis.md`](etc/study/main-structure/diagnosis.md) |
 | 세션 런타임 · 동시성 · IPC 핸들러 구조 | [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) |
-| chat turn · 어댑터 호출 · SDK→NormalizedEvent 정규화 | [`arch/backend/adapters.md`](arch/backend/adapters.md) |
+| chat turn · 어댑터 호출 · SDK→`HarnessEvent` 해석과 ACP v2 출력 | [`arch/backend/adapters.md`](arch/backend/adapters.md) |
 | **Claude CLI 컨텍스트 한도·파일/이미지 정책** (200k·1M·미확인 모델 · 게이트웨이 경유 차이) | 현재 동작은 [`arch/backend/adapters.md`](arch/backend/adapters.md) §1.3 "컨텍스트 모델과 파일 입력" · 근거는 [`etc/study/claude/08-컨텍스트-한도와-파일-정책.md`](etc/study/claude/08-컨텍스트-한도와-파일-정책.md) · 설계 기록은 [`handoff/0245`](handoff/0245-context-policy-cli-parity/plan.md) |
 | 백그라운드 작업 · 원본 journal · 출력 읽기 | [`arch/backend/background-tasks.md`](arch/backend/background-tasks.md) |
 | **TaskXXX 도구군** (할 일 목록 · background 태스크 · 기능 가용성) | [`claude-taskxxx-spec.md`](claude-taskxxx-spec.md) — SDK 표면 정본 |
@@ -29,7 +29,23 @@
 | **OpenCode Desktop 기준 부팅~첫 세션 대응과 실제1.17.19 검증** | [`시작 시퀀스 대응표`](handoff/0274-opencode-desktop-startup/desktop-sequence.md) |
 | **공통 시스템 피드·reminder 표시 설계와 native 조사** | [`공통 계약 초안`](handoff/0232-background-transcript-ux/plan.md) · [`OpenCode 1.19 수신·자동 재개 실측`](handoff/0262-opencode-harness/system-feed-research.md) · [`DEV 제어 초안`](handoff/0003-debug-panel-mock-adapter/plan.md) |
 | **Orcinus orca → OpenCode 마이그레이션 연구** (레이어별 작업 · 매핑 · 단계별 gate) | [`etc/study/opencode/orca-migration-guide.md`](etc/study/opencode/orca-migration-guide.md) · 기존 연구 지도는 [`etc/study/opencode/00-index.md`](etc/study/opencode/00-index.md) |
-| 턴 이벤트 정규화 계층 (NormalizedEvent · 권한 브리지) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) |
+| 턴 이벤트 계층 (`HarnessEvent` · 권한 브리지) · 에이전트 포트(`shared/acp/v2.ts`) · 세션 이벤트(`shared/session-events.ts`) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) · 결정 근거 [`decisions/015`](decisions/015-acp-v2-session-protocol.md) |
+| 세션 이벤트 출구 · 세션 순서 (세션 발행기) | [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) §2.4 · 결정 근거 [`decisions/016`](decisions/016-session-publisher.md) |
+| 에이전트 포트 (ACP v2 · 하네스 입력·상태 갱신) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/017`](decisions/017-acp-agent-port.md) |
+| 세션 처리기의 응답 중 판단 · 구간의 끝 (포트 상태) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/018`](decisions/018-acp-session-processor.md) |
+| 대화 내용·도구·하위 세션·확장의 ACP v2 갱신 · 하위 세션 상태 범위 | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/019`](decisions/019-acp-content-updates.md) |
+| 에이전트 포트 설정 옵션(`set_config_option` · `config_option_update`) · 같은 공급자 모델 유지 | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/020`](decisions/020-acp-config-options.md) |
+| 에이전트 포트 prompt 제출(`session/prompt` · `openOnly` · 첨부·거부 표지) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/021`](decisions/021-acp-prompt-submission.md) |
+| 사용자 메시지 삽입 확정(`user_message` · `messageId` · `confirmsByInsertion`) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) §1.4 · 결정 근거 [`decisions/022`](decisions/022-acp-insertion-confirm.md) |
+| 사용자 응답 요청(`session/request_permission` · `elicitation/create` · client 요청 메서드) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/023`](decisions/023-acp-user-requests.md) |
+| 백그라운드 갱신(`terminal_update` · `state_update.background` · 합성 도구 호출) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/024`](decisions/024-acp-background-updates.md) |
+| ACP SDK 채택(프록시 `shared/acp/sdk.ts` · stable 전환 절차) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/026`](decisions/026-acp-sdk-adoption.md) |
+| ACP 연결(어댑터 `agent()` 앱 · 처리기 `client()` 앱 · 내리기 · 중단 · 오류) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/030`](decisions/030-acp-sdk-connect.md) |
+| 백그라운드 제어(`terminal/cancel` · `tool_call/cancel` · 하위 `session/cancel` · 확장 요청) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/025`](decisions/025-acp-background-control.md) |
+| 세션 이벤트 저장 스트림(`SessionEvent` · `SessionEventOoValues` · 기록기 직접 소비) | [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) §2.4 · 결정 근거 [`decisions/027`](decisions/027-session-events-storage.md) |
+| 창 세션 이벤트(`oo:chat:event` · 화면 상태 전이 · `prompt.accepted` · `com.orcinus-orca/segment`) | [`arch/frontend/state.md`](arch/frontend/state.md) · [`IPC_CONTRACT.md`](IPC_CONTRACT.md) · 결정 근거 [`decisions/028`](decisions/028-session-events-screen.md) |
+| 보내기 진행 표시(스피너 · 상태 표시가 켜지고 꺼지는 때) | [`arch/frontend/state.md`](arch/frontend/state.md) §1.2 · 결정 근거 [`decisions/031`](decisions/031-send-progress.md) |
+| 셸 수명 이벤트 이름(`session.busy` · `session.idle` · `approval.pending` · `session.deleted` · `harness.exited`) | [`arch/execution-model.md`](arch/execution-model.md) 연결 표 · 결정 근거 [`decisions/029`](decisions/029-shell-lifecycle-names.md) |
 | **인증 provider · 로그인 프리 Plugin** (로그인 게이트 · LLM 자격증명 · 사내 서비스 · 기본 제공 도구) | [`arch/backend/auth.md`](arch/backend/auth.md) |
 | Electron 보안 경계 · 자격증명 · 원격 전송 스택 | [`arch/backend/security.md`](arch/backend/security.md) |
 | DB · 영속성 · FTS5 | [`arch/backend/persistence.md`](arch/backend/persistence.md) |

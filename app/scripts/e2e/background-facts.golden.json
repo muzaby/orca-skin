@@ -1,0 +1,665 @@
+{
+  "shell": {
+    "panel": {
+      "calls": {
+        "[\"<id1>\",\"toolu_bg\"]": {
+          "awaitingTask": false,
+          "backgroundObserved": true,
+          "elapsedTimeSeconds": 2,
+          "firstSeenAt": "<t>",
+          "generation": "<id1>",
+          "heartbeat": true,
+          "input": {
+            "command": "sleep 5 && echo done",
+            "run_in_background": true
+          },
+          "lastSeenAt": "<t>",
+          "mode": "background",
+          "phase": "returned",
+          "result": "Command running in background with ID: bash_1",
+          "structuredOutput": {
+            "backgroundTaskId": "bash_1"
+          },
+          "taskId": "bash_1",
+          "toolName": "Bash",
+          "toolUseId": "toolu_bg"
+        }
+      },
+      "cliPath": "<env>",
+      "cliVersion": "2.0.0",
+      "connection": "terminated",
+      "generation": "<id1>",
+      "lastSource": {
+        "generation": "<id1>",
+        "receivedAt": "<t>",
+        "replay": false,
+        "sequence": 11,
+        "uuid": "host:retire:<id1>"
+      },
+      "liveKnown": false,
+      "liveTaskIds": [],
+      "retiredGenerations": [],
+      "sdkVersion": "<env>",
+      "seenEvents": {
+        "[\"<id1>\",\"bg-call\",{\"type\":\"background.call\",\"sessionId\":\"s1\",\"toolUseId\":\"toolu_bg\",\"toolName\":\"Bash\",\"phase\":\"started\",\"input\":{\"command\":\"sleep 5 && echo done\",\"run_in_background\":true}}]": true,
+        "[\"<id1>\",\"bg-done\",{\"type\":\"background.task\",\"sessionId\":\"s1\",\"taskId\":\"bash_1\",\"toolUseId\":\"toolu_bg\",\"phase\":\"notification\",\"patch\":{\"status\":\"completed\",\"summary\":\"done\",\"outputFile\":\"/work/background/bash_1.txt\",\"outputRefs\":[{\"id\":\"[\\\"<id1>\\\",\\\"bash_1\\\",\\\"output_file\\\",\\\"/work/background/bash_1.txt\\\"]\",\"field\":\"output_file\",\"value\":\"/work/background/bash_1.txt\",\"kind\":\"file\"}]}}]": true,
+        "[\"<id1>\",\"bg-empty\",{\"type\":\"background.snapshot\",\"sessionId\":\"s1\",\"tasks\":[]}]": true,
+        "[\"<id1>\",\"bg-init\",{\"type\":\"background.connection\",\"sessionId\":\"s1\",\"state\":\"connected\",\"sdkVersion\":\"<env>\",\"cliPath\":\"<env>\",\"cliVersion\":\"2.0.0\"}]": true,
+        "[\"<id1>\",\"bg-progress\",{\"type\":\"background.call\",\"sessionId\":\"s1\",\"toolUseId\":\"toolu_bg\",\"toolName\":\"Bash\",\"phase\":\"progress\",\"patch\":{\"taskId\":\"bash_1\",\"heartbeat\":true,\"elapsedTimeSeconds\":2}}]": true,
+        "[\"<id1>\",\"bg-returned\",{\"type\":\"background.call\",\"sessionId\":\"s1\",\"toolUseId\":\"toolu_bg\",\"toolName\":\"Bash\",\"phase\":\"returned\",\"result\":\"Command running in background with ID: bash_1\",\"structuredOutput\":{\"backgroundTaskId\":\"bash_1\"},\"patch\":{\"taskId\":\"bash_1\",\"mode\":\"background\"}}]": true,
+        "[\"<id1>\",\"bg-snapshot\",{\"type\":\"background.snapshot\",\"sessionId\":\"s1\",\"tasks\":[{\"taskId\":\"bash_1\",\"taskType\":\"local_bash\",\"description\":\"sleep 5 && echo done\"}]}]": true,
+        "[\"<id1>\",\"bg-started\",{\"type\":\"background.task\",\"sessionId\":\"s1\",\"taskId\":\"bash_1\",\"toolUseId\":\"toolu_bg\",\"phase\":\"started\",\"patch\":{\"taskType\":\"local_bash\",\"description\":\"sleep 5 && echo done\",\"status\":\"running\"}}]": true,
+        "[\"<id1>\",\"host:retire:<id1>\",{\"type\":\"background.connection\",\"sessionId\":\"s1\",\"state\":\"terminated\"}]": true
+      },
+      "tasks": {
+        "[\"<id1>\",\"bash_1\"]": {
+          "backgroundObserved": true,
+          "description": "sleep 5 && echo done",
+          "firstSeenAt": "<t>",
+          "generation": "<id1>",
+          "lastSeenAt": "<t>",
+          "liveMembership": "unknown",
+          "outputFile": "/work/background/bash_1.txt",
+          "outputRefs": [
+            {
+              "field": "output_file",
+              "id": "[\"<id1>\",\"bash_1\",\"output_file\",\"/work/background/bash_1.txt\"]",
+              "kind": "file",
+              "value": "/work/background/bash_1.txt"
+            }
+          ],
+          "status": "completed",
+          "summary": "done",
+          "taskId": "bash_1",
+          "taskType": "local_bash",
+          "terminalEvidence": [
+            {
+              "source": {
+                "generation": "<id1>",
+                "receivedAt": "<t>",
+                "replay": false,
+                "sequence": 7,
+                "uuid": "bg-done"
+              },
+              "status": "completed",
+              "summary": "done"
+            }
+          ],
+          "toolUseId": "toolu_bg"
+        }
+      }
+    },
+    "rows": [
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "claude_code_version": "2.0.0",
+            "model": "m",
+            "session_id": "s1",
+            "subtype": "init",
+            "type": "system",
+            "user_message_uuids": [
+              "<id2>"
+            ],
+            "uuid": "bg-init"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 0,
+            "uuid": "bg-init"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 0,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "background.connection",
+        "generation": "<id1>",
+        "payload": {
+          "cliPath": "<env>",
+          "cliVersion": "2.0.0",
+          "sdkVersion": "<env>",
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 0,
+            "uuid": "bg-init"
+          },
+          "state": "connected",
+          "type": "background.connection"
+        },
+        "receivedAt": "<t>",
+        "sequence": 0,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "message": {
+              "content": [
+                {
+                  "text": "돌리겠습니다",
+                  "type": "text"
+                },
+                {
+                  "id": "toolu_bg",
+                  "input": {
+                    "command": "sleep 5 && echo done",
+                    "run_in_background": true
+                  },
+                  "name": "Bash",
+                  "type": "tool_use"
+                }
+              ],
+              "id": "bg-msg-1",
+              "role": "assistant"
+            },
+            "parent_tool_use_id": null,
+            "session_id": "s1",
+            "type": "assistant",
+            "uuid": "bg-call"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 1,
+            "uuid": "bg-call"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 1,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "background.call",
+        "generation": "<id1>",
+        "payload": {
+          "input": {
+            "command": "sleep 5 && echo done",
+            "run_in_background": true
+          },
+          "phase": "started",
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 1,
+            "uuid": "bg-call"
+          },
+          "toolName": "Bash",
+          "toolUseId": "toolu_bg",
+          "type": "background.call"
+        },
+        "receivedAt": "<t>",
+        "sequence": 1,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "message": {
+              "content": [
+                {
+                  "content": "Command running in background with ID: bash_1",
+                  "is_error": false,
+                  "tool_use_id": "toolu_bg",
+                  "type": "tool_result"
+                }
+              ],
+              "role": "user"
+            },
+            "parent_tool_use_id": null,
+            "session_id": "s1",
+            "tool_use_result": {
+              "backgroundTaskId": "bash_1"
+            },
+            "type": "user",
+            "uuid": "bg-returned"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 2,
+            "uuid": "bg-returned"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 2,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "background.call",
+        "generation": "<id1>",
+        "payload": {
+          "patch": {
+            "mode": "background",
+            "taskId": "bash_1"
+          },
+          "phase": "returned",
+          "result": "Command running in background with ID: bash_1",
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 2,
+            "uuid": "bg-returned"
+          },
+          "structuredOutput": {
+            "backgroundTaskId": "bash_1"
+          },
+          "toolName": "Bash",
+          "toolUseId": "toolu_bg",
+          "type": "background.call"
+        },
+        "receivedAt": "<t>",
+        "sequence": 2,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "description": "sleep 5 && echo done",
+            "session_id": "s1",
+            "subtype": "task_started",
+            "task_id": "bash_1",
+            "task_type": "local_bash",
+            "tool_use_id": "toolu_bg",
+            "type": "system",
+            "uuid": "bg-started"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 3,
+            "uuid": "bg-started"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 3,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "background.task",
+        "generation": "<id1>",
+        "payload": {
+          "patch": {
+            "description": "sleep 5 && echo done",
+            "status": "running",
+            "taskType": "local_bash"
+          },
+          "phase": "started",
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 3,
+            "uuid": "bg-started"
+          },
+          "taskId": "bash_1",
+          "toolUseId": "toolu_bg",
+          "type": "background.task"
+        },
+        "receivedAt": "<t>",
+        "sequence": 3,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "session_id": "s1",
+            "subtype": "background_tasks_changed",
+            "tasks": [
+              {
+                "description": "sleep 5 && echo done",
+                "task_id": "bash_1",
+                "task_type": "local_bash"
+              }
+            ],
+            "type": "system",
+            "uuid": "bg-snapshot"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 4,
+            "uuid": "bg-snapshot"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 4,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "background.snapshot",
+        "generation": "<id1>",
+        "payload": {
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 4,
+            "uuid": "bg-snapshot"
+          },
+          "tasks": [
+            {
+              "description": "sleep 5 && echo done",
+              "taskId": "bash_1",
+              "taskType": "local_bash"
+            }
+          ],
+          "type": "background.snapshot"
+        },
+        "receivedAt": "<t>",
+        "sequence": 4,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "elapsed_time_seconds": 2,
+            "heartbeat": true,
+            "session_id": "s1",
+            "task_id": "bash_1",
+            "tool_name": "Bash",
+            "tool_use_id": "toolu_bg",
+            "type": "tool_progress",
+            "uuid": "bg-progress"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 5,
+            "uuid": "bg-progress"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 5,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "background.call",
+        "generation": "<id1>",
+        "payload": {
+          "patch": {
+            "elapsedTimeSeconds": 2,
+            "heartbeat": true,
+            "taskId": "bash_1"
+          },
+          "phase": "progress",
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 5,
+            "uuid": "bg-progress"
+          },
+          "toolName": "Bash",
+          "toolUseId": "toolu_bg",
+          "type": "background.call"
+        },
+        "receivedAt": "<t>",
+        "sequence": 5,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "interpretationErrors": [
+            "tasks must be an array"
+          ],
+          "raw": {
+            "session_id": "s1",
+            "subtype": "background_tasks_changed",
+            "tasks": "not-a-list",
+            "type": "system",
+            "uuid": "bg-malformed"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 6,
+            "uuid": "bg-malformed"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 6,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "output_file": "/work/background/bash_1.txt",
+            "session_id": "s1",
+            "status": "completed",
+            "subtype": "task_notification",
+            "summary": "done",
+            "task_id": "bash_1",
+            "type": "system",
+            "uuid": "bg-done"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 7,
+            "uuid": "bg-done"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 7,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "background.task",
+        "generation": "<id1>",
+        "payload": {
+          "patch": {
+            "outputFile": "/work/background/bash_1.txt",
+            "outputRefs": [
+              {
+                "field": "output_file",
+                "id": "[\"<id1>\",\"bash_1\",\"output_file\",\"/work/background/bash_1.txt\"]",
+                "kind": "file",
+                "value": "/work/background/bash_1.txt"
+              }
+            ],
+            "status": "completed",
+            "summary": "done"
+          },
+          "phase": "notification",
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 7,
+            "uuid": "bg-done"
+          },
+          "taskId": "bash_1",
+          "toolUseId": "toolu_bg",
+          "type": "background.task"
+        },
+        "receivedAt": "<t>",
+        "sequence": 7,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "session_id": "s1",
+            "subtype": "background_tasks_changed",
+            "tasks": [],
+            "type": "system",
+            "uuid": "bg-empty"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 8,
+            "uuid": "bg-empty"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 8,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "background.snapshot",
+        "generation": "<id1>",
+        "payload": {
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 8,
+            "uuid": "bg-empty"
+          },
+          "tasks": [],
+          "type": "background.snapshot"
+        },
+        "receivedAt": "<t>",
+        "sequence": 8,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "message": {
+              "content": [
+                {
+                  "text": "끝났습니다",
+                  "type": "text"
+                }
+              ],
+              "id": "bg-msg-2",
+              "role": "assistant"
+            },
+            "parent_tool_use_id": null,
+            "session_id": "s1",
+            "type": "assistant",
+            "uuid": "bg-answer"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 9,
+            "uuid": "bg-answer"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 9,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "provider.message",
+        "generation": "<id1>",
+        "payload": {
+          "raw": {
+            "duration_ms": 1,
+            "is_error": false,
+            "num_turns": 1,
+            "result": "끝났습니다",
+            "session_id": "s1",
+            "subtype": "success",
+            "total_cost_usd": 0.01,
+            "type": "result",
+            "usage": {
+              "input_tokens": 10,
+              "output_tokens": 5
+            },
+            "uuid": "bg-result"
+          },
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 10,
+            "uuid": "bg-result"
+          },
+          "type": "provider.message"
+        },
+        "receivedAt": "<t>",
+        "sequence": 10,
+        "sessionId": "s1"
+      },
+      {
+        "eventType": "background.connection",
+        "generation": "<id1>",
+        "payload": {
+          "sessionId": "s1",
+          "source": {
+            "generation": "<id1>",
+            "receivedAt": "<t>",
+            "replay": false,
+            "sequence": 11,
+            "uuid": "host:retire:<id1>"
+          },
+          "state": "terminated",
+          "type": "background.connection"
+        },
+        "receivedAt": "<t>",
+        "sequence": 11,
+        "sessionId": "s1"
+      }
+    ]
+  }
+}

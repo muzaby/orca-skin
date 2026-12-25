@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { ChatWaitPhase, NormalizedEvent } from '../../../../shared/ipc'
-import { MODEL_OUTPUT_EVENT_TYPES } from '../../../shared/model-output'
+import type { ChatWaitPhase } from '../../../../shared/ipc'
+import type { HarnessEvent } from '../../common/harness-event'
 import { OpenCodeWaitPhase } from './wait-phase'
+
+const delta: HarnessEvent = { type: 'message.delta', sessionId: 's1', delta: { text: 'a' } }
 
 function makeSink(): {
   calls: Array<ChatWaitPhase | null>
@@ -46,7 +48,7 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
   it('R5: observe([delta]), sending(), accepted() -> [{send}, {model}] (initial null suppresses first observe, sending resets output flag)', () => {
     const { calls, sink } = makeSink()
     const phase = new OpenCodeWaitPhase(sink)
-    phase.observe([{ type: 'message.delta' }])
+    phase.observe([delta])
     phase.sending()
     phase.accepted()
     expect(calls).toEqual([{ kind: 'send' }, { kind: 'model' }])
@@ -64,7 +66,7 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
     const { calls, sink } = makeSink()
     const phase = new OpenCodeWaitPhase(sink)
     phase.sending()
-    phase.observe([{ type: 'message.delta' }])
+    phase.observe([delta])
     phase.accepted()
     expect(calls).toEqual([{ kind: 'send' }, null])
   })
@@ -113,7 +115,7 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
     const phase = new OpenCodeWaitPhase(sink)
     phase.sending()
     phase.accepted()
-    phase.observe([{ type: 'message.delta' }])
+    phase.observe([delta])
     phase.status({ type: 'retry', attempt: 1, message: 'r', next: 1 })
     phase.status({ type: 'busy' })
     expect(calls).toEqual([
@@ -167,15 +169,13 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
   })
 
   it('R8a: sending() followed by observe([e]) for each of the 5 model output event types ends with null', () => {
-    const outputEvents: NormalizedEvent[] = [
-      { type: 'message.delta', sessionId: 's1', delta: { text: 'a' } },
+    const outputEvents: HarnessEvent[] = [
+      delta,
       { type: 'message.reasoning.delta', sessionId: 's1', delta: { text: 'r' } },
       { type: 'message.reasoning', sessionId: 's1', text: 'thought' },
       { type: 'message.completed', sessionId: 's1', message: { text: 'done' } },
       { type: 'tool.call.started', sessionId: 's1', toolRunId: 't1', toolName: 'Bash', args: {} }
     ]
-    expect(outputEvents.map((e) => e.type)).toEqual([...MODEL_OUTPUT_EVENT_TYPES])
-
     for (const ev of outputEvents) {
       const { calls, sink } = makeSink()
       const phase = new OpenCodeWaitPhase(sink)
@@ -189,7 +189,10 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
     const { calls, sink } = makeSink()
     const phase = new OpenCodeWaitPhase(sink)
     phase.sending()
-    phase.observe([{ type: 'session.updated' }, { type: 'telemetry' }])
+    phase.observe([
+      { type: 'session.updated', sessionId: 's1', patch: {} },
+      { type: 'telemetry', sessionId: 's1' }
+    ])
     expect(calls).toEqual([{ kind: 'send' }])
   })
 
@@ -221,7 +224,7 @@ describe('OpenCodeWaitPhase (0296 UT-01)', () => {
       phase.status({ type: 'retry', attempt: 1, message: 'r', next: 1 })
       phase.status({ type: 'busy' })
       phase.status({ type: 'idle' })
-      phase.observe([{ type: 'message.delta' }])
+      phase.observe([delta])
       phase.end()
     }).not.toThrow()
   })

@@ -1,6 +1,7 @@
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
-import type { AskQuestionRequest, NormalizedEvent } from '../../../../../shared/ipc'
+import type { AskQuestionRequest } from '../../../../../shared/ipc'
 
 const REQ = (requestId: string): AskQuestionRequest => ({
   requestId,
@@ -17,13 +18,15 @@ const REQ = (requestId: string): AskQuestionRequest => ({
   ]
 })
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: LegacySessionEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 
 // AskUserQuestion 은 permission.requested(action.kind='ask_question')로 도착한다(B2).
-const askEvent = (id: string): NormalizedEvent => ({
+const askEvent = (id: string): LegacySessionEvent => ({
   type: 'permission.requested',
   approvalId: id,
   origin: 'agent',
@@ -51,17 +54,14 @@ describe('chatReducer — AskUserQuestion 큐', () => {
   })
 
   it('NEW_CHAT / CANCEL_CHAT / error 가 큐를 비운다', () => {
-    const withAsk: ChatState = chatReducer(initialChatState, recv(askEvent('r1')))
+    const withAsk: ChatState = chatReducer(
+      { ...initialChatState, sessionId: 's1' },
+      recv(askEvent('r1'))
+    )
     expect(chatReducer(withAsk, { type: 'NEW_CHAT' }).pendingAsks).toEqual([])
     expect(chatReducer(withAsk, { type: 'CANCEL_CHAT' }).pendingAsks).toEqual([])
-    expect(
-      chatReducer(
-        withAsk,
-        recv({
-          type: 'error',
-          error: { category: 'schema_validation_error', message: 'x', retryable: false }
-        })
-      ).pendingAsks
-    ).toEqual([])
+    expect(chatReducer(withAsk, recv({ type: 'turn.ended', sessionId: 's1' })).pendingAsks).toEqual(
+      []
+    )
   })
 })

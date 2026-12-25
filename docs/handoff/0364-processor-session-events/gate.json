@@ -1,0 +1,708 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "5871cdf664433e3e3846ed50f8b04d06dd5cc2ef",
+  "cwd": "app",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "포트 · 판독 — 두 어댑터 채널 · 흉내 어댑터 · 세션 이벤트 판독",
+      "budgetSeconds": 240
+    },
+    {
+      "id": "T2",
+      "title": "처리기 · 조정자 · 정착 · 저장 송신기",
+      "budgetSeconds": 265
+    },
+    {
+      "id": "T3",
+      "title": "창 · 저장 끝 상태 · wire 로그 · 회귀",
+      "budgetSeconds": 95
+    }
+  ],
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/adapter.acp-run.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-run.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/channel.acp-run.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-run.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/mock.acp.test.ts",
+      "target": "app/src/agent/adapters/claude/mock.acp.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/session-runtime.frames.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.frames.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/turn-coordinator.session-events.test.ts",
+      "target": "app/src/agent/features/chat/turn-coordinator.session-events.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/persistence-sender.message-key.test.ts",
+      "target": "app/src/agent/app/agent-host/persistence-sender.message-key.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.test.ts",
+      "target": "app/scripts/e2e/processor-turns.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.testfixture.ts",
+      "target": "app/scripts/e2e/processor-turns.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.golden.json",
+      "target": "app/scripts/e2e/processor-turns.golden.json"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-events-retired.test.ts",
+      "target": "app/scripts/policy/processor-events-retired.test.ts"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/wire-log.session-events.test.ts",
+      "target": "app/src/node/infra/ipc/wire-log.session-events.test.ts"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-order.test.ts",
+      "target": "app/src/agent/app/agent-host/session-order.test.ts"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher-exits.test.ts",
+      "target": "app/scripts/policy/session-event-exits.test.ts"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher.test.ts",
+      "target": "app/src/agent/features/sessions/session-publisher.stages.test.ts"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/session-runtime.acp-port.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-port.test.ts"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/post-turn.port-hold.test.ts",
+      "target": "app/src/agent/app/chat-turn/post-turn.port-hold.test.ts"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/session-runtime.acp-state.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-state.test.ts"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/session-runtime.port-state.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.port-state.test.ts"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/session-runtime.acp-scope.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-scope.test.ts"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/session-runtime.acp-config.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-config.test.ts"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/session-runtime.acp-config-defaults.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/session-runtime.acp-prompt.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-prompt.test.ts"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/opencode-acp-prompt.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-acp-prompt.test.ts"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/session-runtime.acp-insertion.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-insertion.test.ts"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/turn-coordinator.insertion.test.ts",
+      "target": "app/src/agent/features/chat/turn-coordinator.insertion.test.ts"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/claude-insertion-confirm.test.ts",
+      "target": "app/src/agent/app/chat-turn/claude-insertion-confirm.test.ts"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/opencode-insertion-confirm.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-insertion-confirm.test.ts"
+    },
+    {
+      "source": "docs/handoff/0355-acp-user-requests/tests/session-runtime.acp-requests.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-requests.test.ts"
+    },
+    {
+      "source": "docs/handoff/0355-acp-user-requests/tests/user-requests.test.ts",
+      "target": "app/src/agent/app/chat-turn/acp-user-requests.test.ts"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/claude-acp-background.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-background.test.ts"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/session-runtime.acp-cancel.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-cancel.test.ts"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/session-runtime.background-facts.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.background-facts.test.ts"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/opencode-acp-fact-carrier.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-01",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/claude/adapter.acp-run.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/opencode/v1/channel.acp-run.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/claude/mock.acp.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "tests": [
+        "src/agent/contracts/session-facts.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/common/acp-lifecycle.test.ts",
+        "src/agent/adapters/common/acp-content.test.ts",
+        "src/agent/adapters/common/acp-content.background.test.ts",
+        "src/agent/adapters/common/acp-content.cancel.test.ts",
+        "src/agent/adapters/common/acp-port.test.ts",
+        "src/agent/adapters/claude/acp-signals.test.ts",
+        "src/agent/adapters/claude/adapter.acp-port.test.ts",
+        "src/agent/adapters/claude/adapter.eventbatches.test.ts",
+        "src/agent/adapters/claude/adapter.turnEnd.test.ts",
+        "src/agent/adapters/claude/adapter.steer-replay.test.ts",
+        "src/agent/adapters/claude/input-receipts.test.ts",
+        "src/agent/adapters/claude/mock-scenarios.test.ts",
+        "src/agent/adapters/opencode/v1/acp-signals.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+        "src/agent/adapters/opencode/v1/channel.config.test.ts",
+        "src/agent/adapters/opencode/v1/channel.warm-fence.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-06",
+      "level": "ST",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.frames.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-07",
+      "level": "ST",
+      "tests": [
+        "src/agent/features/chat/turn-coordinator.session-events.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-08",
+      "level": "IT",
+      "tests": [
+        "src/agent/app/agent-host/persistence-sender.message-key.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.test.ts",
+        "src/agent/features/sessions/session-runtime.settings.test.ts",
+        "src/agent/features/sessions/session-runtime.prompt.test.ts",
+        "src/agent/features/sessions/session-runtime.prepare.test.ts",
+        "src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "src/agent/features/sessions/acp-session-state.test.ts",
+        "src/agent/features/sessions/acp-session-state.cancel.test.ts",
+        "src/agent/features/sessions/acp-shadow.test.ts",
+        "src/agent/features/sessions/supervisor.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "tests": [
+        "src/agent/features/chat/turn-coordinator.test.ts",
+        "src/agent/features/chat/turn-coordinator.turn-failure.test.ts",
+        "src/agent/features/chat/turn-coordinator.response-boundary.test.ts",
+        "src/agent/features/chat/turn-coordinator.message-identity.test.ts",
+        "src/agent/features/chat/turn-coordinator.confirm.test.ts",
+        "src/agent/features/chat/settle.test.ts",
+        "src/agent/features/chat/subagent-settlement.test.ts",
+        "src/agent/features/chat/stop-subagent.test.ts",
+        "src/agent/features/chat/turn-sinks.test.ts",
+        "src/agent/features/chat/session-activity-projector.test.ts",
+        "src/agent/features/approvals/permission-bridge.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-11",
+      "level": "IT",
+      "tests": [
+        "src/agent/app/agent-host/settlement.contract.test.ts",
+        "src/agent/app/agent-host/persistence-sender.test.ts",
+        "src/agent/app/agent-host/persistence-sender.session-line.test.ts",
+        "src/agent/app/agent-host/persistence-sender.scenarios.test.ts",
+        "src/agent/app/agent-host/persistence-sender.contract.test.ts",
+        "src/agent/app/agent-host/persistence-sender.continuity.test.ts",
+        "src/agent/app/chat-turn/send.worktree.test.ts",
+        "src/agent/app/chat-turn/send.permission-mode.test.ts",
+        "src/agent/app/chat-turn/returned-input.test.ts",
+        "src/agent/app/chat-turn/retry-submission.test.ts",
+        "src/agent/app/chat-turn/post-turn.schedules.test.ts",
+        "src/agent/app/chat-turn/planMode.contract.test.ts",
+        "src/agent/app/chat-turn/permission-mode-observer.test.ts",
+        "src/agent/app/chat-turn/opencode-continuation.test.ts",
+        "src/agent/app/chat-turn/managed-mcp-revision.test.ts",
+        "src/agent/app/chat-turn/concurrency-identity.test.ts",
+        "src/agent/app/chat-turn/background.integration.test.ts",
+        "src/agent/app/chat-turn/approval.plan-input.test.ts",
+        "src/agent/app/chat-turn/approval.main-scope.test.ts",
+        "src/agent/app/chat-turn/approval.lifetime.test.ts",
+        "src/agent/app/chat-turn/approval.identity.test.ts",
+        "src/agent/app/chat-turn/approval.contract.test.ts",
+        "src/agent/app/chat-turn/opencode-runtime.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-12",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/processor-turns.test.ts",
+        "scripts/e2e/processor-turns.testfixture.ts",
+        "scripts/e2e/processor-turns.golden.json"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-13",
+      "level": "AT",
+      "tests": [
+        "scripts/policy/processor-events-retired.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-14",
+      "level": "AT",
+      "tests": [
+        "src/node/infra/ipc/wire-log.session-events.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-15",
+      "level": "IT",
+      "tests": [
+        "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
+        "src/data/app/data-host/session-load.refresh.test.ts",
+        "src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts",
+        "src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+        "scripts/policy/legacy-hook-contract.test.ts",
+        "src/shared/session-events.contract.test.ts",
+        "scripts/policy/session-protocol-docs.test.ts",
+        "src/agent/features/sessions/session-publisher.stages.test.ts",
+        "src/agent/app/agent-host/session-order.test.ts",
+        "scripts/policy/session-event-exits.test.ts",
+        "scripts/policy/session-publisher-adr.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/adapters/claude/acp-signals.recorded.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-port.test.ts",
+        "scripts/policy/acp-agent-port-adr.test.ts",
+        "src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts",
+        "scripts/policy/opencode-acp-port-docs.test.ts",
+        "src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+        "scripts/policy/acp-session-processor-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.port-state.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "src/agent/adapters/common/acp-content.recorded.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+        "scripts/policy/acp-content-adr.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
+        "src/agent/adapters/common/acp-config.contract.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-config.test.ts",
+        "scripts/policy/acp-config-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts",
+        "src/agent/adapters/common/acp-prompt.contract.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-prompt.test.ts",
+        "src/agent/app/chat-turn/claude-acp-prompt.test.ts",
+        "src/agent/app/chat-turn/opencode-acp-prompt.test.ts",
+        "scripts/policy/acp-prompt-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-insertion.test.ts",
+        "src/agent/features/chat/turn-coordinator.insertion.test.ts",
+        "src/agent/app/chat-turn/claude-insertion-confirm.test.ts",
+        "src/agent/app/chat-turn/opencode-insertion-confirm.test.ts",
+        "scripts/policy/acp-insertion-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-requests.test.ts",
+        "src/shared/acp/elicitation.contract.test.ts",
+        "src/agent/adapters/claude/adapter.acp-requests.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-requests.test.ts",
+        "src/agent/app/chat-turn/acp-user-requests.test.ts",
+        "scripts/policy/acp-user-requests-adr.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.background.test.ts",
+        "src/agent/features/sessions/acp-session-state.background.test.ts",
+        "src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "scripts/policy/acp-background-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+        "scripts/policy/acp-control-adr.test.ts",
+        "scripts/policy/acp-sdk-adr.test.ts",
+        "src/agent/adapters/common/acp-port.sdk.test.ts",
+        "scripts/e2e/session-events-storage.test.ts",
+        "scripts/e2e/session-events-source.test.ts",
+        "src/shared/session-events.storage.contract.test.ts",
+        "scripts/policy/session-events-storage-adr.test.ts",
+        "scripts/e2e/session-events-screen.test.ts",
+        "scripts/e2e/session-events-screen-source.test.ts",
+        "src/shared/session-events.screen.contract.test.ts",
+        "src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+        "scripts/policy/session-events-screen-adr.test.ts",
+        "src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "src/agent/adapters/common/acp-fact-slots.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+        "src/agent/adapters/claude/acp-fact-carrier.test.ts",
+        "src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+        "scripts/e2e/background-facts.test.ts",
+        "scripts/policy/background-facts-retired.test.ts",
+        "scripts/policy/background-facts-types.test.ts",
+        "src/agent/features/sessions/session-runtime.background-facts.test.ts",
+        "src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+        "src/agent/adapters/opencode/v1/adapter.background-facts.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-16",
+      "level": "IT",
+      "command": "node scripts/check-ui-thread.mjs",
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/contracts/session-facts.ts",
+      "lines": "74-91",
+      "cite": "AC4 · D-046 · D-057 — 갱신 이름 · 합성 작업 호출 → 세션 이벤트 종류, 확정 패치 · 실행 안 됨의 오류 여부만 oo",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/contracts/session-facts.ts",
+      "lines": "145-166",
+      "cite": "AC5 · D-048 — 채널 세션 idle 의 분류가 정본, 분류 없는 error 는 stream_error, 묶이지 못한 실패는 oo.error",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/contracts/session-facts.ts",
+      "lines": "203-212",
+      "cite": "AC5 · D-054 — 끝난 도구와 거둔 도구를 가른다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/contracts/session-facts.ts",
+      "lines": "266-297",
+      "cite": "AC4 · AC5 · D-049 · D-050 — 첫 모델 출력 · 조용한 갱신 · 버리는 동안에도 받는 일",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "61-69",
+      "cite": "AC7 · D-051 — 본문 없이 끝난 응답은 빈 구간, 시작 없는 실패는 그 실패를 싣는 idle 하나",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/adapter.acp-run.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "245-251",
+      "cite": "AC7 · D-047 — 묶이지 못한 채 닫힌 실패를 모은다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/adapter.acp-run.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "270-273",
+      "cite": "AC8 · D-052 — 넘기는 동안 온 하네스의 일은 미룬다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "834-839",
+      "cite": "AC8 · D-051 — 이 세션의 열린 응답이 답을 냈거나 멈춘 뒤의 idle 만 끝이다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "859-863",
+      "cite": "AC8 · D-051 — 멈춘 응답의 끝은 cancelled",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "872-893",
+      "cite": "AC8 · D-051 · D-064 · D-066 — 끝일 때만 빈 구간을 열고, 답도 멈춤도 없는 idle 은 받은 순간에 열려 있던 응답을 닫지 않고, 루트 실패는 그 자리에서 닫는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "174-178",
+      "cite": "AC4 · D-050 — 버리는 응답에서 남는 것",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C12",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "939-1007",
+      "cite": "AC4 · D-047 · D-048 · D-050 — 프레임 열기 · 실행 끝 · 배달 · 버리기",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C13",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1240-1252",
+      "cite": "AC4 · D-048 — 현재 채널만 · 구간의 끝",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "441-457",
+      "cite": "AC5 · D-048 · D-049 · D-054 — 이 턴의 끝 · 실패 · 받은 것의 수 · 철회",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "512-519",
+      "cite": "AC5 · D-049 — 끝 앞의 정착과 끼어든 입력의 저장 자리",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C16",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "550-558",
+      "cite": "AC5 · D-047 · D-057 — 발행 · 끝 · 실패 저장 · 세션 확정",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C17",
+      "file": "src/agent/features/chat/settle.ts",
+      "lines": "146-157",
+      "cite": "AC5 · D-054 — 아직 열린 도구만 정착한다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C18",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "142-166",
+      "cite": "AC6 · D-053 — 묶음 표: 저장되는 내용 · 시작한 호출 · 끝난 호출",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C19",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "303-318",
+      "cite": "AC6 · D-053 — K1~K3 · K5 · K6",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C20",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "361-362",
+      "cite": "AC6 · D-053 — K4",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C21",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "450-460",
+      "cite": "AC6 · D-055 — 실패가 붙는 메시지와 구간 id",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C22",
+      "file": "src/node/infra/ipc/wire-log.ts",
+      "lines": "38-59",
+      "cite": "AC3 · D-060 — 델타 미기록 · 본문 제거",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
+      "task": "T3"
+    },
+    {
+      "id": "C23",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "342-346",
+      "cite": "AC6 · D-063 — 구간 id 없는 running 은 열린 구간을 바꾸지 않는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C24",
+      "file": "src/agent/adapters/opencode/v1/acp-signals.ts",
+      "lines": "83-87",
+      "cite": "AC8 · D-068 — 실행이 끝난 뒤 알린 세션 오류는 다음 실행의 끝에 싣지 않는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/contracts/session-facts.ts",
+      "old": "  compaction_update: 'session.compaction',\n  compaction_summary_chunk: 'session.compaction',\n  notice: 'session.notice'",
+      "new": "  compaction_update: 'session.notice',\n  compaction_summary_chunk: 'session.compaction',\n  notice: 'session.compaction'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+      "reason": "D-046 — 압축 표시 ↔ 알림의 종류 맞바꿈",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/claude/mock.ts",
+      "old": "lifecycle.apply({ kind: 'ended', stopReason: 'end_turn' })",
+      "new": "lifecycle.apply({ kind: 'ended', stopReason: 'cancelled' })",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mock.acp.test.ts",
+      "reason": "D-036 — 시나리오의 끝 ↔ 중단의 끝",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "            submitting !== undefined && value.kind === 'background'",
+      "new": "            submitting !== undefined && value.kind !== 'background'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "reason": "D-052 — 넘기는 동안 바로 알리는 것(백그라운드 목록) ↔ 미루는 것",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "old": "              if (closing) {\n                sawTerminal = true\n                terminalForwarded = true\n                // 미소비 pending 은 여기서도 flush 하지 않는다(D2).\n                await this.commitConsumed(turn, inputs)\n              }\n              if (failure) await publishFailure(ev.sessionId, failure, receivedAt)",
+      "new": "              if (failure) await publishFailure(ev.sessionId, failure, receivedAt)\n              if (closing) {\n                sawTerminal = true\n                terminalForwarded = true\n                // 미소비 pending 은 여기서도 flush 하지 않는다(D2).\n                await this.commitConsumed(turn, inputs)\n              }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "reason": "D-048 — 넣은 입력의 저장 ↔ 그 입력의 실패 저장 차례",
+      "task": "T2"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/features/chat/settle.ts",
+      "old": "notExecuted(toolCallId, info, 'retracted')",
+      "new": "notExecuted(toolCallId, info, 'no_result')",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "reason": "D-054 — 철회 ↔ 결과 없음",
+      "task": "T2"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/features/chat/settle.ts",
+      "old": "notExecuted(toolRunId, info, 'no_result')",
+      "new": "notExecuted(toolRunId, info, 'retracted')",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "reason": "0239 D-008 — 결과 없음 ↔ 철회",
+      "task": "T2"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "old": "      return { stored: true }\n    case 'agent_message_chunk':\n    case 'agent_thought_chunk':\n    case 'subagent_update':\n      return { stored: false }",
+      "new": "      return { stored: false }\n    case 'agent_message_chunk':\n    case 'agent_thought_chunk':\n    case 'subagent_update':\n      return { stored: true }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "reason": "D-053 · D-055 — 저장되는 내용 ↔ 조각 · 하위 작업 갱신",
+      "task": "T2"
+    },
+    {
+      "id": "M8",
+      "file": "src/node/infra/ipc/wire-log.ts",
+      "old": "const DELTA_UPDATES = new Set<unknown>(['agent_message_chunk', 'agent_thought_chunk'])\nconst MESSAGE_UPDATES = new Set<unknown>(['user_message', 'agent_message', 'agent_thought'])",
+      "new": "const MESSAGE_UPDATES = new Set<unknown>(['agent_message_chunk', 'agent_thought_chunk'])\nconst DELTA_UPDATES = new Set<unknown>(['user_message', 'agent_message', 'agent_thought'])",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
+      "reason": "D-060 — 기록하지 않는 델타 ↔ 본문만 지우는 메시지",
+      "task": "T3"
+    },
+    {
+      "id": "M9",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "        for (const error of unbound) this.route(unboundFailureEvent(error), true)\n        this.finishPump(null)",
+      "new": "        this.finishPump(null)\n        for (const error of unbound) this.route(unboundFailureEvent(error), true)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+      "reason": "D-047 — 묶이지 못한 실패의 배달 ↔ 채널 내리기",
+      "task": "T2"
+    },
+    {
+      "id": "M10",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "if (value.kind !== 'ended' || !open) lifecycle.apply(value)",
+      "new": "if (value.kind !== 'ended' || !responseOpen) lifecycle.apply(value)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "reason": "D-066 — 응답이 열려 있는지를 받은 순간에 정한 값 ↔ 내는 순간에 읽은 값",
+      "task": "T1"
+    }
+  ],
+  "equivalents": []
+}

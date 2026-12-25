@@ -439,7 +439,8 @@ it('the global switch writes only to the harness entries that differ', async () 
   api.mcpList.mockResolvedValue([])
 })
 
-it('retries a failed live connection without flipping the saved selection', async () => {
+// 0367 D-005: a failed connection adds no retry button — its switch still acts on the saved selection.
+it('turns a failed MCP off from its detail with the saved selection', async () => {
   const item: NativeResource = {
     ...resource('server', 'mcp'),
     status: 'failed',
@@ -456,15 +457,15 @@ it('retries a failed live connection without flipping the saved selection', asyn
   tab(2)
   await flush()
   await openDetail()
-  const retry = dom.queryAll('[type="button"]').find((node) => node.textContent === '다시 시도')
-  expect(retry).toBeDefined()
-  dom.click(retry!)
+  const toggle = dom.query('[data-plugin-detail-actions]')!.querySelector('[role="switch"]')!
+  expect(toggle.props['aria-checked']).toBe(true)
+  dom.click(toggle)
   await flush()
   expect(api.write).toHaveBeenCalledExactlyOnceWith({
     backend: 'claude',
     kind: 'mcp',
     id: 'server',
-    enabled: true
+    enabled: false
   })
 })
 

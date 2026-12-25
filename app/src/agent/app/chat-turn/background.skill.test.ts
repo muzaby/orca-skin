@@ -6,14 +6,14 @@ import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import {
   backgroundKey,
   type BackgroundCallRecord,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundSessionState
 } from '../../../shared/background-task'
 
 interface SkillFixture {
   mapper: ClaudeBackgroundMapper
   tracker: BackgroundTaskTracker
-  journal: BackgroundEvent[]
+  journal: BackgroundFact[]
   publish: Mock
   receive(raw: unknown): void
   start(id: string, name: string, parent?: string | null): void
@@ -26,7 +26,7 @@ interface SkillFixture {
 function fixture(): SkillFixture {
   const mapper = new ClaudeBackgroundMapper()
   const tracker = new BackgroundTaskTracker()
-  const journal: BackgroundEvent[] = []
+  const journal: BackgroundFact[] = []
   const publish = vi.fn()
   const deps = {
     tracker,

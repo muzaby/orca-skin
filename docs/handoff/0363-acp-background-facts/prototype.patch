@@ -1,0 +1,3609 @@
+diff --git a/app/scripts/e2e/session-events-harness.testfixture.ts b/app/scripts/e2e/session-events-harness.testfixture.ts
+index 3ab76b6e..6bedc926 100644
+--- a/app/scripts/e2e/session-events-harness.testfixture.ts
++++ b/app/scripts/e2e/session-events-harness.testfixture.ts
+@@ -14,6 +14,8 @@ import type { SessionEvent } from '../../src/shared/session-events'
+ import type { AcpClientPort } from '../../src/agent/adapters/common/acp-port'
+ import type { SessionActivityProjector } from '../../src/agent/features/chat/session-activity-projector'
+ import { ClaudeAdapter } from '../../src/agent/adapters/claude/adapter'
++import { BackgroundController } from '../../src/agent/features/chat/background-controller'
++import { backgroundFactEvent } from '../../src/shared/background-fact-event'
+ import { BackgroundTaskTracker } from '../../src/agent/features/chat/background-tasks'
+ import { PendingMessageQueue } from '../../src/agent/features/chat/pending-message-queue'
+ import { TurnCoordinator } from '../../src/agent/features/chat/turn-coordinator'
+@@ -40,6 +42,11 @@ export interface HarnessInput {
+   /** 세션 행의 작업 폴더(골든에 남는 값). */
+   cwd: string
+   prompts: ReadonlyArray<{ id: string; text: string }>
++  /**
++   * 백그라운드 경로(0363) — 주면 `bootstrap.ts` · `chat-turn/background.ts` · `send.ts` 와 같은 모양으로 백그라운드
++   * 제어기를 잇는다(기록은 같은 저장 링크로, 창 방송은 여기로).
++   */
++  background?: { publish(event: unknown): void }
+ }
+ 
+ export interface HarnessRun {
+@@ -67,6 +74,7 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
+     failTurn: (_turn, message) => failures.push(message),
+     takeAcp: (_turn, ev) => runtime.takeAcp(ev)
+   })
++  const backgroundTasks = new BackgroundTaskTracker()
+   const publisher = createSessionPublisher<ClientRef>({
+     persist: (turn, ev) => sender.onTurnEvent(turn, ev),
+     title: () => undefined,
+@@ -75,7 +83,7 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
+       const se = toScreenEvent(ev)
+       if (se) screen.push(structuredClone(se))
+     },
+-    broadcastBackground: () => undefined,
++    broadcastBackground: (event) => input.background?.publish(structuredClone(event)),
+     reportStageError: (stage, error) => {
+       failures.push(`${stage}: ${String(error)}`)
+     }
+@@ -91,10 +99,20 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
+       }
+     },
+     classifyError: () => ({ category: 'stream_error', message: 'x', retryable: false }),
+-    backgroundTasks: new BackgroundTaskTracker(),
++    backgroundTasks,
+     pendingMessages: queue,
+     persistResponseBoundaries: (kind) => resolveAgentProfile(kind).persistResponseBoundaries
+   })
++  const background = input.background
++    ? new BackgroundController({
++        tracker: backgroundTasks,
++        persist: (event, committed) => sender.persistProviderEvent(event, committed),
++        load: () => [],
++        publish: (fact) =>
++          publisher.publish({ route: 'background', event: backgroundFactEvent(fact) }),
++        runtime: () => undefined
++      })
++    : undefined
+   let sessionId: string | undefined
+   try {
+     for (const [index, prompt] of input.prompts.entries()) {
+@@ -139,7 +157,13 @@ export async function runClaudeTurns(input: HarnessInput): Promise<HarnessRun> {
+           promptUuid: batch.uuid
+         }
+       )
+-      await coordinator.run(turn, request, { sharedPathProjectId: null })
++      await coordinator.run(
++        turn,
++        background
++          ? { ...request, onProviderEvent: (event) => background.observe(event) }
++          : request,
++        { sharedPathProjectId: null }
++      )
+       sessionId = turn.dbSessionId ?? sessionId
+     }
+   } finally {
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index 9b543659..8d81cf7a 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -1008,6 +1008,16 @@ export const ALLOWED = {
+         file: 'scripts/policy/shell-lifecycle-adr.test.ts',
+         reason:
+           'ADR-029 ↔ 실행 모델 수명 이벤트 행·ADR-015·ADR 목록·라우팅 문서의 셸 수명 이벤트 이름 대조(0361 AT-01)'
++      },
++      {
++        file: 'scripts/policy/background-facts-retired.test.ts',
++        reason:
++          '0363 AT-02 — app/src 프로덕션 소스·현재 상태 문서의 옛 백그라운드 이름 스윕과 백그라운드 문서·IPC 계약 대조'
++      },
++      {
++        file: 'scripts/policy/background-facts-types.test.ts',
++        reason:
++          '0363 IT-04 — 에이전트 확장 갱신·노드 묶음·공용 세션 이벤트 타입을 함께 컴파일해 끝 상태 타입 대조'
+       }
+     ],
+     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
+@@ -1101,6 +1111,15 @@ export const ALLOWED = {
+       {
+         file: 'scripts/e2e/session-events-storage.testfixture.ts',
+         reason: '0359 AT-01·IT-01 공용 입력 표본 — 에이전트 어댑터·송신기와 데이터 기록기 대조 입력'
++      },
++      {
++        file: 'scripts/e2e/background-facts.test.ts',
++        reason:
++          '0363 AT-01 — 에이전트 어댑터·처리기·제어기와 데이터 수신기·기록 질의, 창 패널 store 를 함께 조립해 백그라운드 골든 대조'
++      },
++      {
++        file: 'scripts/e2e/background-facts.testfixture.ts',
++        reason: '0363 AT-01 입력 표본·가짜 기록 DB — 데이터 기록 질의 대조 입력'
+       }
+     ]
+   }
+diff --git a/app/src/agent/adapters/claude/adapter.background.test.ts b/app/src/agent/adapters/claude/adapter.background.test.ts
+index cc4f4a76..bee1e68c 100644
+--- a/app/src/agent/adapters/claude/adapter.background.test.ts
++++ b/app/src/agent/adapters/claude/adapter.background.test.ts
+@@ -26,21 +26,24 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: queryMock }))
+ import { ClaudeAdapter } from './adapter'
+ import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+ import { sendPrepared } from './prepared.testfixture'
++import { providerValueClient } from '../common/acp-background-facts.testfixture'
+ 
+ async function collect(): Promise<{
+   live: LiveTurn
+   batches: ProviderMessageBatch[]
+-  provider: NonNullable<ProviderMessageBatch['providerEvents']>
++  provider: ReturnType<typeof providerValueClient>['values']
+ }> {
++  const { client, values } = providerValueClient()
+   const live = await sendPrepared(new ClaudeAdapter(), {
+     sessionId: 's1',
+     text: 'hello',
+     cwd: '/tmp',
+-    extensions: { skills: [] }
++    extensions: { skills: [] },
++    acpClient: client
+   })
+   const batches: ProviderMessageBatch[] = []
+   for await (const batch of live.eventBatches) batches.push(batch)
+-  return { live, batches, provider: batches.flatMap((batch) => batch.providerEvents ?? []) }
++  return { live, batches, provider: values }
+ }
+ 
+ beforeEach(() => {
+diff --git a/app/src/agent/adapters/claude/adapter.eventbatches.test.ts b/app/src/agent/adapters/claude/adapter.eventbatches.test.ts
+index f6c693b8..aae17c9f 100644
+--- a/app/src/agent/adapters/claude/adapter.eventbatches.test.ts
++++ b/app/src/agent/adapters/claude/adapter.eventbatches.test.ts
+@@ -28,6 +28,7 @@ import { ClaudeAdapter } from './adapter'
+ import type { TurnRequest } from '../common/turn'
+ import type { ProviderMessageBatch } from '../../../node/adapters/common/types'
+ import { sendPrepared } from './prepared.testfixture'
++import { providerValueClient } from '../common/acp-background-facts.testfixture'
+ 
+ const baseReq = (): TurnRequest => ({
+   sessionId: 's1',
+@@ -115,10 +116,11 @@ describe('ClaudeAdapter — provider 메시지 원자 배치 (AC5)', () => {
+     messages.length = 0
+     messages.push({ type: 'system', subtype: 'unknown_kind', session_id: 's1' })
+     // `every` 는 빈 배열에서도 참이라 아무것도 검사하지 못한다 — 배치 자체가 없어야 한다.
+-    const batches = await collectBatches()
++    const { client, values } = providerValueClient()
++    const batches = await collectBatches({ ...baseReq(), acpClient: client })
+     expect(batches).toHaveLength(1)
+     expect(batches[0].events).toEqual([])
+-    expect(batches[0].providerEvents).toContainEqual(
++    expect(values).toContainEqual(
+       expect.objectContaining({ type: 'provider.message', raw: messages[0] })
+     )
+   })
+diff --git a/app/src/agent/adapters/claude/adapter.fork.test.ts b/app/src/agent/adapters/claude/adapter.fork.test.ts
+index a1a48673..6f7703c1 100644
+--- a/app/src/agent/adapters/claude/adapter.fork.test.ts
++++ b/app/src/agent/adapters/claude/adapter.fork.test.ts
+@@ -45,6 +45,7 @@ import type { TurnRequest } from '../common/turn'
+ import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+ import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../shared/ipc'
+ import { sendPrepared } from './prepared.testfixture'
++import { providerValueClient } from '../common/acp-background-facts.testfixture'
+ 
+ const baseReq = (): TurnRequest => ({
+   sessionId: null,
+@@ -119,12 +120,14 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
+           description: 'work'
+         }
+       ]
++      const { client, values } = providerValueClient()
+       const live = await sendPrepared(new ClaudeAdapter(), {
+         ...baseReq(),
+         sessionId,
+         ...(recovered ? { nativeSessionId: nativeId } : {}),
+         onPermissionModeChanged: permission,
+-        extensions: { skills: [] }
++        extensions: { skills: [] },
++        acpClient: client
+       })
+       const options = lastOptions()
+       expect(options.resume).toBe(nativeId)
+@@ -134,7 +137,7 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
+       expect(batches.flatMap((b) => b.events)).toContainEqual(
+         expect.objectContaining({ type: 'session.updated', sessionId })
+       )
+-      const provider = batches.flatMap((b) => b.providerEvents ?? [])
++      const provider = values
+       expect(provider).toContainEqual(
+         expect.objectContaining({
+           type: 'provider.message',
+diff --git a/app/src/agent/adapters/claude/adapter.ts b/app/src/agent/adapters/claude/adapter.ts
+index 544089e4..ba0ac019 100644
+--- a/app/src/agent/adapters/claude/adapter.ts
++++ b/app/src/agent/adapters/claude/adapter.ts
+@@ -104,6 +104,7 @@ import type { EffortLevel } from '../../../shared/ipc'
+ // effort 설정 옵션의 선택지 — SDK `applyFlagSettings({ effortLevel })` 가 받는 값(`shared/ipc.ts` EffortLevel).
+ const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
+ import { createAcpLifecycle } from '../common/acp-lifecycle'
++import { sendProviderValues } from '../common/acp-background-facts'
+ import { acpUserRequester } from '../common/acp-requests'
+ import { OO_BACKGROUND_TOOL_CALL } from '../common/acp-extensions'
+ import {
+@@ -1137,7 +1138,8 @@ export class ClaudeAdapter implements SessionAdapter {
+               receipts.pastResponse(msg) ||
+               (typeof msg.uuid === 'string' && ctx.resultUuids?.has(msg.uuid)))
+           ) {
+-            yield { sequence: sequence++, events: [], providerEvents: provider.events }
++            sendProviderValues(req.acpClient, provider.events, routeSessionId)
++            yield { sequence: sequence++, events: [] }
+             continue
+           }
+           const mainMessage = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
+@@ -1247,7 +1249,8 @@ export class ClaudeAdapter implements SessionAdapter {
+             ...acpContent.map(events)
+           ]))
+             lifecycle.apply(signal)
+-          yield { sequence: sequence++, events, providerEvents: provider.events }
++          sendProviderValues(req.acpClient, provider.events, routeSessionId)
++          yield { sequence: sequence++, events }
+         }
+         const summaries = [
+           ...receipts.drain(ctx.sessionId),
+diff --git a/app/src/agent/adapters/claude/background.contract.test.ts b/app/src/agent/adapters/claude/background.contract.test.ts
+index 2d331518..83caa6d5 100644
+--- a/app/src/agent/adapters/claude/background.contract.test.ts
++++ b/app/src/agent/adapters/claude/background.contract.test.ts
+@@ -2,7 +2,7 @@
+ // 추적기(src/agent/features/chat/background-tasks.contract.test)와 창(backgroundStore.contract.test ·
+ // CanonicalBackgroundContent.spark.test)이 같은 표본을 받는다.
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+-import { type BackgroundEvent } from '../../../shared/background-task'
++import { type BackgroundFact } from '../../../shared/background-task'
+ import {
+   BACKGROUND_FLOWS,
+   backgroundGeneration,
+@@ -30,7 +30,7 @@ describe('Claude 백그라운드 매퍼가 내는 이벤트', () => {
+       vi.spyOn(Date, 'now').mockReturnValue(step.now)
+       const batch = mappers[step.mapper].map(step.raw, 's')
+       expect(batch).toBeDefined()
+-      const events: BackgroundEvent[] = []
++      const events: BackgroundFact[] = []
+       for (const event of batch!.events) {
+         if (event.type === 'provider.message') {
+           expect(event.interpretationErrors).toBeUndefined()
+diff --git a/app/src/agent/adapters/claude/background.promotion.test.ts b/app/src/agent/adapters/claude/background.promotion.test.ts
+index e8a67a72..dcbe36ab 100644
+--- a/app/src/agent/adapters/claude/background.promotion.test.ts
++++ b/app/src/agent/adapters/claude/background.promotion.test.ts
+@@ -5,18 +5,18 @@ import {
+   backgroundKey,
+   canPromoteBackgroundCall,
+   emptyBackgroundState,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundSessionState
+ } from '../../../shared/background-task'
+ 
+ function harness(): {
+   mapper: ClaudeBackgroundMapper
+-  events: BackgroundEvent[]
++  events: BackgroundFact[]
+   receive: (raw: unknown) => void
+   state: () => BackgroundSessionState
+ } {
+   const mapper = new ClaudeBackgroundMapper()
+-  const events: BackgroundEvent[] = []
++  const events: BackgroundFact[] = []
+   let state = emptyBackgroundState()
+   return {
+     mapper,
+diff --git a/app/src/agent/adapters/claude/background.ts b/app/src/agent/adapters/claude/background.ts
+index 9b6378b1..80472829 100644
+--- a/app/src/agent/adapters/claude/background.ts
++++ b/app/src/agent/adapters/claude/background.ts
+@@ -1,11 +1,11 @@
+ import { createHash, randomUUID } from 'node:crypto'
+ import type {
+   BackgroundCallPatch,
+-  BackgroundEvent,
++  BackgroundFact,
+   BackgroundEventSource,
+   BackgroundOutputRef,
+   BackgroundTaskPatch,
+-  ProviderMessageEvent
++  ProviderMessageRecord
+ } from '../../../shared/background-task'
+ import { asString, ifPresent, isRecord, canonicalJson } from '../../../shared/obj'
+ 
+@@ -31,7 +31,7 @@ export class ClaudeBackgroundMapper {
+     raw: unknown,
+     fallbackSessionId: string
+   ):
+-    | { source: BackgroundEventSource; events: (BackgroundEvent | ProviderMessageEvent)[] }
++    | { source: BackgroundEventSource; events: (BackgroundFact | ProviderMessageRecord)[] }
+     | undefined {
+     const msg = isRecord(raw) ? raw : {}
+     const uuid = asString(msg.uuid)
+@@ -49,13 +49,13 @@ export class ClaudeBackgroundMapper {
+     }
+     const sessionId = asString(msg.session_id) ?? fallbackSessionId
+     const errors: string[] = []
+-    let events: BackgroundEvent[] = []
++    let events: BackgroundFact[] = []
+     try {
+       events = this.interpret(msg, sessionId, source, errors)
+     } catch {
+       errors.push('message interpretation failed')
+     }
+-    const journal: ProviderMessageEvent = {
++    const journal: ProviderMessageRecord = {
+       type: 'provider.message',
+       sessionId,
+       source,
+@@ -119,7 +119,7 @@ export class ClaudeBackgroundMapper {
+     sessionId: string,
+     source: BackgroundEventSource,
+     errors: string[]
+-  ): BackgroundEvent[] {
++  ): BackgroundFact[] {
+     const common = { sessionId, source }
+     if (msg.type === 'system') {
+       if (msg.subtype === 'init')
+@@ -271,7 +271,7 @@ export class ClaudeBackgroundMapper {
+     const resultCount = message.content.filter(
+       (p) => isRecord(p) && p.type === 'tool_result'
+     ).length
+-    const out: BackgroundEvent[] = []
++    const out: BackgroundFact[] = []
+     const model = asString(message.model)
+     if (msg.type === 'assistant' && parentToolUseId && model) {
+       out.push({
+diff --git a/app/src/agent/adapters/common/acp-background-facts.test.ts b/app/src/agent/adapters/common/acp-background-facts.test.ts
+new file mode 100644
+index 00000000..16feb530
+--- /dev/null
++++ b/app/src/agent/adapters/common/acp-background-facts.test.ts
+@@ -0,0 +1,156 @@
++// 0363 MD-01 — 백그라운드 사실 · 원본 기록의 ACP 확장 알림 규칙(구현자 UT).
++import { describe, expect, it } from 'vitest'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
++import {
++  OO_BACKGROUND_FACT_UPDATE,
++  OO_PROVIDER_MESSAGE_UPDATE,
++  type OoAcpExtensionNotification
++} from './acp-extensions'
++import { routedExtension, sendProviderValues } from './acp-background-facts'
++
++const source = { generation: 'g1', sequence: 1, receivedAt: 1, replay: false }
++const fact = (sessionId: string): BackgroundFact =>
++  ({
++    type: 'background.call',
++    sessionId,
++    source,
++    toolUseId: 'toolu_1',
++    phase: 'started',
++    patch: { status: 'running' }
++  }) as unknown as BackgroundFact
++const record = (sessionId: string): ProviderMessageRecord => ({
++  type: 'provider.message',
++  sessionId,
++  source,
++  raw: { uuid: 'u1' }
++})
++
++function collect(): {
++  notes: OoAcpExtensionNotification[]
++  client: { update: () => void; extension: (n: OoAcpExtensionNotification) => void }
++} {
++  const notes: OoAcpExtensionNotification[] = []
++  return { notes, client: { update: () => undefined, extension: (n) => notes.push(n) } }
++}
++
++describe('sendProviderValues', () => {
++  it('원본 기록은 provider_message(record), 사실은 background_fact(fact)로 받은 차례대로 낸다', () => {
++    const { notes, client } = collect()
++    sendProviderValues(client, [record('s1'), fact('s1')])
++    expect(notes).toEqual([
++      {
++        sessionId: 's1',
++        update: { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: record('s1') }
++      },
++      { sessionId: 's1', update: { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: fact('s1') } }
++    ])
++  })
++
++  it('route 가 세션을 바꾸면 알림 세션과 값의 세션을 함께 바꾸고, 그대로면 값을 그대로 싣는다', () => {
++    const { notes, client } = collect()
++    const kept = fact('s1')
++    sendProviderValues(client, [record('native'), fact('native'), kept], (id) =>
++      id === 'native' ? 's1' : id
++    )
++    expect(notes).toEqual([
++      {
++        sessionId: 's1',
++        update: { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: record('s1') }
++      },
++      { sessionId: 's1', update: { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: fact('s1') } },
++      { sessionId: 's1', update: { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: kept } }
++    ])
++    expect((notes[2]!.update as { fact: BackgroundFact }).fact).toBe(kept)
++  })
++
++  it('client 가 던져도 다음 값을 낸다 · client 나 extension 이 없으면 아무 일도 없다', () => {
++    const notes: string[] = []
++    let first = true
++    sendProviderValues(
++      {
++        update: () => undefined,
++        extension: (n) => {
++          notes.push(n.update.sessionUpdate)
++          if (first) {
++            first = false
++            throw new Error('boom')
++          }
++        }
++      },
++      [record('s1'), fact('s1')]
++    )
++    expect(notes).toEqual([OO_PROVIDER_MESSAGE_UPDATE, OO_BACKGROUND_FACT_UPDATE])
++    expect(() => sendProviderValues(undefined, [fact('s1')])).not.toThrow()
++    expect(() => sendProviderValues({ update: () => undefined }, [fact('s1')])).not.toThrow()
++  })
++})
++
++describe('routedExtension', () => {
++  it('사실 · 원본 기록의 값 세션이 알림 세션과 같으면 둘 다 옮기고, 알림의 다른 칸(_meta)은 그대로다', () => {
++    expect(
++      routedExtension(
++        {
++          sessionId: 'native',
++          update: { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: fact('native') },
++          _meta: { n: 1 }
++        },
++        's1'
++      )
++    ).toEqual({
++      sessionId: 's1',
++      update: { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: fact('s1') },
++      _meta: { n: 1 }
++    })
++    expect(
++      routedExtension(
++        {
++          sessionId: 'native',
++          update: { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: record('native') },
++          _meta: { n: 2 }
++        },
++        's1'
++      )
++    ).toEqual({
++      sessionId: 's1',
++      update: { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: record('s1') },
++      _meta: { n: 2 }
++    })
++  })
++
++  it('값 세션이 알림 세션과 다르면 알림 세션만 옮긴다', () => {
++    expect(
++      routedExtension(
++        {
++          sessionId: 'native',
++          update: { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: fact('other') }
++        },
++        's1'
++      )
++    ).toEqual({
++      sessionId: 's1',
++      update: { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: fact('other') }
++    })
++    expect(
++      routedExtension(
++        {
++          sessionId: 'native',
++          update: { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: record('other') }
++        },
++        's1'
++      )
++    ).toEqual({
++      sessionId: 's1',
++      update: { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: record('other') }
++    })
++  })
++
++  it('다른 확장 갱신은 알림 세션만 옮기고 몸통과 _meta 는 그대로다', () => {
++    const update = {
++      sessionUpdate: '_com.orcinus-orca/schedules',
++      schedules: [],
++      _meta: { k: 1 }
++    } as unknown as OoAcpExtensionNotification['update']
++    const routed = routedExtension({ sessionId: 'native', update, _meta: { n: 1 } } as never, 's1')
++    expect(routed).toEqual({ sessionId: 's1', update, _meta: { n: 1 } })
++  })
++})
+diff --git a/app/src/agent/adapters/common/acp-background-facts.testfixture.ts b/app/src/agent/adapters/common/acp-background-facts.testfixture.ts
+new file mode 100644
+index 00000000..610f9d4b
+--- /dev/null
++++ b/app/src/agent/adapters/common/acp-background-facts.testfixture.ts
+@@ -0,0 +1,20 @@
++// 어댑터가 ACP 확장으로 낸 백그라운드 사실 · 원본 기록을 받은 차례로 모으는 client(시험 표본).
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
++import { OO_BACKGROUND_FACT_UPDATE, OO_PROVIDER_MESSAGE_UPDATE } from './acp-extensions'
++import type { AcpClientPort } from './acp-port'
++
++export function providerValueClient(): {
++  client: AcpClientPort
++  values: (BackgroundFact | ProviderMessageRecord)[]
++} {
++  const values: (BackgroundFact | ProviderMessageRecord)[] = []
++  const client: AcpClientPort = {
++    update: () => undefined,
++    extension: (notification) => {
++      const { update } = notification
++      if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE) values.push(update.fact)
++      else if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE) values.push(update.record)
++    }
++  }
++  return { client, values }
++}
+diff --git a/app/src/agent/adapters/common/acp-background-facts.ts b/app/src/agent/adapters/common/acp-background-facts.ts
+new file mode 100644
+index 00000000..efd0f3b0
+--- /dev/null
++++ b/app/src/agent/adapters/common/acp-background-facts.ts
+@@ -0,0 +1,64 @@
++// 하네스 백그라운드 사실 · 원본 기록을 처리기 client 에 ACP 확장 갱신으로 낸다(0363 · ADR-019).
++//
++// 어댑터는 하네스 메시지 하나를 해석한 차례대로(원본 기록 → 그 사실들) 그 메시지의 ACP 갱신 뒤, 그 메시지의 묶음을
++// 내기 전에 부른다 — 처리기가 사실을 그 묶음의 이벤트보다 먼저 넘기던 차례와 같다. 수명 기계를 거치지 않는다(묶기 전
++// 보류 · 닫은 뒤 버림이 없다). 알림 세션은 값의 세션이다. client 는 던지지 않는다는 계약이고, 던져도 흐름은 이어진다.
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
++import {
++  OO_BACKGROUND_FACT_UPDATE,
++  OO_PROVIDER_MESSAGE_UPDATE,
++  type OoAcpExtensionNotification
++} from './acp-extensions'
++import type { AcpClientPort } from './acp-port'
++
++/**
++ * 하네스가 만든 백그라운드 사실 · 원본 기록을 받은 차례로 ACP 확장 알림 하나씩 낸다 — 사실은 `background_fact`(몸통
++ * `fact`), 원본 기록은 `provider_message`(몸통 `record`). 알림 세션은 값의 세션이고, `route` 가 세션을 바꾸면 값의 세션도
++ * 함께 바꾼다.
++ */
++export function sendProviderValues(
++  client: AcpClientPort | undefined,
++  values: readonly (BackgroundFact | ProviderMessageRecord)[],
++  route: (sessionId: string) => string = (sessionId) => sessionId
++): void {
++  for (const value of values) {
++    const sessionId = route(value.sessionId)
++    const routed = sessionId === value.sessionId ? value : { ...value, sessionId }
++    try {
++      client?.extension?.({
++        sessionId,
++        update:
++          routed.type === 'provider.message'
++            ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: routed }
++            : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: routed }
++      })
++    } catch {
++      // client 는 던지지 않는다는 계약이다.
++    }
++  }
++}
++
++/**
++ * 확장 알림을 다른 세션으로 옮긴다 — 백그라운드 사실 · 원본 기록이면 알림 세션과 같은 값의 세션도 함께 옮긴다(기록 행의
++ * 세션이다). 보존 뒤 복구로 네이티브 id 가 Orcinus orca 세션 id 와 다를 때 쓴다.
++ */
++export function routedExtension(
++  notification: OoAcpExtensionNotification,
++  sessionId: string
++): OoAcpExtensionNotification {
++  const { update } = notification
++  const from = notification.sessionId
++  if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE && update.fact.sessionId === from)
++    return {
++      ...notification,
++      sessionId,
++      update: { ...update, fact: { ...update.fact, sessionId } }
++    }
++  if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE && update.record.sessionId === from)
++    return {
++      ...notification,
++      sessionId,
++      update: { ...update, record: { ...update.record, sessionId } }
++    }
++  return { ...notification, sessionId }
++}
+diff --git a/app/src/agent/adapters/common/acp-content.background.test.ts b/app/src/agent/adapters/common/acp-content.background.test.ts
+index 5bec3f05..c889a2d5 100644
+--- a/app/src/agent/adapters/common/acp-content.background.test.ts
++++ b/app/src/agent/adapters/common/acp-content.background.test.ts
+@@ -1,6 +1,6 @@
+ // 0356 MD-01 UT(표 U1) — 백그라운드 이벤트 → 터미널 · 합성 도구 호출 · 하위 세션 · 채널 백그라운드 목록.
+ import { describe, expect, it } from 'vitest'
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
+ import type { NormalizedEvent } from '../../../shared/ipc'
+ import { acpTaskToolCall, createAcpContent } from './acp-content'
+ import type { AcpLifecycleSignal } from './acp-port'
+@@ -8,13 +8,13 @@ import type { AcpLifecycleSignal } from './acp-port'
+ const source = { generation: 'g', sequence: 0, receivedAt: 0, replay: false }
+ const snap = (
+   tasks: { taskId: string; taskType?: string; description?: string; ambient?: boolean }[]
+-): BackgroundEvent => ({ type: 'background.snapshot', sessionId: 's', source, tasks })
++): BackgroundFact => ({ type: 'background.snapshot', sessionId: 's', source, tasks })
+ const bgTask = (
+   taskId: string,
+   phase: 'started' | 'progress' | 'updated' | 'notification',
+   patch: Record<string, unknown>,
+   toolUseId?: string
+-): BackgroundEvent => ({
++): BackgroundFact => ({
+   type: 'background.task',
+   sessionId: 's',
+   source,
+diff --git a/app/src/agent/adapters/common/acp-content.cancel.test.ts b/app/src/agent/adapters/common/acp-content.cancel.test.ts
+index 7ff737d3..74ff8a11 100644
+--- a/app/src/agent/adapters/common/acp-content.cancel.test.ts
++++ b/app/src/agent/adapters/common/acp-content.cancel.test.ts
+@@ -1,19 +1,19 @@
+ // 0357 MD-02 UT — 대응의 cancel 능력 알림·거둠과 멈출 대상(cancellable, ADR-025).
+ import { describe, expect, it } from 'vitest'
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
+ import type { NormalizedEvent } from '../../../shared/ipc'
+ import { createAcpContent } from './acp-content'
+ 
+ const source = { generation: 'g', sequence: 0, receivedAt: 0, replay: false }
+ const snap = (
+   tasks: { taskId: string; taskType?: string; description?: string }[]
+-): BackgroundEvent => ({ type: 'background.snapshot', sessionId: 's', source, tasks })
++): BackgroundFact => ({ type: 'background.snapshot', sessionId: 's', source, tasks })
+ const bgTask = (
+   taskId: string,
+   phase: 'started' | 'notification',
+   patch: Record<string, unknown>,
+   toolUseId?: string
+-): BackgroundEvent => ({
++): BackgroundFact => ({
+   type: 'background.task',
+   sessionId: 's',
+   source,
+diff --git a/app/src/agent/adapters/common/acp-content.ts b/app/src/agent/adapters/common/acp-content.ts
+index 960ae5e5..00acd78b 100644
+--- a/app/src/agent/adapters/common/acp-content.ts
++++ b/app/src/agent/adapters/common/acp-content.ts
+@@ -18,7 +18,7 @@ import {
+   OO_SCHEDULES_UPDATE,
+   type OoAcpSessionUpdate
+ } from './acp-extensions'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ import type {
+   AcpBackgroundWork,
+   AcpMeta,
+@@ -106,7 +106,7 @@ export interface AcpContent {
+    * 한 하네스 신호의 백그라운드 이벤트 → 터미널 · 합성 도구 호출 갱신과 채널 세션의 백그라운드 목록(ADR-024).
+    * 같은 신호의 `map` 보다 먼저 부른다 — 작업 종류를 먼저 알아야 셸 작업을 하위 세션으로 내지 않는다.
+    */
+-  background(events: readonly (BackgroundEvent | ProviderMessageEvent)[]): AcpLifecycleSignal[]
++  background(events: readonly (BackgroundFact | ProviderMessageRecord)[]): AcpLifecycleSignal[]
+   /**
+    * 멈출 수 있는 대상의 하네스 작업(ADR-025) — cancel 능력을 알렸고 아직 끝나지 않은 터미널 · 합성 도구 호출 · 하위 세션만.
+    * `foreground` 는 아직 전경인 하위 작업을 띄운 도구 id 다(멈추기 전에 백그라운드로 돌려야 하는 하네스가 있다).
+diff --git a/app/src/agent/adapters/common/acp-extensions.ts b/app/src/agent/adapters/common/acp-extensions.ts
+index f4e3476e..c12862bb 100644
+--- a/app/src/agent/adapters/common/acp-extensions.ts
++++ b/app/src/agent/adapters/common/acp-extensions.ts
+@@ -12,6 +12,7 @@ import type {
+   AcpUpdateSessionNotification
+ } from '../../../shared/acp/v2'
+ import type { ArtifactRef } from '../../../shared/artifacts'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ import type { ExtensionMethod } from '../../../shared/acp/sdk'
+ import type { SessionSchedule } from '../../../shared/session-schedules'
+ 
+@@ -21,6 +22,10 @@ type Meta = { _meta?: AcpMeta | null }
+ export const OO_SCHEDULES_UPDATE = '_com.orcinus-orca/schedules'
+ /** 하네스가 만든 산출물 파일을 잡았다 — 산출물 게시는 Orcinus orca 가 한다. */
+ export const OO_OUTPUT_CAPTURED_UPDATE = '_com.orcinus-orca/output_captured'
++/** 하네스 백그라운드 사실(작업 · 실시간 목록 · 도구 호출 · 연결) — 기록 행 모양 그대로다. 기록하고 창에 보인다. */
++export const OO_BACKGROUND_FACT_UPDATE = '_com.orcinus-orca/background_fact'
++/** 하네스 원본 메시지 기록 — 기록만 하고 창에 보이지 않는다. */
++export const OO_PROVIDER_MESSAGE_UPDATE = '_com.orcinus-orca/provider_message'
+ 
+ export type OoAcpExtensionUpdate =
+   | (Meta & {
+@@ -33,6 +38,8 @@ export type OoAcpExtensionUpdate =
+       toolCallId?: AcpToolCallId | null
+       artifact?: ArtifactRef | null
+     })
++  | (Meta & { sessionUpdate: typeof OO_BACKGROUND_FACT_UPDATE; fact: BackgroundFact })
++  | (Meta & { sessionUpdate: typeof OO_PROVIDER_MESSAGE_UPDATE; record: ProviderMessageRecord })
+ 
+ /** 에이전트 포트가 내는 세션 갱신 — ACP v2 원값과 Orcinus orca 확장. */
+ export type OoAcpSessionUpdate = AcpSessionUpdate | OoAcpExtensionUpdate
+diff --git a/app/src/agent/adapters/common/turn.ts b/app/src/agent/adapters/common/turn.ts
+index f0f606e8..c8210fd2 100644
+--- a/app/src/agent/adapters/common/turn.ts
++++ b/app/src/agent/adapters/common/turn.ts
+@@ -23,7 +23,7 @@ import type {
+   SkillInfo
+ } from '../../../shared/ipc'
+ import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ 
+ /** The SDK has not received this input. Its live channel can accept a later retry. */
+ export class McpAdmissionError extends Error {}
+@@ -141,7 +141,7 @@ export interface TurnRequest {
+   recovery?: { history: string; freshStart: boolean; onPrompt: (nativeMessageId: string) => void }
+   harnessAgent?: string
+   modelVariant?: string
+-  onProviderEvent?: (event: BackgroundEvent | ProviderMessageEvent) => void
++  onProviderEvent?: (event: BackgroundFact | ProviderMessageRecord) => void
+   // Runtime이 cold spawn에만 주입하는 채널 소유 문맥. frame delegate가 아니다.
+   runtimeToolContext?: RuntimeToolContext
+   sessionId: string | null
+diff --git a/app/src/agent/adapters/opencode/v1/activity.contract.test.ts b/app/src/agent/adapters/opencode/v1/activity.contract.test.ts
+index a723df6e..d42de2e3 100644
+--- a/app/src/agent/adapters/opencode/v1/activity.contract.test.ts
++++ b/app/src/agent/adapters/opencode/v1/activity.contract.test.ts
+@@ -16,13 +16,13 @@ it('OpenCode 이벤트 흐름의 매퍼 출력은 계약 표본과 같다', () =
+     // 매퍼가 받는 이벤트 모양은 표본의 raw 그대로다.
+     const batch = mapper.map(step.raw as Parameters<OpenCodeActivityMapper['map']>[0])
+     expect(batch.events).toEqual(step.events)
+-    expect(batch.providerEvents).toEqual(step.providerEvents)
++    expect(batch.facts).toEqual(step.facts)
+   }
+ })
+ 
+ it('자식 세션의 도구 진행은 부모 task 호출에 이어지는 백그라운드 이벤트다', () => {
+   const [, task, , , shell] = OPENCODE_ACTIVITY_SAMPLE.steps
+-  expect(task.providerEvents).toHaveLength(1)
+-  expect(task.providerEvents[0]).toMatchObject({ type: 'background.call', toolUseId: 'task' })
+-  expect(shell.providerEvents).toHaveLength(1)
++  expect(task.facts).toHaveLength(1)
++  expect(task.facts[0]).toMatchObject({ type: 'background.call', toolUseId: 'task' })
++  expect(shell.facts).toHaveLength(1)
+ })
+diff --git a/app/src/agent/adapters/opencode/v1/activity.test.ts b/app/src/agent/adapters/opencode/v1/activity.test.ts
+index 9ec3491f..f05a4d1b 100644
+--- a/app/src/agent/adapters/opencode/v1/activity.test.ts
++++ b/app/src/agent/adapters/opencode/v1/activity.test.ts
+@@ -39,7 +39,7 @@ describe('OpenCode owned activity', () => {
+         })
+       })
+     )
+-    expect(launch.providerEvents).toContainEqual(
++    expect(launch.facts).toContainEqual(
+       expect.objectContaining({
+         type: 'background.task',
+         taskId: 'opencode:["job","task-1"]',
+@@ -47,7 +47,7 @@ describe('OpenCode owned activity', () => {
+         patch: { status: 'running', isBackgrounded: true, agentId: 'child' }
+       })
+     )
+-    expect(launch.providerEvents).toContainEqual(
++    expect(launch.facts).toContainEqual(
+       expect.objectContaining({
+         type: 'background.call',
+         phase: 'returned',
+@@ -68,7 +68,7 @@ describe('OpenCode owned activity', () => {
+       })
+     )
+     mapper.finish()
+-    expect(mapper.map(event('session.idle', { sessionID: 'child' })).providerEvents).toEqual([])
++    expect(mapper.map(event('session.idle', { sessionID: 'child' })).facts).toEqual([])
+     mapper.map(
+       event('message.updated', {
+         sessionID: 's1',
+@@ -95,7 +95,7 @@ describe('OpenCode owned activity', () => {
+     expect(done.events).toMatchObject([
+       { type: 'input.received', origin: { kind: 'automatic', format: 'tagged' } }
+     ])
+-    expect(done.providerEvents).toMatchObject([
++    expect(done.facts).toMatchObject([
+       {
+         type: 'background.task',
+         taskId: 'opencode:["job","task-1"]',
+@@ -104,7 +104,7 @@ describe('OpenCode owned activity', () => {
+         patch: { status: 'completed' }
+       }
+     ])
+-    expect(mapper.map(completion)).toEqual({ events: [], providerEvents: [] })
++    expect(mapper.map(completion)).toEqual({ events: [], facts: [] })
+   })
+ 
+   it('separates concurrent children and reused sessions across root frames', () => {
+@@ -175,7 +175,7 @@ describe('OpenCode owned activity', () => {
+         })
+       })
+     )
+-    expect(next.providerEvents).toContainEqual(
++    expect(next.facts).toContainEqual(
+       expect.objectContaining({
+         type: 'background.task',
+         taskId: 'opencode:["a","task-a2"]',
+@@ -298,7 +298,7 @@ describe('OpenCode owned activity', () => {
+       }
+     })
+     const update = event('message.part.updated', { sessionID: 's1', part: shell, time: 1 })
+-    const result = mapper.map(update).providerEvents[0]
++    const result = mapper.map(update).facts[0]
+     expect(result).toMatchObject({
+       type: 'background.call',
+       phase: 'progress',
+@@ -307,7 +307,7 @@ describe('OpenCode owned activity', () => {
+       meta: { truncated: true }
+     })
+     if (result.type === 'background.call') expect(String(result.result)).toHaveLength(65536)
+-    expect(mapper.map(update).providerEvents).toEqual([])
++    expect(mapper.map(update).facts).toEqual([])
+     expect(
+       mapper.map(
+         event('message.part.updated', {
+@@ -323,7 +323,7 @@ describe('OpenCode owned activity', () => {
+             }
+           }
+         })
+-      ).providerEvents[0]
++      ).facts[0]
+     ).toMatchObject({ phase: 'returned', result: 'Exit 1', patch: { status: 'error' } })
+   })
+   it('reuses a child session under a new task without attributing its answer to the old task', () => {
+@@ -415,7 +415,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
+   // 공통 단언 — 등록된 child 마다 그 부모 toolUseId 의 `background.call` 이 이미 나왔다.
+   function expectOwnedChildrenHaveCalls(
+     mapper: OpenCodeActivityMapper,
+-    seen: Mapped['providerEvents'],
++    seen: Mapped['facts'],
+     parents: Record<string, string>
+   ): void {
+     const children = mapper.ownedSessions().filter((id) => id !== 's1')
+@@ -429,7 +429,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
+   it('O1 — 첫 관측이 백그라운드 task 면 같은 호출이 task started 와 background call 을 낸다', () => {
+     const mapper = rooted()
+     const out = update(mapper, taskPart('t1', 'running', { sessionId: 'c1', background: true }))
+-    expect(out.providerEvents).toMatchObject([
++    expect(out.facts).toMatchObject([
+       {
+         type: 'background.task',
+         toolUseId: 't1',
+@@ -438,22 +438,22 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
+       },
+       { type: 'background.call', toolUseId: 't1', patch: { mode: 'background' } }
+     ])
+-    expectOwnedChildrenHaveCalls(mapper, out.providerEvents, { c1: 't1' })
++    expectOwnedChildrenHaveCalls(mapper, out.facts, { c1: 't1' })
+   })
+ 
+   it('O2 — 포그라운드로 먼저 관측된 child 가 나중에 백그라운드가 되면 그 호출이 task started 를 낸다', () => {
+     const mapper = rooted()
+     const first = update(mapper, taskPart('t1', 'running', { sessionId: 'c1' }))
+-    expect(first.providerEvents).toMatchObject([
++    expect(first.facts).toMatchObject([
+       { type: 'background.call', toolUseId: 't1', patch: { mode: 'foreground' } }
+     ])
+-    expectOwnedChildrenHaveCalls(mapper, first.providerEvents, { c1: 't1' })
++    expectOwnedChildrenHaveCalls(mapper, first.facts, { c1: 't1' })
+     const later = update(mapper, taskPart('t1', 'running', { sessionId: 'c1', background: true }))
+-    expect(later.providerEvents).toMatchObject([
++    expect(later.facts).toMatchObject([
+       { type: 'background.task', toolUseId: 't1', phase: 'started' },
+       { type: 'background.call', toolUseId: 't1', patch: { mode: 'background' } }
+     ])
+-    expectOwnedChildrenHaveCalls(mapper, [...first.providerEvents, ...later.providerEvents], {
++    expectOwnedChildrenHaveCalls(mapper, [...first.facts, ...later.facts], {
+       c1: 't1'
+     })
+   })
+@@ -461,7 +461,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
+   it('O3 — 백그라운드 task 가 error 로 오면 같은 호출이 error 통지를 낸다', () => {
+     const mapper = rooted()
+     const out = update(mapper, taskPart('t1', 'error', { sessionId: 'c1', background: true }))
+-    expect(out.providerEvents).toMatchObject([
++    expect(out.facts).toMatchObject([
+       {
+         type: 'background.task',
+         toolUseId: 't1',
+@@ -471,7 +471,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
+       { type: 'background.call', toolUseId: 't1', phase: 'returned' }
+     ])
+     // error 로 정착한 child 는 소유 목록에서 빠진다 — 남은 child 가 없어도 단언은 성립한다.
+-    expectOwnedChildrenHaveCalls(mapper, out.providerEvents, {})
++    expectOwnedChildrenHaveCalls(mapper, out.facts, {})
+   })
+ 
+   it('O4 — 백그라운드 bash 는 background call 을 낸다', () => {
+@@ -489,23 +489,23 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
+         }
+       })
+     )
+-    expect(out.providerEvents).toMatchObject([
++    expect(out.facts).toMatchObject([
+       { type: 'background.call', toolUseId: 'sh1', toolName: 'Bash', patch: { mode: 'background' } }
+     ])
+-    expectOwnedChildrenHaveCalls(mapper, out.providerEvents, {})
++    expectOwnedChildrenHaveCalls(mapper, out.facts, {})
+   })
+ 
+   it('O5 — pending task 는 child 를 등록하지 않고 정본 이벤트도 내지 않는다', () => {
+     const mapper = rooted()
+     const out = update(mapper, taskPart('t1', 'pending', { sessionId: 'c1', background: true }))
+-    expect(out.providerEvents).toEqual([])
++    expect(out.facts).toEqual([])
+     expect(mapper.ownedSessions()).toEqual(['s1'])
+   })
+ 
+   it('O6 — 백그라운드 child 의 완료 입력은 그 status 의 통지를 낸다', () => {
+     const mapper = rooted()
+     const launch = update(mapper, taskPart('t1', 'running', { sessionId: 'c1', background: true }))
+-    expectOwnedChildrenHaveCalls(mapper, launch.providerEvents, { c1: 't1' })
++    expectOwnedChildrenHaveCalls(mapper, launch.facts, { c1: 't1' })
+     // 완료 입력은 현재 프롬프트 뒤에 온 사용자 메시지의 synthetic 파트로만 받아들인다.
+     for (const [id, created] of [
+       ['prompt-1', 1],
+@@ -535,7 +535,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
+         })
+       })
+     )
+-    expect(done.providerEvents).toMatchObject([
++    expect(done.facts).toMatchObject([
+       {
+         type: 'background.task',
+         taskId: 'opencode:["c1","t1"]',
+diff --git a/app/src/agent/adapters/opencode/v1/activity.ts b/app/src/agent/adapters/opencode/v1/activity.ts
+index 29b8a373..19de923c 100644
+--- a/app/src/agent/adapters/opencode/v1/activity.ts
++++ b/app/src/agent/adapters/opencode/v1/activity.ts
+@@ -1,7 +1,7 @@
+ import type { Event } from '@opencode-ai/sdk/v2'
+ import { acpChildSession } from '../../common/acp-content'
+ import type { NormalizedEvent } from '../../../../shared/ipc'
+-import type { BackgroundEvent } from '../../../../shared/background-task'
++import type { BackgroundFact } from '../../../../shared/background-task'
+ import { OpenCodeEventMapper } from './map'
+ import { nativeTaskCompletion, OpenCodeNativeInputs } from './native-input'
+ 
+@@ -108,10 +108,10 @@ export class OpenCodeActivityMapper {
+     return [...children, ...this.root.finish()]
+   }
+ 
+-  map(event: Event): { events: NormalizedEvent[]; providerEvents: BackgroundEvent[] } {
+-    const result: { events: NormalizedEvent[]; providerEvents: BackgroundEvent[] } = {
++  map(event: Event): { events: NormalizedEvent[]; facts: BackgroundFact[] } {
++    const result: { events: NormalizedEvent[]; facts: BackgroundFact[] } = {
+       events: [],
+-      providerEvents: []
++      facts: []
+     }
+     if (!('sessionID' in event.properties) || typeof event.properties.sessionID !== 'string')
+       return result
+@@ -128,7 +128,7 @@ export class OpenCodeActivityMapper {
+         [...this.children.values()].find((value) => value.nativeId === completion.id)
+       if (!target?.background || target.settled) continue
+       target.settled = true
+-      result.providerEvents.push({
++      result.facts.push({
+         type: 'background.task',
+         sessionId: this.sessionId,
+         taskId: target.taskId,
+@@ -189,7 +189,7 @@ export class OpenCodeActivityMapper {
+         target.nativeId = nativeId
+         target.taskId = taskIdentity(nativeId, parent)
+         if (!target.settled)
+-          result.providerEvents.push({
++          result.facts.push({
+             type: 'background.task',
+             sessionId: this.sessionId,
+             taskId: target.taskId,
+@@ -235,7 +235,7 @@ export class OpenCodeActivityMapper {
+       model && typeof model === 'object' && 'modelID' in model && typeof model.modelID === 'string'
+         ? model.modelID
+         : undefined
+-    result.providerEvents.push({
++    result.facts.push({
+       type: 'background.call',
+       sessionId: this.sessionId,
+       toolUseId: key,
+@@ -264,7 +264,7 @@ export class OpenCodeActivityMapper {
+     return result
+   }
+ 
+-  private source(): BackgroundEvent['source'] {
++  private source(): BackgroundFact['source'] {
+     return {
+       generation: this.generation,
+       sequence: ++this.sequence,
+diff --git a/app/src/agent/adapters/opencode/v1/adapter.test.ts b/app/src/agent/adapters/opencode/v1/adapter.test.ts
+index 38af6ec4..fb3d68a1 100644
+--- a/app/src/agent/adapters/opencode/v1/adapter.test.ts
++++ b/app/src/agent/adapters/opencode/v1/adapter.test.ts
+@@ -1,5 +1,6 @@
+ import { SettingsSchema } from '../../../../node/shared/protocol'
+ vi.mock('electron-store', () => ({ default: class {} }))
++import { providerValueClient } from '../../common/acp-background-facts.testfixture'
+ import type { Event } from '@opencode-ai/sdk/v2'
+ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+@@ -757,7 +758,8 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
+       finish(f, promptId)
+     }
+     const batches: ProviderMessageBatch[] = []
+-    for await (const batch of f.adapter.sendMessage(request()).eventBatches) {
++    const { client, values } = providerValueClient()
++    for await (const batch of f.adapter.sendMessage(request({ acpClient: client })).eventBatches) {
+       batches.push(batch)
+       if (batch.events.some((value) => value.type === 'turn.ended')) break
+     }
+@@ -768,7 +770,7 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
+         message: { text: 'Child response' }
+       })
+     )
+-    expect(batches.flatMap((batch) => batch.providerEvents ?? [])).toContainEqual(
++    expect(values).toContainEqual(
+       expect.objectContaining({
+         type: 'background.call',
+         toolName: 'Bash',
+diff --git a/app/src/agent/adapters/opencode/v1/adapter.ts b/app/src/agent/adapters/opencode/v1/adapter.ts
+index c9fa35b1..539dc433 100644
+--- a/app/src/agent/adapters/opencode/v1/adapter.ts
++++ b/app/src/agent/adapters/opencode/v1/adapter.ts
+@@ -15,6 +15,8 @@ import type {
+ } from '../../../../node/adapters/common/native-history'
+ import { routeNativeSession } from '../../../../node/adapters/common/recovery'
+ import type { TurnRequest } from '../../common/turn'
++import { routedExtension } from '../../common/acp-background-facts'
++import type { OoAcpExtensionNotification } from '../../common/acp-extensions'
+ import type {
+   CompleteRequest,
+   LiveTurn,
+@@ -329,6 +331,7 @@ export class OpenCodeAdapter implements SessionAdapter {
+     let release: () => void | Promise<void> = () => undefined
+     // ACP 갱신의 sessionId 는 Orcinus orca 세션 id 다 — 보존 뒤 복구로 네이티브 id 가 다르면 바꿔 넘긴다(0348).
+     const client = req.acpClient
++    // 백그라운드 사실 · 원본 기록 알림은 값의 세션도 함께 바꾼다 — 기록 행의 세션이다(0363).
+     const acpClient =
+       client && req.sessionId && nativeId !== req.sessionId
+         ? {
+@@ -337,6 +340,12 @@ export class OpenCodeAdapter implements SessionAdapter {
+                 notification.sessionId === nativeId
+                   ? { ...notification, sessionId: req.sessionId! }
+                   : notification
++              ),
++            extension: (notification: OoAcpExtensionNotification) =>
++              client.extension?.(
++                notification.sessionId === nativeId
++                  ? routedExtension(notification, req.sessionId!)
++                  : notification
+               )
+           }
+         : client
+diff --git a/app/src/agent/adapters/opencode/v1/channel.ts b/app/src/agent/adapters/opencode/v1/channel.ts
+index 41e5079e..c463c759 100644
+--- a/app/src/agent/adapters/opencode/v1/channel.ts
++++ b/app/src/agent/adapters/opencode/v1/channel.ts
+@@ -23,6 +23,8 @@ import { OpenCodeAcpSignals } from './acp-signals'
+ import { createAcpContent } from '../../common/acp-content'
+ import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../../common/acp-config'
+ import { createAcpLifecycle } from '../../common/acp-lifecycle'
++import { sendProviderValues } from '../../common/acp-background-facts'
++import type { BackgroundFact } from '../../../../shared/background-task'
+ import {
+   ACP_INTERNAL_ERROR,
+   ACP_REQUEST_CANCELLED,
+@@ -79,6 +81,9 @@ async function readFailedResponse(
+   return undefined
+ }
+ 
++/** 넘기기 전 묶음과 그 묶음을 만든 하네스 신호의 백그라운드 사실. */
++type QueuedBatch = { batch: ProviderMessageBatch; facts: BackgroundFact[] }
++
+ /** One SDK subscription feeds the existing SessionRuntime pump for its entire lifetime. */
+ export function openCodeChannel(
+   req: TurnRequest,
+@@ -249,19 +254,13 @@ export function openCodeChannel(
+   let submittedNativeId: string | undefined
+   let sequence = 0
+   let cleanup: Promise<void> | undefined
+-  const queue: ProviderMessageBatch[] = []
+-  let submitting: ProviderMessageBatch[] | undefined
++  // 사실은 그 묶음을 처리기에 넘기기 직전에 ACP 확장으로 낸다 — 제출 중 미룬 묶음의 사실은 함께 미뤄지고 닫히면 버린다.
++  const queue: QueuedBatch[] = []
++  let submitting: QueuedBatch[] | undefined
+   let wake: (() => void) | undefined
+-  const publish = (
+-    events: NormalizedEvent[],
+-    providerEvents?: ProviderMessageBatch['providerEvents']
+-  ): void => {
++  const publish = (events: NormalizedEvent[], facts: BackgroundFact[] = []): void => {
+     if (closed) return
+-    const batch = {
+-      sequence: ++sequence,
+-      events,
+-      ...(providerEvents?.length ? { providerEvents } : {})
+-    }
++    const batch = { batch: { sequence: ++sequence, events }, facts }
+     if (submitting) {
+       submitting.push(batch)
+       return
+@@ -477,7 +476,7 @@ export function openCodeChannel(
+     ]
+       .filter(Boolean)
+       .join('\n\n')
+-    const pending: ProviderMessageBatch[] = []
++    const pending: QueuedBatch[] = []
+     submitting = pending
+     try {
+       for (const prelude of before)
+@@ -597,7 +596,7 @@ export function openCodeChannel(
+         ...(next.promptUuid ? { uuid: next.promptUuid } : {})
+       }
+     ])
+-    for (const batch of pending) publish(batch.events, batch.providerEvents)
++    for (const { batch, facts } of pending) publish(batch.events, facts)
+   }
+   // 포트 prompt 묶음 넘기기(0353) — 마지막이 본 prompt 고 앞 prompt 들은 응답 없이 그 앞에 저장한다. 요청 키가
+   // echo 상관키다. 열기만 한 채널의 첫 묶음이 세션을 만든다(지금 첫 제출과 같다).
+@@ -821,7 +820,7 @@ export function openCodeChannel(
+               : []
+           )
+           for (const acpSignal of withAcpContent(acpSignals.map(event, received), [
+-            ...acpContent.background(mapped.providerEvents),
++            ...acpContent.background(mapped.facts),
+             ...acpContent.map(mapped.events)
+           ]))
+             lifecycle.apply(acpSignal)
+@@ -838,11 +837,10 @@ export function openCodeChannel(
+           // The consumer can open the next turn as soon as it sees this batch, before the SSE
+           // cleanup completes. This channel will accept no more inputs.
+           retiredAfterFailure = true
+-          publish(mapped.events, mapped.providerEvents)
++          publish(mapped.events, mapped.facts)
+           return
+         }
+-        if (mapped.events.length || mapped.providerEvents.length)
+-          publish(mapped.events, mapped.providerEvents)
++        if (mapped.events.length || mapped.facts.length) publish(mapped.events, mapped.facts)
+         const idle =
+           event.type === 'session.idle' ||
+           (event.type === 'session.status' && event.properties.status.type === 'idle')
+@@ -910,7 +908,9 @@ export function openCodeChannel(
+     try {
+       while (!ended || queue.length) {
+         if (queue.length) {
+-          yield queue.shift()!
++          const { batch, facts } = queue.shift()!
++          sendProviderValues(req.acpClient, facts)
++          yield batch
+           continue
+         }
+         await new Promise<void>((resolve) => {
+diff --git a/app/src/agent/app/agent-host/background-records.test.ts b/app/src/agent/app/agent-host/background-records.test.ts
+index 206ee3ae..387b6fc4 100644
+--- a/app/src/agent/app/agent-host/background-records.test.ts
++++ b/app/src/agent/app/agent-host/background-records.test.ts
+@@ -1,9 +1,9 @@
+ import { describe, expect, it, vi } from 'vitest'
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
+ import { createBackgroundRecords } from './background-records'
+ 
+ // 0324 EP-16′ — 백그라운드 작업 기록의 동기 복원 읽기.
+-const event = (taskId: string): BackgroundEvent => ({ taskId }) as unknown as BackgroundEvent
++const event = (taskId: string): BackgroundFact => ({ taskId }) as unknown as BackgroundFact
+ 
+ describe('백그라운드 작업 기록', () => {
+   it('받아 둔 기록은 동기 읽기가 한 번만 쓴다 — 다음 읽기는 비어 있다', async () => {
+diff --git a/app/src/agent/app/agent-host/background-records.ts b/app/src/agent/app/agent-host/background-records.ts
+index 878782b0..7113da4d 100644
+--- a/app/src/agent/app/agent-host/background-records.ts
++++ b/app/src/agent/app/agent-host/background-records.ts
+@@ -5,21 +5,21 @@
+ // 기록을 받아 두고 동기 읽기가 그것을 한 번만 쓴다. 한 번 쓴 기록은 버린다 — 정본이 생긴 뒤의
+ // 기록은 정본이 더 새롭고, 정본이 사라진 뒤에는 다음 비동기 구간이 다시 받는다.
+ 
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
+ 
+ export interface BackgroundRecords {
+   // 동기 복원 읽기 — 받아 둔 기록을 꺼낸다. 없으면 빈 목록이다.
+-  load(sessionId: string): BackgroundEvent[]
++  load(sessionId: string): BackgroundFact[]
+   // 정본이 없을 때만 현재 기록을 받아 둔다.
+   prefetch(sessionId: string): Promise<void>
+   forget(sessionId: string): void
+ }
+ 
+ export function createBackgroundRecords(deps: {
+-  read(sessionId: string): Promise<BackgroundEvent[]>
++  read(sessionId: string): Promise<BackgroundFact[]>
+   hasCanonical(sessionId: string): boolean
+ }): BackgroundRecords {
+-  const received = new Map<string, BackgroundEvent[]>()
++  const received = new Map<string, BackgroundFact[]>()
+   return {
+     load(sessionId) {
+       const events = received.get(sessionId) ?? []
+diff --git a/app/src/agent/app/agent-host/persistence-scenarios.testfixture.ts b/app/src/agent/app/agent-host/persistence-scenarios.testfixture.ts
+index f1a8638d..96a6a6aa 100644
+--- a/app/src/agent/app/agent-host/persistence-scenarios.testfixture.ts
++++ b/app/src/agent/app/agent-host/persistence-scenarios.testfixture.ts
+@@ -3,7 +3,7 @@
+ // 시간·무작위 값은 호출하는 쪽이 고정한다(Date · node:crypto randomUUID).
+ 
+ import { expect } from 'vitest'
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
+ import type { NormalizedEvent } from '../../../shared/ipc'
+ import type { SessionEvent } from '../../../shared/session-events'
+ 
+@@ -275,9 +275,9 @@ export const BACKGROUND_OUTPUT_FILE = '/work/background/out.txt'
+ // `journaled(event)` 는 그 이벤트의 저장 요청이 이미 나갔는지 알려 준다(공개 전 저장 순서).
+ export async function runBackgroundScenario(
+   sender: PersistenceSender,
+-  published: BackgroundEvent[],
++  published: BackgroundFact[],
+   settle: () => Promise<void>,
+-  journaled: (event: BackgroundEvent) => boolean
++  journaled: (event: BackgroundFact) => boolean
+ ): Promise<{ controller: BackgroundController; mapper: ClaudeBackgroundMapper }> {
+   const controller = new BackgroundController({
+     tracker: new BackgroundTaskTracker(),
+diff --git a/app/src/agent/app/agent-host/persistence-sender.test.ts b/app/src/agent/app/agent-host/persistence-sender.test.ts
+index 8558c68e..8bd0f335 100644
+--- a/app/src/agent/app/agent-host/persistence-sender.test.ts
++++ b/app/src/agent/app/agent-host/persistence-sender.test.ts
+@@ -363,7 +363,9 @@ describe('턴 저장 스트림의 보내는 끝 (EP-15 규칙 칸)', () => {
+     h.requests[1]!.reject(new Error('gone'))
+     await flush()
+     expect(committed).toHaveBeenCalledOnce()
+-    expect(h.payloads('provider.event')).toEqual([event, event])
++    // 사실은 그 사실을 실은 세션 이벤트로 간다(0363).
++    const payload = { type: 'session.task', sessionId: 's', oo: { backgroundFact: event } }
++    expect(h.payloads('provider.event')).toEqual([payload, payload])
+   })
+ 
+   it('제공자 세션 잊기 — 그 세션 id 로 1건 보낸다', () => {
+diff --git a/app/src/agent/app/agent-host/persistence-sender.ts b/app/src/agent/app/agent-host/persistence-sender.ts
+index 35e2d5dd..208df9ce 100644
+--- a/app/src/agent/app/agent-host/persistence-sender.ts
++++ b/app/src/agent/app/agent-host/persistence-sender.ts
+@@ -22,6 +22,7 @@
+ import type { NormalizedEvent, TurnFailureReceipt } from '../../../shared/ipc'
+ import type { AcpSessionUpdate, AcpSessionUpdateKind } from '../../../shared/acp/v2'
+ import type { SessionEvent, SessionEventType } from '../../../shared/session-events'
++import { providerRecordPayload } from '../../../shared/background-fact-event'
+ import { planReviewToolInput } from '../../../shared/plan-review-input'
+ import { segmentOf } from '../../../shared/session-segment'
+ import type { AcpTaken } from '../../features/sessions/acp-received'
+@@ -790,7 +791,8 @@ export function createPersistenceSender(deps: PersistenceSenderDeps): Persistenc
+       if (!state.failed) deps.link.notify('turn.end', envelope(state))
+     },
+     persistProviderEvent(event, committed) {
+-      void deps.link.request('provider.event', event).then(
++      // 사실은 세션 이벤트로, 원본은 원본 기록으로 보낸다 — 기록 행은 같다(0363).
++      void deps.link.request('provider.event', providerRecordPayload(event)).then(
+         () => committed(),
+         () => undefined
+       )
+diff --git a/app/src/agent/app/chat-turn.runtime-tools.test.ts b/app/src/agent/app/chat-turn.runtime-tools.test.ts
+index 95cdf12d..856e540c 100644
+--- a/app/src/agent/app/chat-turn.runtime-tools.test.ts
++++ b/app/src/agent/app/chat-turn.runtime-tools.test.ts
+@@ -4,7 +4,7 @@ import { CHANNELS } from '../../shared/ipc'
+ import { PermissionModeController } from '../features/approvals/permission-mode-controller'
+ import { resolveAgentProfile } from '../../node/features/agents/profiles'
+ import { BackgroundController } from '../features/chat/background-controller'
+-import type { BackgroundEvent } from '../../shared/background-task'
++import type { BackgroundFact } from '../../shared/background-task'
+ 
+ const harness = vi.hoisted(() => ({
+   requests: [] as Array<{
+@@ -12,7 +12,7 @@ const harness = vi.hoisted(() => ({
+       model?: string
+       extensions: unknown
+       onChannelFailed?: () => void
+-      onProviderEvent?: (event: BackgroundEvent) => void
++      onProviderEvent?: (event: BackgroundFact) => void
+     }
+     kind?: string
+   }>,
+@@ -312,7 +312,7 @@ describe('registerChatHandlers runtime-tool continuation wiring (0158)', () => {
+     const observe = vi.spyOn(BackgroundController.prototype, 'observe').mockImplementation(() => {})
+     try {
+       await send()
+-      const event: BackgroundEvent = {
++      const event: BackgroundFact = {
+         type: 'background.snapshot',
+         sessionId: 'session-1',
+         source: { generation: 'query-1', sequence: 1, receivedAt: 1, replay: false },
+diff --git a/app/src/agent/app/chat-turn/background.integration.test.ts b/app/src/agent/app/chat-turn/background.integration.test.ts
+index 157a8240..1bdc24af 100644
+--- a/app/src/agent/app/chat-turn/background.integration.test.ts
++++ b/app/src/agent/app/chat-turn/background.integration.test.ts
+@@ -1,6 +1,11 @@
+ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+ import { ClaudeBackgroundMapper } from '../../adapters/claude/background'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
++import {
++  backgroundFactEvent,
++  providerRecordValue,
++  type ProviderRecordPayload
++} from '../../../shared/background-fact-event'
+ import {
+   applyBackgroundEvent,
+   backgroundKey,
+@@ -117,12 +122,13 @@ it('journals before relay, captures late terminal output, and reloads without ra
+     sendEvent: () => {},
+     failTurn: () => {}
+   })
+-  const published: BackgroundEvent[] = []
++  const published: BackgroundFact[] = []
+   // 공개된 이벤트마다 그 저장 요청이 먼저 나가 있었다 — 저장이 확인된 뒤에만 공개한다.
+-  const journaled = (event: BackgroundEvent): boolean =>
++  const journaled = (event: BackgroundFact): boolean =>
+     replay.frames.some(
+       (frame) =>
+-        frame.method === 'provider.event' && JSON.stringify(frame.payload) === JSON.stringify(event)
++        frame.method === 'provider.event' &&
++        JSON.stringify(frame.payload) === JSON.stringify(backgroundFactEvent(event))
+     )
+   const { controller } = await runBackgroundScenario(sender, published, settle, journaled)
+   expect(replay.frames).toEqual(sample)
+@@ -136,8 +142,8 @@ it('journals before relay, captures late terminal output, and reloads without ra
+   // 저장 쪽이 남긴 기록(raw 없는 현재 사실)에서 다시 읽으면 연결은 끊긴 상태이고 작업 결과는 남는다.
+   const journal = sample
+     .filter((frame) => frame.method === 'provider.event')
+-    .map((frame) => frame.payload as BackgroundEvent | ProviderMessageEvent)
+-    .filter((event): event is BackgroundEvent => event.type !== 'provider.message')
++    .map((frame) => providerRecordValue(frame.payload as ProviderRecordPayload)!)
++    .filter((event): event is BackgroundFact => event.type !== 'provider.message')
+   const reloaded = new BackgroundController({
+     tracker: new BackgroundTaskTracker(),
+     persist: () => {},
+diff --git a/app/src/agent/app/chat-turn/background.monitor.test.ts b/app/src/agent/app/chat-turn/background.monitor.test.ts
+index 54cd87c5..2d4ec219 100644
+--- a/app/src/agent/app/chat-turn/background.monitor.test.ts
++++ b/app/src/agent/app/chat-turn/background.monitor.test.ts
+@@ -17,10 +17,10 @@ import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
+ import {
+   backgroundKey,
+   isShellBackgroundTool,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundCallRecord,
+   type BackgroundTaskRecord,
+-  type ProviderMessageEvent
++  type ProviderMessageRecord
+ } from '../../../shared/background-task'
+ 
+ const sessionId = 'monitor-session'
+@@ -42,8 +42,8 @@ interface MonitorFixture {
+   mapper: ClaudeBackgroundMapper
+   tracker: BackgroundTaskTracker
+   controller: BackgroundController
+-  journal: (BackgroundEvent | ProviderMessageEvent)[]
+-  published: BackgroundEvent[]
++  journal: (BackgroundFact | ProviderMessageRecord)[]
++  published: BackgroundFact[]
+   stopTask: Mock<(id: string) => Promise<void>>
+   envelope(): { session_id: string; uuid: ReturnType<typeof randomUUID> }
+   receive(raw: unknown): void
+@@ -59,8 +59,8 @@ afterEach(() => vi.useRealTimers())
+ function fixture(): MonitorFixture {
+   const mapper = new ClaudeBackgroundMapper({ sdkVersion: '0.3.267' })
+   const tracker = new BackgroundTaskTracker()
+-  const journal: (BackgroundEvent | ProviderMessageEvent)[] = []
+-  const published: BackgroundEvent[] = []
++  const journal: (BackgroundFact | ProviderMessageRecord)[] = []
++  const published: BackgroundFact[] = []
+   const stopTask = vi.fn<(id: string) => Promise<void>>(async () => {})
+   const controller = new BackgroundController({
+     tracker,
+diff --git a/app/src/agent/app/chat-turn/background.persist.test.ts b/app/src/agent/app/chat-turn/background.persist.test.ts
+index 1f0bea1e..2b260d1b 100644
+--- a/app/src/agent/app/chat-turn/background.persist.test.ts
++++ b/app/src/agent/app/chat-turn/background.persist.test.ts
+@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
+ const broadcastBackgroundEvent = vi.hoisted(() => vi.fn())
+ vi.mock('../../../node/infra/ipc/send', () => ({ broadcastBackgroundEvent }))
+ 
+-import type { BackgroundEvent, BackgroundSessionState } from '../../../shared/background-task'
++import type { BackgroundFact, BackgroundSessionState } from '../../../shared/background-task'
+ import { CHANNELS } from '../../../shared/ipc'
+ import { invokeChannel } from '../../../node/infra/ipc/test-transport.testfixture'
+ import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
+@@ -33,19 +33,24 @@ it('관찰한 기록을 저장 스트림으로 보내고 기록 확인 뒤에만
+     sessionId: 'session-B',
+     source: { generation: 'g1', sequence: 1, receivedAt: 1, replay: false },
+     state: 'connected'
+-  } as BackgroundEvent
++  } as BackgroundFact
+   controller.observe(event)
+   expect(persistProviderEvent).toHaveBeenCalledOnce()
+   expect(persistProviderEvent.mock.calls[0]![0]).toBe(event)
+   expect(broadcastBackgroundEvent).not.toHaveBeenCalled()
+   commit!()
+-  expect(broadcastBackgroundEvent).toHaveBeenCalledExactlyOnceWith(event)
++  // 창 통지는 그 사실을 실은 세션 이벤트다(0363).
++  expect(broadcastBackgroundEvent).toHaveBeenCalledExactlyOnceWith({
++    type: 'session.state',
++    sessionId: 'session-B',
++    oo: { backgroundFact: event }
++  })
+ })
+ 
+ // 0324 EP-23 — 기록은 데이터 호스트에 있다. 상태 요청은 그 기록을 받은 뒤에 동기 복원으로 상태를 만든다
+ // (받기 전에 만들면 앱 재시작 뒤 작업 목록이 빈 채로 보인다).
+ it('상태 요청은 기록을 받은 뒤 상태를 만든다', async () => {
+-  const stored: BackgroundEvent = {
++  const stored: BackgroundFact = {
+     type: 'background.task',
+     sessionId: 'session-R',
+     source: { generation: 'g1', sequence: 1, receivedAt: 1, replay: false },
+@@ -53,7 +58,7 @@ it('상태 요청은 기록을 받은 뒤 상태를 만든다', async () => {
+     phase: 'started',
+     patch: { status: 'running' }
+   }
+-  const received = new Map<string, BackgroundEvent[]>()
++  const received = new Map<string, BackgroundFact[]>()
+   const prefetchBackgroundEvents = vi.fn(async (sessionId: string) => {
+     await Promise.resolve()
+     received.set(sessionId, [stored])
+diff --git a/app/src/agent/app/chat-turn/background.skill.test.ts b/app/src/agent/app/chat-turn/background.skill.test.ts
+index e7bdf86f..d906633d 100644
+--- a/app/src/agent/app/chat-turn/background.skill.test.ts
++++ b/app/src/agent/app/chat-turn/background.skill.test.ts
+@@ -6,14 +6,14 @@ import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
+ import {
+   backgroundKey,
+   type BackgroundCallRecord,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundSessionState
+ } from '../../../shared/background-task'
+ 
+ interface SkillFixture {
+   mapper: ClaudeBackgroundMapper
+   tracker: BackgroundTaskTracker
+-  journal: BackgroundEvent[]
++  journal: BackgroundFact[]
+   publish: Mock
+   receive(raw: unknown): void
+   start(id: string, name: string, parent?: string | null): void
+@@ -26,7 +26,7 @@ interface SkillFixture {
+ function fixture(): SkillFixture {
+   const mapper = new ClaudeBackgroundMapper()
+   const tracker = new BackgroundTaskTracker()
+-  const journal: BackgroundEvent[] = []
++  const journal: BackgroundFact[] = []
+   const publish = vi.fn()
+   const deps = {
+     tracker,
+diff --git a/app/src/agent/app/chat-turn/background.ts b/app/src/agent/app/chat-turn/background.ts
+index 0386924f..5a043fda 100644
+--- a/app/src/agent/app/chat-turn/background.ts
++++ b/app/src/agent/app/chat-turn/background.ts
+@@ -1,4 +1,5 @@
+ import { CHANNELS } from '../../../shared/ipc'
++import { backgroundFactEvent } from '../../../shared/background-fact-event'
+ import {
+   BackgroundStateSchema,
+   StopBackgroundTaskSchema,
+@@ -13,7 +14,8 @@ export function registerBackgroundHandlers(deps: ChatDeps): BackgroundController
+     tracker: deps.backgroundTasks,
+     persist: (event, committed) => deps.persistence.persistProviderEvent(event, committed),
+     load: deps.loadBackgroundEvents,
+-    publish: (event) => deps.publisher.publish({ route: 'background', event }),
++    publish: (fact) =>
++      deps.publisher.publish({ route: 'background', event: backgroundFactEvent(fact) }),
+     runtime: (sessionId) => {
+       const live = deps.supervisor.peekRuntime(sessionId)
+       return live
+diff --git a/app/src/agent/app/chat-turn/background.workflow-remote.test.ts b/app/src/agent/app/chat-turn/background.workflow-remote.test.ts
+index ac593242..0ac19d9d 100644
+--- a/app/src/agent/app/chat-turn/background.workflow-remote.test.ts
++++ b/app/src/agent/app/chat-turn/background.workflow-remote.test.ts
+@@ -16,9 +16,9 @@ import {
+   backgroundKey,
+   isBackgroundTerminal,
+   type BackgroundCallRecord,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundTaskRecord,
+-  type ProviderMessageEvent
++  type ProviderMessageRecord
+ } from '../../../shared/background-task'
+ 
+ // SDK 0.3.267 sdk-tools.d.ts: AgentOutput 103+, WorkflowInput 2798+, WorkflowOutput 4094+.
+@@ -27,7 +27,7 @@ import {
+ class Harness {
+   readonly mapper = new ClaudeBackgroundMapper()
+   readonly tracker = new BackgroundTaskTracker()
+-  readonly journal: ProviderMessageEvent[] = []
++  readonly journal: ProviderMessageRecord[] = []
+   private sequence = 0
+   emit(raw: unknown): void {
+     for (const event of this.mapper.map(raw, 's')!.events) {
+@@ -86,8 +86,8 @@ class Harness {
+   }
+   host(
+     event:
+-      | Omit<Extract<BackgroundEvent, { type: 'background.control' }>, 'source' | 'sessionId'>
+-      | Omit<Extract<BackgroundEvent, { type: 'background.connection' }>, 'source' | 'sessionId'>
++      | Omit<Extract<BackgroundFact, { type: 'background.control' }>, 'source' | 'sessionId'>
++      | Omit<Extract<BackgroundFact, { type: 'background.connection' }>, 'source' | 'sessionId'>
+   ): void {
+     this.tracker.observe({
+       ...event,
+diff --git a/app/src/agent/app/chat-turn/concurrency-identity.test.ts b/app/src/agent/app/chat-turn/concurrency-identity.test.ts
+index 7633ccaf..91da67ba 100644
+--- a/app/src/agent/app/chat-turn/concurrency-identity.test.ts
++++ b/app/src/agent/app/chat-turn/concurrency-identity.test.ts
+@@ -8,7 +8,7 @@ import { makeClassifiedError } from '../../../node/infra/errors'
+ import type { BackgroundTaskTracker } from '../../features/chat/background-tasks'
+ import { concurrencyFixture } from './concurrency-identity.testfixture'
+ 
+-// 정본 시드 — 어댑터 `providerEvents` 가 들어오는 진입점(`observe`)으로 live 집합을 세운다.
++// 정본 시드 — 어댑터 백그라운드 사실이 들어오는 진입점(`observe`)으로 live 집합을 세운다.
+ let backgroundSeedSequence = 0
+ function seedLiveBackgroundSnapshot(
+   tracker: BackgroundTaskTracker,
+diff --git a/app/src/agent/app/chat-turn/deps.ts b/app/src/agent/app/chat-turn/deps.ts
+index 6de2c9cd..0074e7b2 100644
+--- a/app/src/agent/app/chat-turn/deps.ts
++++ b/app/src/agent/app/chat-turn/deps.ts
+@@ -20,14 +20,14 @@ import type { AgentContext } from '../context'
+ import type { WorktreeService } from '../../features/worktrees/service'
+ import type { TurnExtensions } from '../../adapters/common/turn'
+ import type { BackgroundController } from '../../features/chat/background-controller'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ 
+ // 턴 코드가 쓰는 저장 입력 — 턴 싱크에 턴 끝과 백그라운드 기록을 더한 것.
+ export interface TurnPersistence extends TurnPersistSink<ClientRef> {
+   relay(turn: TurnContext<ClientRef>, ev: NormalizedEvent): void
+   finalizeTurn(turn: TurnContext<ClientRef>): void
+   // 기록이 끝난 뒤에만 `committed` 를 부른다 — 그 뒤에 창에 공개한다.
+-  persistProviderEvent(event: BackgroundEvent | ProviderMessageEvent, committed: () => void): void
++  persistProviderEvent(event: BackgroundFact | ProviderMessageRecord, committed: () => void): void
+ }
+ 
+ export interface ChatDeps {
+@@ -40,7 +40,7 @@ export interface ChatDeps {
+   persistence: TurnPersistence
+   // 백그라운드 작업 기록의 복원 읽기. 기록(`persistence.persistProviderEvent`)과 같은 순서 안에서
+   // 동기로 읽는다 — 턴 저장 스트림(0324 EP-15)과 함께 데이터 호스트로 옮긴다.
+-  loadBackgroundEvents: (sessionId: string) => BackgroundEvent[]
++  loadBackgroundEvents: (sessionId: string) => BackgroundFact[]
+   // 복원 읽기가 동기라, 기록이 다른 프로세스에 있으면 상태 요청 전에 사본을 채운다(0324).
+   prefetchBackgroundEvents?: (sessionId: string) => Promise<void>
+   permissionModes: PermissionModeController
+diff --git a/app/src/agent/app/chat-turn/opencode-continuation.test.ts b/app/src/agent/app/chat-turn/opencode-continuation.test.ts
+index a0b76dcd..86ebb88e 100644
+--- a/app/src/agent/app/chat-turn/opencode-continuation.test.ts
++++ b/app/src/agent/app/chat-turn/opencode-continuation.test.ts
+@@ -1,6 +1,6 @@
+ import type { ClientRef } from '../../../node/contracts/client'
+ import { describe, expect, it, vi } from 'vitest'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ import { CHANNELS, type NormalizedEvent } from '../../../shared/ipc'
+ import { sessionLeaseKey } from '../../shared/lease-key'
+ import type { SteerFlushBatch } from '../../adapters/common/turn'
+@@ -216,7 +216,7 @@ function fixture(abortEvents?: 'idle-only' | 'message-error' | 'session-error')
+   supervisor.activateChain(lease.leaseId, runtime, null, activeTurn)
+   const pendingMessages = new PendingMessageQueue()
+   const backgroundTasks = new BackgroundTaskTracker()
+-  const journal: Array<BackgroundEvent | ProviderMessageEvent> = []
++  const journal: Array<BackgroundFact | ProviderMessageRecord> = []
+   const background = new BackgroundController({
+     tracker: backgroundTasks,
+     persist(event, committed) {
+diff --git a/app/src/agent/app/chat-turn/post-turn.schedules.test.ts b/app/src/agent/app/chat-turn/post-turn.schedules.test.ts
+index c316fa04..112a04db 100644
+--- a/app/src/agent/app/chat-turn/post-turn.schedules.test.ts
++++ b/app/src/agent/app/chat-turn/post-turn.schedules.test.ts
+@@ -19,7 +19,7 @@ import { TurnCoordinator } from '../../features/chat/turn-coordinator'
+ import { makeClassifiedError } from '../../../node/infra/errors'
+ import { setRootLogger } from '../../../node/infra/log/registry'
+ import type { AppLogger } from '../../../node/infra/log/log-manager'
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
+ 
+ vi.mock('../../../node/infra/ipc/send', () => ({
+   sendChatEvent: vi.fn(),
+@@ -38,7 +38,7 @@ import {
+ } from '../../../node/infra/ipc/test-transport.testfixture'
+ import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
+ 
+-// 정본 시드 — 어댑터 `providerEvents` 가 들어오는 진입점(`observe`)으로 live 집합을 세운다.
++// 정본 시드 — 어댑터 백그라운드 사실이 들어오는 진입점(`observe`)으로 live 집합을 세운다.
+ let backgroundSeedSequence = 0
+ function seedLiveBackgroundSnapshot(
+   tracker: BackgroundTaskTracker,
+@@ -1093,7 +1093,7 @@ describe('scheduled reception after Stop', () => {
+ // 0239 AC12·AC13 · SD-03 · §10 EP-05 ③④ · EP-09 — 포그라운드 태스크는 턴 후 대기와 Stop 을 붙잡지 않는다.
+ describe('0239 — 포그라운드 태스크와 턴 후 판정', () => {
+   let sequence = 0
+-  const taskStarted = (taskId: string, isBackgrounded: boolean): BackgroundEvent => ({
++  const taskStarted = (taskId: string, isBackgrounded: boolean): BackgroundFact => ({
+     type: 'background.task',
+     sessionId: 's1',
+     source: { generation: 'g1', sequence: ++sequence, receivedAt: sequence, replay: false },
+diff --git a/app/src/agent/app/work-profile.runtime.test.ts b/app/src/agent/app/work-profile.runtime.test.ts
+index 3f3cdd25..afc4addf 100644
+--- a/app/src/agent/app/work-profile.runtime.test.ts
++++ b/app/src/agent/app/work-profile.runtime.test.ts
+@@ -7,7 +7,7 @@ import type { HookInput, Options } from '@anthropic-ai/claude-agent-sdk'
+ import type { ArtifactRef } from '../../shared/artifacts'
+ import type { DbQueries } from '../../data/infra/db'
+ import type { NormalizedEvent, Settings } from '../../shared/ipc'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../shared/background-task'
++import type { BackgroundFact, ProviderMessageRecord } from '../../shared/background-task'
+ import type { TurnExtensions } from '../adapters/common/turn'
+ 
+ const mock = vi.hoisted(() => ({
+@@ -25,6 +25,7 @@ import { ClaudeAdapter } from '../adapters/claude/adapter'
+ import { ExtensionBuilder } from '../features/extensions/common/builder'
+ import { prepareAgentExtensionProfile } from './harnesses/registry'
+ import { sendPrepared } from '../adapters/claude/prepared.testfixture'
++import { providerValueClient } from '../adapters/common/acp-background-facts.testfixture'
+ import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
+ 
+ let nativeConfig: string
+@@ -223,17 +224,18 @@ it('preserves Work background notifications as provider events without asking fo
+       patch: { status: 'completed', is_backgrounded: false }
+     }
+   )
++  const collected = providerValueClient()
+   const live = await sendPrepared(new ClaudeAdapter(), {
+     sessionId: 's1',
+     cwd: resolve('.'),
+     env: { CLAUDE_CONFIG_DIR: nativeConfig },
+     text: 'fixture',
+     extensions: await workExtensions(),
+-    acpClient: acpApprovalClient(approve)
++    acpClient: { ...acpApprovalClient(approve), extension: collected.client.extension }
+   })
+   try {
+-    const events: (BackgroundEvent | ProviderMessageEvent)[] = []
+-    for await (const batch of live.eventBatches) events.push(...(batch.providerEvents ?? []))
++    const events: (BackgroundFact | ProviderMessageRecord)[] = collected.values
++    for await (const batch of live.eventBatches) void batch
+     expect(events).toContainEqual(
+       expect.objectContaining({
+         type: 'background.snapshot',
+diff --git a/app/src/agent/contracts/session-publisher.ts b/app/src/agent/contracts/session-publisher.ts
+index 2145d7f2..d914cf0f 100644
+--- a/app/src/agent/contracts/session-publisher.ts
++++ b/app/src/agent/contracts/session-publisher.ts
+@@ -3,7 +3,7 @@
+ // 경로마다 지나는 단계가 정해져 있고 단계 순서는 발행기 하나가 갖는다(저장 송신 → 제목 → 세션 순서 중계).
+ // 창으로 가는 이벤트·채널은 그대로다 — 창 계약은 새 어휘로 옮기는 handoff 가 바꾼다(ADR-015).
+ 
+-import type { BackgroundEvent } from '../../shared/background-task'
++import type { BackgroundFactEvent } from '../../shared/background-fact-event'
+ import type { NormalizedEvent } from '../../shared/ipc'
+ import type { TurnContext } from '../../node/contracts/turn'
+ 
+@@ -15,7 +15,7 @@ export type PublishInput<W = unknown> =
+   // 순서 줄을 거치지 않고 바로 보내는 창 이벤트 — 세션 범위 갱신은 turn null, 저장 실패 종료는 그 턴.
+   | { route: 'direct'; owner: W; turn: TurnContext<W> | null; event: NormalizedEvent }
+   // 저장이 확인된 백그라운드 작업 이벤트 — 모든 창에 방송한다.
+-  | { route: 'background'; event: BackgroundEvent }
++  | { route: 'background'; event: BackgroundFactEvent }
+ 
+ export interface SessionPublisher<W = unknown> {
+   // `turn` 경로의 저장 송신 예외는 호출자에게 그대로 간다(턴 실패). 다른 단계의 예외는 발행기가 보고한다.
+diff --git a/app/src/agent/features/chat/background-controller.promotion.test.ts b/app/src/agent/features/chat/background-controller.promotion.test.ts
+index c551aea0..e0c829e8 100644
+--- a/app/src/agent/features/chat/background-controller.promotion.test.ts
++++ b/app/src/agent/features/chat/background-controller.promotion.test.ts
+@@ -3,14 +3,14 @@ import { BackgroundController } from './background-controller'
+ import { BackgroundTaskTracker } from './background-tasks'
+ import {
+   backgroundKey,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundEventSource
+ } from '../../../shared/background-task'
+ 
+ const request = { sessionId: 'session', generation: 'generation', toolUseId: 'shell-1' }
+ interface Fixture {
+   controller: BackgroundController
+-  journal: BackgroundEvent[]
++  journal: BackgroundFact[]
+   source(): BackgroundEventSource
+   runtime: {
+     generation: string
+@@ -20,7 +20,7 @@ interface Fixture {
+   replaceRuntime(): void
+ }
+ function fixture(toolName = 'Bash'): Fixture {
+-  const journal: BackgroundEvent[] = []
++  const journal: BackgroundFact[] = []
+   let runtime = {
+     generation: request.generation,
+     stopTask: vi.fn(async () => {}),
+diff --git a/app/src/agent/features/chat/background-controller.session-delete.test.ts b/app/src/agent/features/chat/background-controller.session-delete.test.ts
+index 079bea7d..54f15785 100644
+--- a/app/src/agent/features/chat/background-controller.session-delete.test.ts
++++ b/app/src/agent/features/chat/background-controller.session-delete.test.ts
+@@ -2,14 +2,14 @@
+ // 백그라운드 컨트롤러는 그 세션의 이후 이벤트만 막고 보관된 저널은 건드리지 않는다. 같은 표본을 데이터
+ // 호스트의 `session.delete.native-history.test.ts` 가 보관 쪽에서 본다.
+ import { describe, expect, it, vi } from 'vitest'
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
+ import { SESSION_OPS_SAMPLE as SAMPLE } from '../../../node/shared/contract-session-ops.testfixture'
+ import { BackgroundController } from './background-controller'
+ import { BackgroundTaskTracker } from './background-tasks'
+ 
+ describe('세션 삭제 계약 — 백그라운드 폐기', () => {
+   it('폐기는 보관된 저널을 지우지 않고 그 세션의 이후 이벤트를 저장·적용하지 않는다', () => {
+-    const journal = [structuredClone(SAMPLE.discard.journalEvent)] as BackgroundEvent[]
++    const journal = [structuredClone(SAMPLE.discard.journalEvent)] as BackgroundFact[]
+     const persist = vi.fn()
+     const controller = new BackgroundController({
+       tracker: new BackgroundTaskTracker(),
+@@ -26,7 +26,7 @@ describe('세션 삭제 계약 — 백그라운드 폐기', () => {
+     controller.observe({
+       ...journal[0],
+       source: { ...journal[0].source, sequence: journal[0].source.sequence + 2 }
+-    } as BackgroundEvent)
++    } as BackgroundFact)
+ 
+     expect(persist).not.toHaveBeenCalled()
+     expect(journal).toEqual(stored)
+diff --git a/app/src/agent/features/chat/background-controller.test.ts b/app/src/agent/features/chat/background-controller.test.ts
+index c807eba2..b49389fa 100644
+--- a/app/src/agent/features/chat/background-controller.test.ts
++++ b/app/src/agent/features/chat/background-controller.test.ts
+@@ -1,11 +1,11 @@
+ import { expect, it, vi } from 'vitest'
+ import { BackgroundController } from './background-controller'
+ import { BackgroundTaskTracker } from './background-tasks'
+-import { backgroundKey, type BackgroundEvent } from '../../../shared/background-task'
++import { backgroundKey, type BackgroundFact } from '../../../shared/background-task'
+ 
+ it('disposes delivery: a later event is neither persisted nor applied', () => {
+   const source = { generation: 'g', sequence: 1, receivedAt: 1, replay: false }
+-  const events: BackgroundEvent[] = [
++  const events: BackgroundFact[] = [
+     {
+       type: 'background.task',
+       sessionId: 's',
+@@ -204,7 +204,7 @@ it('stops the current recorded task even when history has the same task ID', asy
+ })
+ it('restores history without treating old live membership as current', () => {
+   const source = { generation: 'old', sequence: 1, receivedAt: 1, replay: false }
+-  const events: BackgroundEvent[] = [
++  const events: BackgroundFact[] = [
+     { type: 'background.snapshot', sessionId: 's', source, tasks: [{ taskId: 't' }] }
+   ]
+   const controller = new BackgroundController({
+diff --git a/app/src/agent/features/chat/background-controller.ts b/app/src/agent/features/chat/background-controller.ts
+index d89ea32b..3dc34f7a 100644
+--- a/app/src/agent/features/chat/background-controller.ts
++++ b/app/src/agent/features/chat/background-controller.ts
+@@ -6,8 +6,8 @@ import {
+   emptyBackgroundState,
+   isBackgroundTerminal,
+   sanitizedBackgroundState,
+-  type BackgroundEvent,
+-  type ProviderMessageEvent,
++  type BackgroundFact,
++  type ProviderMessageRecord,
+   type BackgroundTaskRequest,
+   type PromoteBackgroundTaskRequest,
+   type BackgroundSessionState,
+@@ -45,9 +45,9 @@ interface BackgroundRuntime {
+ }
+ interface Dependencies {
+   tracker: BackgroundTaskTracker
+-  persist(event: BackgroundEvent | ProviderMessageEvent, committed: () => void): void
+-  load(sessionId: string): BackgroundEvent[]
+-  publish(event: BackgroundEvent): void
++  persist(event: BackgroundFact | ProviderMessageRecord, committed: () => void): void
++  load(sessionId: string): BackgroundFact[]
++  publish(event: BackgroundFact): void
+   runtime(sessionId: string): BackgroundRuntime | undefined
+ }
+ 
+@@ -74,7 +74,7 @@ export class BackgroundController {
+     return sanitizedBackgroundState(this.deps.tracker.getState(sessionId))
+   }
+ 
+-  observe(event: BackgroundEvent | ProviderMessageEvent): void {
++  observe(event: BackgroundFact | ProviderMessageRecord): void {
+     if (this.disposed.has(event.sessionId)) return
+     this.state(event.sessionId)
+     this.deps.persist(event, () => {
+diff --git a/app/src/agent/features/chat/background-tasks.contract.test.ts b/app/src/agent/features/chat/background-tasks.contract.test.ts
+index bad4d323..3615cf7d 100644
+--- a/app/src/agent/features/chat/background-tasks.contract.test.ts
++++ b/app/src/agent/features/chat/background-tasks.contract.test.ts
+@@ -1,7 +1,7 @@
+ // 0341 background-events 계약 — 에이전트 추적기(소비): 매퍼가 내는 이벤트(계약 표본)를 받으면 진행 중 작업 수가
+ // 공유 규칙이 센 수와 같다. 생산(매퍼)은 src/agent/adapters/claude/background.contract.test 가 본다.
+ import { describe, expect, it } from 'vitest'
+-import { countedBackgroundTaskIds, type BackgroundEvent } from '../../../shared/background-task'
++import { countedBackgroundTaskIds, type BackgroundFact } from '../../../shared/background-task'
+ import {
+   BACKGROUND_FLOWS,
+   type BackgroundFlowName
+@@ -15,7 +15,7 @@ describe('백그라운드 추적기 스파크', () => {
+     const tracker = new BackgroundTaskTracker()
+     let sparks = 0
+     for (const step of BACKGROUND_FLOWS[name].steps) {
+-      for (const event of step.events as BackgroundEvent[]) tracker.observe(event)
++      for (const event of step.events as BackgroundFact[]) tracker.observe(event)
+       if (!step.spark) continue
+       sparks++
+       expect(tracker.count('s')).toBe(countedBackgroundTaskIds(tracker.getState('s')).length)
+@@ -26,7 +26,7 @@ describe('백그라운드 추적기 스파크', () => {
+   it('실시간 목록에서 빠진 작업은 진행 중에서 빠지고 하나만 센다', () => {
+     const tracker = new BackgroundTaskTracker()
+     for (const step of BACKGROUND_FLOWS.excluded.steps)
+-      for (const event of step.events as BackgroundEvent[]) tracker.observe(event)
++      for (const event of step.events as BackgroundFact[]) tracker.observe(event)
+     expect(tracker.count('s')).toBe(1)
+   })
+ })
+diff --git a/app/src/agent/features/chat/background-tasks.test.ts b/app/src/agent/features/chat/background-tasks.test.ts
+index ba752a4e..73cd391f 100644
+--- a/app/src/agent/features/chat/background-tasks.test.ts
++++ b/app/src/agent/features/chat/background-tasks.test.ts
+@@ -42,7 +42,7 @@ describe('canonical Spark count (0249)', () => {
+ 
+ // ── 0314 — 네 동작은 정본 상태만으로 답한다 (plan §10 규칙 A~D) ─────────────────
+ //
+-// 시드는 전부 `tracker.observe(event)` 다 — 어댑터 `providerEvents` 가 들어오는 그 진입점이다.
++// 시드는 전부 `tracker.observe(event)` 다 — 어댑터 백그라운드 사실이 들어오는 그 진입점이다.
+ 
+ type Observed = Parameters<BackgroundTaskTracker['observe']>[0]
+ let seq = 0
+diff --git a/app/src/agent/features/chat/background-tasks.ts b/app/src/agent/features/chat/background-tasks.ts
+index c959db76..fe55bbfb 100644
+--- a/app/src/agent/features/chat/background-tasks.ts
++++ b/app/src/agent/features/chat/background-tasks.ts
+@@ -1,4 +1,4 @@
+-// 세션별 백그라운드 상태 보관소. 원천은 어댑터가 낸 정본 이벤트(`BackgroundEvent`) 하나이고
++// 세션별 백그라운드 상태 보관소. 원천은 어댑터가 낸 백그라운드 사실(`BackgroundFact`) 하나이고
+ // (`observe` — BackgroundController 가 넘긴다), 여기서는 순수 reducer 로 접은 상태를 세션별로
+ // 들고 선택자와 변경 구독만 제공한다. 이벤트를 해석하거나 종료를 지어내지 않는다.
+ //
+@@ -12,7 +12,7 @@ import {
+   countedBackgroundTaskIds,
+   emptyBackgroundState,
+   isBackgroundTerminal,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundSessionState
+ } from '../../../shared/background-task'
+ 
+@@ -26,7 +26,7 @@ export class BackgroundTaskTracker implements BackgroundTaskPort {
+   private readonly canonical = new Map<string, BackgroundSessionState>()
+   private readonly listeners = new Set<(sessionId: string) => void>()
+ 
+-  observe(event: BackgroundEvent): void {
++  observe(event: BackgroundFact): void {
+     const previous = this.getState(event.sessionId)
+     const next = applyBackgroundEvent(previous, event)
+     if (next === previous) return
+diff --git a/app/src/agent/features/sessions/session-publisher.ts b/app/src/agent/features/sessions/session-publisher.ts
+index 0aff1479..ebc061ae 100644
+--- a/app/src/agent/features/sessions/session-publisher.ts
++++ b/app/src/agent/features/sessions/session-publisher.ts
+@@ -7,7 +7,7 @@
+ // - background: 모든 창 방송(격리)
+ // 격리된 단계의 예외는 보고하고 다음 단계와 다음 발행을 계속한다.
+ 
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFactEvent } from '../../../shared/background-fact-event'
+ import type { NormalizedEvent } from '../../../shared/ipc'
+ import type { TurnContext } from '../../../node/contracts/turn'
+ import type { PublishInput, SessionPublisher } from '../../contracts/session-publisher'
+@@ -24,7 +24,7 @@ export interface SessionPublisherDeps<W> {
+   // 창 하나로 바로 보낸다.
+   sendChat(owner: W, event: NormalizedEvent): void
+   // 모든 창에 방송한다.
+-  broadcastBackground(event: BackgroundEvent): void
++  broadcastBackground(event: BackgroundFactEvent): void
+   // 격리된 단계가 던진 예외.
+   reportStageError(stage: PublisherStage, error: unknown, input: PublishInput<W>): void
+ }
+diff --git a/app/src/agent/features/sessions/session-runtime.insertion.test.ts b/app/src/agent/features/sessions/session-runtime.insertion.test.ts
+index 84405094..ac3fc56f 100644
+--- a/app/src/agent/features/sessions/session-runtime.insertion.test.ts
++++ b/app/src/agent/features/sessions/session-runtime.insertion.test.ts
+@@ -1,9 +1,14 @@
+ // 0354 표 C1 · MD-01 · VP-08 — 처리기의 삽입 표지·대조 단위 시험(ST-01 밖 분기).
+ //
+ // 동시 prompt 역순 삽입, 짝 없는 삽입 해제, 키 없는 prompt, 채널 회수 후 옛 응답 격리,
+-// draining 중 삽입 버림, 처리기 prompt 없을 때 삽입(프레임 안·밖), echo 버림 시 providerEvents 보존,
++// draining 중 삽입 버림, 처리기 prompt 없을 때 삽입(프레임 안·밖), echo 버림 시 원본 기록 보존,
+ // prompt 거부 시 나간 수 감소를 잠근다.
+ 
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
++import {
++  OO_BACKGROUND_FACT_UPDATE,
++  OO_PROVIDER_MESSAGE_UPDATE
++} from '../../adapters/common/acp-extensions'
+ import { describe, expect, it, vi } from 'vitest'
+ import type { AcpPromptRequest, AcpPromptResponse } from '../../../shared/acp/v2'
+ import type { NormalizedEvent } from '../../../shared/ipc'
+@@ -35,7 +40,7 @@ function deferred<T>(): Deferred<T> {
+ type Channel = {
+   index: number
+   insert(messageId: string, session?: string): void
+-  respond(events: NormalizedEvent[], providerEvents?: ProviderMessageBatch['providerEvents']): void
++  respond(events: NormalizedEvent[], provider?: (BackgroundFact | ProviderMessageRecord)[]): void
+   close(): void
+ }
+ 
+@@ -66,12 +71,17 @@ function createFixture(handler: PromptHandler) {
+           sessionId: session,
+           update: { sessionUpdate: 'user_message', messageId }
+         }),
+-      respond: (events, providerEvents) => {
+-        queue.push({
+-          sequence: queue.length,
+-          events,
+-          ...(providerEvents ? { providerEvents } : {})
+-        })
++      respond: (events, provider) => {
++        // 어댑터처럼 그 묶음보다 먼저 ACP 확장으로 낸다(0363).
++        for (const value of provider ?? [])
++          client.extension?.({
++            sessionId: value.sessionId,
++            update:
++              value.type === 'provider.message'
++                ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: value }
++                : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: value }
++          })
++        queue.push({ sequence: queue.length, events })
+         wake?.()
+       },
+       close: () => {
+@@ -316,7 +326,7 @@ describe('SessionRuntime 삽입 표지·대조 — 0354 표 C1 (VP-08)', () => {
+     expect(await listenPromise).toEqual(answer('listen-reply'))
+   })
+ 
+-  it('포트 어댑터 배치에서 echo 를 버려도 같은 배치의 providerEvents 는 그대로 관찰된다', async () => {
++  it('포트 어댑터 배치에서 echo 를 버려도 같은 신호의 원본 기록은 그대로 관찰된다', async () => {
+     const onProviderEvent = vi.fn()
+     const f = createFixture((_req, channel) => {
+       setTimeout(() => {
+diff --git a/app/src/agent/features/sessions/session-runtime.test.ts b/app/src/agent/features/sessions/session-runtime.test.ts
+index ba1d9e76..607cabfb 100644
+--- a/app/src/agent/features/sessions/session-runtime.test.ts
++++ b/app/src/agent/features/sessions/session-runtime.test.ts
+@@ -1,9 +1,13 @@
+ import { describe, expect, it, vi, type Mock } from 'vitest'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ import type { DiffRequirementAnchor, NormalizedEvent } from '../../../shared/ipc'
+ import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
+ import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
+ import type { AcpClientPort } from '../../adapters/common/acp-port'
++import {
++  OO_BACKGROUND_FACT_UPDATE,
++  OO_PROVIDER_MESSAGE_UPDATE
++} from '../../adapters/common/acp-extensions'
+ import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+ import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+ import type { GovernedLiveTurn, RuntimeSessionAdapter } from '../../../node/contracts/ports'
+@@ -190,13 +194,17 @@ function channelLive(): {
+   state: (foreground: PortState) => void
+   emit: (ev: NormalizedEvent) => void
+   emitBatch: (events: NormalizedEvent[]) => void
+-  emitProvider: (events: (BackgroundEvent | ProviderMessageEvent)[]) => void
++  emitProvider: (events: (BackgroundFact | ProviderMessageRecord)[]) => void
+   close: ReturnType<typeof vi.fn>
+   pushed: TurnContinuation[]
+   interrupted: ReturnType<typeof vi.fn>
+ } {
+   // 상태와 배치는 낸 순서대로 한 줄에 둔다 — 상태가 배치 전에 client 에 닿아야 응답 중이 맞는다.
+-  const queue: ({ batch: ProviderMessageBatch } | { foreground: PortState })[] = []
++  const queue: (
++    | { batch: ProviderMessageBatch }
++    | { foreground: PortState }
++    | { provider: (BackgroundFact | ProviderMessageRecord)[] }
++  )[] = []
+   let client: AcpClientPort | undefined
+   let nextSequence = 0
+   let wake: (() => void) | null = null
+@@ -214,7 +222,18 @@ function channelLive(): {
+         while (queue.length > 0) {
+           const item = queue.shift()!
+           if ('batch' in item) yield item.batch
+-          else client?.update(stateUpdate(item.foreground))
++          else if ('provider' in item) {
++            // 어댑터처럼 묶음보다 먼저 ACP 확장으로 낸다(0363).
++            for (const value of item.provider)
++              client?.extension?.({
++                sessionId: value.sessionId,
++                update:
++                  value.type === 'provider.message'
++                    ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: value }
++                    : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: value }
++              })
++            yield { sequence: nextSequence++, events: [] }
++          } else client?.update(stateUpdate(item.foreground))
+         }
+         if (closed) return
+         await new Promise<void>((resolve) => {
+@@ -268,8 +287,8 @@ function channelLive(): {
+       wake?.()
+       wake = null
+     },
+-    emitProvider: (providerEvents) => {
+-      queue.push({ batch: { sequence: nextSequence++, events: [], providerEvents } })
++    emitProvider: (provider) => {
++      queue.push({ provider })
+       wake?.()
+       wake = null
+     },
+@@ -2227,8 +2246,8 @@ describe('SessionRuntime extra directory scope snapshot', () => {
+ 
+ it('0231 provider lane survives draining and is never forwarded as transcript', async () => {
+   const ch = channelLive()
+-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
+-  const seen: (BackgroundEvent | ProviderMessageEvent)[] = []
++  const runtime = new SessionRuntime(ch.adapter)
++  const seen: (BackgroundFact | ProviderMessageRecord)[] = []
+   const iter = runtime
+     .send({ ...req(), onProviderEvent: (event) => seen.push(event) })
+     [Symbol.asyncIterator]()
+@@ -2236,7 +2255,7 @@ it('0231 provider lane survives draining and is never forwarded as transcript',
+   ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'before' } })
+   await first
+   await iter.return?.()
+-  const raw: ProviderMessageEvent = {
++  const raw: ProviderMessageRecord = {
+     type: 'provider.message',
+     sessionId: 's1',
+     source: { generation: 'g1', sequence: 1, receivedAt: 1, replay: false },
+@@ -2255,10 +2274,36 @@ it('0231 provider lane survives draining and is never forwarded as transcript',
+   )
+ })
+ 
++it('0363 스폰 세션 id 가 없으면 비재생 값의 세션 id 가 채널 종료 사실의 세션이 되고, 세션 id 가 빈 값은 그것을 바꾸지 않는다', async () => {
++  const ch = channelLive()
++  const runtime = new SessionRuntime(ch.adapter)
++  const seen: (BackgroundFact | ProviderMessageRecord)[] = []
++  const iter = runtime
++    .send({ ...req(), sessionId: null, onProviderEvent: (event) => seen.push(event) })
++    [Symbol.asyncIterator]()
++  const first = iter.next()
++  ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'before' } })
++  await first
++  await iter.return?.()
++  const record = (sessionId: string, sequence: number): ProviderMessageRecord => ({
++    type: 'provider.message',
++    sessionId,
++    source: { generation: 'g1', sequence, receivedAt: sequence, replay: false },
++    raw: {}
++  })
++  ch.emitProvider([record('s1', 1), record('', 2)])
++  await tick()
++  expect(seen).toEqual([record('s1', 1), record('', 2)])
++  runtime.close()
++  expect(seen.at(-1)).toEqual(
++    expect.objectContaining({ type: 'background.connection', sessionId: 's1', state: 'terminated' })
++  )
++})
++
+ it('0231 failed retirement observation cannot strand the live channel', async () => {
+   const log = vi.spyOn(getLogger().child('engine'), 'error')
+   const ch = channelLive()
+-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
++  const runtime = new SessionRuntime(ch.adapter)
+   const retired = vi.fn()
+   const running = collect(
+     runtime.send({
+@@ -2292,10 +2337,55 @@ it('0231 failed retirement observation cannot strand the live channel', async ()
+   log.mockRestore()
+ })
+ 
++it('0363 턴-스코프 소비는 관찰 실패를 다음 묶음에서 원문 없이 던지고 그 묶음을 내지 않는다', async () => {
++  let client: AcpClientPort | undefined
++  const turn: LiveTurn = {
++    ...live([]),
++    eventBatches: (async function* () {
++      client?.extension?.({
++        sessionId: 's1',
++        update: {
++          sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE,
++          record: {
++            type: 'provider.message',
++            sessionId: 's1',
++            source: { generation: 'g1', sequence: 0, receivedAt: 1, replay: false },
++            raw: { private: true }
++          }
++        }
++      })
++      yield { sequence: 0, events: [{ type: 'telemetry', sessionId: 's1' } as NormalizedEvent] }
++    })()
++  }
++  const runtime = new SessionRuntime({
++    ...adapter(turn),
++    sendMessage: (request) => {
++      client = request.acpClient
++      return turn
++    }
++  })
++  const seen: NormalizedEvent[] = []
++  const consume = async (): Promise<void> => {
++    for await (const event of runtime.send({
++      ...req(),
++      onProviderEvent: () => {
++        throw new Error('raw private payload')
++      }
++    }))
++      seen.push(event)
++  }
++  const error = await consume().then(
++    () => undefined,
++    (reason: unknown) => reason
++  )
++  expect(String(error)).toBe('Error: Provider event observation failed')
++  expect(seen).toEqual([])
++})
++
+ it('0231 idle provider observation failure retires the query without logging raw error details', async () => {
+   const warning = vi.spyOn(getLogger().child('engine'), 'warn')
+   const ch = channelLive()
+-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
++  const runtime = new SessionRuntime(ch.adapter)
+   const running = collect(
+     runtime.send({
+       ...req(),
+@@ -2327,8 +2417,8 @@ it('0231 idle provider observation failure retires the query without logging raw
+ 
+ it('0231 provider-only idle batches do not start a main response or enter the next frame', async () => {
+   const ch = channelLive()
+-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
+-  const seen: (BackgroundEvent | ProviderMessageEvent)[] = []
++  const runtime = new SessionRuntime(ch.adapter)
++  const seen: (BackgroundFact | ProviderMessageRecord)[] = []
+   const running = collect(runtime.send({ ...req(), onProviderEvent: (event) => seen.push(event) }))
+   ch.emit({ type: 'telemetry', sessionId: 's1' })
+   await running
+diff --git a/app/src/agent/features/sessions/session-runtime.ts b/app/src/agent/features/sessions/session-runtime.ts
+index 24bd773b..0593e2fb 100644
+--- a/app/src/agent/features/sessions/session-runtime.ts
++++ b/app/src/agent/features/sessions/session-runtime.ts
+@@ -1,4 +1,8 @@
+-import type { BackgroundEventSource } from '../../../shared/background-task'
++import type {
++  BackgroundEventSource,
++  BackgroundFact,
++  ProviderMessageRecord
++} from '../../../shared/background-task'
+ import type { NormalizedEvent } from '../../../shared/ipc'
+ import type { NativeResources } from '../../../shared/native-resources'
+ import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
+@@ -33,7 +37,11 @@ import {
+   type AcpUserResponse
+ } from '../../adapters/common/acp-requests'
+ import { ACP_CONFIG_DEFAULT } from '../../adapters/common/acp-config'
+-import { OO_BACKGROUND_TOOL_CALL } from '../../adapters/common/acp-extensions'
++import {
++  OO_BACKGROUND_FACT_UPDATE,
++  OO_BACKGROUND_TOOL_CALL,
++  OO_PROVIDER_MESSAGE_UPDATE
++} from '../../adapters/common/acp-extensions'
+ import { methods } from '../../adapters/common/acp-sdk'
+ import { createAcpShadow } from './acp-shadow'
+ import { createAcpReceived, type AcpTaken } from './acp-received'
+@@ -399,6 +407,8 @@ export class SessionRuntime implements ManagedRuntime {
+   private mainApprovalSignal: AbortSignal | undefined
+   private providerSource: BackgroundEventSource | undefined
+   private providerSessionId: string | undefined
++  // 턴-스코프 소비 중 관찰이 실패했다 — 다음 묶음에서 그 소비를 실패로 끝낸다.
++  private providerFailure: Error | null = null
+   // 0125: 채널 spawn 시 어댑터에 주입된 providerSettings 의 불투명 기록 — 내용 해석·비교는
+   // 호출자(chat-turn + features/harnesses 판정) 소관이고 여기선 기록/해제만 한다(0016 중립).
+   // spawn 성공 시 갱신, teardown/채널 사망 시 해제 — channelAlive 인 동안만 유효.
+@@ -927,6 +937,7 @@ export class SessionRuntime implements ManagedRuntime {
+         }
+       : undefined
+     this.providerSessionId = req.sessionId ?? undefined
++    this.providerFailure = null
+     this.spawnedSettings = req.providerSettings
+     // 조립부가 이미 계산한 값을 그대로 쓴다 — 같은 env 를 두 번 접지 않는다(0190).
+     // 부재 시에만 계산한다(주입 경로 밖에서 만든 요청).
+@@ -946,7 +957,11 @@ export class SessionRuntime implements ManagedRuntime {
+     try {
+       for await (const batch of live.eventBatches) {
+         if (this.live !== live || this.channelTokenValue !== channelToken) return
+-        this.routeProviderEvents(batch)
++        if (this.providerFailure) {
++          const failure = this.providerFailure
++          this.providerFailure = null
++          throw failure
++        }
+         this.acpReceived.routed(batch.events)
+         for (const ev of batch.events) {
+           this.acpReceived.delivered(ev)
+@@ -1055,7 +1070,6 @@ export class SessionRuntime implements ManagedRuntime {
+       ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }
+       : routed
+     this.acpReceived.routed(batch.events)
+-    this.routeProviderEvents(batch)
+     const ended = this.segmentEnded(batch)
+     if (batch.events.length === 0 && !ended) return
+     for (const event of batch.events) {
+@@ -1116,19 +1130,21 @@ export class SessionRuntime implements ManagedRuntime {
+     this.unframed.push({ batch, ended })
+   }
+ 
+-  private routeProviderEvents(batch: ProviderMessageBatch): void {
+-    for (const event of batch.providerEvents ?? []) {
+-      if (!event.source.replay) {
+-        this.providerSource = event.source
+-        if (event.sessionId) this.providerSessionId = event.sessionId
+-      }
+-      try {
+-        this.delegate.onProviderEvent?.(event)
+-      } catch {
+-        // Persistence/observer exceptions can contain the original provider payload.
+-        // Terminate this failed channel with a safe error, never propagate that detail.
+-        throw new Error('Provider event observation failed')
+-      }
++  // 현재 채널이 ACP 확장으로 낸 백그라운드 사실 · 원본 기록(0363) — 받은 차례로 관찰자에 넘긴다. 비재생 수신이 원천을
++  // 옮긴다(채널을 내릴 때 연결 종료 사실의 세대 · 차례).
++  private observeProviderValue(value: BackgroundFact | ProviderMessageRecord): void {
++    if (!value.source.replay) {
++      this.providerSource = value.source
++      if (value.sessionId) this.providerSessionId = value.sessionId
++    }
++    try {
++      this.delegate.onProviderEvent?.(value)
++    } catch {
++      // Persistence/observer exceptions can contain the original provider payload.
++      // Terminate this failed channel with a safe error, never propagate that detail.
++      const failure = new Error('Provider event observation failed')
++      if (this.pumpRunning) this.finishPump(failure)
++      else this.providerFailure ??= failure
+     }
+   }
+ 
+@@ -1344,8 +1360,16 @@ export class SessionRuntime implements ManagedRuntime {
+           this.acpReceived.received(notification, acpSourceOf(notification.update))
+         },
+         extension: (notification) => {
+-          if (!channelSignal.aborted) this.acpState.extension(notification)
+-          else this.acpClient.extension?.(notification)
++          if (channelSignal.aborted) {
++            this.acpClient.extension?.(notification)
++            return
++          }
++          const { update } = notification
++          if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE)
++            this.observeProviderValue(update.fact)
++          else if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE)
++            this.observeProviderValue(update.record)
++          this.acpState.extension(notification)
+         },
+         requestPermission: async (params, signal) =>
+           (await answer(
+diff --git a/app/src/data/app/data-host/persistence-receiver.provider-event.test.ts b/app/src/data/app/data-host/persistence-receiver.provider-event.test.ts
+new file mode 100644
+index 00000000..f0098762
+--- /dev/null
++++ b/app/src/data/app/data-host/persistence-receiver.provider-event.test.ts
+@@ -0,0 +1,50 @@
++// 0363 MD-02 · C16 — 수신기는 기록 요청 페이로드의 기록 값을 그대로 기록하고, 값이 없으면 던진다(구현자 UT).
++import { describe, expect, it, vi } from 'vitest'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
++import { backgroundFactEvent, providerRecordPayload } from '../../../shared/background-fact-event'
++import type { HistoryWriter } from '../../features/history/writer'
++import { createPersistenceReceiver } from './persistence-receiver'
++
++const source = { generation: 'g1', sequence: 1, receivedAt: 1, replay: false }
++const fact = {
++  type: 'background.task',
++  sessionId: 's1',
++  source,
++  taskId: 't1',
++  phase: 'started',
++  patch: {}
++} as unknown as BackgroundFact
++const record: ProviderMessageRecord = { type: 'provider.message', sessionId: 's1', source, raw: {} }
++
++function receiver(): { request: (payload: unknown) => unknown; persisted: unknown[] } {
++  const persisted: unknown[] = []
++  const writer = {
++    persistProviderEvent: vi.fn((event: unknown, committed: () => void) => {
++      persisted.push(event)
++      committed()
++    })
++  } as unknown as HistoryWriter
++  const r = createPersistenceReceiver({
++    db: {} as never,
++    usage: () => undefined,
++    notifyAgent: () => undefined,
++    writer
++  })
++  return { request: (payload) => r.request('provider.event', payload), persisted }
++}
++
++describe('provider.event 수신', () => {
++  it('사실 세션 이벤트는 그 사실을, 원본 기록은 그대로 기록하고 기록한 뒤 true 로 답한다', async () => {
++    const { request, persisted } = receiver()
++    await expect(request(providerRecordPayload(fact))).resolves.toBe(true)
++    await expect(request(providerRecordPayload(record))).resolves.toBe(true)
++    expect(persisted).toEqual([fact, record])
++  })
++
++  it('사실을 싣지 않은 세션 이벤트는 기록하지 않고 던진다', () => {
++    const { request, persisted } = receiver()
++    const empty = { ...backgroundFactEvent(fact), oo: {} }
++    expect(() => request(empty)).toThrow('provider.event 에 기록할 값이 없다')
++    expect(persisted).toEqual([])
++  })
++})
+diff --git a/app/src/data/app/data-host/persistence-receiver.test.ts b/app/src/data/app/data-host/persistence-receiver.test.ts
+index 606fa363..7fe5128d 100644
+--- a/app/src/data/app/data-host/persistence-receiver.test.ts
++++ b/app/src/data/app/data-host/persistence-receiver.test.ts
+@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+ 
+ // 저장기 → infra/ipc/send → electron 런타임 체인을 끊는다 — 이 스위트는 electron 바이너리 없이 돈다.
+ 
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
++import { providerRecordPayload } from '../../../shared/background-fact-event'
+ import type { SessionEvent } from '../../../shared/session-events'
+ import type { TurnContext } from '../../../node/contracts/turn'
+ import { resolveAgentProfile } from '../../../node/features/agents/profiles'
+@@ -90,7 +91,7 @@ interface Driver {
+   ask(): void
+   commit(text: string): Promise<number | null>
+   end(): void
+-  provider(event: BackgroundEvent, committed: () => void): void
++  provider(event: BackgroundFact, committed: () => void): void
+   forget(sessionId: string): void
+   settle(): Promise<void>
+ }
+@@ -257,7 +258,7 @@ function stream(
+         agent.notify('turn.end', { turnKey })
+       },
+       provider(event, committed) {
+-        void agent.request('provider.event', event).then(
++        void agent.request('provider.event', providerRecordPayload(event)).then(
+           () => committed(),
+           () => undefined
+         )
+@@ -324,7 +325,7 @@ const usageUpdate = (): SessionEvent => ({
+     _meta: { 'com.orcinus-orca/usage': { inputTokens: 1, outputTokens: 1 } }
+   }
+ })
+-const background = (sequence: number, taskId: string): BackgroundEvent => ({
++const background = (sequence: number, taskId: string): BackgroundFact => ({
+   type: 'background.task',
+   sessionId: S,
+   source: { generation: 'g1', replay: false, sequence, receivedAt: sequence },
+diff --git a/app/src/data/app/data-host/persistence-receiver.ts b/app/src/data/app/data-host/persistence-receiver.ts
+index 0693488e..3a84721f 100644
+--- a/app/src/data/app/data-host/persistence-receiver.ts
++++ b/app/src/data/app/data-host/persistence-receiver.ts
+@@ -12,6 +12,10 @@
+ 
+ import type { ArtifactRef } from '../../../shared/artifacts'
+ import type { SessionEvent } from '../../../shared/session-events'
++import {
++  providerRecordValue,
++  type ProviderRecordPayload
++} from '../../../shared/background-fact-event'
+ import type {
+   PeerMethod,
+   TurnAskAnswer,
+@@ -158,7 +162,9 @@ export function createPersistenceReceiver(deps: PersistenceReceiverDeps): Persis
+           return persisted ? (persisted.artifact ?? null) : null
+         }
+         case 'provider.event': {
+-          const event = payload as Parameters<HistoryWriter['persistProviderEvent']>[0]
++          // 사실은 세션 이벤트의 `oo.backgroundFact` 로, 원본은 원본 기록 그대로 온다 — 기록 행은 그 값이다(0363).
++          const event = providerRecordValue(payload as ProviderRecordPayload)
++          if (!event) throw new Error('provider.event 에 기록할 값이 없다')
+           // 기록한 뒤에만 응답한다 — 세션이 아직 없으면 저장기가 보류했다가 세션 생성 뒤 기록한다.
+           return new Promise<boolean>((resolve) =>
+             writer.persistProviderEvent(event, () => resolve(true))
+diff --git a/app/src/data/features/history/writer.background-turn.test.ts b/app/src/data/features/history/writer.background-turn.test.ts
+index 4f8948ab..8a8d2fc3 100644
+--- a/app/src/data/features/history/writer.background-turn.test.ts
++++ b/app/src/data/features/history/writer.background-turn.test.ts
+@@ -1,7 +1,11 @@
+ import Database from 'better-sqlite3'
+ import { afterEach, expect, it } from 'vitest'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ import { PERSISTENCE_SCENARIOS } from '../../../node/shared/contract-persistence.testfixture'
++import {
++  providerRecordValue,
++  type ProviderRecordPayload
++} from '../../../shared/background-fact-event'
+ import type { TurnContext } from '../../../node/contracts/turn'
+ import { applyMigrations } from '../../infra/db/migrate'
+ import { DbQueries } from '../../infra/db/queries'
+@@ -13,7 +17,7 @@ afterEach(() => {
+   for (const connection of connections.splice(0)) connection.close()
+ })
+ 
+-type BackgroundJournalEvent = BackgroundEvent | ProviderMessageEvent
++type BackgroundJournalEvent = BackgroundFact | ProviderMessageRecord
+ 
+ it('journals before relay, captures late terminal output, and reloads without raw/currentness leakage', () => {
+   const connection = new Database(':memory:')
+@@ -25,7 +29,8 @@ it('journals before relay, captures late terminal output, and reloads without ra
+   const sessionAt = frames.findIndex((frame) => frame.method === 'turn.event')
+   const committed: BackgroundJournalEvent[] = []
+   const persistProvider = (frame: (typeof frames)[number]): void => {
+-    const event = frame.payload as BackgroundJournalEvent
++    // 기록 요청 페이로드는 사실 세션 이벤트 또는 원본 기록이다(0363) — 기록기는 그 값을 받는다.
++    const event = providerRecordValue(frame.payload as ProviderRecordPayload)!
+     writer.persistProviderEvent(event, () => {
+       // 저장이 확인된 뒤에야 공개된다 — 확인 시점에 그 세션의 기록이 이미 DB 에 있다.
+       expect(db.background.list(event.sessionId, true).length).toBeGreaterThan(0)
+@@ -58,7 +63,7 @@ it('journals before relay, captures late terminal output, and reloads without ra
+   }
+   const sent = frames
+     .filter((frame) => frame.method === 'provider.event')
+-    .map((frame) => frame.payload as BackgroundJournalEvent)
++    .map((frame) => providerRecordValue(frame.payload as ProviderRecordPayload)!)
+   expect(committed).toEqual(sent)
+ 
+   // 현재 사실만 남고 raw 는 raw 조회에만 있으며 대화 파트는 만들지 않는다.
+diff --git a/app/src/data/features/history/writer.background.test.ts b/app/src/data/features/history/writer.background.test.ts
+index b492209d..dfe97e86 100644
+--- a/app/src/data/features/history/writer.background.test.ts
++++ b/app/src/data/features/history/writer.background.test.ts
+@@ -4,7 +4,7 @@ import { HistoryWriter } from './writer'
+ import { DbQueries } from '../../infra/db/queries'
+ import { applyMigrations } from '../../infra/db/migrate'
+ import type { TurnContext } from '../../../node/contracts/turn'
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFact } from '../../../shared/background-task'
+ 
+ it('commits early provider events after session creation and relays canonical facts once', () => {
+   const connection = new Database(':memory:')
+@@ -12,7 +12,7 @@ it('commits early provider events after session creation and relays canonical fa
+     applyMigrations(connection)
+     const db = new DbQueries(connection)
+     const writer = new HistoryWriter(db, () => false)
+-    const event: BackgroundEvent = {
++    const event: BackgroundFact = {
+       type: 'background.snapshot',
+       sessionId: 's',
+       tasks: [{ taskId: 'orphan' }],
+diff --git a/app/src/data/features/history/writer.ts b/app/src/data/features/history/writer.ts
+index e3f90045..7204311f 100644
+--- a/app/src/data/features/history/writer.ts
++++ b/app/src/data/features/history/writer.ts
+@@ -6,7 +6,7 @@
+ import { isDeepStrictEqual } from 'node:util'
+ import type { ArtifactRef } from '../../../shared/artifacts'
+ import type { AgentKind } from '../../../shared/agent-kind'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ import type {
+   TurnAskAnswer,
+   UserCommitBatch,
+@@ -111,13 +111,13 @@ export class HistoryWriter {
+   private readonly pendingProviderEvents = new Map<
+     string,
+     Array<{
+-      event: BackgroundEvent | ProviderMessageEvent
++      event: BackgroundFact | ProviderMessageRecord
+       committed: () => void
+     }>
+   >()
+ 
+   /** The journal is committed before a canonical fact is exposed to consumers. */
+-  persistProviderEvent(event: BackgroundEvent | ProviderMessageEvent, committed: () => void): void {
++  persistProviderEvent(event: BackgroundFact | ProviderMessageRecord, committed: () => void): void {
+     if (this.disposedProviderSessions.has(event.sessionId)) return
+     if (!this.db.getSessionById(event.sessionId)) {
+       const pending = this.pendingProviderEvents.get(event.sessionId) ?? []
+diff --git a/app/src/data/infra/db/background-journal-key.test.ts b/app/src/data/infra/db/background-journal-key.test.ts
+index c6cc8a01..7b3af885 100644
+--- a/app/src/data/infra/db/background-journal-key.test.ts
++++ b/app/src/data/infra/db/background-journal-key.test.ts
+@@ -1,9 +1,9 @@
+ import { expect, it } from 'vitest'
+-import type { ProviderMessageEvent } from '../../../shared/background-task'
++import type { ProviderMessageRecord } from '../../../shared/background-task'
+ import { backgroundJournalKey } from './background-task-queries'
+ 
+ it('preserves persisted journal keys across nested key ordering, arrays and undefined fields', () => {
+-  const event: ProviderMessageEvent = {
++  const event: ProviderMessageRecord = {
+     type: 'provider.message',
+     sessionId: 'session-golden',
+     source: { generation: 'g1', sequence: 42, receivedAt: 100, replay: false, uuid: 'uuid-golden' },
+diff --git a/app/src/data/infra/db/background-task-queries.ts b/app/src/data/infra/db/background-task-queries.ts
+index 8730b8e1..0bffa089 100644
+--- a/app/src/data/infra/db/background-task-queries.ts
++++ b/app/src/data/infra/db/background-task-queries.ts
+@@ -1,9 +1,9 @@
+ import type Database from 'better-sqlite3'
+ import { createHash } from 'node:crypto'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
++import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+ import { canonicalJson } from '../../../shared/obj'
+ 
+-type JournalEvent = BackgroundEvent | ProviderMessageEvent
++type JournalEvent = BackgroundFact | ProviderMessageRecord
+ 
+ // A UUID identifies delivery, not immutable content. Corrected payloads are retained.
+ export function backgroundJournalKey(event: JournalEvent): string {
+@@ -44,7 +44,7 @@ export class BackgroundTaskQueries {
+     )
+   }
+ 
+-  list(sessionId: string): BackgroundEvent[]
++  list(sessionId: string): BackgroundFact[]
+   list(sessionId: string, includeRaw: true): JournalEvent[]
+   list(sessionId: string, includeRaw = false): JournalEvent[] {
+     const statement = includeRaw ? this.allEvents : this.stateEvents
+diff --git a/app/src/node/adapters/common/recovery.ts b/app/src/node/adapters/common/recovery.ts
+index 60b2b163..2efd4541 100644
+--- a/app/src/node/adapters/common/recovery.ts
++++ b/app/src/node/adapters/common/recovery.ts
+@@ -11,14 +11,7 @@ export function routeNativeSession(live: LiveTurn, nativeId: string, sessionId:
+           ...batch,
+           events: batch.events.map((event) =>
+             'sessionId' in event && event.sessionId === nativeId ? { ...event, sessionId } : event
+-          ),
+-          ...(batch.providerEvents
+-            ? {
+-                providerEvents: batch.providerEvents.map((event) =>
+-                  event.sessionId === nativeId ? { ...event, sessionId } : event
+-                )
+-              }
+-            : {})
++          )
+         }
+       }
+     })()
+diff --git a/app/src/node/adapters/common/types.ts b/app/src/node/adapters/common/types.ts
+index 2b4ca4e9..f994beea 100644
+--- a/app/src/node/adapters/common/types.ts
++++ b/app/src/node/adapters/common/types.ts
+@@ -1,5 +1,4 @@
+ import type { AgentKind } from '../../../shared/agent-kind'
+-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
+ import type {
+   Backend,
+   ClassifiedError,
+@@ -21,11 +20,13 @@ import type {
+ 
+ export type { Backend, NormalizedEvent }
+ 
+-/** 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. */
++/**
++ * 정규화 경계의 원자 단위: provider 원본 메시지 하나가 만든 이벤트 묶음. 백그라운드 사실 · 원본 기록은 묶음에 싣지 않고
++ * ACP 확장 갱신으로 처리기 client 에 낸다(`_com.orcinus-orca/background_fact` · `provider_message`).
++ */
+ export interface ProviderMessageBatch {
+   sequence: number
+   events: NormalizedEvent[]
+-  providerEvents?: (BackgroundEvent | ProviderMessageEvent)[]
+ }
+ 
+ export type AdapterSubmissionOutcome =
+diff --git a/app/src/node/infra/ipc/send.ts b/app/src/node/infra/ipc/send.ts
+index 5c0ddbbe..d68f79ad 100644
+--- a/app/src/node/infra/ipc/send.ts
++++ b/app/src/node/infra/ipc/send.ts
+@@ -13,7 +13,7 @@ import {
+   type UpdateState
+ } from '../../../shared/ipc'
+ 
+-import type { BackgroundEvent } from '../../../shared/background-task'
++import type { BackgroundFactEvent } from '../../../shared/background-fact-event'
+ import type { ScheduledPromptStart } from '../../../shared/scheduled-tasks'
+ import type { SessionEvent } from '../../../shared/session-events'
+ import type {
+@@ -42,7 +42,7 @@ export function broadcastNativeResourcesChanged(event: NativeResourcesChanged):
+ }
+ 
+ // Canonical task facts use a separate channel; provider raw messages never enter wire logging.
+-export function broadcastBackgroundEvent(event: BackgroundEvent): void {
++export function broadcastBackgroundEvent(event: BackgroundFactEvent): void {
+   broadcast(CHANNELS.chatBackgroundEvent, event)
+ }
+ 
+diff --git a/app/src/node/shared/contract-persistence.testfixture.ts b/app/src/node/shared/contract-persistence.testfixture.ts
+index 0858b163..fb2bc049 100644
+--- a/app/src/node/shared/contract-persistence.testfixture.ts
++++ b/app/src/node/shared/contract-persistence.testfixture.ts
+@@ -1002,17 +1002,23 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
+       kind: 'request',
+       method: 'provider.event',
+       payload: {
+-        type: 'background.connection',
++        type: 'session.state',
+         sessionId: 's',
+-        source: {
+-          generation: 'uuid-1',
+-          sequence: 0,
+-          receivedAt: 1767323045000,
+-          replay: false,
+-          uuid: 'init'
+-        },
+-        state: 'connected',
+-        sdkVersion: '0.3.267'
++        oo: {
++          backgroundFact: {
++            type: 'background.connection',
++            sessionId: 's',
++            source: {
++              generation: 'uuid-1',
++              sequence: 0,
++              receivedAt: 1767323045000,
++              replay: false,
++              uuid: 'init'
++            },
++            state: 'connected',
++            sdkVersion: '0.3.267'
++          }
++        }
+       },
+       answer: true
+     },
+@@ -1077,22 +1083,28 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
+       kind: 'request',
+       method: 'provider.event',
+       payload: {
+-        type: 'background.snapshot',
++        type: 'session.state',
+         sessionId: 's',
+-        source: {
+-          generation: 'uuid-1',
+-          sequence: 1,
+-          receivedAt: 1767323045000,
+-          replay: false,
+-          uuid: 'snap'
+-        },
+-        tasks: [
+-          {
+-            taskId: 't',
+-            taskType: 'local_bash',
+-            description: 'test'
++        oo: {
++          backgroundFact: {
++            type: 'background.snapshot',
++            sessionId: 's',
++            source: {
++              generation: 'uuid-1',
++              sequence: 1,
++              receivedAt: 1767323045000,
++              replay: false,
++              uuid: 'snap'
++            },
++            tasks: [
++              {
++                taskId: 't',
++                taskType: 'local_bash',
++                description: 'test'
++              }
++            ]
+           }
+-        ]
++        }
+       },
+       answer: true
+     },
+@@ -1125,28 +1137,34 @@ export const PERSISTENCE_SCENARIOS: Record<string, PersistenceFrame[]> = {
+       kind: 'request',
+       method: 'provider.event',
+       payload: {
+-        type: 'background.task',
++        type: 'session.task',
+         sessionId: 's',
+-        source: {
+-          generation: 'uuid-1',
+-          sequence: 2,
+-          receivedAt: 1767323045000,
+-          replay: false,
+-          uuid: 'done'
+-        },
+-        taskId: 't',
+-        phase: 'notification',
+-        patch: {
+-          status: 'completed',
+-          outputFile: '/work/background/out.txt',
+-          outputRefs: [
+-            {
+-              id: '["uuid-1","t","output_file","/work/background/out.txt"]',
+-              field: 'output_file',
+-              value: '/work/background/out.txt',
+-              kind: 'file'
++        oo: {
++          backgroundFact: {
++            type: 'background.task',
++            sessionId: 's',
++            source: {
++              generation: 'uuid-1',
++              sequence: 2,
++              receivedAt: 1767323045000,
++              replay: false,
++              uuid: 'done'
++            },
++            taskId: 't',
++            phase: 'notification',
++            patch: {
++              status: 'completed',
++              outputFile: '/work/background/out.txt',
++              outputRefs: [
++                {
++                  id: '["uuid-1","t","output_file","/work/background/out.txt"]',
++                  field: 'output_file',
++                  value: '/work/background/out.txt',
++                  kind: 'file'
++                }
++              ]
+             }
+-          ]
++          }
+         }
+       },
+       answer: true
+diff --git a/app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts b/app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts
+index c71b85cf..35a92d15 100644
+--- a/app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts
+@@ -7,7 +7,7 @@ import {
+   backgroundKey,
+   countedBackgroundTaskIds,
+   emptyBackgroundState,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundSessionState
+ } from '../../../../../../../shared/background-task'
+ import {
+@@ -55,7 +55,7 @@ function replayFlow(name: BackgroundFlowName): {
+   let state = emptyBackgroundState()
+   for (const step of BACKGROUND_FLOWS[name].steps) {
+     clock.mockReturnValue(step.now)
+-    for (const event of step.events as BackgroundEvent[]) state = applyBackgroundEvent(state, event)
++    for (const event of step.events as BackgroundFact[]) state = applyBackgroundEvent(state, event)
+     if (step.spark) assertSpark(state)
+   }
+   return { state, clock }
+diff --git a/app/src/renderer/src/features/chat/harnesses/common/composer/Composer.native-menu.test.ts b/app/src/renderer/src/features/chat/harnesses/common/composer/Composer.native-menu.test.ts
+index fcd5c410..99554d0d 100644
+--- a/app/src/renderer/src/features/chat/harnesses/common/composer/Composer.native-menu.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/common/composer/Composer.native-menu.test.ts
+@@ -26,7 +26,11 @@ vi.mock('../../../../../shared/i18n', () => {
+   return { useI18n: () => ({ tr }) }
+ })
+ import { createElement } from 'react'
+-import type { BackgroundEvent } from '../../../../../../../shared/background-task'
++import type { BackgroundFact } from '../../../../../../../shared/background-task'
++import {
++  backgroundFactEvent,
++  type BackgroundFactEvent
++} from '../../../../../../../shared/background-fact-event'
+ import { installFakeDom, type FakeDom } from '../../../../../shared/ui/renderHarness.testfixture'
+ import { composerHarness } from '../../registries/composer'
+ import { ComposerInputController } from './ComposerInputController'
+@@ -34,7 +38,9 @@ let dom: FakeDom
+ const read = vi.fn()
+ const observe = vi.fn()
+ const onSend = vi.fn<(text: string) => boolean>(() => true)
+-let background: (event: BackgroundEvent) => void
++// 창 통지는 사실을 실은 세션 이벤트다(0363) — 시험은 사실을 감싸 보낸다.
++let backgroundListener: (event: BackgroundFactEvent) => void
++const background = (fact: BackgroundFact): void => backgroundListener(backgroundFactEvent(fact))
+ let resourcesChanged: (
+   event: import('../../../../../../../shared/native-resources').NativeResourcesChanged
+ ) => void
+@@ -68,8 +74,8 @@ beforeEach(() => {
+         }
+       },
+       chat: {
+-        onBackgroundEvent: (listener: typeof background) => {
+-          background = listener
++        onBackgroundEvent: (listener: typeof backgroundListener) => {
++          backgroundListener = listener
+           return () => {}
+         }
+       },
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts
+index 0204a82a..fafdaace 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts
+@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
+ import {
+   applyBackgroundEvent,
+   emptyBackgroundState,
+-  type BackgroundEvent
++  type BackgroundFact
+ } from '../../../../../../../shared/background-task'
+ import type { NormalizedEvent } from '../../../../../../../shared/ipc'
+ import { OPENCODE_ACTIVITY_SAMPLE } from '../../../../../../../shared/contract-opencode-activity.testfixture'
+@@ -25,8 +25,8 @@ describe('OpenCode activity to panel projection', () => {
+           type: 'RECV_EVENT',
+           event: legacyToSessionEvent(item as NormalizedEvent)
+         }) as typeof state
+-      for (const item of step.providerEvents)
+-        background = applyBackgroundEvent(background, item as BackgroundEvent)
++      for (const item of step.facts)
++        background = applyBackgroundEvent(background, item as BackgroundFact)
+     }
+     expect(partsText(state.messages.flatMap((message) => message.parts))).not.toContain(
+       'Found source'
+diff --git a/app/src/renderer/src/features/chat/hooks/useNativeResources.test.ts b/app/src/renderer/src/features/chat/hooks/useNativeResources.test.ts
+index 9569221b..185ba04d 100644
+--- a/app/src/renderer/src/features/chat/hooks/useNativeResources.test.ts
++++ b/app/src/renderer/src/features/chat/hooks/useNativeResources.test.ts
+@@ -17,7 +17,11 @@ import type {
+   NativeResources,
+   NativeResourcesChanged
+ } from '../../../../../shared/native-resources'
+-import type { BackgroundEvent } from '../../../../../shared/background-task'
++import type { BackgroundFact } from '../../../../../shared/background-task'
++import {
++  backgroundFactEvent,
++  type BackgroundFactEvent
++} from '../../../../../shared/background-fact-event'
+ 
+ const resource: NativeResource = {
+   id: 'native-B',
+@@ -37,7 +41,10 @@ let currentId: string | null
+ let current: ReturnType<typeof useNativeResources>
+ const read = vi.fn<(id: string) => Promise<NativeResources>>()
+ const observe = vi.fn<(request: unknown, observation: unknown) => void>()
+-let backgroundEvent: (event: BackgroundEvent) => void
++// 창 통지는 사실을 실은 세션 이벤트다(0363) — 시험은 사실을 감싸 보낸다.
++let backgroundListener: (event: BackgroundFactEvent) => void
++const backgroundEvent = (fact: BackgroundFact): void =>
++  backgroundListener(backgroundFactEvent(fact))
+ const terminated = (sessionId: string, generation: string): void =>
+   backgroundEvent({
+     type: 'background.connection',
+@@ -98,8 +105,8 @@ beforeEach(() => {
+         }
+       },
+       chat: {
+-        onBackgroundEvent: (callback: typeof backgroundEvent) => {
+-          backgroundEvent = callback
++        onBackgroundEvent: (callback: typeof backgroundListener) => {
++          backgroundListener = callback
+           return () => {}
+         }
+       }
+@@ -220,6 +227,12 @@ describe('native resources session lifecycle', () => {
+     await settle()
+     expect(current.view).toMatchObject({ value: { items: [resource], commands: live.commands } })
+     expect(errorToastStore.getState().toasts).toEqual([])
++    // 사실을 싣지 않은 통지는 무시한다(0363) — 연결 상태를 바꾸지 않는다.
++    expect(() =>
++      backgroundListener({ type: 'session.state', sessionId: 'A', oo: {} })
++    ).not.toThrow()
++    await settle()
++    expect(current.view).toMatchObject({ value: { items: [resource], commands: live.commands } })
+     read.mockResolvedValueOnce({ state: 'disconnected', items: [] })
+     terminated('A', 'resumed')
+     await settle()
+diff --git a/app/src/renderer/src/features/chat/lib/nativeResourceState.ts b/app/src/renderer/src/features/chat/lib/nativeResourceState.ts
+index 19af1d47..73e23e30 100644
+--- a/app/src/renderer/src/features/chat/lib/nativeResourceState.ts
++++ b/app/src/renderer/src/features/chat/lib/nativeResourceState.ts
+@@ -9,6 +9,7 @@ import {
+ } from '../../../shared/api/bridge'
+ import { sessionApi } from '../../../shared/api/ipc'
+ import { NATIVE_RESOURCE_FRESH_MS } from '../../../../../shared/native-resources'
++import { backgroundFactOf } from '../../../../../shared/background-fact-event'
+ import { reportError } from '../../../shared/errors'
+ 
+ export type NativeResourcesView =
+@@ -232,11 +233,12 @@ export function nativeResourceState(
+       }
+     })
+     onBackgroundEventIfAvailable((event) => {
+-      if (event.type !== 'background.connection') return
++      const fact = backgroundFactOf(event)
++      if (fact?.type !== 'background.connection') return
+       for (const state of owned.values()) {
+-        if (state.request !== event.sessionId) continue
+-        if (event.state === 'terminated') state.retire(event.source.generation)
+-        else if (event.state === 'connected') state.reconnect()
++        if (state.request !== fact.sessionId) continue
++        if (fact.state === 'terminated') state.retire(fact.source.generation)
++        else if (fact.state === 'connected') state.reconnect()
+       }
+     })
+   }
+diff --git a/app/src/renderer/src/features/chat/store/backgroundStore.contract.test.ts b/app/src/renderer/src/features/chat/store/backgroundStore.contract.test.ts
+index 2dcb3c9d..d10ef9e9 100644
+--- a/app/src/renderer/src/features/chat/store/backgroundStore.contract.test.ts
++++ b/app/src/renderer/src/features/chat/store/backgroundStore.contract.test.ts
+@@ -5,21 +5,22 @@ import {
+   applyBackgroundEvent,
+   backgroundKey,
+   emptyBackgroundState,
+-  type BackgroundEvent
++  type BackgroundFact
+ } from '../../../../../shared/background-task'
++import { backgroundFactEvent } from '../../../../../shared/background-fact-event'
+ import {
+   BACKGROUND_FLOWS,
+   backgroundGeneration,
+   type BackgroundFlowName
+ } from '../../../../../shared/contract-background-events.testfixture'
+ import { projectBackgroundPanel } from '../lib/canonicalBackground'
+-import { ingestBackgroundEvent, useBackgroundStore } from './backgroundStore'
++import { forgetBackgroundState, ingestBackgroundEvent, useBackgroundStore } from './backgroundStore'
+ 
+ afterEach(() => useBackgroundStore.setState({ sessions: {}, panels: {} }))
+ 
+ const names = Object.keys(BACKGROUND_FLOWS) as BackgroundFlowName[]
+-const eventsOf = (name: BackgroundFlowName): BackgroundEvent[] =>
+-  BACKGROUND_FLOWS[name].steps.flatMap((step) => step.events as BackgroundEvent[])
++const eventsOf = (name: BackgroundFlowName): BackgroundFact[] =>
++  BACKGROUND_FLOWS[name].steps.flatMap((step) => step.events as BackgroundFact[])
+ const visible = (): ReturnType<typeof projectBackgroundPanel> => {
+   const view = useBackgroundStore.getState().sessions.s
+   return projectBackgroundPanel(view.state, view.selection)
+@@ -29,18 +30,47 @@ describe('백그라운드 이벤트 수신', () => {
+   it.each(names)('흐름 %s 를 받으면 저장소 상태는 표본을 순서대로 적용한 상태다', (name) => {
+     let expected = emptyBackgroundState()
+     for (const event of eventsOf(name)) {
+-      ingestBackgroundEvent(event)
++      ingestBackgroundEvent(backgroundFactEvent(event))
+       expected = applyBackgroundEvent(expected, event)
+     }
+     expect(useBackgroundStore.getState().sessions.s.state).toEqual(expected)
+   })
+ 
++  it('사실을 싣지 않은 통지는 접지 않는다(0363)', () => {
++    const [first] = eventsOf(names[0]!)
++    ingestBackgroundEvent(backgroundFactEvent(first!))
++    const before = useBackgroundStore.getState().sessions
++    expect(() => ingestBackgroundEvent({ type: 'session.task', sessionId: 's' })).not.toThrow()
++    expect(() =>
++      ingestBackgroundEvent({ type: 'session.state', sessionId: 's', oo: {} })
++    ).not.toThrow()
++    expect(useBackgroundStore.getState().sessions).toBe(before)
++  })
++
++  it('사실은 그 세션 보기의 다른 칸(선택 · 로딩)을 지키고, 잊은 세션의 사실은 접지 않는다(0363)', () => {
++    const [first, second] = eventsOf(names[0]!)
++    ingestBackgroundEvent(backgroundFactEvent(first!))
++    const selection = { kind: 'task', key: 'k' } as const
++    useBackgroundStore.setState((store) => ({
++      sessions: { ...store.sessions, s: { ...store.sessions.s, selection, loading: true } }
++    }))
++    ingestBackgroundEvent(backgroundFactEvent(second!))
++    expect(useBackgroundStore.getState().sessions.s).toEqual(
++      expect.objectContaining({ selection, loading: true })
++    )
++    // 잊은 세션은 다시 읽기 전까지 사실을 접지 않는다 — 다른 사례와 섞이지 않게 따로 둔 세션이다.
++    forgetBackgroundState('gone')
++    ingestBackgroundEvent(backgroundFactEvent({ ...first!, sessionId: 'gone' }))
++    expect(useBackgroundStore.getState().sessions.gone).toBeUndefined()
++  })
++
+   it('작업 이벤트는 작업 목록에 남고 종료 알림이 상태를 바꾼다', () => {
+     const key = backgroundKey(backgroundGeneration(0), 'never-started')
+     const { steps } = BACKGROUND_FLOWS.workflowRunning
+     const ingest = (from: number, to: number): void => {
+       for (const step of steps.slice(from, to))
+-        for (const event of step.events as BackgroundEvent[]) ingestBackgroundEvent(event)
++        for (const event of step.events as BackgroundFact[])
++          ingestBackgroundEvent(backgroundFactEvent(event))
+     }
+     // 호출·시작 실패·연결·시작까지 — 시작 이벤트가 실제 실행의 근거다.
+     ingest(0, 4)
+@@ -53,7 +83,7 @@ describe('백그라운드 이벤트 수신', () => {
+   })
+ 
+   it('실시간 목록에서 빠진 작업은 종료 근거 없이 저장소에 running 으로 남는다', () => {
+-    for (const event of eventsOf('excluded')) ingestBackgroundEvent(event)
++    for (const event of eventsOf('excluded')) ingestBackgroundEvent(backgroundFactEvent(event))
+     const tasks = useBackgroundStore.getState().sessions.s.state.tasks
+     const a = tasks[backgroundKey(backgroundGeneration(0), 'a')]
+     expect(a.status).toBe('running')
+diff --git a/app/src/renderer/src/features/chat/store/backgroundStore.panel.test.ts b/app/src/renderer/src/features/chat/store/backgroundStore.panel.test.ts
+index 034ac70b..dae15af4 100644
+--- a/app/src/renderer/src/features/chat/store/backgroundStore.panel.test.ts
++++ b/app/src/renderer/src/features/chat/store/backgroundStore.panel.test.ts
+@@ -3,10 +3,11 @@ import {
+   applyBackgroundEvent,
+   backgroundKey,
+   emptyBackgroundState,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundEventSource,
+   type BackgroundSessionState
+ } from '../../../../../shared/background-task'
++import { backgroundFactEvent } from '../../../../../shared/background-fact-event'
+ import { chatApi } from '../../../shared/api/ipc'
+ import { projectBackgroundPanel } from '../lib/canonicalBackground'
+ import {
+@@ -32,7 +33,7 @@ const source = (sequence: number, generation = 'g'): BackgroundEventSource => ({
+ function doneCall(
+   sessionId = 's',
+   generation = 'g'
+-): Extract<BackgroundEvent, { type: 'background.call' }> {
++): Extract<BackgroundFact, { type: 'background.call' }> {
+   return {
+     type: 'background.call',
+     sessionId,
+@@ -58,6 +59,9 @@ afterEach(() => {
+   vi.restoreAllMocks()
+ })
+ 
++// 창 통지는 사실을 실은 세션 이벤트다(0363).
++const ingest = (fact: BackgroundFact): void => ingestBackgroundEvent(backgroundFactEvent(fact))
++
+ describe('session background panel visibility', () => {
+   it.each(['running', 'paused'])(
+     'excludes a failed launch from dismissal and shows later background %s execution',
+@@ -67,7 +71,7 @@ describe('session background panel visibility', () => {
+         BACKGROUND_FLOWS[status === 'running' ? 'workflowRunning' : 'workflowPaused'].steps
+       let next = 0
+       const emit = (): void => {
+-        for (const event of steps[next++].events as BackgroundEvent[]) ingestBackgroundEvent(event)
++        for (const event of steps[next++].events as BackgroundFact[]) ingest(event)
+       }
+       seed(emptyBackgroundState())
+       emit() // 워크플로 호출
+@@ -102,7 +106,7 @@ describe('session background panel visibility', () => {
+     selectBackgroundItem('s', { kind: 'call', key: backgroundKey('g', 'call') })
+     dismissCompletedBackgroundItems('s')
+     expect(useBackgroundStore.getState().sessions.s.selection).toBeUndefined()
+-    const event: BackgroundEvent = {
++    const event: BackgroundFact = {
+       type: 'background.task',
+       sessionId: 's',
+       taskId: 'late',
+@@ -111,7 +115,7 @@ describe('session background panel visibility', () => {
+       source: source(2),
+       patch: { status: 'completed' }
+     }
+-    ingestBackgroundEvent(event)
++    ingest(event)
+     const original = useBackgroundStore.getState().sessions.s.state
+     expect(visible().tasks).toHaveLength(0)
+     expect(visible().calls).toHaveLength(0)
+@@ -132,7 +136,7 @@ describe('session background panel visibility', () => {
+     })
+     seed(state)
+     dismissCompletedBackgroundItems('s')
+-    ingestBackgroundEvent({
++    ingest({
+       ...doneCall(),
+       source: source(2),
+       patch: { status: 'failed', taskId: 'task' }
+@@ -162,8 +166,8 @@ describe('session background panel visibility', () => {
+     ).toEqual(['paused', 'running', 'unknown'])
+     expect(visible('other').calls).toHaveLength(1)
+     expect(useBackgroundStore.getState().panels.other).toBeUndefined()
+-    ingestBackgroundEvent({ ...doneCall(), toolUseId: 'new', source: source(5) })
+-    ingestBackgroundEvent(doneCall('s', 'next'))
++    ingest({ ...doneCall(), toolUseId: 'new', source: source(5) })
++    ingest(doneCall('s', 'next'))
+     expect(visible().calls.map((call) => [call.generation, call.toolUseId])).toEqual([
+       ['g', 'new'],
+       ['next', 'call']
+diff --git a/app/src/renderer/src/features/chat/store/backgroundStore.ts b/app/src/renderer/src/features/chat/store/backgroundStore.ts
+index 4a7eaad2..30470da1 100644
+--- a/app/src/renderer/src/features/chat/store/backgroundStore.ts
++++ b/app/src/renderer/src/features/chat/store/backgroundStore.ts
+@@ -4,9 +4,13 @@ import {
+   applyBackgroundEvent,
+   backgroundKey,
+   emptyBackgroundState,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundSessionState
+ } from '../../../../../shared/background-task'
++import {
++  backgroundFactOf,
++  type BackgroundFactEvent
++} from '../../../../../shared/background-fact-event'
+ import {
+   backgroundCallDisplay,
+   backgroundTaskDisplay,
+@@ -109,20 +113,22 @@ export function dismissCompletedBackgroundItems(
+     }
+   })
+ }
+-const loadingEvents = new Map<string, BackgroundEvent[]>()
++const loadingEvents = new Map<string, BackgroundFact[]>()
+ const removed = new Set<string>()
+-export function ingestBackgroundEvent(event: BackgroundEvent): void {
+-  if (removed.has(event.sessionId)) return
+-  loadingEvents.get(event.sessionId)?.push(event)
++/** 창 통지(사실을 실은 세션 이벤트)의 백그라운드 사실을 그 세션 상태에 접는다. */
++export function ingestBackgroundEvent(event: BackgroundFactEvent): void {
++  const fact = backgroundFactOf(event)
++  if (!fact || removed.has(fact.sessionId)) return
++  loadingEvents.get(fact.sessionId)?.push(fact)
+   useBackgroundStore.setState((store) => {
+-    const view = store.sessions[event.sessionId] ?? {
++    const view = store.sessions[fact.sessionId] ?? {
+       state: emptyBackgroundState(),
+       loading: false
+     }
+     return {
+       sessions: {
+         ...store.sessions,
+-        [event.sessionId]: { ...view, state: applyBackgroundEvent(view.state, event) }
++        [fact.sessionId]: { ...view, state: applyBackgroundEvent(view.state, fact) }
+       }
+     }
+   })
+@@ -145,7 +151,7 @@ export function selectBackgroundItem(
+ export async function refreshBackgroundState(sessionId: string): Promise<void> {
+   if (loadingEvents.has(sessionId)) return
+   removed.delete(sessionId)
+-  const events: BackgroundEvent[] = []
++  const events: BackgroundFact[] = []
+   loadingEvents.set(sessionId, events)
+   useBackgroundStore.setState((store) => ({
+     sessions: {
+diff --git a/app/src/renderer/src/shared/api/bridge.ts b/app/src/renderer/src/shared/api/bridge.ts
+index cd418262..11928114 100644
+--- a/app/src/renderer/src/shared/api/bridge.ts
++++ b/app/src/renderer/src/shared/api/bridge.ts
+@@ -3,7 +3,7 @@
+ // `./ipc.ts` 의 typed API 를 쓴다. `window.oo` 를 직접 읽는 자리는 `shared/api/` 뿐이다
+ // (가드 `check-ui-thread` 규칙 (h)).
+ 
+-import type { BackgroundEvent } from '../../../../shared/background-task'
++import type { BackgroundFactEvent } from '../../../../shared/background-fact-event'
+ 
+ type Oo = Window['oo']
+ 
+@@ -26,6 +26,6 @@ export function onNativeResourcesChangedIfAvailable(handler: NativeResourcesHand
+   oo()?.session?.onNativeResourcesChanged?.(handler)
+ }
+ 
+-export function onBackgroundEventIfAvailable(handler: (event: BackgroundEvent) => void): void {
++export function onBackgroundEventIfAvailable(handler: (event: BackgroundFactEvent) => void): void {
+   oo()?.chat?.onBackgroundEvent?.(handler)
+ }
+diff --git a/app/src/renderer/src/shared/api/ipc.ts b/app/src/renderer/src/shared/api/ipc.ts
+index 81bed22f..7771a038 100644
+--- a/app/src/renderer/src/shared/api/ipc.ts
++++ b/app/src/renderer/src/shared/api/ipc.ts
+@@ -13,11 +13,11 @@ import type {
+   ArtifactTrashResult
+ } from '../../../../shared/artifacts'
+ import type {
+-  BackgroundEvent,
+   BackgroundSessionState,
+   BackgroundTaskRequest,
+   PromoteBackgroundTaskRequest
+ } from '../../../../shared/background-task'
++import type { BackgroundFactEvent } from '../../../../shared/background-fact-event'
+ import type {
+   ComposerCatalogInvalidated,
+   ComposerCatalogRequest,
+@@ -124,7 +124,7 @@ export const errorApi = {
+ export const chatApi = {
+   backgroundState: (sessionId: string): Promise<BackgroundSessionState> =>
+     window.oo.chat.backgroundState(sessionId),
+-  onBackgroundEvent: (handler: (event: BackgroundEvent) => void): (() => void) =>
++  onBackgroundEvent: (handler: (event: BackgroundFactEvent) => void): (() => void) =>
+     window.oo.chat.onBackgroundEvent(handler),
+   stopBackgroundTask: (req: BackgroundTaskRequest): Promise<void> =>
+     window.oo.chat.stopBackgroundTask(req),
+diff --git a/app/src/renderer/src/shared/api/transport/oo.ts b/app/src/renderer/src/shared/api/transport/oo.ts
+index b879c7dc..4ccceb65 100644
+--- a/app/src/renderer/src/shared/api/transport/oo.ts
++++ b/app/src/renderer/src/shared/api/transport/oo.ts
+@@ -34,11 +34,11 @@ import type {
+   ArtifactTrashResult
+ } from '../../../../../shared/artifacts'
+ import type {
+-  BackgroundEvent,
+   BackgroundSessionState,
+   BackgroundTaskRequest,
+   PromoteBackgroundTaskRequest
+ } from '../../../../../shared/background-task'
++import type { BackgroundFactEvent } from '../../../../../shared/background-fact-event'
+ import type {
+   ComposerCatalogInvalidated,
+   ComposerCatalogRequest,
+@@ -212,7 +212,7 @@ export function createOo({ bridge, hosts, onHostLifecycle }: OoTransport) {
+     chat: {
+       backgroundState: (sessionId: string): Promise<BackgroundSessionState> =>
+         invoke(CHANNELS.chatBackgroundState, { sessionId }),
+-      onBackgroundEvent: (handler: (event: BackgroundEvent) => void): (() => void) =>
++      onBackgroundEvent: (handler: (event: BackgroundFactEvent) => void): (() => void) =>
+         subscribe(CHANNELS.chatBackgroundEvent, handler),
+       stopBackgroundTask: (req: BackgroundTaskRequest): Promise<void> =>
+         invoke(CHANNELS.chatStopBackgroundTask, req),
+diff --git a/app/src/shared/background-fact-event.test.ts b/app/src/shared/background-fact-event.test.ts
+new file mode 100644
+index 00000000..b1d7c48e
+--- /dev/null
++++ b/app/src/shared/background-fact-event.test.ts
+@@ -0,0 +1,47 @@
++// 0363 MD-02 — 백그라운드 사실 ↔ 세션 이벤트 · 기록 요청 페이로드 변환 규칙(구현자 UT).
++import { describe, expect, it } from 'vitest'
++import type { BackgroundFact, ProviderMessageRecord } from './background-task'
++import {
++  backgroundFactEvent,
++  backgroundFactOf,
++  providerRecordPayload,
++  providerRecordValue
++} from './background-fact-event'
++
++const source = { generation: 'g1', sequence: 1, receivedAt: 1, replay: false }
++const of = (type: BackgroundFact['type']): BackgroundFact =>
++  ({ type, sessionId: 's1', source }) as unknown as BackgroundFact
++const record: ProviderMessageRecord = { type: 'provider.message', sessionId: 's1', source, raw: {} }
++
++describe('backgroundFactEvent', () => {
++  it.each([
++    ['background.task', 'session.task'],
++    ['background.call', 'session.task'],
++    ['background.control', 'session.task'],
++    ['background.snapshot', 'session.state'],
++    ['background.connection', 'session.state']
++  ] as const)('%s → %s 의 oo.backgroundFact', (type, event) => {
++    const fact = of(type)
++    expect(backgroundFactEvent(fact)).toEqual({ type: event, sessionId: 's1', oo: { backgroundFact: fact } })
++    expect(backgroundFactOf(backgroundFactEvent(fact))).toBe(fact)
++  })
++
++  it('사실을 싣지 않은 세션 이벤트에서는 꺼낼 것이 없다', () => {
++    expect(backgroundFactOf({ type: 'session.task', sessionId: 's1' })).toBeUndefined()
++    expect(backgroundFactOf({ type: 'session.state', sessionId: 's1', oo: {} })).toBeUndefined()
++  })
++})
++
++describe('기록 요청 페이로드', () => {
++  it('사실은 사실 세션 이벤트로, 원본 기록은 그대로 싣고 되읽으면 같은 값이다', () => {
++    const fact = of('background.call')
++    expect(providerRecordPayload(fact)).toEqual(backgroundFactEvent(fact))
++    expect(providerRecordPayload(record)).toBe(record)
++    expect(providerRecordValue(providerRecordPayload(fact))).toBe(fact)
++    expect(providerRecordValue(providerRecordPayload(record))).toBe(record)
++  })
++
++  it('사실을 싣지 않은 세션 이벤트 페이로드는 기록 값이 없다', () => {
++    expect(providerRecordValue({ type: 'session.state', sessionId: 's1' })).toBeUndefined()
++  })
++})
+diff --git a/app/src/shared/background-fact-event.ts b/app/src/shared/background-fact-event.ts
+new file mode 100644
+index 00000000..637ec7e3
+--- /dev/null
++++ b/app/src/shared/background-fact-event.ts
+@@ -0,0 +1,42 @@
++// 백그라운드 사실과 세션 이벤트 사이의 변환 — 창 · 기록 페이로드는 세션 이벤트다(0363 · ADR-015).
++//
++// 작업 · 도구 호출 · 제어 사실은 `session.task`, 실시간 목록 · 연결 사실은 `session.state` 의 Orcinus orca 칸
++// `backgroundFact` 에 기록 행 모양 그대로 싣는다. ACP 값은 싣지 않는다. 이벤트 세션은 사실의 세션이다.
++import type { BackgroundFact, ProviderMessageRecord } from './background-task'
++import type { SessionEvent } from './session-events'
++
++/** 백그라운드 사실 하나를 실은 세션 이벤트. */
++export type BackgroundFactEvent = SessionEvent<'session.task'> | SessionEvent<'session.state'>
++
++export function backgroundFactEvent(fact: BackgroundFact): BackgroundFactEvent {
++  switch (fact.type) {
++    case 'background.task':
++    case 'background.call':
++    case 'background.control':
++      return { type: 'session.task', sessionId: fact.sessionId, oo: { backgroundFact: fact } }
++    case 'background.snapshot':
++    case 'background.connection':
++      return { type: 'session.state', sessionId: fact.sessionId, oo: { backgroundFact: fact } }
++  }
++}
++
++/** 세션 이벤트가 실은 백그라운드 사실 — 없으면 undefined. */
++export function backgroundFactOf(event: BackgroundFactEvent): BackgroundFact | undefined {
++  return event.oo?.backgroundFact
++}
++
++/** 기록 요청(`provider.event`)의 페이로드 — 사실은 그 사실을 실은 세션 이벤트, 원본은 원본 기록 그대로다. */
++export type ProviderRecordPayload = BackgroundFactEvent | ProviderMessageRecord
++
++export function providerRecordPayload(
++  value: BackgroundFact | ProviderMessageRecord
++): ProviderRecordPayload {
++  return value.type === 'provider.message' ? value : backgroundFactEvent(value)
++}
++
++/** 기록 요청 페이로드가 실은 기록 행 값 — 사실을 싣지 않은 세션 이벤트면 undefined. */
++export function providerRecordValue(
++  payload: ProviderRecordPayload
++): BackgroundFact | ProviderMessageRecord | undefined {
++  return payload.type === 'provider.message' ? payload : backgroundFactOf(payload)
++}
+diff --git a/app/src/shared/background-task.test.ts b/app/src/shared/background-task.test.ts
+index 8be171f5..55d5858c 100644
+--- a/app/src/shared/background-task.test.ts
++++ b/app/src/shared/background-task.test.ts
+@@ -6,7 +6,7 @@ import {
+   countedBackgroundTaskIds,
+   emptyBackgroundState,
+   isForegroundTask,
+-  type BackgroundEvent,
++  type BackgroundFact,
+   type BackgroundEventSource,
+   type BackgroundTaskRecord
+ } from './background-task'
+@@ -38,13 +38,13 @@ const source = (generation = 'g1', replay = false): BackgroundEventSource => ({
+   sequence: ++sequence,
+   receivedAt: sequence
+ })
+-const snapshot = (ids: string[], generation = 'g1'): BackgroundEvent => ({
++const snapshot = (ids: string[], generation = 'g1'): BackgroundFact => ({
+   type: 'background.snapshot',
+   sessionId: 's',
+   source: source(generation),
+   tasks: ids.map((taskId) => ({ taskId }))
+ })
+-const task = (taskId: string, status: string, generation = 'g1'): BackgroundEvent => ({
++const task = (taskId: string, status: string, generation = 'g1'): BackgroundFact => ({
+   type: 'background.task',
+   sessionId: 's',
+   source: source(generation),
+@@ -172,7 +172,7 @@ describe('canonical background state', () => {
+     expect(state.tasks[backgroundKey('g1', 'task')].agentId).toBe('agent')
+   })
+   it('deduplicates identical UUID/payload but accepts amended payload and zero values', () => {
+-    const ev: BackgroundEvent = {
++    const ev: BackgroundFact = {
+       type: 'background.task',
+       sessionId: 's',
+       source: { ...source(), uuid: 'u' },
+@@ -290,7 +290,7 @@ describe('backgroundPending — 포그라운드 제외', () => {
+       expect(call.lastSeenAt).toBe(phase === 'started' ? 1000 : 7000)
+     }
+   })
+-  const started = (taskId: string, isBackgrounded?: boolean): BackgroundEvent => ({
++  const started = (taskId: string, isBackgrounded?: boolean): BackgroundFact => ({
+     type: 'background.task',
+     sessionId: 's',
+     source: source(),
+@@ -303,7 +303,7 @@ describe('backgroundPending — 포그라운드 제외', () => {
+       ...(isBackgrounded !== undefined ? { isBackgrounded } : {})
+     }
+   })
+-  const backgrounded = (taskId: string): BackgroundEvent => ({
++  const backgrounded = (taskId: string): BackgroundFact => ({
+     type: 'background.task',
+     sessionId: 's',
+     source: source(),
+diff --git a/app/src/shared/background-task.ts b/app/src/shared/background-task.ts
+index 69ac1124..492688c8 100644
+--- a/app/src/shared/background-task.ts
++++ b/app/src/shared/background-task.ts
+@@ -60,7 +60,8 @@ export interface BackgroundCallPatch {
+   usage?: unknown
+ }
+ type Envelope = { sessionId: string; source: BackgroundEventSource }
+-export type BackgroundEvent = Envelope &
++/** 하네스가 낸 백그라운드 사실 — 기록 행 모양 그대로다(ACP 확장 `_com.orcinus-orca/background_fact` 의 `fact`). */
++export type BackgroundFact = Envelope &
+   (
+     | {
+         type: 'background.task'
+@@ -97,7 +98,8 @@ export type BackgroundEvent = Envelope &
+         error?: string
+       }
+   )
+-export type ProviderMessageEvent = Envelope & {
++/** 하네스 원본 기록 — 기록만 한다(ACP 확장 `_com.orcinus-orca/provider_message` 의 `record`). */
++export type ProviderMessageRecord = Envelope & {
+   type: 'provider.message'
+   raw: unknown
+   interpretationErrors?: string[]
+@@ -253,7 +255,7 @@ function freshTask(taskId: string, source: BackgroundEventSource): BackgroundTas
+     terminalEvidence: []
+   }
+ }
+-export function backgroundEventKey(event: BackgroundEvent | ProviderMessageEvent): string {
++export function backgroundEventKey(event: BackgroundFact | ProviderMessageRecord): string {
+   const { source, ...payload } = event
+   return JSON.stringify([source.generation, source.uuid ?? source.sequence, payload])
+ }
+@@ -286,7 +288,7 @@ function mergeTask(
+ }
+ export function applyBackgroundEvent(
+   state: BackgroundSessionState,
+-  event: BackgroundEvent
++  event: BackgroundFact
+ ): BackgroundSessionState {
+   const eventKey = backgroundEventKey(event)
+   if (state.seenEvents?.[eventKey]) return state
+diff --git a/app/src/shared/contract-opencode-activity.testfixture.ts b/app/src/shared/contract-opencode-activity.testfixture.ts
+index 309ef3d2..61576bf0 100644
+--- a/app/src/shared/contract-opencode-activity.testfixture.ts
++++ b/app/src/shared/contract-opencode-activity.testfixture.ts
+@@ -1,4 +1,4 @@
+-// OpenCode 활동 계약 표본(0341) — OpenCode 서버 이벤트(`raw`)를 활동 매퍼가 정규화한 턴 이벤트(`events`)와 백그라운드 이벤트(`providerEvents`).
++// OpenCode 활동 계약 표본(0341) — OpenCode 서버 이벤트(`raw`)를 활동 매퍼가 정규화한 턴 이벤트(`events`)와 백그라운드 사실(`facts`).
+ // 아무것도 import 하지 않는다. 생산(에이전트)은 `raw` 를 실제 매퍼에 넣어 두 목록이 표본과 같은지, 소비(창)는 두 목록을 reducer·백그라운드 상태에
+ // 넣어 오른쪽 패널(에이전트·프로세스)이 맞게 투영되는지 본다. 부모 세션 `s1` 의 `task` 도구가 자식 세션 `child` 를 연다.
+ 
+@@ -45,7 +45,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
+         }
+       },
+       events: [],
+-      providerEvents: []
++      facts: []
+     },
+     {
+       raw: {
+@@ -94,7 +94,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
+           }
+         }
+       ],
+-      providerEvents: [
++      facts: [
+         {
+           type: 'background.call',
+           sessionId: 's1',
+@@ -158,7 +158,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
+         }
+       },
+       events: [],
+-      providerEvents: []
++      facts: []
+     },
+     {
+       raw: {
+@@ -199,7 +199,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
+           parentToolRunId: 'task'
+         }
+       ],
+-      providerEvents: []
++      facts: []
+     },
+     {
+       raw: {
+@@ -249,7 +249,7 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
+           parentToolRunId: 'task'
+         }
+       ],
+-      providerEvents: [
++      facts: [
+         {
+           type: 'background.call',
+           sessionId: 's1',
+@@ -280,6 +280,6 @@ export const OPENCODE_ACTIVITY_SAMPLE = {
+   ] as {
+     raw: unknown
+     events: unknown[]
+-    providerEvents: unknown[]
++    facts: unknown[]
+   }[]
+ }
+diff --git a/app/src/shared/ipc.ts b/app/src/shared/ipc.ts
+index e83cecfb..18d74386 100644
+--- a/app/src/shared/ipc.ts
++++ b/app/src/shared/ipc.ts
+@@ -6,7 +6,6 @@ import type { NormalizedPermissionMode } from './permission-mode'
+ // continuity 언어 스냅샷(0127) — type-only.
+ import type { AgentKind } from './agent-kind'
+ import type { ArtifactRef } from './artifacts'
+-import type { BackgroundEvent, ProviderMessageEvent } from './background-task'
+ import type { ContinuityLang } from './continuity-lang'
+ import type { ProviderCatalogPresentation } from './provider-catalog'
+ import type { ResponseBoundary, ResponseBoundaryPart } from './response-boundary'
+@@ -835,8 +834,7 @@ export type NormalizedEvent =
+ // 에이전트 호스트가 지금 창·데이터 호스트로 내는 이벤트 종류마다, 같은 사실을 맡을 호스트 간 세션 이벤트다.
+ // 빈 튜플은 세션 이벤트가 맡지 않는다는 뜻이고 사유는 ADR-015 표에 있다. 선언이 컴파일되려면 지금 종류마다
+ // 한 칸이 있고 없는 종류의 칸이 없어야 한다. 새 어휘로 옮기는 handoff 가 옛 종류와 함께 지운다.
+-type RetiredEventType =
+-  NormalizedEvent['type'] | BackgroundEvent['type'] | ProviderMessageEvent['type']
++type RetiredEventType = NormalizedEvent['type']
+ type RetirementTable = {
+   'response.boundary': []
+   'session.updated': ['session.info']
+@@ -867,12 +865,6 @@ type RetirementTable = {
+   'turn.ended': []
+   'permission.requested': ['session.permission']
+   'permission.resolved': ['session.permission']
+-  'background.task': ['session.task']
+-  'background.snapshot': ['session.state']
+-  'background.call': ['session.task']
+-  'background.connection': ['session.state']
+-  'background.control': ['session.task']
+-  'provider.message': []
+ }
+ /** 인자가 `never` 가 아니면 쓰는 자리에서 컴파일 오류가 난다. */
+ type Empty<T extends never> = T
+diff --git a/app/src/shared/session-events.ts b/app/src/shared/session-events.ts
+index af86e184..562bf30e 100644
+--- a/app/src/shared/session-events.ts
++++ b/app/src/shared/session-events.ts
+@@ -4,6 +4,7 @@
+ // 에이전트 포트가 낸 모양 그대로 필드로만 싣는다. 이벤트마다의 Orcinus orca 고유 필드와 채널 전환은
+ // 새 어휘로 옮기는 handoff 가 정한다(1단계 저장 — 0359 · ADR-027). 런타임 코드를 두지 않는다.
+ import type { ArtifactRef } from './artifacts'
++import type { BackgroundFact } from './background-task'
+ import type {
+   ApprovalResolution,
+   AttachmentView,
+@@ -155,6 +156,11 @@ type OoValueTable = {
+     error?: ClassifiedError
+     failure?: TurnFailureReceipt
+     nativeMessageId?: string
++    /** 하네스 백그라운드 사실(실시간 목록 · 연결) — 기록 행 모양 그대로다. */
++    backgroundFact?: Extract<
++      BackgroundFact,
++      { type: 'background.snapshot' | 'background.connection' }
++    >
+   }
+   'session.permission': {
+     planReview?: { toolCallId: string; input: unknown }
+@@ -163,7 +169,15 @@ type OoValueTable = {
+     action?: PermissionAction
+     resolution?: ApprovalResolution
+   }
+-  'session.task': MessageGroup & { notice?: SubagentNotice; background?: true }
++  'session.task': MessageGroup & {
++    notice?: SubagentNotice
++    background?: true
++    /** 하네스 백그라운드 사실(작업 · 도구 호출 · 제어) — 기록 행 모양 그대로다. */
++    backgroundFact?: Extract<
++      BackgroundFact,
++      { type: 'background.task' | 'background.call' | 'background.control' }
++    >
++  }
+   /** 세션 확정과 패치 — 패치가 있으면 세션이 정해졌다. */
+   'session.info': { patch?: Extract<NormalizedEvent, { type: 'session.updated' }>['patch'] }
+   'session.compaction': MessageGroup
+diff --git a/docs/IPC_CONTRACT.md b/docs/IPC_CONTRACT.md
+index 95fbd483..d1134bdd 100644
+--- a/docs/IPC_CONTRACT.md
++++ b/docs/IPC_CONTRACT.md
+@@ -60,7 +60,7 @@ Composer의 `dialog`·`drag_drop`·`clipboard` 첨부는 `chat:send` 정규화 
+ | 채널 | 방향 | 요청/응답 | 규칙 |
+ |---|---|---|---|
+ | `oo:chat:backgroundState` | renderer → main | `{sessionId}` → `BackgroundSessionState` | 원본 journal·내부 중복 인덱스 제외. 재로드된 이력은 현재 live로 보지 않는다. |
+-| `oo:chat:backgroundEvent` | main → renderer | `BackgroundEvent` | DB 커밋 뒤 전달하는 task/call/snapshot/connection/control/output 이벤트. `provider.message`는 전달하지 않는다. |
++| `oo:chat:backgroundEvent` | main → renderer | `BackgroundFactEvent` | DB 커밋 뒤 전달하는 백그라운드 사실을 실은 세션 이벤트 — task/call/control 사실은 `session.task`, snapshot/connection 사실은 `session.state`의 `oo.backgroundFact`. 원본 기록(`provider.message`)은 전달하지 않는다. |
+ | `oo:chat:stopBackgroundTask` | renderer → main | `{sessionId,generation,taskId}` → void | 현재 세대의 기록된 대상만 제어. ACK는 실제 종료와 다르다. |
+ | `oo:chat:promoteBackgroundTask` | renderer → main | `{sessionId,generation,toolUseId}` → void | 현재 연결의 등록된 foreground Bash/PowerShell을 동일 실행 그대로 단건 전환한다. 빈 ID·이전 세대·중복·비대상은 거부한다. SDK false/예외·15초 응답 제한도 reject하며 늦은 응답은 다른 runtime에 반영하지 않는다. |
+ 
+diff --git a/docs/arch/backend/adapters.md b/docs/arch/backend/adapters.md
+index 16c823c5..036bf0f3 100644
+--- a/docs/arch/backend/adapters.md
++++ b/docs/arch/backend/adapters.md
+@@ -38,7 +38,7 @@ Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `feat
+ 
+ #### OpenCode 실행과 native 저장소
+ 
+-`opencode/v1/activity.ts`는 소유 prompt의 task metadata가 지정한 child만 수집한다. child 텍스트·도구는 root 세션과 parentToolRunId로 저장하며 도구 ID는 native session으로 구분한다. child 종료·오류·usage는 root 응답을 종료하지 않는다. task와 셸의 수신 상태·로그는 providerEvents의 background.call journal로 보존한다. native background launch는 실제 완료 통지를 받을 때까지 canonical 작업을 pending으로 유지하며 독립 프로세스 제어는 제공하지 않는다. 추가 컨텍스트 폴더는 system 문맥의 JSON 목록으로 전달하며 native 도구 승인은 유지한다.
++`opencode/v1/activity.ts`는 소유 prompt의 task metadata가 지정한 child만 수집한다. child 텍스트·도구는 root 세션과 parentToolRunId로 저장하며 도구 ID는 native session으로 구분한다. child 종료·오류·usage는 root 응답을 종료하지 않는다. task와 셸의 수신 상태·로그는 ACP 확장 `_com.orcinus-orca/background_fact`로 낸 `background.call` 사실의 journal로 보존한다. native background launch는 실제 완료 통지를 받을 때까지 canonical 작업을 pending으로 유지하며 독립 프로세스 제어는 제공하지 않는다. 추가 컨텍스트 폴더는 system 문맥의 JSON 목록으로 전달하며 native 도구 승인은 유지한다.
+ 
+ 앱은 `createOpenCodeAdapter`를 통해 `SessionAdapter`를 받고, `opencode/implementation.ts`의 전송·서버 수명·설정 로더 계약만 사용한다. 구체 adapter/server 생성은 `opencode/v1/index.ts`가 담당한다. 버전 디렉터리를 직접 소비하거나 버전 구현끼리 참조하는 import는 ESLint가 차단한다. 다른 버전 구현은 같은 계약을 제공하고 중립 진입점에서 선택해야 하며, 현재 실행 가능한 구현은 1.x다.
+ 
+diff --git a/docs/arch/backend/background-tasks.md b/docs/arch/backend/background-tasks.md
+index 0fd018c6..7cdeba96 100644
+--- a/docs/arch/backend/background-tasks.md
++++ b/docs/arch/backend/background-tasks.md
+@@ -4,13 +4,13 @@
+ 
+ ## 수신과 상태
+ 
+-`ClaudeBackgroundMapper`는 SDK 메시지를 원본 `provider.message`와 해석된 `BackgroundEvent`로 나눈다. `SessionRuntime`은 이 경로를 일반 턴 프레임과 draining 판정보다 먼저 소비한다. 메인 result·턴 취소·listen 종료는 작업의 종료 증거가 아니다. 프로세스 종료는 연결 상태에 기록한다.
++`ClaudeBackgroundMapper`는 SDK 메시지를 원본 기록(`ProviderMessageRecord`, 종류 `provider.message`)과 해석된 백그라운드 사실(`BackgroundFact`)로 나눈다. 어댑터는 둘을 ACP 확장 갱신 `_com.orcinus-orca/provider_message`(`record`)·`_com.orcinus-orca/background_fact`(`fact`)로 처리기 client 에 내고(`agent/adapters/common/acp-background-facts.ts`), 그 메시지의 묶음보다 먼저 낸다. `SessionRuntime`은 현재 채널의 이 알림을 받은 차례대로 일반 턴 프레임과 draining 판정과 무관하게 관찰자에 넘긴다. 메인 result·턴 취소·listen 종료는 작업의 종료 증거가 아니다. 프로세스 종료는 연결 상태에 기록한다.
+ 
+-백그라운드 상태의 원천은 정본 이벤트 하나다. Claude(`ClaudeBackgroundMapper`)와 OpenCode(`OpenCodeActivityMapper`)는 하네스 신호를 어댑터 안에서 `BackgroundEvent`로 정규화해 `providerEvents`로만 백그라운드 사실을 낸다. main은 `subagent.task`나 도구 결과로 백그라운드 상태를 추적하지 않는다 — `subagent.task`는 transcript 카드 정착과 중단 요청의 id 상관표에만 쓴다. OpenCode는 child 세션 등록·백그라운드 표시와 같은 호출에서 `background.call`·`background.task`를 낸다.
++백그라운드 상태의 원천은 백그라운드 사실 하나다. Claude(`ClaudeBackgroundMapper`)와 OpenCode(`OpenCodeActivityMapper`)는 하네스 신호를 어댑터 안에서 `BackgroundFact`로 정규화해 ACP 확장 `_com.orcinus-orca/background_fact`로만 낸다 — 어댑터 묶음(`ProviderMessageBatch`)은 사실을 싣지 않는다. main은 `subagent.task`나 도구 결과로 백그라운드 상태를 추적하지 않는다 — `subagent.task`는 transcript 카드 정착과 중단 요청의 id 상관표에만 쓴다. OpenCode는 child 세션 등록·백그라운드 표시와 같은 호출에서 `background.call`·`background.task`를 낸다.
+ 
+ 정본 이벤트를 한 번도 내지 않은 세션은 빈 상태다 — 대기 아님, 개수 0, 백그라운드 판정 false이고 중단 확정 대기는 즉시 끝난다. DEV 전용 mock 어댑터(`adapters/claude/mock*.ts`)는 정본 이벤트를 내지 않으므로 그 세션의 백그라운드 시나리오는 빈 상태로 동작한다.
+ 
+-`HistoryWriter.persistProviderEvent`는 원본과 작업 이벤트를 전용 DB journal에 먼저 커밋한다. 세션 init보다 먼저 온 이벤트는 세션 행 생성까지 보관한다. 원본은 일반 transcript·FTS·wire log·renderer 채널로 전달하지 않는다. 새 프로세스는 별도 generation을 갖고, 재로드된 journal은 과거 이력으로 복원한다.
++기록 요청(`provider.event`)은 사실을 그 사실을 실은 세션 이벤트(작업·도구 호출·제어는 `session.task`, 실시간 목록·연결은 `session.state`의 `oo.backgroundFact`)로, 원본은 원본 기록 그대로 싣는다(`shared/background-fact-event.ts`). `HistoryWriter.persistProviderEvent`는 그 값을 전용 DB journal에 기록 행 모양 그대로 먼저 커밋하고, 커밋된 사실만 같은 세션 이벤트로 창(`oo:chat:backgroundEvent`)에 보낸다. 세션 init보다 먼저 온 값은 세션 행 생성까지 보관한다. 원본은 일반 transcript·FTS·wire log·renderer 채널로 전달하지 않는다. 새 프로세스는 별도 generation을 갖고, 재로드된 journal은 과거 이력으로 복원한다.
+ 
+ `BackgroundTaskTracker`의 상태 정본은 shared의 순수 reducer다. taskId, toolUseId, agentId는 서로 다른 식별자다. 명시적 연결이 없는 Agent 실행 영수증은 호출에 남으며 임의 taskId를 만들지 않는다. 최신 전체 snapshot은 첫 수신부터 live 집합을 교체하고 snapshot에만 있는 작업도 표시한다. 집합에서 빠진 사실은 terminal 상태를 만들지 않는다. 비동기 작업의 대기 여부와 비ambient live 개수는 별도로 계산한다. Spark 개수는 shared `countedBackgroundTaskIds`의 길이이며 live 현재성이 미확립이면 빈 집합이다. renderer도 이 집합을 백그라운드 증거로 읽고 과거 관측을 보존한다. live 현재성이 확립된 정상 상태에서는 실행 중 작업 집합과 Spark 집합이 같다. live 포함 전의 실행 영수증, 첫 live 전의 시작·재연결, live 갱신 전의 종료 통지는 일시 차이를 만들 수 있다.
+ 

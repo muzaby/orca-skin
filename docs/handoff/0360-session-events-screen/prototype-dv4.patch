@@ -1,0 +1,14 @@
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.ts b/app/src/renderer/src/features/chat/store/chatStore.ts
+index 052dd1772..d1fbb1802 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.ts
+@@ -1297,8 +1297,8 @@ export function onHostLifecycle(event: HostLifecycleEvent): void {
+       retryable: true
+     } as const
+     for (const key of Object.keys(getState().sessions)) {
+-      dropPendingSends(key)
+       dispatchTo(key, { type: 'HOST_LOST', error })
++      dropPendingSends(key)
+     }
+     return
+   }

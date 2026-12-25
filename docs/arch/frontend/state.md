@@ -1,7 +1,7 @@
 # Frontend Architecture — State Management (상태관리·Zustand·멀티세션)
 
 > 이 문서의 독자: AI agent (1순위), 팀 동료 (2순위)
-> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [../backend/provider-runtime.md](../backend/provider-runtime.md), [rendering.md](./rendering.md)
+> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [../backend/provider-runtime.md](../backend/provider-runtime.md), [rendering.md](./rendering.md), [ADR-028](../../decisions/028-session-events-screen.md)(창 세션 이벤트 · 끝/버블/Work 구간), [ADR-031](../../decisions/031-send-progress.md)(진행 표시의 시작과 끝)
 > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
 
 ## 1. 상태 관리
@@ -14,9 +14,9 @@
 
 `ChatState.agentKind`는 `code|work`, `agentKindLocked`는 초안의 첫 전송 이후 변경 방지 상태다. 새 대화는 Code로 시작하며 첫 전송 전 토글은 종류와 허용 권한 모드를 함께 정착시킨다. 입력·첨부·cwd·추가 폴더·Git 선택은 유지한다. 준비 실패 후 같은 초안을 다시 보내도 잠금은 유지한다. Main은 별도로 DB와 live lease의 출생값을 검사한다.
 
-전송·busy 후속·fork/handoff는 같은 세션 종류를 전달한다. 현재 DB와 목록 출력은 `code|work`를 필수로 갖는다. `LOAD_SESSION`의 `readLegacyAgentKind`만 구형 `coding` 또는 필드 누락을 `code`로 복원하며, 그 외 값은 오류다. 새 출생의 기본 선택과 구형 읽기를 분리하고 초안 목록은 엄격히 검증한 종류를 사용한다. 역할은 backend·provider와 별도 축이며 Composer 권한 정책은 종류와 실제 모델을 함께 사용한다. `response.boundary`도 다른 세션 이벤트처럼 소유 sessionId에만 라우팅하며 삭제된 세션을 되살리지 않는다.
+전송·busy 후속·fork/handoff는 같은 세션 종류를 전달한다. 현재 DB와 목록 출력은 `code|work`를 필수로 갖는다. `LOAD_SESSION`의 `readLegacyAgentKind`만 구형 `coding` 또는 필드 누락을 `code`로 복원하며, 그 외 값은 오류다. 새 출생의 기본 선택과 구형 읽기를 분리하고 초안 목록은 엄격히 검증한 종류를 사용한다. 역할은 backend·provider와 별도 축이며 Composer 권한 정책은 종류와 실제 모델을 함께 사용한다. 응답 경계(`session.state`)도 다른 세션 이벤트처럼 소유 sessionId에만 라우팅하며 삭제된 세션을 되살리지 않는다.
 
-공유 권한 정책은 종류·모델·모드 선택과 세션 복원에서 적용한다. 지원하지 않는 auto는 Work에서 default, Code에서 accept_edits로 정착한다. Work의 plan·accept_edits·dont_ask 선택은 default로 정착하며 계획 승인 후에도 default를 사용한다. 라이브 권한 응답은 요청 세대와 대상 세션을 확인한 뒤 Main이 적용한 모드를 반영하고, 실패 시 정책상 유효한 다음 요청값을 남기되 칩에 권한 적용 실패를 표시하여 SDK에 적용된 모드로 오해하지 않게 한다. 실제 실행 모델로 보정한 값은 session.updated의 권한 patch로 동기화한다.
+공유 권한 정책은 종류·모델·모드 선택과 세션 복원에서 적용한다. 지원하지 않는 auto는 Work에서 default, Code에서 accept_edits로 정착한다. Work의 plan·accept_edits·dont_ask 선택은 default로 정착하며 계획 승인 후에도 default를 사용한다. 라이브 권한 응답은 요청 세대와 대상 세션을 확인한 뒤 Main이 적용한 모드를 반영하고, 실패 시 정책상 유효한 다음 요청값을 남기되 칩에 권한 적용 실패를 표시하여 SDK에 적용된 모드로 오해하지 않게 한다. 실제 실행 모델로 보정한 값은 `session.info` 의 권한 patch(`oo.patch.permissionMode`)로 동기화한다.
 
 `agentPanelInitialized`는 하네스·에이전트 정책에 따른 기본 작업 패널의 최초 열기와 이후 사용자 선택을 구분한다. Claude Work와 OpenCode Code는 첫 전송/처음 로드에서 기본 `task` 타일을 추가하며, 표시 필터는 닫힌 배치를 보존한다. 캐시 복귀·다음 턴은 닫은 패널을 다시 열지 않는다. 입력 복원 신호는 대상 세션과 단조 순번을 갖고, 기본 교체와 작업 질문의 추가 모드를 구분한다. 실제 초안·첨부는 기존 입력 controller가 소유한다.
 
@@ -34,7 +34,7 @@
 
 뒤로 가면 아래 층의 스크롤과 원래 버튼의 초점을 복원한다. OpenCode의 종료된 셸 행처럼 버튼이 사라졌으면 요약의 변경 사항 버튼으로 돌아간다. 닫기는 스택을 비우며 세션 이동은 대기 중인 미리보기를 취소한다. 산출물 카탈로그의 뷰어는 카탈로그 화면에서 별도로 관리한다.
 
-> **현재**: chat은 `features/chat/store/chatStore.ts`의 `sessions: Record<key, { session, live }>` + `activeKey` 외피를 갖는다(키 = sessionId, 새 채팅 = `NEW_CHAT_KEY` 슬롯 → `session.updated` 시 승격). Backend/Sessions/Projects/Cost는 feature별 Zustand store가 소유하고, projects 초기 조회는 `app/boot/steps`가 수행한다. Tweaks는 `TweakProvider` 인스턴스의 store와 필드 selector로 연결하며 Skills/Agents는 기존 hook 진입점을 유지한다.
+> **현재**: chat은 `features/chat/store/chatStore.ts`의 `sessions: Record<key, { session, live }>` + `activeKey` 외피를 갖는다(키 = sessionId, 새 채팅 = `NEW_CHAT_KEY` 슬롯 → `session.info` 시 승격). Backend/Sessions/Projects/Cost는 feature별 Zustand store가 소유하고, projects 초기 조회는 `app/boot/steps`가 수행한다. Tweaks는 `TweakProvider` 인스턴스의 store와 필드 selector로 연결하며 Skills/Agents는 기존 hook 진입점을 유지한다.
 > **채택된 결정(이행 완료)**: 단일 root 대신 **feature 별 store + chat 의 sessions Record** 로 수렴 — `chatReducer` 는 세션-단위 순수 함수로 유지하고 **store 가 `ev.sessionId` 키 라우팅을 담당**한다(reducer 테스트·불변식 보존, "액션에 sessionId 인자" 안의 대체 — 사용자 결정 2026-06-11, handoff 0013). 세션 완료의 미확인 표시는 아래의 transient 상태로 관리한다.
 
 ### 1.1 상태 분류
@@ -56,7 +56,7 @@
 | 입력창 상태 | 항상 mount되는 `ComposerInputController` 로컬 `DraftSnapshot` | — | revision, text, selectionStart/End, composing |
 | UI 인터랙션 (hover/focus/모달) | 컴포넌트 로컬 `useState` | — | DebugPanel 펼침 여부 |
 
-세션 주의 표시는 `sessionsStore.unseenAttention`이 목록 엔티티와 분리해 세션별 마지막 사유(`completed`·`awaiting-response`)를 보관한다. `chatStore`가 정확히 라우팅한 `turn.ended`와 `permission.requested`를 각각 `subscribeTurnEnd`·`subscribeResponseRequest`로 알리며, app의 `subscribeSessionAttention`이 sessions 액션에 연결한다. 항상 마운트되는 `RootGate`의 `useSessionAttentionSubscription`이 구독 수명을 소유하므로 로그인 게이트 동안에도 주의 표시와 생성 중 집합이 갱신된다. `useSessionCompletion`은 실제 라우트와 draft 상태에서 계산한 열람 세션만 전달하고, 메인 셸 정리 때 `null`로 비운다. 게이트 동안 완료·응답 요청은 열람 없음으로 처리하며 재통과 뒤 현재 경로 세션을 열면 확인 처리한다. 생성 중 집합(`generatingSessionIds`)은 chat 엔트리의 `inflight`·응답 요청에서 파생해 app이 투영하며 행 오른쪽 상태 칸에서 주의 표시보다 앞선다. 주의 표시는 현재 열린 세션에 만들지 않으며, 열기에서 확인 처리하고 목록 재조회에 유지한다. 삭제는 표시를 정리하며 앱 재시작 후에는 복원하지 않는다. 중간 메시지·오류·중단·삭제된 세션의 늦은 신호는 새 완료 표시를 만들지 않고, 세션 ID가 없거나 미확정 draft로 폴백한 요청은 새 응답 대기 표시를 만들지 않는다.
+세션 주의 표시는 `sessionsStore.unseenAttention`이 목록 엔티티와 분리해 세션별 마지막 사유(`completed`·`awaiting-response`)를 보관한다. `chatStore`가 정확히 라우팅한 턴 종료(`session.state`)와 권한 요청(`session.permission`)을 각각 `subscribeTurnEnd`·`subscribeResponseRequest`로 알리며, app의 `subscribeSessionAttention`이 sessions 액션에 연결한다. 항상 마운트되는 `RootGate`의 `useSessionAttentionSubscription`이 구독 수명을 소유하므로 로그인 게이트 동안에도 주의 표시와 생성 중 집합이 갱신된다. `useSessionCompletion`은 실제 라우트와 draft 상태에서 계산한 열람 세션만 전달하고, 메인 셸 정리 때 `null`로 비운다. 게이트 동안 완료·응답 요청은 열람 없음으로 처리하며 재통과 뒤 현재 경로 세션을 열면 확인 처리한다. 생성 중 집합(`generatingSessionIds`)은 chat 엔트리의 `inflight`·응답 요청에서 파생해 app이 투영하며 행 오른쪽 상태 칸에서 주의 표시보다 앞선다. 주의 표시는 현재 열린 세션에 만들지 않으며, 열기에서 확인 처리하고 목록 재조회에 유지한다. 삭제는 표시를 정리하며 앱 재시작 후에는 복원하지 않는다. 중간 메시지·오류·중단·삭제된 세션의 늦은 신호는 새 완료 표시를 만들지 않고, 세션 ID가 없거나 미확정 draft로 폴백한 요청은 새 응답 대기 표시를 만들지 않는다.
 
 ### 1.2 chat store 구조 (실제 정의 요약)
 
@@ -75,15 +75,16 @@ interface SessionEntry {
 }
 ```
 
-- **키 라우팅 (0013)**: IPC 이벤트는 `ev.sessionId` 로 해당 엔트리에 라우팅 — 비활성 세션의 턴이 백그라운드 누적되고 활성 UI 를 깨우지 않는다. sessionId 없는 이벤트는 활성 폴백, 미지 sessionId(엔트리 삭제 후 늦은 도착)는 폐기. `session.updated` 가 `NEW_CHAT_KEY` 엔트리를 sessionId 키로 승격(활성이면 activeKey 추종 — `useChatRouteSync` 방향 2 의 URL 승격 트리거).
+- **키 라우팅 (0013)**: IPC 이벤트는 `ev.sessionId` 로 해당 엔트리에 라우팅 — 비활성 세션의 턴이 백그라운드 누적되고 활성 UI 를 깨우지 않는다. sessionId 없는 이벤트는 활성 폴백, 미지 sessionId(엔트리 삭제 후 늦은 도착)는 폐기. `session.info` 가 `NEW_CHAT_KEY` 엔트리를 sessionId 키로 승격(활성이면 activeKey 추종 — `useChatRouteSync` 방향 2 의 URL 승격 트리거).
+- **진행 표시(`inflight`)** — 이 창이 메시지를 보낸 순간, 또는 채널 세션의 `running`·`requires_action` 에서 켜진다. 스피너 · 상태 표시 · 중단 버튼 · 사이드바의 생성 중 표시가 이 값을 읽는다. 무엇이 끄는지는 보낸 입력의 단계(`ChatState.sendStage`, 규칙은 `lib/sessionEventState.ts`)가 정한다 — 그 응답의 `running` 을 본 뒤에는 끝 사유 있는 `idle` 하나이고, 그 전에는 거절·회수·오류·실패 영수증과 (에이전트가 받은 뒤의) 빈 점유다. `running` 전에 온 `idle` 은 앞 응답의 끝이므로 진행을 바꾸지 않는다. 세션 id 전의 멈춤은 에이전트에 닿지 않으므로 표시만 끈다 — 보내기는 끝나지 않았고(`sendOutstanding`), `session.info` 가 세션 id 를 주면 표시를 다시 켠다. 이력을 불러올 때만 점유 스냅숏으로 켠다. Decision rationale: [ADR-031](../../decisions/031-send-progress.md)
 - **새 대화의 하네스** — `chatStore`의 마지막 백엔드를 새 대화·프로젝트 랜딩에 적용한다. 모델 선택과 OpenCode 사용 불가로 인한 자동 Claude 전환은 결정 즉시 `lastBackend`에 저장한다. 설치 상태가 복구돼도 기본값은 되돌리지 않는다. 기존 세션 재열기·분기·핸드오프 초안은 원본 하네스를 유지하며, 그 안의 모델 선택은 새 대화 기본값을 바꾸지 않는다.
 - **세션 재열기** — sessions Record의 기존 화면을 즉시 표시하면서 IPC로 native 이력을 갱신한다. 요청 세대·삭제·live 이벤트·낙관 전송 경합을 확인해 늦은 응답을 버린다. 갱신은 모델·권한·패널 선택을 보존하고 실패는 기존 화면과 함께 안내한다. LRU cap은 Future Scope.
 - **마지막 사용 모델** — 사용자 입력이 소비된 턴의 provider와 정확한 model 식별자([1m] 포함)를 세션 메타에 함께 기록한다. cold load는 그 모델을 Composer에 복원하고 alias는 현재 catalog로 채운다. 캐시된 세션 재열기는 더 최신인 로컬 선택을 보존한다. 새 모델 기록이 없는 레거시 세션은 마지막 telemetry 모델을 사용하고, 그 기록도 없으면 provider 기본 모델로 시작한다.
 - **기본 승인** — 명시적인 사용자 선택과 기본 선호를 구별한다. Claude 모델이 확정되면 지원 정책에 따라4.6 이상 모델은 자동 승인을 기본으로 사용한다. 모델 미정/미지원은 종류별 fallback이며 사용자가 고른 승인 모드는 모델 전환으로 덮지 않는다. OpenCode의 기본 정책은 별도다.
-- 스트리밍 델타 누적(구 `pendingDelta`/`pendingReasoning`)은 **reducer 에서 제거** — 엔트리별 `live` 슬라이스가 소유하고, `message.completed`(완성본 페이로드)·`telemetry`(잔여분 `COMMIT_PENDING_TEXT` 폴백) 시 parts 로 커밋된다.
+- 스트리밍 델타 누적(구 `pendingDelta`/`pendingReasoning`)은 **reducer 에서 제거** — 엔트리별 `live` 슬라이스가 소유하고, `session.message` (`agent_message`)(완성본 페이로드)·`telemetry`(잔여분 `COMMIT_PENDING_TEXT` 폴백) 시 parts 로 커밋된다.
 - 컴포넌트 접근은 selector 훅(`useChatSession`/`useLiveText`/`useLiveReasoning` — 활성 엔트리 구독)과 안정 액션 묶음 `chatActions`, imperative read 는 `getActiveChatSession()` 이다. 채팅 상태는 Context 로 전파하지 않는다.
 - 코얼레서는 단일 FIFO(세션 간 순서도 보존)이며 delta window를 `DeltaEvent[]`로 넘긴다. store는 batch 전체를 단일 `setState` transaction으로 반영해 flush당 notification을 1회로 제한한다. 세션 전환 시 dispose 하지 않는다(키 라우팅이 스테일 오염 방지).
-- 엔트리 교체는 store 내부 `patchEntry`가 소유한다. reducer가 같은 상태를 돌려주면 root 참조와 구독을 유지한다. `message.completed`와 `telemetry`의 committed/live 반영도 같은 transaction에서 처리하고, 다음 대기 입력 전송은 기존 이벤트 처리 순서를 따른다.
+- 엔트리 교체는 store 내부 `patchEntry`가 소유한다. reducer가 같은 상태를 돌려주면 root 참조와 구독을 유지한다. `session.message` (`agent_message`)와 `telemetry`의 committed/live 반영도 같은 transaction에서 처리하고, 다음 대기 입력 전송은 기존 이벤트 처리 순서를 따른다.
 - 파일 자동완성 조회 수명은 cwd·디렉토리·활성 토큰 유무로 정한다. 같은 디렉토리의 prefix·caret 변화는 진행 중 listing을 유지하며 후보 필터와 선택은 최신 match를 사용한다.
 
 #### 1.2.1 Git 패치와 댓글 범위
@@ -121,7 +122,7 @@ interface SessionEntry {
 
 - **구조**: feature 별 store + chat 의 `sessions: Record<key, SessionEntry>` 외피(§1.2). `Map<sessionId, store>` factory 는 채택하지 않았다 — 전역 공유 필드용 root store 가 또 필요해지고 영속성 hydration 이 2회가 된다(선택 근거는 handoff 0008·0013 plan).
 - **선택적 리렌더**: `useChatSession(selector)`·`useLiveText` 등 selector 구독으로 비활성 세션의 델타 누적이 활성 UI 를 깨우지 않는다(§1.2 · rendering.md §1.2). `ChatProvider` 는 부팅 effect(`bootstrapChat()`)만 가지며 Context·useReducer 를 쓰지 않는다.
-- **외부 dispatch**: IPC `oo:chat:event` 핸들러가 React 트리 밖에서 코얼레서 → `chatStore` 로 직접 넣는다(ux-domains.md §3.2). 모든 `NormalizedEvent` 가 `sessionId` 를 가져 store 가 키 라우팅한다(GLOSSARY NormalizedEvent).
+- **외부 dispatch**: IPC `oo:chat:event` 핸들러가 React 트리 밖에서 코얼레서 → `chatStore` 로 직접 넣는다(ux-domains.md §3.2). 모든 `SessionEvent` 가 `sessionId` 를 가져 store 가 키 라우팅한다(GLOSSARY 세션 이벤트).
 - **슬라이스**: 세션별 `sessions[key]`(`session`·`live`·`subagentMeta`·`pendingSteer` …) — `inflight` 도 세션별이다. 전역은 feature store(§1.1 표).
 - **세션 삭제**: 엔트리 제거 + 진행 중 턴 abort.
 - **사이드바 슬롯**: `app/hooks/useSidebarSlots.tsx` 의 `projectsSlot`·`pinnedSlot`·`sessionsSlot`·`footerSlot` 을 `AppLayout` 이 props 로 받는다 — `shared/ui/` presentational 규칙(layers.md §1.1) 유지.
@@ -152,7 +153,7 @@ Context에는 provider 수명 동안 같은 store를 전달한다. 소비자는 
 
 `sessionsStore`는 최근·프로젝트 조회에서 같은 항목 비교와 병합을 사용한다. 같은 값의 행은 기존 참조를 유지하고, 실제 변경이 생길 때 `byId`를 복사한다. 최근 조회는 이미 조회한 `projectSessionIds` 버킷의 신규·이동 소속을 같은 store transaction에서 재조정하며, 지각 프로젝트 응답은 더 최신 recent 행과 소속을 덮지 않는다. 최근 조회의 GC는 재조정된 프로젝트 membership이 참조하는 행과 최근 결과를 보존한다. 같은 고정 시각의 정렬에도 영향을 주는 객체 키 순서는 기존 프로젝트→최근 구성 순서를 유지한다. 미조회 프로젝트와 조회한 빈 목록은 구분한다.
 
-프로젝트 landing의 새 대화는 프로젝트 `cwd`를 우선하고 경로가 없으면 OS Desktop을 쓴다. 초기 Desktop 응답은 아직 cwd가 없는 미확정 대화에만 적용하며, 프로젝트 목록의 지각 응답도 사용자가 선택한 cwd를 덮지 않는다. 직접 프로젝트 URL의 목록 로딩 중에는 Composer를 노출하지 않는다. `useChatRouteSync`는 `/new`나 `/projects/:id`의 실제 pathname 진입에서만 초안을 초기화하고, 같은 경로의 카탈로그 갱신은 cwd 초기화만 멱든하게 완료한다. Main이 `session.updated.patch.projectId`로 연결과 sessionId를 확정하면 현재 본문을 보존한 채 `/chat/<id>`로 한 번 replace하고, 최근·조회된 프로젝트 membership을 같이 갱신한다.
+프로젝트 landing의 새 대화는 프로젝트 `cwd`를 우선하고 경로가 없으면 OS Desktop을 쓴다. 초기 Desktop 응답은 아직 cwd가 없는 미확정 대화에만 적용하며, 프로젝트 목록의 지각 응답도 사용자가 선택한 cwd를 덮지 않는다. 직접 프로젝트 URL의 목록 로딩 중에는 Composer를 노출하지 않는다. `useChatRouteSync`는 `/new`나 `/projects/:id`의 실제 pathname 진입에서만 초안을 초기화하고, 같은 경로의 카탈로그 갱신은 cwd 초기화만 멱든하게 완료한다. Main이 `session.info` 의 `oo.patch.projectId`로 연결과 sessionId를 확정하면 현재 본문을 보존한 채 `/chat/<id>`로 한 번 replace하고, 최근·조회된 프로젝트 membership을 같이 갱신한다.
 
 `/new`의 프로젝트 선택 팝업은 페이지가 전달한 catalog의 폴더 기반 항목을 검색한다. 기존 행은 cwd와 pendingProjectId를 함께 선택하고, 추가 폴더는 현재 목록에서 경로가 일치하는 ID 또는 null을 적용한다. 폴더 선택만으로 등록하지 않으며 첫 전송의 Main binding과 projectCreated 이벤트가 등록·목록 갱신을 담당한다. 초안마다 메모리 generation을 부여해 모달 결과 적용 직전에 활성 키·generation·미전송·idle을 검사한다. 성공한 선택만 lastCwd로 기억하고 같은 경로 재선택은 Git·참조 폴더 문맥을 보존한다.
 
@@ -175,7 +176,7 @@ Sidebar는 고정됨→프로젝트→최근 대화 순서다. 고정 프로젝�
 | 항목 | 현재 | 위치 |
 |---|---|---|
 | `ChatState` 외피 | `sessions: Record<key, SessionEntry>` + `activeKey` — reducer 는 세션 1개 단위 순수 함수 | `features/chat/store/chatStore.ts` |
-| 이벤트 출처 식별 | 모든 `NormalizedEvent` 가 `sessionId` 를 갖고 store 가 키 라우팅한다(GLOSSARY NormalizedEvent) | `app/src/shared/ipc.ts` |
+| 이벤트 출처 식별 | 모든 `SessionEvent` 가 `sessionId` 를 갖고 store 가 키 라우팅한다(GLOSSARY 세션 이벤트) | `app/src/shared/session-events.ts` |
 | IPC 1채널 | `oo:chat:event` 하나 — Electron `webContents.send` 가 ordered + lossless 를 보장하므로 별도 메시지큐를 두지 않는다 | — |
 | 세션 전환 수단 | 사이드바 목록(고정됨 · 프로젝트 · 최근 대화, §1.6) — 세션 탭 UI 는 두지 않았다 | `app/Sidebar.tsx` · `features/sessions/` |
 | 비활성 세션 알림 | 오른쪽 상태 칸 — 생성 중 회색 원호 · 비열람 완료/응답 대기 파란 공, 주의 표시는 세션을 열면 해제 | `sessionsStore.unseenAttention` |

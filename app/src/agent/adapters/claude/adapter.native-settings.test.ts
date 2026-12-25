@@ -65,7 +65,7 @@ const request = (): TurnRequest => ({
   cwd,
   text: 'hello',
   env: { CLAUDE_CONFIG_DIR: root },
-  extensions: { skills: [], hooks: { normalized: {} } }
+  extensions: { skills: [] }
 })
 const send = async (adapter: ClaudeAdapter): Promise<Options> => {
   const live = await sendPrepared(adapter, request())

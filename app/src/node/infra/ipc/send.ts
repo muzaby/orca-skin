@@ -1,21 +1,21 @@
 // main→renderer push 헬퍼. 특정 owner 없는 브로드캐스트(concurrency·sessionTitle)와 turn owner
 // 타깃 전송(chatEvent·installStatus)을 한 곳에 모은다. 버스 팬아웃 이득이 없는 renderer push 는
-// 여기 직접 호출을 유지한다(bus-events.ts 주석 참조 — 과도한 버스화 금지).
+// 여기 직접 호출을 유지한다(세션 발행기 출구는 에이전트 호스트 쪽 — ADR-016).
 
 import {
   CHANNELS,
   type ConcurrencyEvent,
   type HarnessAvailability,
   type InstallStatus,
-  type NormalizedEvent,
   type ProviderPlatformState,
   type SessionTitleEvent,
   type UpdateProgress,
   type UpdateState
 } from '../../../shared/ipc'
 
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFactEvent } from '../../../shared/background-fact-event'
 import type { ScheduledPromptStart } from '../../../shared/scheduled-tasks'
+import type { SessionEvent } from '../../../shared/session-events'
 import type {
   ExtensionsChanged,
   NativeResourcesChanged,
@@ -42,19 +42,19 @@ export function broadcastNativeResourcesChanged(event: NativeResourcesChanged): 
 }
 
 // Canonical task facts use a separate channel; provider raw messages never enter wire logging.
-export function broadcastBackgroundEvent(event: BackgroundEvent): void {
+export function broadcastBackgroundEvent(event: BackgroundFactEvent): void {
   broadcast(CHANNELS.chatBackgroundEvent, event)
 }
 
 // wire 플래그 정본은 wire-log.ts(electron 비의존, 0068) — 기존 import 경로 무회귀 re-export.
 export { setWireLog } from './wire-log'
 
-export function sendChatEvent(client: ClientRef, ev: NormalizedEvent): void {
+export function sendChatEvent(client: ClientRef, ev: SessionEvent): void {
   wireLog(ev.type, ev)
   client.send(CHANNELS.chatEvent, ev)
 }
 
-export function broadcastChatEvent(ev: NormalizedEvent): void {
+export function broadcastChatEvent(ev: SessionEvent): void {
   wireLog(ev.type, ev)
   broadcast(CHANNELS.chatEvent, ev)
 }

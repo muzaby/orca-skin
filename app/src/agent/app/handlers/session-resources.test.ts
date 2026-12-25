@@ -7,7 +7,10 @@ import type { NativeResource, NativeResources } from '../../../shared/native-res
 import type { GovernedLiveTurn } from '../../../node/contracts/ports'
 import { ProjectResourceSync } from '../project-resource-sync'
 import { registerSessionResourceHandlers } from './session-resources'
-import { invokeChannel, resetTestTransport } from '../../../node/infra/ipc/test-transport.testfixture'
+import {
+  invokeChannel,
+  resetTestTransport
+} from '../../../node/infra/ipc/test-transport.testfixture'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 
 const request = {

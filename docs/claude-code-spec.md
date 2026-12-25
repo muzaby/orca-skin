@@ -165,7 +165,7 @@ API 요청이 재시도 가능한 오류로 실패하면 Claude Code 가 재시�
 | `uuid` | 문자열 | 고유 이벤트 식별자 |
 | `session_id` | 문자열 | 소속 세션 |
 
-⛔ **대체됨 (§13)** — Phase 1 은 위 네 이벤트를 구 ClaudeCodeAdapter 가 1차 파싱해 구 `ChatEvent` 로 정규화했다. 현행은 SDK 메시지를 `adapters/claude/map.ts` 의 `claudeToNormalized` 가 `NormalizedEvent` 로 **직접** 정규화한다 — 아래 대응은 그 매핑의 전신으로 읽는다([provider-runtime.md §2](./arch/backend/provider-runtime.md)).
+⛔ **대체됨 (§13)** — Phase 1 은 위 네 이벤트를 구 ClaudeCodeAdapter 가 1차 파싱해 구 `ChatEvent` 로 정규화했다. 현행은 SDK 메시지를 `adapters/claude/map.ts` 가 어댑터 내부 `HarnessEvent` 로 **직접** 해석해 ACP v2 로 출력한다 — 아래 대응은 그 매핑의 전신으로 읽는다([provider-runtime.md §2](./arch/backend/provider-runtime.md)).
 
 | Claude Code 이벤트 | 정규화 후 구 `ChatEvent.type` | 비고 |
 |---|---|---|
@@ -304,7 +304,7 @@ claude -p "Continue that review" --resume "$session_id"
 ✅ **Orcinus orca v1 채택** — 세션 이어가기를 사용한다. 아래 CLI 형태는 Phase 1 기준이고, 현행은 같은 의미의 SDK `options.resume` 이다(§13). 동작:
 
 1. 첫 턴: `claude -p "<text>" --output-format stream-json` (resume 없음)
-2. 어댑터가 첫 `system/init` 이벤트에서 `session_id` 추출 → 세션 초기화 이벤트로 Renderer 에 전달 (현행 와이어는 `NormalizedEvent` 의 `session.updated`)
+2. 어댑터가 첫 `system/init` 이벤트에서 `session_id` 추출 → 세션 초기화 이벤트로 Renderer 에 전달 (현행 와이어는 `SessionEvent` 의 `session.info`)
 3. Renderer 는 `sessionId` 변수 1개만 메모리에 보유
 4. 2턴부터: `claude -p "<text>" --output-format stream-json --resume <sessionId>`
 
@@ -391,7 +391,7 @@ claude -p "Extract function names" \
 
 CLI (`claude -p`) 외에 [Python](https://code.claude.com/docs/ko/agent-sdk/python) 및 [TypeScript](https://code.claude.com/docs/ko/agent-sdk/typescript) 패키지가 있다. 콜백 기반 도구 승인, 메시지 객체 직접 조작, 실시간 응답 스트리밍에 대한 프로그래밍 제어가 필요할 때 사용한다.
 
-✅ **Orcinus orca v1 채택** (Phase 3 마이그레이션, 2026-05-18) — TypeScript SDK `@anthropic-ai/claude-agent-sdk` 의 `query()` 함수를 진입점으로 사용. CLI spawn (§1, §3) 의 기능은 SDK `Options` 와 1:1 대응 (예: `--resume <id>` ↔ `options.resume`, `--include-partial-messages` ↔ `options.includePartialMessages`, `--output-format stream-json` 은 SDK 의 SDKMessage union 으로 대체됨). SDK API 시그니처·`Options` 필드 명세는 [`docs/spec/claude/agent-sdk/typescript.md`](./spec/claude/agent-sdk/typescript.md) 원문 미러가 단일 출처. SDKMessage → `NormalizedEvent` 매핑·내부 구현 패턴·MVP 채택 범위는 [`arch/backend/adapters.md` §1](./arch/backend/adapters.md) 참조.
+✅ **Orcinus orca v1 채택** (Phase 3 마이그레이션, 2026-05-18) — TypeScript SDK `@anthropic-ai/claude-agent-sdk` 의 `query()` 함수를 진입점으로 사용. CLI spawn (§1, §3) 의 기능은 SDK `Options` 와 1:1 대응 (예: `--resume <id>` ↔ `options.resume`, `--include-partial-messages` ↔ `options.includePartialMessages`, `--output-format stream-json` 은 SDK 의 SDKMessage union 으로 대체됨). SDK API 시그니처·`Options` 필드 명세는 [`docs/spec/claude/agent-sdk/typescript.md`](./spec/claude/agent-sdk/typescript.md) 원문 미러가 단일 출처. SDKMessage → `HarnessEvent` 해석과 ACP v2 출력·내부 구현 패턴·MVP 채택 범위는 [`arch/backend/adapters.md` §1](./arch/backend/adapters.md) 참조.
 
 현재 채택 범위 — 세션당 장수명 `query()` 채널(`AsyncIterable<SDKUserMessage>` 입력 + 턴별 `pushTurn`) · `resume` · `includePartialMessages` · `cwd`·`additionalDirectories` · `permissionMode`/`canUseTool` · `hooks` · `createSdkMcpServer`(인프로세스 runtime tool) · `plugins` · `forkSession` · `settingSources: ['project','local']` · `disallowedTools: ['WebSearch']` · `systemPrompt` preset + append. 기능별 표는 [`arch/backend/adapters.md` §1.7](./arch/backend/adapters.md) 이 정본이다. `startup()` 사전 워밍은 쓰지 않는다.
 
@@ -418,7 +418,7 @@ CLI (`claude -p`) 외에 [Python](https://code.claude.com/docs/ko/agent-sdk/pyth
 | 디버그 출력 | `--debug` / `--debug-file` — Phase 1 미사용, 개발자 빌드에서 옵션화 anchor |
 | 턴/비용 제한 | `--max-turns` / `--max-budget-usd` — Phase 1 미사용, Phase 3 *Skills 안전장치* 후보 |
 | 작업 디렉토리 | ✅ `options.additionalDirectories`(`--add-dir` 대응) — 앱 임시 루트 + 세션 extraDirs(Work 폴더 추가). workspace guard 훅과 같은 배열을 공유한다([workspace 가이드](./guides/workspace-isolation-permissions.md) §5) |
-| Hook 가시성 | ✅ **채택** — SDK `options.hooks` in-process 콜백(workspace guard PreToolUse · Stop git sync · Stop 출력 수집 · PostCompact). [adapters.md §3.2.5](./arch/backend/adapters.md) |
+| Hook 가시성 | ✅ **채택** — SDK `options.hooks` in-process 콜백(workspace guard PreToolUse · Stop git sync · Stop 출력 수집 · PostCompact). [adapters.md §3.2](./arch/backend/adapters.md) |
 | Agent SDK | ✅ **채택 (Phase 3)** — TypeScript SDK `query()` 장수명 채널 + 위 옵션 묶음(§10). `arch/backend/adapters.md §1` SSOT |
 | 인증 만료 감지 | `adapters/error-classifier.ts` 가 SDK 오류의 `401` / `OAuth` / `expired` 패턴을 `auth_error` 로 분류 (CLI 의 stdout/stderr 패턴 매칭 대체) |
 | 환경변수 | HOME (`~/.claude` 자격증명) + 턴 env(`adapters/common/harness-config.ts` 조립 — 앱 env · Harness overlay · 배포 spawn env · 종류별 env, [TRD §6.8](./TRD.md)). PATH 의존성 (npm 글로벌 bin) 폐기 — SDK 가 `optionalDependencies` 로 platform binary 자동 처리 |
@@ -451,7 +451,7 @@ CLI (`claude -p`) 외에 [Python](https://code.claude.com/docs/ko/agent-sdk/pyth
 | 원격: `code.claude.com/docs/ko/headless`, `.../ko/cli-reference`, `.../ko/agent-sdk/typescript` | 위 미러들의 외부 원본 (참고용) |
 | `docs/spec/AGENTS.md` | 원문 미러 디렉토리의 정책 (편집 금지·수동 동기화) |
 | `docs/TRD.md` §7.1 | claude 어댑터 외부 계약 (spec 의 적용 결과) |
-| `docs/arch/backend/adapters.md` §1 | claude 어댑터 내부 구현 + SDK 채택 범위 표 + SDKMessage→`NormalizedEvent` 매핑 |
+| `docs/arch/backend/adapters.md` §1 | claude 어댑터 내부 구현 + SDK 채택 범위 표 + SDKMessage→`HarnessEvent` 해석과 ACP v2 출력 |
 | `docs/etc/llm-chat-desktop-strategy.md` §6 | one-shot + `--resume` 채택의 전략적 근거 (Phase 3 의 `options.resume` 도 동일 메커니즘) |
 | `docs/PRD.md` §7, §11 | 백엔드 선택 결정 및 OQ |
 

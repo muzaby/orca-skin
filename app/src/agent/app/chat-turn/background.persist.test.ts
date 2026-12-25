@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 const broadcastBackgroundEvent = vi.hoisted(() => vi.fn())
 vi.mock('../../../node/infra/ipc/send', () => ({ broadcastBackgroundEvent }))
 
-import type { BackgroundEvent, BackgroundSessionState } from '../../../shared/background-task'
+import type { BackgroundFact, BackgroundSessionState } from '../../../shared/background-task'
 import { CHANNELS } from '../../../shared/ipc'
 import { invokeChannel } from '../../../node/infra/ipc/test-transport.testfixture'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
@@ -20,6 +20,11 @@ it('관찰한 기록을 저장 스트림으로 보내고 기록 확인 뒤에만
   const controller = registerBackgroundHandlers({
     backgroundTasks: new BackgroundTaskTracker(),
     persistence: { persistProviderEvent },
+    publisher: {
+      publish: (input: { route: string; event: unknown }) => {
+        if (input.route === 'background') broadcastBackgroundEvent(input.event as never)
+      }
+    },
     supervisor: { peekRuntime: () => undefined },
     loadBackgroundEvents: () => []
   } as unknown as ChatDeps)
@@ -28,19 +33,24 @@ it('관찰한 기록을 저장 스트림으로 보내고 기록 확인 뒤에만
     sessionId: 'session-B',
     source: { generation: 'g1', sequence: 1, receivedAt: 1, replay: false },
     state: 'connected'
-  } as BackgroundEvent
+  } as BackgroundFact
   controller.observe(event)
   expect(persistProviderEvent).toHaveBeenCalledOnce()
   expect(persistProviderEvent.mock.calls[0]![0]).toBe(event)
   expect(broadcastBackgroundEvent).not.toHaveBeenCalled()
   commit!()
-  expect(broadcastBackgroundEvent).toHaveBeenCalledExactlyOnceWith(event)
+  // 창 통지는 그 사실을 실은 세션 이벤트다(0363).
+  expect(broadcastBackgroundEvent).toHaveBeenCalledExactlyOnceWith({
+    type: 'session.state',
+    sessionId: 'session-B',
+    oo: { backgroundFact: event }
+  })
 })
 
 // 0324 EP-23 — 기록은 데이터 호스트에 있다. 상태 요청은 그 기록을 받은 뒤에 동기 복원으로 상태를 만든다
 // (받기 전에 만들면 앱 재시작 뒤 작업 목록이 빈 채로 보인다).
 it('상태 요청은 기록을 받은 뒤 상태를 만든다', async () => {
-  const stored: BackgroundEvent = {
+  const stored: BackgroundFact = {
     type: 'background.task',
     sessionId: 'session-R',
     source: { generation: 'g1', sequence: 1, receivedAt: 1, replay: false },
@@ -48,7 +58,7 @@ it('상태 요청은 기록을 받은 뒤 상태를 만든다', async () => {
     phase: 'started',
     patch: { status: 'running' }
   }
-  const received = new Map<string, BackgroundEvent[]>()
+  const received = new Map<string, BackgroundFact[]>()
   const prefetchBackgroundEvents = vi.fn(async (sessionId: string) => {
     await Promise.resolve()
     received.set(sessionId, [stored])

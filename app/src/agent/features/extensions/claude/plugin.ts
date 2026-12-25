@@ -1,6 +1,6 @@
 // Claude Code plugin package renderer. 사람이 편집하는 sources/를 SDK options.plugins 로 로드 가능한
 // dist/claude/plugins/orcinus-orca/ 패키지로 변환한다. deployer 는 백업/검증/마커를 맡고, 이 모듈은
-// Claude plugin 레이아웃 세부(.claude-plugin, skills, agents, hooks, .mcp.json)만 소유한다.
+// Claude plugin 레이아웃 세부(.claude-plugin, skills, agents, .mcp.json)만 소유한다.
 
 // 동기 fs 금지(0109) — 스킬 재귀 복사가 부팅/CRUD 경로에서 이벤트 루프를 막지 않게 한다.
 import { chmod, cp, mkdir, readdir, writeFile } from 'node:fs/promises'
@@ -59,13 +59,11 @@ export async function renderClaudeHarnessPlugin(input: ClaudeHarnessPluginInput)
   const manifestDir = join(pluginRoot, '.claude-plugin')
   const skillsDir = join(pluginRoot, 'skills')
   const agentsDir = join(pluginRoot, 'agents')
-  const hooksDir = join(pluginRoot, 'hooks')
 
-  // 디렉토리 4곳은 서로 독립 — 병렬 생성(copyOoSkills 가 skillsDir mkdir 를 겸한다).
+  // 디렉토리 3곳은 서로 독립 — 병렬 생성(copyOoSkills 가 skillsDir mkdir 를 겸한다).
   await Promise.all([
     mkdir(manifestDir, { recursive: true }),
     mkdir(agentsDir, { recursive: true }),
-    mkdir(hooksDir, { recursive: true }),
     copyOoSkills(input.skillRoots, skillsDir)
   ])
 

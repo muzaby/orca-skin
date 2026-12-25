@@ -54,8 +54,7 @@ const baseReq = (): TurnRequest => ({
   text: 'hello',
   cwd: '/tmp',
   extensions: {
-    skills: [],
-    hooks: { normalized: {} }
+    skills: []
   }
 })
 

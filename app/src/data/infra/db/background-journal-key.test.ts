@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
-import type { ProviderMessageEvent } from '../../../shared/background-task'
+import type { ProviderMessageRecord } from '../../../shared/background-task'
 import { backgroundJournalKey } from './background-task-queries'
 
 it('preserves persisted journal keys across nested key ordering, arrays and undefined fields', () => {
-  const event: ProviderMessageEvent = {
+  const event: ProviderMessageRecord = {
     type: 'provider.message',
     sessionId: 'session-golden',
     source: { generation: 'g1', sequence: 42, receivedAt: 100, replay: false, uuid: 'uuid-golden' },

@@ -1,0 +1,552 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "e266741498908677865cc5031536d99aae0887c5",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts.test.ts",
+      "target": "app/scripts/e2e/background-facts.test.ts"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts.testfixture.ts",
+      "target": "app/scripts/e2e/background-facts.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts.golden.json",
+      "target": "app/scripts/e2e/background-facts.golden.json"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts-retired.test.ts",
+      "target": "app/scripts/policy/background-facts-retired.test.ts"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts-types.test.ts",
+      "target": "app/scripts/policy/background-facts-types.test.ts"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/session-runtime.background-facts.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.background-facts.test.ts"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/claude-adapter.background-facts.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.background-facts.test.ts"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/opencode-channel.background-facts.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.background-facts.test.ts"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/opencode-adapter.background-facts.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/adapter.background-facts.test.ts"
+    },
+    {
+      "source": "docs/handoff/0345-acp-session-contracts/tests/session-events-contract.test.ts",
+      "target": "app/src/shared/session-events.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher.test.ts",
+      "target": "app/src/agent/features/sessions/session-publisher.stages.test.ts"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events.screen.contract.test.ts",
+      "target": "app/src/shared/session-events.screen.contract.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-01",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "scripts/policy/background-facts-types.test.ts"
+      ]
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/claude/adapter.background-facts.test.ts"
+      ]
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/opencode/v1/channel.background-facts.test.ts"
+      ]
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/opencode/v1/adapter.background-facts.test.ts"
+      ]
+    },
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/common/acp-background-facts.test.ts",
+        "src/agent/adapters/claude/adapter.background.test.ts",
+        "src/agent/adapters/claude/adapter.eventbatches.test.ts",
+        "src/agent/adapters/claude/adapter.fork.test.ts",
+        "src/agent/adapters/claude/background.contract.test.ts",
+        "src/agent/adapters/claude/background.promotion.test.ts",
+        "src/agent/adapters/common/acp-content.background.test.ts",
+        "src/agent/adapters/common/acp-content.cancel.test.ts",
+        "src/agent/adapters/opencode/v1/activity.contract.test.ts",
+        "src/agent/adapters/opencode/v1/activity.test.ts",
+        "src/agent/adapters/opencode/v1/adapter.test.ts"
+      ]
+    },
+    {
+      "id": "VP-06",
+      "level": "ST",
+      "task": "T2",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.background-facts.test.ts"
+      ]
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "task": "T2",
+      "tests": [
+        "src/agent/features/sessions/session-runtime.test.ts",
+        "src/agent/features/sessions/session-runtime.insertion.test.ts"
+      ]
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "task": "T2",
+      "tests": [
+        "src/shared/background-fact-event.test.ts",
+        "src/data/app/data-host/persistence-receiver.provider-event.test.ts",
+        "src/shared/background-task.test.ts"
+      ]
+    },
+    {
+      "id": "VP-09",
+      "level": "IT",
+      "task": "T2",
+      "tests": [
+        "src/agent/app/agent-host/background-records.test.ts",
+        "src/agent/app/agent-host/persistence-sender.test.ts",
+        "src/agent/app/chat-turn.runtime-tools.test.ts",
+        "src/agent/app/chat-turn/background.integration.test.ts",
+        "src/agent/app/chat-turn/background.monitor.test.ts",
+        "src/agent/app/chat-turn/background.persist.test.ts",
+        "src/agent/app/chat-turn/background.skill.test.ts",
+        "src/agent/app/chat-turn/background.workflow-remote.test.ts",
+        "src/agent/app/chat-turn/concurrency-identity.test.ts",
+        "src/agent/app/chat-turn/opencode-continuation.test.ts",
+        "src/agent/app/chat-turn/post-turn.schedules.test.ts",
+        "src/agent/app/work-profile.runtime.test.ts",
+        "src/agent/features/chat/background-controller.promotion.test.ts",
+        "src/agent/features/chat/background-controller.session-delete.test.ts",
+        "src/agent/features/chat/background-controller.test.ts",
+        "src/agent/features/chat/background-tasks.contract.test.ts",
+        "src/agent/features/chat/background-tasks.test.ts"
+      ]
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "task": "T2",
+      "tests": [
+        "src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts",
+        "src/renderer/src/features/chat/harnesses/common/composer/Composer.native-menu.test.ts",
+        "src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts",
+        "src/renderer/src/features/chat/hooks/useNativeResources.test.ts",
+        "src/renderer/src/features/chat/store/backgroundStore.contract.test.ts",
+        "src/renderer/src/features/chat/store/backgroundStore.panel.test.ts"
+      ]
+    },
+    {
+      "id": "VP-11",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/e2e/background-facts.test.ts",
+        "scripts/e2e/background-facts.testfixture.ts",
+        "scripts/e2e/background-facts.golden.json"
+      ]
+    },
+    {
+      "id": "VP-12",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/policy/background-facts-retired.test.ts"
+      ]
+    },
+    {
+      "id": "VP-13",
+      "level": "IT",
+      "task": "T2",
+      "tests": [
+        "src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts",
+        "src/renderer/src/shared/ui/SidePaneHost.attach.test.ts",
+        "src/renderer/src/shared/ui/PaneLoading.render.test.ts",
+        "src/renderer/src/shared/ui/sidePaneHost.paneWidth.guard.test.ts",
+        "src/renderer/src/shared/api/transport/session-load.bounded.test.ts",
+        "src/data/app/data-host/session-load.refresh.test.ts",
+        "src/data/features/history/native-sync.legacy-raw.test.ts",
+        "src/renderer/src/shared/compute/worker/handler.removed-kinds.test.ts",
+        "src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts",
+        "src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+        "src/agent/features/extensions/claude/deployer.plugin-layout.test.ts",
+        "scripts/policy/legacy-hook-contract.test.ts",
+        "src/shared/acp/v2.contract.test.ts",
+        "src/shared/session-events.contract.test.ts",
+        "scripts/policy/session-protocol-docs.test.ts",
+        "src/agent/features/sessions/session-publisher.stages.test.ts",
+        "src/agent/app/agent-host/session-order.test.ts",
+        "scripts/policy/session-event-exits.test.ts",
+        "scripts/policy/session-publisher-adr.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/adapters/claude/acp-signals.recorded.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-port.test.ts",
+        "scripts/policy/acp-agent-port-adr.test.ts",
+        "src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts",
+        "scripts/policy/opencode-acp-port-docs.test.ts",
+        "src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+        "scripts/policy/acp-session-processor-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.port-state.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "src/agent/adapters/common/acp-content.recorded.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+        "scripts/policy/acp-content-adr.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
+        "src/agent/adapters/common/acp-config.contract.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-config.test.ts",
+        "src/agent/app/chat-turn/respawn-inputs.same-provider-model.test.ts",
+        "scripts/policy/acp-config-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts",
+        "src/agent/adapters/common/acp-prompt.contract.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-prompt.test.ts",
+        "src/agent/app/chat-turn/claude-acp-prompt.test.ts",
+        "src/agent/app/chat-turn/opencode-acp-prompt.test.ts",
+        "scripts/policy/acp-prompt-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-insertion.test.ts",
+        "src/agent/features/chat/turn-coordinator.insertion.test.ts",
+        "src/agent/app/chat-turn/claude-insertion-confirm.test.ts",
+        "src/agent/app/chat-turn/opencode-insertion-confirm.test.ts",
+        "scripts/policy/acp-insertion-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-requests.test.ts",
+        "src/shared/acp/elicitation.contract.test.ts",
+        "src/agent/adapters/claude/adapter.acp-requests.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-requests.test.ts",
+        "src/agent/app/chat-turn/acp-user-requests.test.ts",
+        "scripts/policy/acp-user-requests-adr.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.background.test.ts",
+        "src/agent/features/sessions/acp-session-state.background.test.ts",
+        "src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "scripts/policy/acp-background-adr.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+        "src/shared/acp/cancel.contract.test.ts",
+        "scripts/policy/acp-control-adr.test.ts",
+        "scripts/policy/acp-sdk-proxy.test.ts",
+        "scripts/policy/acp-sdk-adr.test.ts",
+        "src/shared/acp/sdk.contract.test.ts",
+        "src/agent/adapters/common/acp-port.sdk.test.ts",
+        "scripts/e2e/session-events-storage.test.ts",
+        "scripts/e2e/session-events-source.test.ts",
+        "src/shared/session-events.storage.contract.test.ts",
+        "scripts/policy/session-events-storage-adr.test.ts",
+        "scripts/e2e/session-events-screen.test.ts",
+        "scripts/e2e/session-events-screen-source.test.ts",
+        "src/shared/session-events.screen.contract.test.ts",
+        "src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+        "scripts/policy/session-events-screen-adr.test.ts",
+        "src/shared/host-protocol.lifecycle.contract.test.ts",
+        "src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+        "src/main/app/shell/lifecycle-state.names.test.ts",
+        "scripts/policy/shell-lifecycle-adr.test.ts",
+        "src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+        "src/agent/adapters/common/acp-fact-slots.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+        "src/agent/adapters/claude/acp-fact-carrier.test.ts",
+        "src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts"
+      ]
+    },
+    {
+      "id": "VP-14",
+      "level": "IT",
+      "task": "T2",
+      "command": "node --test --test-concurrency=1 scripts/execution-layout.test.mjs scripts/execution-boundary.test.mjs scripts/execution-lint.test.mjs scripts/test-boundary-runtime.test.mjs scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-extensions.ts",
+      "lines": "25-42",
+      "cite": "AR-01 · D-037 — 확장 갱신 이름 둘(`_com.orcinus-orca/background_fact` 몸통 fact · `provider_message` 몸통 record)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts scripts/policy/background-facts-types.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/common/acp-background-facts.ts",
+      "lines": "19-39",
+      "cite": "AR-02 · AR-03 · D-037 — 값마다 확장 알림 하나 · 원본 기록은 provider_message · 사실은 background_fact · 알림 세션 = 값의 세션",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/common/acp-background-facts.ts",
+      "lines": "45-64",
+      "cite": "AR-04 · D-042 — 복구 라우팅은 알림 세션과 같은 값의 세션도 옮긴다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1141-1142",
+      "cite": "AR-02 · D-038 — 재생 · 지난 응답의 원본 기록도 그 묶음보다 먼저 확장으로 낸다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1252-1253",
+      "cite": "AR-02 · D-038 — 메시지의 원본 기록 · 사실은 그 메시지의 묶음보다 먼저",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v1/adapter.ts",
+      "lines": "344-350",
+      "cite": "AR-04 · D-042 — OpenCode 복구 감싸개는 네이티브 id 의 확장 알림을 Orcinus orca 세션으로 옮긴다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "258-271",
+      "cite": "AR-03 · D-038 — 사실은 그 묶음과 함께 큐에 들어간다(제출 중이면 함께 미룬다)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "599",
+      "cite": "AR-03 · D-038 — 제출 중 미룬 묶음의 사실은 입력 묶음 뒤에 그 묶음과 함께 낸다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "840-843",
+      "cite": "AR-03 · D-038 — 이벤트나 사실이 있으면 묶음을 낸다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts src/agent/adapters/opencode/v1/adapter.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "911-913",
+      "cite": "AR-03 · D-038 — 묶음을 넘기기 직전에 그 사실을 확장으로 낸다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1362-1373",
+      "cite": "SD-01 · D-040 — 현재 채널의 확장 알림만 관찰하고, 내린 채널의 알림은 그림자로만 넘긴다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C12",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1133-1150",
+      "cite": "SD-01 · D-040 · D-041 — 비재생 값이 원천을 옮기고, 관찰 실패는 채널을 내리고 원문 없이 알린다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts src/agent/features/sessions/session-runtime.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C13",
+      "file": "src/shared/background-fact-event.ts",
+      "lines": "11-42",
+      "cite": "AR-05 · D-043 — 작업 · 호출 · 제어는 session.task, 목록 · 연결은 session.state 의 oo.backgroundFact · 원본 기록은 그대로",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/background-fact-event.test.ts scripts/e2e/background-facts.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/app/chat-turn/background.ts",
+      "lines": "17-18",
+      "cite": "AR-05 · D-043 — 창 통지는 사실 세션 이벤트",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/e2e/background-facts.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "793-799",
+      "cite": "AR-05 · D-043 — 기록 요청 페이로드는 사실 세션 이벤트 또는 원본 기록",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/persistence-sender.test.ts scripts/e2e/background-facts.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C16",
+      "file": "src/data/app/data-host/persistence-receiver.ts",
+      "lines": "164-172",
+      "cite": "AR-05 · D-043 — 수신기는 페이로드의 기록 값을 그대로 기록하고, 값이 없으면 기록하지 않고 던진다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/app/data-host/persistence-receiver.provider-event.test.ts scripts/e2e/background-facts.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C17",
+      "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+      "lines": "118-135",
+      "cite": "MD-04 · D-043 — 창은 통지의 oo.backgroundFact 를 접고, 사실 없는 통지는 무시한다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C18",
+      "file": "src/renderer/src/features/chat/lib/nativeResourceState.ts",
+      "lines": "235-243",
+      "cite": "MD-04 · D-043 — 연결 사실(terminated · connected)만 네이티브 자원 상태를 은퇴 · 재연결한다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/hooks/useNativeResources.test.ts",
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/common/acp-background-facts.ts",
+      "old": "            ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: routed }\n            : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: routed }",
+      "new": "            ? { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, record: routed }\n            : { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, fact: routed }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "reason": "D-037 — 원본 기록은 provider_message, 사실은 background_fact(두 이름 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "          sendProviderValues(req.acpClient, provider.events, routeSessionId)\n          yield { sequence: sequence++, events }",
+      "new": "          yield { sequence: sequence++, events }\n          sendProviderValues(req.acpClient, provider.events, routeSessionId)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "reason": "D-038 — 메시지의 값은 그 묶음보다 먼저(확장 ↔ 묶음 차례 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "            sendProviderValues(req.acpClient, provider.events, routeSessionId)\n            yield { sequence: sequence++, events: [] }",
+      "new": "            yield { sequence: sequence++, events: [] }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "reason": "D-038 — 재생 · 지난 응답의 원본 기록도 확장으로 건넌다(재생 길 ↔ 본 길)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "          sendProviderValues(req.acpClient, facts)\n          yield batch",
+      "new": "          yield batch\n          sendProviderValues(req.acpClient, facts)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "reason": "D-038 — 사실은 그 묶음보다 먼저(확장 ↔ 묶음 차례 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "for (const { batch, facts } of pending) publish(batch.events, facts)",
+      "new": "for (const { batch } of pending) publish(batch.events)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "reason": "D-038 — 제출 중 미룬 묶음의 사실도 함께 낸다(미룬 길 ↔ 곧바른 길)",
+      "task": "T1"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/adapters/common/acp-background-facts.ts",
+      "old": "      update: { ...update, fact: { ...update.fact, sessionId } }",
+      "new": "      update",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+      "reason": "D-042 — 복구 라우팅은 값의 세션도 옮긴다(알림 세션만 ↔ 둘 다)",
+      "task": "T1"
+    },
+    {
+      "id": "M7",
+      "file": "src/shared/background-fact-event.ts",
+      "old": "      return { type: 'session.task', sessionId: fact.sessionId, oo: { backgroundFact: fact } }\n    case 'background.snapshot':\n    case 'background.connection':\n      return { type: 'session.state', sessionId: fact.sessionId, oo: { backgroundFact: fact } }",
+      "new": "      return { type: 'session.state', sessionId: fact.sessionId, oo: { backgroundFact: fact } }\n    case 'background.snapshot':\n    case 'background.connection':\n      return { type: 'session.task', sessionId: fact.sessionId, oo: { backgroundFact: fact } }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/e2e/background-facts.test.ts",
+      "reason": "D-043 — 작업 · 호출 · 제어는 session.task, 목록 · 연결은 session.state(두 종류 맞바꿈)",
+      "task": "T2"
+    },
+    {
+      "id": "M8",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "old": "deps.link.request('provider.event', providerRecordPayload(event))",
+      "new": "deps.link.request('provider.event', event)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/e2e/background-facts.test.ts",
+      "reason": "D-043 — 기록 요청 페이로드는 사실 세션 이벤트(세션 이벤트 ↔ 원시 사실)",
+      "task": "T2"
+    },
+    {
+      "id": "M9",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "          if (channelSignal.aborted) {\n            this.acpClient.extension?.(notification)\n            return\n          }",
+      "new": "          if (channelSignal.aborted) {\n            this.acpClient.extension?.(notification)\n          }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts",
+      "reason": "D-040 — 내린 채널의 알림은 그림자로만(그림자 ↔ 관찰)",
+      "task": "T2"
+    },
+    {
+      "id": "M10",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "old": "          this.providerFailure = null\n          throw failure",
+      "new": "          this.providerFailure = null",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.test.ts",
+      "reason": "D-041 — 턴-스코프 소비도 관찰 실패로 끝난다(던짐 ↔ 삼킴)",
+      "task": "T2"
+    },
+    {
+      "id": "M11",
+      "file": "src/agent/adapters/common/acp-extensions.ts",
+      "old": "export const OO_BACKGROUND_FACT_UPDATE = '_com.orcinus-orca/background_fact'",
+      "new": "export const OO_BACKGROUND_FACT_UPDATE = '_com.orcinus-orca/background_facts'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/policy/background-facts-types.test.ts",
+      "reason": "D-037 — 확장 이름은 문자 그대로 계약이다",
+      "task": "T1"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "포트 — 확장 이름 · 두 어댑터 배선 · 복구 라우팅",
+      "budgetSeconds": 300
+    },
+    {
+      "id": "T2",
+      "title": "처리기 관찰 · 기록 · 창 페이로드",
+      "budgetSeconds": 300
+    }
+  ]
+}

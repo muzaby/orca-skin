@@ -104,11 +104,6 @@ export function CanonicalBackgroundContent(): React.JSX.Element {
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto scroll-surface p-3"
       data-background-tasks
     >
-      {state.connection !== 'connected' && (
-        <p role="status" className="text-footnote text-t6">
-          {tr(`background.${state.connection}`)}
-        </p>
-      )}
       {view.loading && <p role="status">{tr('background.loading')}</p>}
       {view.error && (
         <p role="alert" className="text-footnote text-bad">

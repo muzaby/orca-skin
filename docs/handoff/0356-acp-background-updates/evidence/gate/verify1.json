@@ -1,0 +1,1431 @@
+{
+  "version": 1,
+  "handoff": "0356",
+  "label": "verify1",
+  "kind": "verify",
+  "task": null,
+  "dryRun": false,
+  "head": "43356306b88d1391e9abd9b43462f4a700abeacb",
+  "dirty": false,
+  "roundBase": "986558cd7",
+  "previous": null,
+  "startedAt": "2026-12-15T08:38:37.958Z",
+  "finishedAt": "2026-12-15T08:40:03.059Z",
+  "elapsedSeconds": 85,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/acp-lifecycle.background.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.background.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/session-state.background.test.ts",
+      "target": "app/src/agent/features/sessions/acp-session-state.background.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/claude-acp-background.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/opencode-acp-background.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/claude-acp-background.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-background.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/acp-background-adr.test.ts",
+      "target": "app/scripts/policy/acp-background-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/common/acp-lifecycle.test.ts src/agent/adapters/common/acp-content.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 742,
+      "summary": "vitest 41 passed (41)"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.background.test.ts src/agent/adapters/claude/background.contract.test.ts src/agent/adapters/claude/adapter.acp-port.test.ts src/agent/adapters/opencode/v1/activity.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1315,
+      "summary": "vitest 80 passed (80)"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts src/agent/adapters/common/acp-content.recorded.test.ts src/agent/adapters/opencode/v1/channel.acp-content.test.ts src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1182,
+      "summary": "vitest 20 passed (20)"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/features/sessions/acp-session-state.background.test.ts src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 884,
+      "summary": "vitest 30 passed (30)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-acp-background.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3269,
+      "summary": "vitest 1 passed (1)"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-background-adr.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 567,
+      "summary": "vitest 3 passed (3)"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-acp-content.cli.integration.test.ts scripts/e2e/claude-acp-port.cli.integration.test.ts scripts/e2e/opencode-acp-port.cli.integration.test.ts scripts/e2e/opencode-acp-content.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 5250,
+      "summary": "vitest 7 passed | 5 skipped (12)"
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-user-requests-adr.test.ts scripts/policy/acp-insertion-adr.test.ts scripts/policy/acp-prompt-adr.test.ts scripts/policy/acp-config-adr.test.ts scripts/policy/acp-content-adr.test.ts scripts/policy/acp-session-processor-adr.test.ts scripts/policy/opencode-acp-port-docs.test.ts scripts/policy/acp-agent-port-adr.test.ts scripts/policy/session-protocol-docs.test.ts scripts/policy/session-publisher-adr.test.ts scripts/policy/legacy-hook-contract.test.ts scripts/policy/product-identity.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1358,
+      "summary": "vitest 81 passed (81)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "104-107",
+      "cite": "AR-01·AR-02 · D-004 — 셸(local_bash) = 터미널 · 에이전트(local_agent) = 하위 세션 · 그 밖 종류 = 합성 도구 호출 · 종류 없고 하위 세션 id 있으면 하위 세션",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "110-114",
+      "cite": "AR-01 · D-005 — 끝 상태(completed·failed·error·killed·stopped)가 터미널 exitStatus · 합성 도구 호출의 끝",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "226-229",
+      "cite": "AR-01 · D-006 — 하네스 스냅숏이 목록을 바꿔 끼우고 ambient 작업은 넣지 않는다",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "238-243",
+      "cite": "AR-02 · D-006 — 목록 신호가 없으면 백그라운드 시작이 넣고 끝이 뺀다",
+      "terms": 8,
+      "inRound": 8
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "244-249",
+      "cite": "AR-01 · D-005 — 목록·알린 터미널의 작업이면 터미널을 알리고 끝이면 exitStatus · 합성 도구 호출은 끝 상태로 닫는다",
+      "terms": 9,
+      "inRound": 9
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "253-264",
+      "cite": "AR-01·AR-02 · D-006·D-007 — 목록 항목: 하위 세션(띄운 도구를 알 때만 · 소개한 뒤) · 터미널(알린 뒤) · 합성 도구 호출(세운 뒤)",
+      "terms": 6,
+      "inRound": 6
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "267-278",
+      "cite": "AR-01 · D-007 — 목록에서 빠지는 터미널·합성 도구 호출은 빼기 전에 끝을 알린다",
+      "terms": 10,
+      "inRound": 10
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "279-282",
+      "cite": "AR-01·AR-02 · D-006 — 바뀐 목록만 내고, 처음 빈 목록은 내지 않는다(not reported)",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "420-420",
+      "cite": "AR-01 · D-004 — 셸·그 밖의 작업은 하위 세션이 아니다(subagent.task 를 건너뛴다)",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "66-67",
+      "cite": "SD-01 · D-006 — 목록을 처음 알린 뒤 모든 state_update 가 지금 목록을 싣는다",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "144-146",
+      "cite": "SD-01 · D-006 — 같은 목록은 다시 알리지 않고, 바뀐 목록은 지금 상태로 다시 알린다(끝 사유 없음)",
+      "terms": 1,
+      "inRound": 1
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "result": "pass",
+      "ms": 1000,
+      "summary": "vitest 11 passed (11)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+      "result": "pass",
+      "ms": 1037,
+      "summary": "vitest 12 passed (12)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+      "result": "pass",
+      "ms": 825,
+      "summary": "vitest 9 passed (9)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+      "result": "pass",
+      "ms": 603,
+      "summary": "vitest 29 passed (29)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1076,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "old": "  if (taskType === 'local_bash') return 'terminal'\n  if (taskType === 'local_agent') return 'subagent'",
+        "new": "  if (taskType === 'local_bash') return 'subagent'\n  if (taskType === 'local_agent') return 'terminal'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "reason": "AR-01 · D-004 — 셸 = 터미널 · 에이전트 = 하위 세션(두 종류의 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1029,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "old": "        if (!leveled) {",
+        "new": "        if (leveled) {",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "reason": "AR-01·AR-02 · D-006 — 스냅숏이 있으면 스냅숏, 없으면 작업 단계(두 목록 원천의 맞바꿈)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1458,
+      "summary": "vitest 1 failed | 7 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "old": "            if (known && known !== 'subagent') break",
+        "new": "            if (known && known === 'subagent') break",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "reason": "AR-01 · D-004 — 하위 세션은 에이전트 작업만(셸·에이전트의 맞바꿈)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 799,
+      "summary": "vitest 1 failed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "old": "  return agentId ? 'subagent' : undefined",
+        "new": "  return agentId ? 'tool' : undefined",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "reason": "AR-02 · D-004 — 종류 없는 하위 세션 작업(OpenCode)은 하위 세션(합성 도구 호출과의 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:104-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 982,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:104-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 104,
+        "old": "  if (taskType === 'local_bash') return 'terminal'",
+        "new": "  if (false) return 'terminal'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:105-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1011,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:105-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 105,
+        "old": "  if (taskType === 'local_agent') return 'subagent'",
+        "new": "  if (false) return 'subagent'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:106-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1179,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:106-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 106,
+        "old": "  if (taskType) return 'tool'",
+        "new": "  if (false) return 'tool'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:107-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1101,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:107-ternary1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 107,
+        "old": "  return agentId ? 'subagent' : undefined",
+        "new": "  return 'subagent'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:107-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 991,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:107-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 107,
+        "old": "  return agentId ? 'subagent' : undefined",
+        "new": "  return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:110-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 989,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:110-or1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 110,
+        "old": "  status === 'completed' ||\n  status === 'failed' ||\n  status === 'error' ||\n  status === 'killed' ||\n  status === 'stopped'",
+        "new": "  status === 'failed' || status === 'error' || status === 'killed' || status === 'stopped'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:111-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 992,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:111-or1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 111,
+        "old": "  status === 'completed' ||\n  status === 'failed' ||\n  status === 'error' ||\n  status === 'killed' ||\n  status === 'stopped'",
+        "new": "  status === 'completed' || status === 'error' || status === 'killed' || status === 'stopped'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:112-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 988,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:112-or1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 112,
+        "old": "  status === 'completed' ||\n  status === 'failed' ||\n  status === 'error' ||\n  status === 'killed' ||\n  status === 'stopped'",
+        "new": "  status === 'completed' || status === 'failed' || status === 'killed' || status === 'stopped'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:113-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1175,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:113-or1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 113,
+        "old": "  status === 'completed' ||\n  status === 'failed' ||\n  status === 'error' ||\n  status === 'killed' ||\n  status === 'stopped'",
+        "new": "  status === 'completed' || status === 'failed' || status === 'error' || status === 'stopped'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:114-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1002,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:114-or1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 114,
+        "old": "  status === 'completed' ||\n  status === 'failed' ||\n  status === 'error' ||\n  status === 'killed' ||\n  status === 'stopped'",
+        "new": "  status === 'completed' || status === 'failed' || status === 'error' || status === 'killed'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:227-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1132,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:227-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 227,
+        "old": "            if (kind) kinds.set(entry.taskId, kind)",
+        "new": "            if (false) kinds.set(entry.taskId, kind)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:228-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1089,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:228-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 228,
+        "old": "            if (!entry.ambient) members.set(entry.taskId, entry.description)",
+        "new": "            if (false) members.set(entry.taskId, entry.description)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:238-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 784,
+      "summary": "vitest 1 failed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:238-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 238,
+        "old": "        if (!leveled) {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:240-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 893,
+      "summary": "vitest 1 failed | 3 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:240-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 240,
+        "old": "          if (ended) members.delete(taskId)",
+        "new": "          if (false) members.delete(taskId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:240-if2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 944,
+      "summary": "vitest 1 failed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:240-if2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 240,
+        "old": "          if (ended) members.delete(taskId)",
+        "new": "          if (true) members.delete(taskId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:241-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 786,
+      "summary": "vitest 1 failed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:241-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 241,
+        "old": "          else if (patch.isBackgrounded === true && patch.ambient !== true)",
+        "new": "          else if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:241-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 801,
+      "summary": "vitest 1 failed | 3 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:241-and2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 241,
+        "old": "          else if (patch.isBackgrounded === true && patch.ambient !== true)",
+        "new": "          else if (patch.ambient !== true)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:241-and3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 809,
+      "summary": "vitest 1 failed | 3 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:241-and3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 241,
+        "old": "          else if (patch.isBackgrounded === true && patch.ambient !== true)",
+        "new": "          else if (patch.isBackgrounded === true)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:242-nullish1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 874,
+      "summary": "vitest 1 failed | 3 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:242-nullish1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 242,
+        "old": "            members.set(taskId, patch.description ?? members.get(taskId))",
+        "new": "            members.set(taskId, members.get(taskId))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:242-nullish2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 903,
+      "summary": "vitest 1 failed | 3 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:242-nullish2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 242,
+        "old": "            members.set(taskId, patch.description ?? members.get(taskId))",
+        "new": "            members.set(taskId, patch.description)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:245-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1154,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:245-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 245,
+        "old": "        if (known === 'terminal' && (members.has(taskId) || terminals.has(taskId))) {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:245-and2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1176,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:245-and2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 245,
+        "old": "        if (known === 'terminal' && (members.has(taskId) || terminals.has(taskId))) {",
+        "new": "        if ((members.has(taskId) || terminals.has(taskId))) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:245-and3",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1072,
+      "summary": "vitest 1 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:245-and3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 245,
+        "old": "        if (known === 'terminal' && (members.has(taskId) || terminals.has(taskId))) {",
+        "new": "        if (known === 'terminal') {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:245-or4",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1143,
+      "summary": "vitest 1 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:245-or4",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 245,
+        "old": "        if (known === 'terminal' && (members.has(taskId) || terminals.has(taskId))) {",
+        "new": "        if (known === 'terminal' && (terminals.has(taskId))) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:245-or5",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1151,
+      "summary": "vitest 1 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:245-or5",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 245,
+        "old": "        if (known === 'terminal' && (members.has(taskId) || terminals.has(taskId))) {",
+        "new": "        if (known === 'terminal' && (members.has(taskId))) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:247-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1252,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:247-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 247,
+        "old": "          if (ended) exited(taskId)",
+        "new": "          if (false) exited(taskId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:249-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1254,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:249-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 249,
+        "old": "        if (known === 'tool' && ended) settle(taskId, toolStatusOf(patch.status))",
+        "new": "        if (false) settle(taskId, toolStatusOf(patch.status))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:249-and2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1308,
+      "summary": "vitest 1 failed | 5 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:249-and2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 249,
+        "old": "        if (known === 'tool' && ended) settle(taskId, toolStatusOf(patch.status))",
+        "new": "        if (ended) settle(taskId, toolStatusOf(patch.status))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:249-and3",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1372,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:249-and3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 249,
+        "old": "        if (known === 'tool' && ended) settle(taskId, toolStatusOf(patch.status))",
+        "new": "        if (known === 'tool') settle(taskId, toolStatusOf(patch.status))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:254-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1363,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:254-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 254,
+        "old": "        if (kind === 'subagent') {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:254-if2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1402,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:254-if2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 254,
+        "old": "        if (kind === 'subagent') {",
+        "new": "        if (true) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:257-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1199,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:257-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 257,
+        "old": "          if (tool) work.push({ type: 'subagent', sessionId: child(tool, description) })",
+        "new": "          if (false) work.push({ type: 'subagent', sessionId: child(tool, description) })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:258-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1225,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:258-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 258,
+        "old": "        } else if (kind === 'terminal') {",
+        "new": "        } else if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:258-if2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1557,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:258-if2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 258,
+        "old": "        } else if (kind === 'terminal') {",
+        "new": "        } else if (true) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:261-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1363,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:261-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 261,
+        "old": "        } else if (kind === 'tool') {",
+        "new": "        } else if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:269-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1106,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:269-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 269,
+        "old": "        if (w.type === 'terminal') live.add(`t:${w.terminalId}`)",
+        "new": "        if (false) live.add(`t:${w.terminalId}`)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:269-if2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1140,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:269-if2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 269,
+        "old": "        if (w.type === 'terminal') live.add(`t:${w.terminalId}`)",
+        "new": "        if (true) live.add(`t:${w.terminalId}`)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:270-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1045,
+      "summary": "vitest 1 failed | 1 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:270-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 270,
+        "old": "        else if (w.type === 'tool_call') live.add(`w:${w.toolCallId}`)",
+        "new": "        else if (false) live.add(`w:${w.toolCallId}`)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:272-nullish1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1134,
+      "summary": "vitest 1 failed | 5 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:272-nullish1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 272,
+        "old": "      for (const item of listed ?? [])",
+        "new": "      for (const item of [])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:272-nullish2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1099,
+      "summary": "vitest 1 failed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:272-nullish2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 272,
+        "old": "      for (const item of listed ?? [])",
+        "new": "      for (const item of listed)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:273-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1280,
+      "summary": "vitest 1 failed | 6 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:273-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 273,
+        "old": "        if (item.type === 'terminal') {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:273-if2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 985,
+      "summary": "vitest 1 failed | 5 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:273-if2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 273,
+        "old": "        if (item.type === 'terminal') {",
+        "new": "        if (true) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:274-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1028,
+      "summary": "vitest 1 failed | 6 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:274-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 274,
+        "old": "          if (!live.has(`t:${item.terminalId}`)) exited(item.terminalId)",
+        "new": "          if (false) exited(item.terminalId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:275-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 969,
+      "summary": "vitest 1 failed | 5 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:275-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 275,
+        "old": "        } else if (item.type === 'tool_call') {",
+        "new": "        } else if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:276-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1129,
+      "summary": "vitest 1 failed | 5 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:276-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 276,
+        "old": "          if (!live.has(`w:${item.toolCallId}`))",
+        "new": "          if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:279-if1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1211,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:279-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 279,
+        "old": "      if (listed ? JSON.stringify(listed) !== JSON.stringify(work) : work.length > 0) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:279-ternary2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1312,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:279-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 279,
+        "old": "      if (listed ? JSON.stringify(listed) !== JSON.stringify(work) : work.length > 0) {",
+        "new": "      if (JSON.stringify(listed) !== JSON.stringify(work)) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:279-ternary3",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1213,
+      "summary": "vitest 1 failed | 2 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:279-ternary3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 279,
+        "old": "      if (listed ? JSON.stringify(listed) !== JSON.stringify(work) : work.length > 0) {",
+        "new": "      if (work.length > 0) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:420-if1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 1218,
+      "summary": "vitest 1 failed | 7 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:420-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 420,
+        "old": "            if (known && known !== 'subagent') break",
+        "new": "            if (false) break",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:420-and2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 1227,
+      "summary": "vitest 1 failed | 7 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:420-and2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 420,
+        "old": "            if (known && known !== 'subagent') break",
+        "new": "            if (known !== 'subagent') break",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:420-and3",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 1147,
+      "summary": "vitest 1 failed | 7 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:420-and3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 420,
+        "old": "            if (known && known !== 'subagent') break",
+        "new": "            if (known) break",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:67-ternary1",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 753,
+      "summary": "Duration  262ms (transform 172ms, setup 169ms, import 0ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:67-ternary1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 67,
+        "old": "    background ? { ...update, background } : update",
+        "new": "    { ...update, background }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:67-ternary2",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 640,
+      "summary": "vitest 1 failed | 1 passed (29)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:67-ternary2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 67,
+        "old": "    background ? { ...update, background } : update",
+        "new": "    update",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:67-spread3",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 772,
+      "summary": "vitest 1 failed | 1 passed (29)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:67-spread3",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 67,
+        "old": "    background ? { ...update, background } : update",
+        "new": "    background ? { background } : update",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:67-candidate4",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 615,
+      "summary": "vitest 1 failed | 1 passed (29)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:67-candidate4",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 67,
+        "old": "    background ? { ...update, background } : update",
+        "new": "    background ? { ...update } : update",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:144-if1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 763,
+      "summary": "vitest 1 failed | 21 passed | 6 skipped (29)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:144-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 144,
+        "old": "          if (JSON.stringify(background) === JSON.stringify(signal.work)) return",
+        "new": "          if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

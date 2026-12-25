@@ -126,7 +126,7 @@ describe('ProviderDetail plugin presentation', () => {
     expect(markup).not.toContain('@atlassian-dc-mcp/jira')
   })
 
-  it('colors the connection dot and shows the failure reason', () => {
+  it('colors the connection dot and names the state once, without the failure reason', () => {
     const render = (state: 'idle' | 'checking' | 'connected' | 'failed'): string =>
       renderToStaticMarkup(
         createElement(ProviderDetail, {
@@ -161,11 +161,10 @@ describe('ProviderDetail plugin presentation', () => {
     const connected = render('connected')
     expect(connected).toContain('bg-good')
     expect(connected).toContain('>연결됨</span>')
-    expect(connected).not.toContain('provider-connection-error')
     const failed = render('failed')
     expect(failed).toContain('bg-bad')
     expect(failed).toContain('>연결 실패</span>')
-    expect(failed).toMatch(/text-bad[^>]*>OpenCode가 설치되어 있지 않습니다\.</)
+    expect(failed).not.toContain('OpenCode가 설치되어 있지 않습니다')
     expect(failed).toContain('>다시 연결<')
   })
 })
@@ -226,15 +225,14 @@ it('adds the active auth method as the last meta item', async () => {
 })
 
 // 0332 AC27 · D-029: the harness toggles of the provider's MCP sit first in the header actions
-// (left of the auth control); their next-input/reason details sit in the body.
-it('puts the managed MCP toggles first in the header actions and their details in the body', async () => {
+// (left of the auth control).
+it('puts the managed MCP toggles first in the header actions', async () => {
   const { load } = await import('cheerio')
   const $ = load(
     renderToStaticMarkup(
       createElement(ProviderDetail, {
         provider,
         toggles: createElement('span', { 'data-fixture-toggles': '' }),
-        choices: createElement('p', { 'data-fixture-details': '' }),
         step: null,
         onLogin: vi.fn(),
         onSubmit: vi.fn(),
@@ -247,6 +245,4 @@ it('puts the managed MCP toggles first in the header actions and their details i
   const actions = $('[data-plugin-detail-actions]').children()
   expect(actions.first().is('[data-fixture-toggles]')).toBe(true)
   expect(actions.length).toBeGreaterThan(1)
-  expect($('[data-plugin-detail-header] [data-fixture-details]')).toHaveLength(0)
-  expect($('[data-fixture-details]')).toHaveLength(1)
 })

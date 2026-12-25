@@ -1,14 +1,16 @@
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { chatReducer, initialChatState } from './chatReducer'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: LegacySessionEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 
 // 위험 도구 게이트는 permission.requested(action.kind='tool_approval')로 도착한다.
-const toolEvent = (approvalId: string, toolName = 'Bash'): NormalizedEvent => ({
+const toolEvent = (approvalId: string, toolName = 'Bash'): LegacySessionEvent => ({
   type: 'permission.requested',
   approvalId,
   origin: 'agent',
@@ -46,18 +48,13 @@ describe('chatReducer — 위험 도구 승인(tool_approval) 큐', () => {
   })
 
   it('CANCEL_CHAT / NEW_CHAT / error 가 큐를 비운다', () => {
-    let withTools = chatReducer(initialChatState, recv(toolEvent('t1')))
+    // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003).
+    let withTools = chatReducer({ ...initialChatState, sessionId: 's1' }, recv(toolEvent('t1')))
     withTools = chatReducer(withTools, recv(toolEvent('t2')))
     expect(chatReducer(withTools, { type: 'CANCEL_CHAT' }).pendingToolApprovals).toEqual([])
     expect(chatReducer(withTools, { type: 'NEW_CHAT' }).pendingToolApprovals).toEqual([])
     expect(
-      chatReducer(
-        withTools,
-        recv({
-          type: 'error',
-          error: { category: 'schema_validation_error', message: 'x', retryable: false }
-        })
-      ).pendingToolApprovals
+      chatReducer(withTools, recv({ type: 'turn.ended', sessionId: 's1' })).pendingToolApprovals
     ).toEqual([])
   })
 

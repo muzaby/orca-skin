@@ -3,8 +3,11 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { reportError } from '../../../../node/infra/error-report'
 import { setRootLogger } from '../../../../node/infra/log/registry'
+import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../../shared/acp/v2'
+import type { ClassifiedError } from '../../../../shared/ipc'
 import type { TurnRequest } from '../../common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../../node/adapters/common/types'
+import { OO_ERROR_META } from '../../common/acp-oo-meta'
 import { OpenCodeAdapter } from './adapter'
 import {
   assistantMessage,
@@ -16,12 +19,107 @@ import {
 import { openCodePluginId } from '../../../../node/adapters/opencode/v1/plugin-installation'
 import { OpenCodeSessionContexts } from './session-context'
 import { scaleMs } from '../../../../../scripts/test-time.mjs'
+import { acpApprovalClient } from '../../common/acp-requests.testfixture'
+import {
+  connectAcp,
+  type AcpTestClient,
+  type ConnectedTurn
+} from '../../common/acp-connection.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
+interface AcpRecorder {
+  client: AcpTestClient
+  notifications: AcpUpdateSessionNotification[]
+  extensions: { sessionId: string; update: unknown }[]
+  mark(): number
+  updates(from?: number): AcpSessionUpdate[]
+  waitForIdle(
+    from?: number,
+    running?: Promise<{ unbound: readonly ClassifiedError[] }>
+  ): Promise<AcpSessionUpdate[]>
+}
+
+function createRecorder(): AcpRecorder {
+  const notifications: AcpUpdateSessionNotification[] = []
+  const extensions: { sessionId: string; update: unknown }[] = []
+  const client: AcpTestClient = {
+    update: (notification) => {
+      notifications.push(notification)
+    },
+    extension: (notification) => {
+      extensions.push(notification)
+    }
+  }
+  const updates = (from = 0): AcpSessionUpdate[] =>
+    notifications.slice(from).map((notification) => notification.update)
+  const isTurnClosing = (update: AcpSessionUpdate): boolean =>
+    update.sessionUpdate === 'state_update' &&
+    update.state === 'idle' &&
+    update.stopReason !== undefined
+  return {
+    client,
+    notifications,
+    extensions,
+    mark: () => notifications.length,
+    updates,
+    waitForIdle: async (from = 0, running) => {
+      let settled = false
+      const done = running?.then(
+        () => {
+          settled = true
+        },
+        () => {
+          settled = true
+        }
+      )
+      await vi.waitFor(() => {
+        if (!settled && !updates(from).some(isTurnClosing)) {
+          throw new Error('Waiting for ACP state_update idle')
+        }
+      })
+      if (settled) await done
+      const slice = updates(from)
+      const end = slice.findIndex(isTurnClosing)
+      return end >= 0 ? slice.slice(0, end + 1) : slice
+    }
+  }
+}
+
+const isEnded = (update: AcpSessionUpdate): boolean =>
+  update.sessionUpdate === 'state_update' &&
+  update.state === 'idle' &&
+  update.stopReason === 'end_turn'
+
+const isErrorUpdate = (update: AcpSessionUpdate): boolean =>
+  update.sessionUpdate === 'state_update' &&
+  update.state === 'idle' &&
+  (update.stopReason === 'error' ||
+    Boolean((update._meta as Record<string, unknown> | undefined)?.[OO_ERROR_META]))
+
+const errorMessages = (
+  updates: AcpSessionUpdate[],
+  unbound: readonly ClassifiedError[] = []
+): string[] => [
+  ...updates
+    .filter((u) => u.sessionUpdate === 'state_update')
+    .flatMap((u) => {
+      const meta = (u._meta as Record<string, unknown> | undefined)?.[OO_ERROR_META] as
+        { message?: string } | undefined
+      return meta?.message ? [meta.message] : []
+    }),
+  ...unbound.map((e) => e.message)
+]
+
+const userMessageText = (update: AcpSessionUpdate): string | undefined =>
+  update.sessionUpdate === 'user_message' && update.content?.[0]?.type === 'text'
+    ? update.content[0].text
+    : undefined
+
 function fixture(overrides: Partial<TurnRequest> = {}): {
   adapter: OpenCodeAdapter
-  live: LiveTurn
+  live: ConnectedTurn
+  rec: AcpRecorder
   requests: Request[]
   emit: (value: Event) => void
   reply: (id: string) => void
@@ -148,16 +246,22 @@ function fixture(overrides: Partial<TurnRequest> = {}): {
     },
     fetchImpl
   )
+  const rec = createRecorder()
+  const { requestApproval, ...restOverrides } = overrides
   return {
     adapter,
-    live: adapter.sendMessage({
-      sessionId: 's1',
-      cwd: 'C:/work',
-      text: 'First',
-      promptUuid: 'first',
-      extensions: { skills: [], hooks: { normalized: {} } },
-      ...overrides
-    }),
+    rec,
+    live: connectAcp(
+      adapter.sendMessage({
+        sessionId: 's1',
+        cwd: 'C:/work',
+        text: 'First',
+        promptUuid: 'first',
+        extensions: { skills: [] },
+        ...restOverrides
+      }),
+      requestApproval ? acpApprovalClient(requestApproval, rec.client) : rec.client
+    ),
     requests,
     emit,
     reply,
@@ -186,29 +290,12 @@ function fixture(overrides: Partial<TurnRequest> = {}): {
   }
 }
 
-async function frame(
-  iterator: AsyncIterator<ProviderMessageBatch>
-): Promise<ProviderMessageBatch[]> {
-  const batches: ProviderMessageBatch[] = []
-  while (true) {
-    const next = await iterator.next()
-    if (next.done) return batches
-    batches.push(next.value)
-    if (
-      next.value.events.some((value) =>
-        ['turn.ended', 'turn.aborted', 'error'].includes(value.type)
-      )
-    )
-      return batches
-  }
-}
-
 async function dispose(
   live: LiveTurn,
-  iterator: AsyncIterator<ProviderMessageBatch>
+  running?: Promise<{ unbound: readonly ClassifiedError[] }>
 ): Promise<void> {
   live.close()
-  await iterator.return?.()
+  await running?.catch(() => undefined)
 }
 
 async function abortableGate(gate: Promise<void>, signal: AbortSignal): Promise<void> {
@@ -236,13 +323,13 @@ describe('OpenCode persistent SDK channel', () => {
       setRootLogger(logger)
       const f = fixture(kind === 'command' ? { text: '/native:trace' } : {})
       f.setCommands([{ name: 'native:trace', hints: [] }])
-      const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+      const running = f.live.run()
       try {
         let prompt: Record<string, unknown> | undefined
         f.setPrompt(async (body) => {
           prompt = body
         })
-        const completed = frame(iterator)
+        const completed = f.rec.waitForIdle(0, running)
         await vi.waitFor(() =>
           expect(
             debug.mock.calls.filter(([name]) => name.includes('.turn.')).map(([name]) => name)
@@ -275,7 +362,7 @@ describe('OpenCode persistent SDK channel', () => {
         expect(rows.every(([, data]) => data.ms >= 0)).toBe(true)
         expect(JSON.stringify(rows)).not.toMatch(/foreign|s1|First/)
       } finally {
-        await dispose(f.live, iterator)
+        await dispose(f.live, running)
         f.adapter.close()
         setRootLogger(null)
       }
@@ -292,8 +379,8 @@ describe('OpenCode persistent SDK channel', () => {
         await abortableGate(gate.promise, request.signal)
         return jsonResponse([{ name: 'native:slow', hints: ['query'], source: 'command' }])
       })
-      const iterator = f.live.eventBatches[Symbol.asyncIterator]()
-      const receiving = frame(iterator)
+      const running = f.live.run()
+      const receiving = f.rec.waitForIdle(0, running)
       try {
         await vi.waitFor(() => expect(reads).toHaveLength(1))
         const menu = f.live.nativeResources!()
@@ -303,10 +390,8 @@ describe('OpenCode persistent SDK channel', () => {
         expect(reads[0]!.aborted).toBe(false)
         expect(reads[1]!.aborted).toBe(true)
         gate.resolve()
-        const batches = await receiving
-        expect(
-          batches.flatMap((batch) => batch.events).some((value) => value.type === 'error')
-        ).toBe(false)
+        const updates = await receiving
+        expect(updates.some(isErrorUpdate)).toBe(false)
         expect((await menu).commands).toBeUndefined()
         const sent = f.requests.filter(
           (request) =>
@@ -320,7 +405,7 @@ describe('OpenCode persistent SDK channel', () => {
         expect(f.requests.some((request) => request.url.includes('/prompt_async'))).toBe(false)
       } finally {
         gate.resolve()
-        await dispose(f.live, iterator)
+        await dispose(f.live, running)
       }
     },
     scaleMs(10_000)
@@ -331,22 +416,17 @@ describe('OpenCode persistent SDK channel', () => {
     f.setCommandRead(async () => {
       throw new DOMException('secret preparation body', 'TimeoutError')
     })
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      const events = (await frame(iterator)).flatMap((batch) => batch.events)
-      expect(events).toContainEqual(
-        expect.objectContaining({
-          type: 'error',
-          error: expect.objectContaining({
-            message: expect.stringContaining('명령 목록 준비 시간이 초과')
-          })
-        })
-      )
-      expect(JSON.stringify(events)).not.toContain('secret preparation')
-      expect(events.some((value) => value.type === 'input.echo')).toBe(false)
+      const result = await running
+      const updates = f.rec.updates()
+      const messages = errorMessages(updates, result.unbound)
+      expect(messages.some((message) => message.includes('명령 목록 준비 시간이 초과'))).toBe(true)
+      expect(JSON.stringify(messages)).not.toContain('secret preparation')
+      expect(updates.some((value) => value.sessionUpdate === 'user_message')).toBe(false)
       expect(f.requests.some((request) => request.method === 'POST')).toBe(false)
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
@@ -359,13 +439,12 @@ describe('OpenCode persistent SDK channel', () => {
       await abortableGate(gate.promise, request.signal)
       return jsonResponse([{ name: 'native:slow', hints: [] }])
     })
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
-    const receiving = frame(iterator)
+    const running = f.live.run()
     try {
       await vi.waitFor(() => expect(readSignal).toBeDefined())
       f.live.close()
       gate.resolve()
-      await receiving
+      await running
       expect(readSignal!.aborted).toBe(false)
       expect(
         f.requests
@@ -374,39 +453,39 @@ describe('OpenCode persistent SDK channel', () => {
       ).toEqual([])
     } finally {
       gate.resolve()
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
   it('retries explicitly after an SDK SSE HTTP failure without replaying the failed input', async () => {
     const f = fixture()
     f.setEventRead(() => jsonResponse({ private: 'secret response body' }, 503))
-    const failed = f.live.eventBatches[Symbol.asyncIterator]()
+    const failedRun = f.live.run()
     try {
-      const events = (await frame(failed)).flatMap((batch) => batch.events)
-      expect(events).toContainEqual(
-        expect.objectContaining({
-          type: 'error',
-          error: expect.objectContaining({ message: expect.stringContaining('HTTP 503') })
-        })
-      )
-      expect(JSON.stringify(events)).not.toContain('secret response')
+      const result = await failedRun
+      const messages = errorMessages(f.rec.updates(), result.unbound)
+      expect(messages.some((message) => message.includes('HTTP 503'))).toBe(true)
+      expect(JSON.stringify(messages)).not.toContain('secret response')
       expect(f.requests.some((request) => request.url.includes('/prompt_async'))).toBe(false)
     } finally {
-      await dispose(f.live, failed)
+      await dispose(f.live, failedRun)
     }
     f.setEventRead()
-    const retry = f.adapter.sendMessage({
-      sessionId: 's1',
-      cwd: 'C:/work',
-      text: 'Explicit retry',
-      extensions: { skills: [], hooks: { normalized: {} } }
-    })
-    const iterator = retry.eventBatches[Symbol.asyncIterator]()
+    const retryRec = createRecorder()
+    const retry = connectAcp(
+      f.adapter.sendMessage({
+        sessionId: 's1',
+        cwd: 'C:/work',
+        text: 'Explicit retry',
+        extensions: { skills: [] }
+      }),
+      retryRec.client
+    )
+    const retryRun = retry.run()
     try {
-      const events = (await frame(iterator)).flatMap((batch) => batch.events)
-      expect(events.some((value) => value.type === 'turn.ended')).toBe(true)
-      expect(events.some((value) => value.type === 'error')).toBe(false)
+      const updates = await retryRec.waitForIdle(0, retryRun)
+      expect(updates.some(isEnded)).toBe(true)
+      expect(updates.some(isErrorUpdate)).toBe(false)
       const prompts = f.requests.filter((request) => request.url.includes('/prompt_async'))
       expect(prompts).toHaveLength(1)
       expect(await prompts[0]!.json()).toMatchObject({
@@ -416,7 +495,7 @@ describe('OpenCode persistent SDK channel', () => {
         f.requests.filter((request) => new URL(request.url).pathname === '/global/event')
       ).toHaveLength(2)
     } finally {
-      await dispose(retry, iterator)
+      await dispose(retry, retryRun)
     }
   })
 
@@ -428,21 +507,19 @@ describe('OpenCode persistent SDK channel', () => {
         if (kind === 'timeout') throw new DOMException('secret transport details', 'TimeoutError')
         return new Response('', { headers: { 'content-type': 'text/event-stream' } })
       })
-      const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+      const running = f.live.run()
       try {
-        const events = (await frame(iterator)).flatMap((batch) => batch.events)
-        expect(events).toContainEqual(
-          expect.objectContaining({
-            type: 'error',
-            error: expect.objectContaining({
-              message: expect.stringContaining(kind === 'timeout' ? '시간이 초과' : '스트림이 종료')
-            })
-          })
-        )
-        expect(JSON.stringify(events)).not.toContain('secret transport')
+        const result = await running
+        const messages = errorMessages(f.rec.updates(), result.unbound)
+        expect(
+          messages.some((message) =>
+            message.includes(kind === 'timeout' ? '시간이 초과' : '스트림이 종료')
+          )
+        ).toBe(true)
+        expect(JSON.stringify(messages)).not.toContain('secret transport')
         expect(f.requests.some((request) => request.method === 'POST')).toBe(false)
       } finally {
-        await dispose(f.live, iterator)
+        await dispose(f.live, running)
       }
     }
   )
@@ -450,26 +527,19 @@ describe('OpenCode persistent SDK channel', () => {
   it('preserves a safe stream failure after the initial connection without resubmitting', async () => {
     const f = fixture()
     f.setPrompt(async () => {})
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
-    const receiving = frame(iterator)
+    const running = f.live.run()
     try {
       await vi.waitFor(() =>
         expect(f.requests.some((request) => request.url.includes('/prompt_async'))).toBe(true)
       )
       f.failEvent(new TypeError('secret transport URL'))
-      const events = (await receiving).flatMap((batch) => batch.events)
-      expect(events).toContainEqual(
-        expect.objectContaining({
-          type: 'error',
-          error: expect.objectContaining({
-            message: expect.stringContaining('이벤트 스트림 연결에 실패')
-          })
-        })
-      )
-      expect(JSON.stringify(events)).not.toContain('secret transport')
+      const result = await running
+      const messages = errorMessages(f.rec.updates(), result.unbound)
+      expect(messages.some((message) => message.includes('이벤트 스트림 연결에 실패'))).toBe(true)
+      expect(JSON.stringify(messages)).not.toContain('secret transport')
       expect(f.requests.filter((request) => request.url.includes('/prompt_async'))).toHaveLength(1)
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
@@ -478,9 +548,9 @@ describe('OpenCode persistent SDK channel', () => {
     const gate = Promise.withResolvers<void>()
     f.setComposer([{ name: 'late-agent', mode: 'primary' }], {})
     f.holdComposer(gate.promise)
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
+      await f.rec.waitForIdle(0, running)
       const pending = f.live.nativeResources!()
       f.live.close()
       gate.resolve()
@@ -488,7 +558,7 @@ describe('OpenCode persistent SDK channel', () => {
       expect(await f.live.nativeResources!()).toEqual({ state: 'disconnected', items: [] })
     } finally {
       gate.resolve()
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
@@ -505,9 +575,9 @@ describe('OpenCode persistent SDK channel', () => {
       ],
       { model: { id: 'model', variants: { deep: {} } } }
     )
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
+      await f.rec.waitForIdle(0, running)
       let prompts = f.requests.filter((r) => new URL(r.url).pathname.endsWith('/prompt_async'))
       expect(await prompts[0].json()).toMatchObject({ agent: 'plugin-review', variant: 'deep' })
       f.setComposer([{ name: 'plugin-revised', mode: 'all' }], {
@@ -523,23 +593,26 @@ describe('OpenCode persistent SDK channel', () => {
         agents: [{ name: 'plugin-revised' }],
         models: [{ id: 'plugin/model', variants: [] }]
       })
-      await f.live.pushTurn!({
-        text: 'next',
-        model: 'plugin/model',
-        harnessAgent: 'plugin-review',
-        modelVariant: 'deep'
-      })
-      await frame(iterator)
+      const second = f.rec.mark()
+      await f.live.pushTurn!({ text: 'next' })
+      await f.rec.waitForIdle(second, running)
       prompts = f.requests.filter((r) => new URL(r.url).pathname.endsWith('/prompt_async'))
       const body = await prompts[1].json()
       expect(body).not.toHaveProperty('agent')
       expect(body).not.toHaveProperty('variant')
-      await f.live.pushTurn!({ text: 'updated agent', harnessAgent: 'plugin-revised' })
-      await frame(iterator)
+      await f.live.acp.setConfigOption({
+        sessionId: 's',
+        configId: 'agent',
+        type: 'id',
+        value: 'plugin-revised'
+      })
+      const third = f.rec.mark()
+      await f.live.pushTurn!({ text: 'updated agent' })
+      await f.rec.waitForIdle(third, running)
       prompts = f.requests.filter((r) => new URL(r.url).pathname.endsWith('/prompt_async'))
       expect(await prompts[2].json()).toMatchObject({ agent: 'plugin-revised' })
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
@@ -552,13 +625,13 @@ describe('OpenCode persistent SDK channel', () => {
         release = resolve
       })
     )
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
+      await f.rec.waitForIdle(0, running)
       expect(f.requests.some((r) => new URL(r.url).pathname.endsWith('/prompt_async'))).toBe(true)
     } finally {
       release()
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
@@ -570,7 +643,7 @@ describe('OpenCode persistent SDK channel', () => {
       harnessAgent: 'reviewer',
       modelVariant: 'deep',
       requestApproval: approve,
-      extensions: { skills: [], hooks: { normalized: {} }, systemPromptAppend: 'session policy B' },
+      extensions: { skills: [], systemPromptAppend: 'session policy B' },
       attachmentTexts: [
         {
           id: 'file-B',
@@ -604,12 +677,10 @@ describe('OpenCode persistent SDK channel', () => {
         finish = resolve
       })
     })
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      const result = await frame(iterator)
-      expect(
-        result.flatMap((batch) => batch.events).some((value) => value.type === 'turn.ended')
-      ).toBe(true)
+      const updates = await f.rec.waitForIdle(0, running)
+      expect(updates.some(isEnded)).toBe(true)
       const request = f.requests.find(
         (item) => new URL(item.url).pathname.endsWith('/command') && item.method === 'POST'
       )!
@@ -642,7 +713,7 @@ describe('OpenCode persistent SDK channel', () => {
       expect(f.requests.some((item) => item.url.includes('prompt_async'))).toBe(false)
     } finally {
       finish?.()
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
@@ -656,27 +727,29 @@ describe('OpenCode persistent SDK channel', () => {
         fail = () => resolve(jsonResponse({ error: 'failed' }, 500))
       })
     })
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
+      await f.rec.waitForIdle(0, running)
       f.setPrompt(async (body) => {
         f.reply(body.messageID as string)
       })
+      const second = f.rec.mark()
       await f.live.pushTurn!({ text: 'Next regular input' })
       fail()
-      expect((await frame(iterator)).flatMap((batch) => batch.events).at(-1)?.type).toBe(
-        'turn.ended'
-      )
+      expect((await f.rec.waitForIdle(second, running)).at(-1)).toMatchObject({
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: 'end_turn'
+      })
       expect((await f.live.nativeResources!()).state).toBe('connected')
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
 
     const rejected = fixture({ text: '/native:review' })
     rejected.setCommands([{ name: 'native:review', hints: [] }])
     rejected.setPrompt(async () => jsonResponse({ error: 'failed' }, 500))
-    const receiving = rejected.live.eventBatches[Symbol.asyncIterator]()
-    const result = frame(receiving)
+    const rejectedRun = rejected.live.run()
     try {
       await vi.waitFor(() =>
         expect(
@@ -684,23 +757,23 @@ describe('OpenCode persistent SDK channel', () => {
         ).toBe(true)
       )
       rejected.emit(event('server.connected', {}))
-      expect(
-        (await result).flatMap((batch) => batch.events).some((value) => value.type === 'error')
-      ).toBe(true)
+      const updates = await rejected.rec.waitForIdle(0, rejectedRun)
+      const result = await rejectedRun.catch(() => ({ unbound: [] as readonly ClassifiedError[] }))
+      expect(updates.some(isErrorUpdate) || result.unbound.length > 0).toBe(true)
     } finally {
-      await dispose(rejected.live, receiving)
+      await dispose(rejected.live, rejectedRun)
     }
   })
 
   it('sends an unknown slash through the ordinary prompt path', async () => {
     const f = fixture({ text: '/unknown keep me' })
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
+      await f.rec.waitForIdle(0, running)
       const prompt = f.requests.find((item) => item.url.includes('prompt_async'))!
       expect(await prompt.json()).toMatchObject({ parts: [{ text: '/unknown keep me' }] })
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
   it('carries the selected engine model limit through the channel into telemetry', async () => {
@@ -714,14 +787,16 @@ describe('OpenCode persistent SDK channel', () => {
         }
       }
     })
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      const events = (await frame(iterator)).flatMap((batch) => batch.events)
-      expect(events.find((event) => event.type === 'telemetry')).toMatchObject({
-        usage: { contextWindow: 54321, contextTokens: 19 }
+      const updates = await f.rec.waitForIdle(0, running)
+      expect(updates.find((update) => update.sessionUpdate === 'usage_update')).toMatchObject({
+        sessionUpdate: 'usage_update',
+        size: 54321,
+        used: 19
       })
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
   it('creates a replacement native session without trying to reuse an expired server identity', async () => {
@@ -747,53 +822,97 @@ describe('OpenCode persistent SDK channel', () => {
       nativeSessionId: 's1',
       recovery: { history: 'archived conversation', freshStart: false, onPrompt }
     })
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    f.setPrompt(async (body) => {
+      const id = body.messageID as string
+      f.emit(
+        event('message.updated', {
+          sessionID: 's1',
+          info: {
+            id,
+            sessionID: 's1',
+            role: 'user',
+            time: { created: 1 },
+            agent: 'build',
+            model: { providerID: 'p', modelID: 'm' }
+          }
+        })
+      )
+      f.reply(id)
+    })
+    const running = f.live.run()
     try {
-      const events = (await frame(iterator)).flatMap((batch) => batch.events)
+      await f.rec.waitForIdle(0, running)
       const request = f.requests.find((req) => req.url.includes('/prompt_async'))!
       const body = await request.json()
       expect(new URL(request.url).pathname).toBe('/session/s1/prompt_async')
       expect(body.parts[0].text).toContain('archived conversation')
       expect(body.parts[0].text).toMatch(/First$/)
       expect(onPrompt).toHaveBeenCalledWith(body.messageID)
-      expect(events.find((event) => event.type === 'input.echo')).toMatchObject({
-        sessionId: 'orcinus-orca-archive',
-        text: 'First',
-        nativeMessageId: body.messageID
+      const echoed = f.rec.notifications.find(
+        (notification) => notification.update.sessionUpdate === 'user_message'
+      )!
+      expect(echoed.sessionId).toBe('orcinus-orca-archive')
+      expect(echoed.update).toMatchObject({
+        sessionUpdate: 'user_message',
+        messageId: body.messageID
       })
+      expect(userMessageText(echoed.update)).toBe('First')
       expect(
-        events.every(
-          (event) => !('sessionId' in event) || event.sessionId === 'orcinus-orca-archive'
+        f.rec.notifications.every(
+          (notification) => notification.sessionId === 'orcinus-orca-archive'
         )
       ).toBe(true)
       f.setPrompt(async (next) => f.reply(next.messageID as string))
+      const second = f.rec.mark()
       await f.live.pushTurn!({ text: 'Later', promptUuid: 'later' })
-      await frame(iterator)
+      await f.rec.waitForIdle(second, running)
       expect(
         (await f.requests.filter((req) => req.url.includes('/prompt_async'))[1].json()).parts[0]
           .text
       ).toBe('Later')
       expect(onPrompt).toHaveBeenCalledTimes(1)
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
   it('subscribes once before initial and subsequent prompts', async () => {
     const f = fixture()
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
+      await f.rec.waitForIdle(0, running)
+      const second = f.rec.mark()
+      let secondId = ''
+      f.setPrompt(async (body) => {
+        secondId = body.messageID as string
+        f.emit(
+          event('message.updated', {
+            sessionID: 's1',
+            info: {
+              id: secondId,
+              sessionID: 's1',
+              role: 'user',
+              time: { created: 1 },
+              agent: 'build',
+              model: { providerID: 'p', modelID: 'm' }
+            }
+          })
+        )
+        f.reply(secondId)
+      })
       expect(await f.live.pushTurn!({ text: 'Second', promptUuid: 'second' })).toEqual({
         kind: 'accepted'
       })
-      const next = (await frame(iterator)).flatMap((batch) => batch.events)
-      expect(next).toContainEqual({
-        type: 'input.echo',
-        nativeMessageId: expect.any(String),
-        sessionId: 's1',
-        text: 'Second',
-        uuid: 'second'
+      await f.rec.waitForIdle(second, running)
+      const next = f.rec.notifications.slice(second)
+      const echoed = next.find(
+        (notification) => notification.update.sessionUpdate === 'user_message'
+      )!
+      expect(echoed.sessionId).toBe('s1')
+      expect(echoed.update).toMatchObject({
+        sessionUpdate: 'user_message',
+        messageId: secondId
       })
+      expect(userMessageText(echoed.update)).toBe('Second')
       expect(f.requests.map((request) => new URL(request.url).pathname)).toEqual([
         '/global/event',
         '/agent',
@@ -804,46 +923,67 @@ describe('OpenCode persistent SDK channel', () => {
         '/session/s1/prompt_async'
       ])
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
   it('publishes the accepted echo before an early SSE reply while the HTTP response is pending', async () => {
     const f = fixture()
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
+      await f.rec.waitForIdle(0, running)
       let release: (() => void) | undefined
+      let secondId = ''
       f.setPrompt(async (body) => {
-        f.reply(body.messageID as string)
+        secondId = body.messageID as string
+        f.emit(
+          event('message.updated', {
+            sessionID: 's1',
+            info: {
+              id: secondId,
+              sessionID: 's1',
+              role: 'user',
+              time: { created: 1 },
+              agent: 'build',
+              model: { providerID: 'p', modelID: 'm' }
+            }
+          })
+        )
+        f.reply(secondId)
         await new Promise<void>((resolve) => {
           release = resolve
         })
       })
+      const second = f.rec.mark()
       const submission = f.live.pushTurn!({ text: 'Second', promptUuid: 'second' })
       await vi.waitFor(() => expect(release).toBeDefined())
       release!()
       await submission
-      const events = (await frame(iterator)).flatMap((batch) => batch.events)
-      expect(events[0]).toEqual({
-        type: 'input.echo',
-        nativeMessageId: expect.any(String),
-        sessionId: 's1',
-        text: 'Second',
-        uuid: 'second'
+      const updates = await f.rec.waitForIdle(second, running)
+      const firstNotification = f.rec.notifications[second]!
+      expect(firstNotification.sessionId).toBe('s1')
+      expect(firstNotification.update).toMatchObject({
+        sessionUpdate: 'user_message',
+        messageId: secondId
       })
-      expect(events.at(-1)?.type).toBe('turn.ended')
-      expect(events.filter((value) => value.type === 'message.completed')).toHaveLength(1)
+      expect(userMessageText(firstNotification.update)).toBe('Second')
+      expect(updates.at(-1)).toMatchObject({
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: 'end_turn'
+      })
+      expect(updates.filter((value) => value.sessionUpdate === 'agent_message')).toHaveLength(1)
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
   it('retires a rejected warm submission before another adapter input can be accepted', async () => {
     const f = fixture()
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
+      await f.rec.waitForIdle(0, running)
+      const second = f.rec.mark()
       f.setPrompt(async (body) => {
         f.reply(body.messageID as string)
         return jsonResponse({ error: 'Provider rejected this prompt.' }, 503)
@@ -855,31 +995,41 @@ describe('OpenCode persistent SDK channel', () => {
         kind: 'rejectedBeforeAccept',
         reason: 'stream_closed'
       })
-      expect(await frame(iterator)).toEqual([])
+      await running
+      expect(f.rec.updates(second)).toEqual([])
       expect(
         f.requests.filter((request) => new URL(request.url).pathname.endsWith('/prompt_async'))
       ).toHaveLength(2)
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
   it('preserves owned reception on interrupt and retires stale channel callbacks', async () => {
     const f = fixture()
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     f.setPrompt(async () => {})
-    const first = frame(iterator)
+    const first = f.rec.waitForIdle(0, running)
     await vi.waitFor(() =>
       expect(f.requests.some((request) => request.url.includes('prompt_async'))).toBe(true)
     )
     await f.live.interrupt()
-    expect((await first).flatMap((batch) => batch.events).at(-1)?.type).toBe('turn.aborted')
+    expect((await first).at(-1)).toMatchObject({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'cancelled'
+    })
     f.setPrompt(async (body) => {
       f.reply(body.messageID as string)
     })
+    const second = f.rec.mark()
     await f.live.pushTurn!({ text: 'Next' })
-    expect((await frame(iterator)).flatMap((batch) => batch.events).at(-1)?.type).toBe('turn.ended')
-    await dispose(f.live, iterator)
+    expect((await f.rec.waitForIdle(second, running)).at(-1)).toMatchObject({
+      sessionUpdate: 'state_update',
+      state: 'idle',
+      stopReason: 'end_turn'
+    })
+    await dispose(f.live, running)
     expect(await f.live.pushTurn!({ text: 'Stale' })).toEqual({
       kind: 'rejectedBeforeAccept',
       reason: 'stream_closed'
@@ -895,7 +1045,7 @@ describe('OpenCode persistent SDK channel', () => {
           seen.push({ signal: signal!, resolve })
         })
     })
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     f.setPrompt(async (body) => {
       f.emit(
         event('message.updated', {
@@ -930,7 +1080,7 @@ describe('OpenCode persistent SDK channel', () => {
           })
         )
     })
-    const first = frame(iterator)
+    const first = f.rec.waitForIdle(0, running)
     await vi.waitFor(() => expect(seen).toHaveLength(2))
     await f.live.interrupt()
     await first
@@ -942,7 +1092,7 @@ describe('OpenCode persistent SDK channel', () => {
       expect(f.requests.some((request) => request.url.includes('/approval-child/reply'))).toBe(true)
     )
     expect(f.requests.some((request) => request.url.includes('/approval-s1/reply'))).toBe(false)
-    await dispose(f.live, iterator)
+    await dispose(f.live, running)
   })
 
   it('reads the current root approval scope on a subsequent frame', async () => {
@@ -955,9 +1105,9 @@ describe('OpenCode persistent SDK channel', () => {
         return { behavior: 'deny' }
       }
     })
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
+      await f.rec.waitForIdle(0, running)
       current.abort()
       current = new AbortController()
       f.setPrompt(async (body) => {
@@ -973,15 +1123,16 @@ describe('OpenCode persistent SDK channel', () => {
         )
         f.reply(body.messageID as string)
       })
+      const second = f.rec.mark()
       await f.live.pushTurn!({ text: 'Next' })
-      await frame(iterator)
+      await f.rec.waitForIdle(second, running)
       await vi.waitFor(() =>
         expect(f.requests.some((request) => request.url.includes('/next-frame/reply'))).toBe(true)
       )
       expect(seen).toHaveLength(1)
       expect(seen[0].aborted).toBe(false)
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
     }
   })
 
@@ -1001,10 +1152,10 @@ describe('OpenCode persistent SDK channel', () => {
         }
       })
     const f = fixture()
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+    const running = f.live.run()
     try {
-      await frame(iterator)
-      await dispose(f.live, iterator)
+      await f.rec.waitForIdle(0, running)
+      await dispose(f.live, running)
       f.live.close()
       await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce())
       expect(reportError).toHaveBeenCalledWith({
@@ -1018,7 +1169,7 @@ describe('OpenCode persistent SDK channel', () => {
         'PRIVATE_RELEASE_DETAIL'
       )
     } finally {
-      await dispose(f.live, iterator)
+      await dispose(f.live, running)
       f.adapter.close()
       acquire.mockRestore()
     }
@@ -1028,16 +1179,14 @@ describe('OpenCode persistent SDK channel', () => {
     vi.mocked(reportError).mockClear()
     const f = fixture()
     f.setPrompt(async () => {})
-    const iterator = f.live.eventBatches[Symbol.asyncIterator]()
-    const receiving = frame(iterator)
+    const running = f.live.run()
     await vi.waitFor(() =>
       expect(f.requests.some((request) => request.url.includes('prompt_async'))).toBe(true)
     )
     f.failAbort()
     f.live.close()
     f.live.close()
-    await receiving
-    await iterator.return?.()
+    await running
     expect(f.requests.filter((request) => request.url.includes('/abort'))).toHaveLength(1)
     expect(reportError).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1053,10 +1202,10 @@ describe('OpenCode persistent SDK channel', () => {
 it('exposes native resources from the live channel client and its directory without mutations', async () => {
   const cwd = resolve('C:/native-B')
   const f = fixture({ cwd })
-  const iterator = f.live.eventBatches[Symbol.asyncIterator]()
+  const running = f.live.run()
   try {
     expect(await f.live.nativeResources?.()).toEqual({ state: 'disconnected', items: [] })
-    await frame(iterator)
+    await f.rec.waitForIdle(0, running)
     const beforeResources = f.requests.length
     expect(await f.live.nativeResources?.()).toEqual({
       state: 'connected',
@@ -1092,7 +1241,7 @@ it('exposes native resources from the live channel client and its directory with
       expect(request.method).toBe('GET')
     }
   } finally {
-    await dispose(f.live, iterator)
+    await dispose(f.live, running)
   }
   expect(await f.live.nativeResources?.()).toEqual({ state: 'disconnected', items: [] })
 })

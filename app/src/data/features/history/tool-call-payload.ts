@@ -1,5 +1,3 @@
-import type { NormalizedEvent } from '../../../shared/ipc'
-
 // `tool_call` 파트의 영속 payload — **라이브 전용 필드를 걸러내는 자리**다(0229 §10 EP-Δ5).
 //
 // `editPreview` 는 실행 **전** 예측이고, 완료 결과의 `structuredOutput` 이 같은 hunk 를 정본으로
@@ -7,9 +5,12 @@ import type { NormalizedEvent } from '../../../shared/ipc'
 //
 // writer 안에 인라인으로 두면 이 규칙이 DB 를 띄우지 않고는 검증되지 않는다 — 별도 파일로 떼
 // 순수 단위 테스트가 키 집합을 직접 본다.
-export function toolCallPartPayload(
-  ev: Extract<NormalizedEvent, { type: 'tool.call.started' }>
-): Record<string, unknown> {
+export function toolCallPartPayload(ev: {
+  toolName: string
+  args: unknown
+  providerTool?: { name: string; input: unknown }
+  parentToolRunId?: string
+}): Record<string, unknown> {
   return {
     toolName: ev.toolName,
     args: ev.args ?? null,

@@ -39,7 +39,7 @@ describe('OpenCode owned activity', () => {
         })
       })
     )
-    expect(launch.providerEvents).toContainEqual(
+    expect(launch.facts).toContainEqual(
       expect.objectContaining({
         type: 'background.task',
         taskId: 'opencode:["job","task-1"]',
@@ -47,7 +47,7 @@ describe('OpenCode owned activity', () => {
         patch: { status: 'running', isBackgrounded: true, agentId: 'child' }
       })
     )
-    expect(launch.providerEvents).toContainEqual(
+    expect(launch.facts).toContainEqual(
       expect.objectContaining({
         type: 'background.call',
         phase: 'returned',
@@ -68,7 +68,7 @@ describe('OpenCode owned activity', () => {
       })
     )
     mapper.finish()
-    expect(mapper.map(event('session.idle', { sessionID: 'child' })).providerEvents).toEqual([])
+    expect(mapper.map(event('session.idle', { sessionID: 'child' })).facts).toEqual([])
     mapper.map(
       event('message.updated', {
         sessionID: 's1',
@@ -95,7 +95,7 @@ describe('OpenCode owned activity', () => {
     expect(done.events).toMatchObject([
       { type: 'input.received', origin: { kind: 'automatic', format: 'tagged' } }
     ])
-    expect(done.providerEvents).toMatchObject([
+    expect(done.facts).toMatchObject([
       {
         type: 'background.task',
         taskId: 'opencode:["job","task-1"]',
@@ -104,7 +104,7 @@ describe('OpenCode owned activity', () => {
         patch: { status: 'completed' }
       }
     ])
-    expect(mapper.map(completion)).toEqual({ events: [], providerEvents: [] })
+    expect(mapper.map(completion)).toEqual({ events: [], facts: [] })
   })
 
   it('separates concurrent children and reused sessions across root frames', () => {
@@ -175,7 +175,7 @@ describe('OpenCode owned activity', () => {
         })
       })
     )
-    expect(next.providerEvents).toContainEqual(
+    expect(next.facts).toContainEqual(
       expect.objectContaining({
         type: 'background.task',
         taskId: 'opencode:["a","task-a2"]',
@@ -203,7 +203,9 @@ describe('OpenCode owned activity', () => {
       message: { text: 'Last child output' },
       nativeMessageId: 'a1'
     })
-    expect(events.filter((value) => value.type === 'turn.ended')).toHaveLength(1)
+    expect(
+      events.filter((value) => (value as { type: string }).type === 'turn.ended')
+    ).toHaveLength(0)
     expect(mapper.finish()).toEqual([])
   })
   it('routes child text and namespaced tools to their parent, ignoring unrelated sessions', () => {
@@ -249,7 +251,7 @@ describe('OpenCode owned activity', () => {
     expect(
       mapper
         .map(event('session.status', { sessionID: 'child', status: { type: 'idle' } }))
-        .events.some((item) => item.type === 'turn.ended' || item.type === 'telemetry')
+        .events.some((item) => item.type === 'telemetry')
     ).toBe(false)
     expect(mapper.root.terminal).toBe(false)
   })
@@ -298,7 +300,7 @@ describe('OpenCode owned activity', () => {
       }
     })
     const update = event('message.part.updated', { sessionID: 's1', part: shell, time: 1 })
-    const result = mapper.map(update).providerEvents[0]
+    const result = mapper.map(update).facts[0]
     expect(result).toMatchObject({
       type: 'background.call',
       phase: 'progress',
@@ -307,7 +309,7 @@ describe('OpenCode owned activity', () => {
       meta: { truncated: true }
     })
     if (result.type === 'background.call') expect(String(result.result)).toHaveLength(65536)
-    expect(mapper.map(update).providerEvents).toEqual([])
+    expect(mapper.map(update).facts).toEqual([])
     expect(
       mapper.map(
         event('message.part.updated', {
@@ -323,7 +325,7 @@ describe('OpenCode owned activity', () => {
             }
           }
         })
-      ).providerEvents[0]
+      ).facts[0]
     ).toMatchObject({ phase: 'returned', result: 'Exit 1', patch: { status: 'error' } })
   })
   it('reuses a child session under a new task without attributing its answer to the old task', () => {
@@ -384,7 +386,9 @@ describe('OpenCode owned activity', () => {
       message: { text: 'Resumed answer' },
       nativeMessageId: 'next-answer'
     })
-    expect(completed.events.some((value) => value.type === 'turn.ended')).toBe(false)
+    expect(
+      completed.events.filter((value) => (value as { type: string }).type === 'turn.ended')
+    ).toHaveLength(0)
   })
 })
 
@@ -415,7 +419,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
   // 공통 단언 — 등록된 child 마다 그 부모 toolUseId 의 `background.call` 이 이미 나왔다.
   function expectOwnedChildrenHaveCalls(
     mapper: OpenCodeActivityMapper,
-    seen: Mapped['providerEvents'],
+    seen: Mapped['facts'],
     parents: Record<string, string>
   ): void {
     const children = mapper.ownedSessions().filter((id) => id !== 's1')
@@ -429,7 +433,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
   it('O1 — 첫 관측이 백그라운드 task 면 같은 호출이 task started 와 background call 을 낸다', () => {
     const mapper = rooted()
     const out = update(mapper, taskPart('t1', 'running', { sessionId: 'c1', background: true }))
-    expect(out.providerEvents).toMatchObject([
+    expect(out.facts).toMatchObject([
       {
         type: 'background.task',
         toolUseId: 't1',
@@ -438,22 +442,22 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
       },
       { type: 'background.call', toolUseId: 't1', patch: { mode: 'background' } }
     ])
-    expectOwnedChildrenHaveCalls(mapper, out.providerEvents, { c1: 't1' })
+    expectOwnedChildrenHaveCalls(mapper, out.facts, { c1: 't1' })
   })
 
   it('O2 — 포그라운드로 먼저 관측된 child 가 나중에 백그라운드가 되면 그 호출이 task started 를 낸다', () => {
     const mapper = rooted()
     const first = update(mapper, taskPart('t1', 'running', { sessionId: 'c1' }))
-    expect(first.providerEvents).toMatchObject([
+    expect(first.facts).toMatchObject([
       { type: 'background.call', toolUseId: 't1', patch: { mode: 'foreground' } }
     ])
-    expectOwnedChildrenHaveCalls(mapper, first.providerEvents, { c1: 't1' })
+    expectOwnedChildrenHaveCalls(mapper, first.facts, { c1: 't1' })
     const later = update(mapper, taskPart('t1', 'running', { sessionId: 'c1', background: true }))
-    expect(later.providerEvents).toMatchObject([
+    expect(later.facts).toMatchObject([
       { type: 'background.task', toolUseId: 't1', phase: 'started' },
       { type: 'background.call', toolUseId: 't1', patch: { mode: 'background' } }
     ])
-    expectOwnedChildrenHaveCalls(mapper, [...first.providerEvents, ...later.providerEvents], {
+    expectOwnedChildrenHaveCalls(mapper, [...first.facts, ...later.facts], {
       c1: 't1'
     })
   })
@@ -461,7 +465,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
   it('O3 — 백그라운드 task 가 error 로 오면 같은 호출이 error 통지를 낸다', () => {
     const mapper = rooted()
     const out = update(mapper, taskPart('t1', 'error', { sessionId: 'c1', background: true }))
-    expect(out.providerEvents).toMatchObject([
+    expect(out.facts).toMatchObject([
       {
         type: 'background.task',
         toolUseId: 't1',
@@ -471,7 +475,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
       { type: 'background.call', toolUseId: 't1', phase: 'returned' }
     ])
     // error 로 정착한 child 는 소유 목록에서 빠진다 — 남은 child 가 없어도 단언은 성립한다.
-    expectOwnedChildrenHaveCalls(mapper, out.providerEvents, {})
+    expectOwnedChildrenHaveCalls(mapper, out.facts, {})
   })
 
   it('O4 — 백그라운드 bash 는 background call 을 낸다', () => {
@@ -489,23 +493,23 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
         }
       })
     )
-    expect(out.providerEvents).toMatchObject([
+    expect(out.facts).toMatchObject([
       { type: 'background.call', toolUseId: 'sh1', toolName: 'Bash', patch: { mode: 'background' } }
     ])
-    expectOwnedChildrenHaveCalls(mapper, out.providerEvents, {})
+    expectOwnedChildrenHaveCalls(mapper, out.facts, {})
   })
 
   it('O5 — pending task 는 child 를 등록하지 않고 정본 이벤트도 내지 않는다', () => {
     const mapper = rooted()
     const out = update(mapper, taskPart('t1', 'pending', { sessionId: 'c1', background: true }))
-    expect(out.providerEvents).toEqual([])
+    expect(out.facts).toEqual([])
     expect(mapper.ownedSessions()).toEqual(['s1'])
   })
 
   it('O6 — 백그라운드 child 의 완료 입력은 그 status 의 통지를 낸다', () => {
     const mapper = rooted()
     const launch = update(mapper, taskPart('t1', 'running', { sessionId: 'c1', background: true }))
-    expectOwnedChildrenHaveCalls(mapper, launch.providerEvents, { c1: 't1' })
+    expectOwnedChildrenHaveCalls(mapper, launch.facts, { c1: 't1' })
     // 완료 입력은 현재 프롬프트 뒤에 온 사용자 메시지의 synthetic 파트로만 받아들인다.
     for (const [id, created] of [
       ['prompt-1', 1],
@@ -535,7 +539,7 @@ describe('OpenCode background invariant (0314 O1~O6)', () => {
         })
       })
     )
-    expect(done.providerEvents).toMatchObject([
+    expect(done.facts).toMatchObject([
       {
         type: 'background.task',
         taskId: 'opencode:["c1","t1"]',

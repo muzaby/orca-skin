@@ -1,12 +1,12 @@
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, expect, it } from 'vitest'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from './chatReducer'
 
 function request(
   id: string,
   kind: 'ask_question' | 'tool_approval',
   child = false
-): NormalizedEvent {
+): LegacySessionEvent {
   const providerRequest = {
     requestId: id,
     generation: 'g',
@@ -24,8 +24,8 @@ function request(
   }
 }
 
-function receive(state: ChatState, event: NormalizedEvent): ChatState {
-  return chatReducer(state, { type: 'RECV_EVENT', event })
+function receive(state: ChatState, event: LegacySessionEvent): ChatState {
+  return chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 }
 
 const mixed = (): ChatState =>
@@ -103,23 +103,24 @@ describe('mixed request arrival order', () => {
     { type: 'CANCEL_CHAT' },
     {
       type: 'RECV_EVENT',
-      event: { type: 'turn.aborted', sessionId: 's', reason: 'user_cancelled' }
+      event: legacyToSessionEvent({
+        type: 'turn.aborted',
+        sessionId: 's',
+        reason: 'user_cancelled'
+      })
     },
     {
       type: 'RECV_EVENT',
-      event: {
-        type: 'error',
-        sessionId: 's',
-        error: { category: 'stream_error', message: 'failed', retryable: false }
-      }
+      event: legacyToSessionEvent({ type: 'turn.ended', sessionId: 's' })
     }
   ] satisfies ChatAction[])('preserves surviving child requests in arrival order: %j', (action) => {
+    // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003).
     const before = [
       request('z', 'tool_approval', true),
       request('m', 'ask_question'),
       request('a', 'ask_question', true),
       request('b', 'tool_approval')
-    ].reduce(receive, initialChatState)
+    ].reduce(receive, { ...initialChatState, sessionId: 's' })
     const state = chatReducer(before, action)
     expect(state.pendingRequestOrder).toEqual([
       { kind: 'tool_approval', requestId: 'z' },

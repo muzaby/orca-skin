@@ -1,10 +1,35 @@
-import { describe, expect, it, vi, type Mock } from 'vitest'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../../shared/background-task'
-import type { DiffRequirementAnchor, NormalizedEvent } from '../../../shared/ipc'
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
+import type { BackgroundFact, ProviderMessageRecord } from '../../../shared/background-task'
+import type { DiffRequirementAnchor } from '../../../shared/ipc'
+import type { LegacySessionEvent } from '../../../shared/message-identity.testfixture'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { AcpLifecycleSignal } from '../../adapters/common/acp-port'
+import {
+  fakeAcpAgent,
+  type FakeAcpAgent,
+  type FakeAcpAgentHandlers
+} from '../../adapters/common/acp-connection.testfixture'
+import { createAcpContent } from '../../adapters/common/acp-content'
+import { applyAcpSignals, createAcpLifecycle } from '../../adapters/common/acp-lifecycle'
+type TestBatch = { sequence: number; events: readonly LegacySessionEvent[] }
+const runBatches =
+  (
+    batches: AsyncIterable<TestBatch>,
+    lifecycle: { readonly unbound: readonly import('../../../shared/ipc').ClassifiedError[] }
+  ) =>
+  async () => {
+    for await (const batch of batches) void batch
+    return { unbound: lifecycle.unbound }
+  }
+import {
+  OO_BACKGROUND_FACT_UPDATE,
+  OO_PROVIDER_MESSAGE_UPDATE
+} from '../../adapters/common/acp-extensions'
+import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { GovernedLiveTurn, RuntimeSessionAdapter } from '../../../node/contracts/ports'
+import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { AbortCause } from '../../contracts/session-state'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { getLogger } from '../../../node/infra/log/registry'
@@ -33,7 +58,7 @@ function req(): TurnRequest {
     sessionId: 's1',
     text: 'hi',
     cwd: '/w',
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
 }
 
@@ -51,23 +76,102 @@ const requirement = (overrides: Partial<DiffRequirementAnchor> = {}): DiffRequir
   ...overrides
 })
 
-function live(events: NormalizedEvent[], close = vi.fn()): LiveTurn {
+// 흉내 채널의 ACP agent — 낸 것은 SDK 연결로 닿으므로 `tick` 이 열린 채널마다 배달을 기다린다(0366).
+const agents: FakeAcpAgent[] = []
+afterEach(() => void agents.splice(0))
+function openAgent(handlers?: FakeAcpAgentHandlers): FakeAcpAgent {
+  const fake = fakeAcpAgent(handlers)
+  agents.push(fake)
+  return fake
+}
+const macrotask = (): Promise<void> => new Promise((r) => setTimeout(r, 0))
+async function tick(): Promise<void> {
+  await macrotask()
+  for (const fake of agents) if (fake.connections > 0) await fake.settled()
+  await macrotask()
+}
+
+function signalsFor(
+  content: ReturnType<typeof createAcpContent>,
+  events: readonly LegacySessionEvent[]
+): AcpLifecycleSignal[] {
+  const out: AcpLifecycleSignal[] = []
+  let running = false
+  let ended = false
+  let failed = false
+  let errorMessage = 'Provider failed'
+  for (const event of events) {
+    if (event.type === 'input.received') {
+      out.push({
+        kind: 'inserted',
+        messageId: event.nativeMessageId ?? 'in-1',
+        content: [{ type: 'text', text: event.text }],
+        origin: event.origin,
+        ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})
+      })
+      continue
+    }
+    if (
+      (event.type === 'message.delta' ||
+        event.type === 'message.reasoning.delta' ||
+        event.type === 'message.completed' ||
+        event.type === 'message.reasoning' ||
+        event.type === 'tool.call.started' ||
+        event.type === 'tool.call.completed') &&
+      !event.parentToolRunId
+    ) {
+      running = true
+    }
+    if (event.type === 'telemetry') {
+      ended = true
+    } else if (event.type === 'error') {
+      ended = true
+      failed = true
+      errorMessage = event.error.message
+    } else if (event.type === 'turn.aborted') {
+      ended = true
+    }
+  }
+  if (running) out.push({ kind: 'running' })
+  out.push(...content.map(events as never))
+  if (ended) {
+    out.push(
+      failed
+        ? { kind: 'ended', stopReason: 'error', error: { code: -32603, message: errorMessage } }
+        : { kind: 'ended', stopReason: 'end_turn' }
+    )
+  }
+  return out
+}
+
+function live(events: LegacySessionEvent[], close = vi.fn()): LiveTurn {
+  const { agent, client } = openAgent()
+  const lifecycle = createAcpLifecycle(client, 's1')
+  const content = createAcpContent()
+  const batches: AsyncIterable<TestBatch> = (async function* () {
+    let sequence = 0
+    for (const event of events) {
+      applyAcpSignals(lifecycle, signalsFor(content, [event]))
+      yield { sequence: sequence++, events: [event] }
+    }
+  })()
   return {
-    eventBatches: (async function* () {
-      let sequence = 0
-      for (const event of events) yield { sequence: sequence++, events: [event] }
-    })(),
+    agent,
+    run: () => runBatches(batches, lifecycle)(),
     close,
     setPermissionMode: async () => {},
-    interrupt: async () => undefined,
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
   }
 }
 
+// 갱신을 내지 않고 끊기는 실행.
+const silent = (): ReturnType<typeof createAcpLifecycle> =>
+  createAcpLifecycle({ update: () => undefined }, 's1')
+
 // terminal 없이 오류로 끊기는 스트림.
-async function* dyingBatches(): AsyncGenerator<ProviderMessageBatch> {
+async function* dyingBatches(): AsyncGenerator<TestBatch> {
   yield { sequence: 0, events: [] }
   throw new Error('하네스가 죽었다')
 }
@@ -87,6 +191,22 @@ async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
   return out
 }
 
+function eventLabel(event: ProcessorEvent): string {
+  const acp = 'acp' in event && event.acp && 'sessionUpdate' in event.acp ? event.acp : undefined
+  const scope = event.sessionId.startsWith('subagent:') ? 'child:' : ''
+  if (acp?.sessionUpdate === 'state_update')
+    return `${scope}${acp.state}${acp.state === 'idle' ? `(${acp.stopReason ?? '-'})` : ''}`
+  if (acp) return `${scope}${acp.sessionUpdate}`
+  return event.type
+}
+
+function chunkText(event: ProcessorEvent): string | undefined {
+  const acp = 'acp' in event && event.acp && 'sessionUpdate' in event.acp ? event.acp : undefined
+  if (acp?.sessionUpdate === 'agent_message_chunk' && acp.content.type === 'text')
+    return acp.content.text
+  return undefined
+}
+
 describe('SessionRuntime', () => {
   it('closes the live turn when a terminal event is observed', async () => {
     const close = vi.fn()
@@ -103,7 +223,7 @@ describe('SessionRuntime', () => {
     const failed = vi.fn()
     const dying: LiveTurn = {
       ...live([]),
-      eventBatches: dyingBatches()
+      run: runBatches(dyingBatches(), silent())
     }
     const runtime = new SessionRuntime(adapter(dying))
 
@@ -172,16 +292,41 @@ describe('SessionRuntime close 정책(0054 → 0067)', () => {
 
 // 0067 장수명 채널 — pushTurn 지원 어댑터(claude)의 프레임 demux. 채널을 외부에서 구동할 수
 // 있는 fake live 로 spawn 1회·프레임 절단·interrupt 취소·unframed 버퍼를 본다.
-function channelLive(): {
+type PortState = 'idle' | 'running' | 'requires_action'
+
+// 0350 표 R — 어댑터처럼 포트 상태(state_update)를 그 상태가 바뀐 배치보다 먼저 ACP client 로 보낸다.
+function stateUpdate(state: PortState): AcpUpdateSessionNotification {
+  return {
+    sessionId: 's1',
+    update: { sessionUpdate: 'state_update', state }
+  } as AcpUpdateSessionNotification
+}
+
+function channelLive(handlers: FakeAcpAgentHandlers = {}): {
   liveTurn: LiveTurn
-  emit: (ev: NormalizedEvent) => void
-  emitBatch: (events: NormalizedEvent[]) => void
-  emitProvider: (events: (BackgroundEvent | ProviderMessageEvent)[]) => void
+  client: FakeAcpAgent['client']
+  adapter: RuntimeSessionAdapter
+  state: (foreground: PortState) => void
+  emit: (ev: LegacySessionEvent) => void
+  emitBatch: (events: LegacySessionEvent[]) => void
+  emitProvider: (events: (BackgroundFact | ProviderMessageRecord)[]) => void
   close: ReturnType<typeof vi.fn>
   pushed: TurnContinuation[]
   interrupted: ReturnType<typeof vi.fn>
 } {
-  const queue: ProviderMessageBatch[] = []
+  // 상태와 배치는 낸 순서대로 한 줄에 둔다 — 상태가 배치 전에 client 에 닿아야 응답 중이 맞는다.
+  const queue: (
+    | { batch: TestBatch }
+    | { foreground: PortState }
+    | { provider: (BackgroundFact | ProviderMessageRecord)[] }
+  )[] = []
+  const interrupted = vi.fn()
+  const { agent, client } = openAgent({
+    cancel: async () => void interrupted(),
+    ...handlers
+  })
+  const lifecycle = createAcpLifecycle(client, 's1')
+  const content = createAcpContent()
   let nextSequence = 0
   let wake: (() => void) | null = null
   let closed = false
@@ -191,52 +336,79 @@ function channelLive(): {
     wake = null
   })
   const pushed: TurnContinuation[] = []
-  const interrupted = vi.fn()
-  const liveTurn: LiveTurn = {
-    eventBatches: (async function* () {
-      while (true) {
-        while (queue.length > 0) yield queue.shift()!
-        if (closed) return
-        await new Promise<void>((resolve) => {
-          if (closed || queue.length > 0) resolve()
-          else wake = resolve
-        })
+  const batches: AsyncIterable<TestBatch> = (async function* () {
+    while (true) {
+      while (queue.length > 0) {
+        const item = queue.shift()!
+        if ('batch' in item) {
+          applyAcpSignals(lifecycle, signalsFor(content, item.batch.events))
+          yield item.batch
+        } else if ('provider' in item) {
+          // 어댑터처럼 묶음보다 먼저 ACP 확장으로 낸다(0363).
+          for (const value of item.provider)
+            client.extension({
+              sessionId: value.sessionId,
+              update:
+                value.type === 'provider.message'
+                  ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: value }
+                  : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: value }
+            })
+          yield { sequence: nextSequence++, events: [] }
+        } else {
+          client.update(stateUpdate(item.foreground))
+        }
       }
-    })(),
+      if (closed) return
+      await new Promise<void>((resolve) => {
+        if (closed || queue.length > 0) resolve()
+        else wake = resolve
+      })
+    }
+  })()
+  const liveTurn: LiveTurn = {
+    agent,
+    run: () => runBatches(batches, lifecycle)(),
     close,
     pushTurn: async (next) => {
       pushed.push({
         text: next.text,
         ...(next.promptUuid ? { promptUuid: next.promptUuid } : {}),
-        ...(next.effort !== undefined ? { effort: next.effort } : {}),
-        ...(next.model !== undefined ? { model: next.model } : {}),
         ...(next.requirements ? { requirements: next.requirements } : {})
       })
       return { kind: 'accepted' }
     },
     setPermissionMode: async () => {},
-    interrupt: async () => {
-      interrupted()
-      return undefined
-    },
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
   }
+  const adapter: RuntimeSessionAdapter = {
+    id: 'claude',
+    complete: async () => '',
+    sendMessage: () => liveTurn,
+    classifyError: (err) => makeClassifiedError('stream_error', String(err), { retryable: true })
+  }
   return {
     liveTurn,
+    client,
+    adapter,
+    state: (foreground) => {
+      queue.push({ foreground })
+      wake?.()
+      wake = null
+    },
     emit: (ev) => {
-      queue.push({ sequence: nextSequence++, events: [ev] })
+      queue.push({ batch: { sequence: nextSequence++, events: [ev] } })
       wake?.()
       wake = null
     },
     emitBatch: (events) => {
-      queue.push({ sequence: nextSequence++, events })
+      queue.push({ batch: { sequence: nextSequence++, events } })
       wake?.()
       wake = null
     },
-    emitProvider: (providerEvents) => {
-      queue.push({ sequence: nextSequence++, events: [], providerEvents })
+    emitProvider: (provider) => {
+      queue.push({ provider })
       wake?.()
       wake = null
     },
@@ -245,8 +417,6 @@ function channelLive(): {
     interrupted
   }
 }
-
-const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0))
 
 describe('0250 UT-02 — 응답 진행 여부', () => {
   it('cold 런타임에는 중단할 응답이 없다', () => {
@@ -268,12 +438,12 @@ describe('0250 UT-02 — 응답 진행 여부', () => {
   })
 
   it.each([
-    ['수신 유휴', [] as NormalizedEvent[], false],
+    ['수신 유휴', [] as LegacySessionEvent[], false],
     [
       '메인 자동 응답',
       [
         { type: 'message.delta', sessionId: 's1', delta: { text: '자동 응답' } }
-      ] as NormalizedEvent[],
+      ] as LegacySessionEvent[],
       true
     ],
     [
@@ -285,22 +455,25 @@ describe('0250 UT-02 — 응답 진행 여부', () => {
           delta: { text: '백그라운드 응답' },
           parentToolRunId: 'background-task'
         }
-      ] as NormalizedEvent[],
+      ] as LegacySessionEvent[],
       false
     ]
   ])('listen 프레임 + %s의 응답 진행 여부를 판정한다', async (_label, events, responding) => {
     const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+    const runtime = new SessionRuntime(ch.adapter)
     const initial = collect(runtime.send(req()))
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await initial
     const reception = collect(runtime.listen(req()))
     await tick()
+    // 자동 응답이 시작하면 하네스가 running 을 알린다. 백그라운드 스코프 이벤트는 foreground 가 아니다.
+    if (responding) ch.state('running')
     if (events.length > 0) {
       ch.emitBatch(events)
       await tick()
     }
     expect(runtime.responding).toBe(responding)
+    ch.state('idle')
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await reception
     expect(runtime.responding).toBe(false)
@@ -328,10 +501,11 @@ it('tracks session schedules across response frames and clears them with the cha
   ch.emit({ type: 'input.received', sessionId: 's1', text: 'check', origin: { kind: 'scheduled' } })
   ch.emit({ type: 'message.completed', sessionId: 's1', message: { text: 'done' } })
   ch.emit({ type: 'telemetry', sessionId: 's1' })
-  expect((await next).map((event) => event.type)).toEqual([
-    'input.received',
-    'message.completed',
-    'telemetry'
+  expect((await next).map(eventLabel)).toEqual([
+    'user_message',
+    'running',
+    'agent_message',
+    'idle(end_turn)'
   ])
   expect(ch.pushed).toEqual([])
   expect(runtime.hasSchedules).toBe(true)
@@ -439,7 +613,7 @@ describe('runtime tool channel context', () => {
     const failed = vi.fn()
     const dying: LiveTurn = {
       ...channelLive().liveTurn,
-      eventBatches: dyingBatches()
+      run: runBatches(dyingBatches(), silent())
     }
     const runtime = new SessionRuntime(adapter(dying))
 
@@ -456,11 +630,14 @@ describe('runtime tool channel context', () => {
     const gate = new Promise<void>((resolve) => (die = resolve))
     const dying: LiveTurn = {
       ...live([]),
-      eventBatches: (async function* (): AsyncGenerator<ProviderMessageBatch> {
-        yield { sequence: 0, events: [] }
-        await gate
-        throw new Error('취소 뒤 끊김')
-      })()
+      run: runBatches(
+        (async function* (): AsyncGenerator<TestBatch> {
+          yield { sequence: 0, events: [] }
+          await gate
+          throw new Error('취소 뒤 끊김')
+        })(),
+        silent()
+      )
     }
     const runtime = new SessionRuntime(adapter(dying))
     const running = collect(runtime.send({ ...req(), onChannelFailed: failed })).catch(() => {})
@@ -492,11 +669,14 @@ describe('runtime tool channel context', () => {
     const gate = new Promise<void>((resolve) => (die = resolve))
     const dying: LiveTurn = {
       ...channelLive().liveTurn,
-      eventBatches: (async function* (): AsyncGenerator<ProviderMessageBatch> {
-        yield { sequence: 0, events: [] }
-        await gate
-        throw new Error('취소 뒤 끊김')
-      })()
+      run: runBatches(
+        (async function* (): AsyncGenerator<TestBatch> {
+          yield { sequence: 0, events: [] }
+          await gate
+          throw new Error('취소 뒤 끊김')
+        })(),
+        silent()
+      )
     }
     const runtime = new SessionRuntime(adapter(dying))
     const running = collect(runtime.send({ ...req(), onChannelFailed: failed })).catch(() => {})
@@ -638,9 +818,33 @@ describe('runtime tool channel context', () => {
 })
 
 describe('SessionRuntime 장수명 채널(0067)', () => {
-  it('0246 AC9 — forwards changed effort on the live channel without spawning', async () => {
-    const ch = channelLive()
-    const engine = adapter(ch.liveTurn)
+  it('0246 AC9 — forwards changed effort via port config option without spawning', async () => {
+    const setConfigOption = vi.fn(async () => ({ configOptions: [] }))
+    const ch = channelLive({ setConfigOption })
+    const engine: RuntimeSessionAdapter = {
+      ...adapter(ch.liveTurn),
+      sendMessage: (r) => {
+        ch.client.update({
+          sessionId: 's1',
+          update: {
+            sessionUpdate: 'config_option_update',
+            configOptions: [
+              {
+                configId: 'effort',
+                name: 'effort',
+                type: 'select',
+                currentValue: r.effort ?? 'default',
+                options: [
+                  { value: 'high', name: 'high' },
+                  { value: 'low', name: 'low' }
+                ]
+              }
+            ]
+          }
+        })
+        return ch.liveTurn
+      }
+    }
     const spawn = vi.spyOn(engine, 'sendMessage')
     const runtime = new SessionRuntime(engine)
     try {
@@ -649,13 +853,20 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
       await first
       const second = collect(runtime.send({ ...req(), text: 'second', effort: 'low' }))
       await tick()
-      expect(ch.pushed).toEqual([{ text: 'second', effort: 'low' }])
+      expect(setConfigOption).toHaveBeenCalledWith({
+        sessionId: 's1',
+        configId: 'effort',
+        type: 'id',
+        value: 'low'
+      })
+      expect(ch.pushed).toEqual([{ text: 'second' }])
       ch.emit({ type: 'telemetry', sessionId: 's1' })
       await second
       expect(spawn).toHaveBeenCalledTimes(1)
       const third = collect(runtime.send({ ...req(), text: 'unspecified' }))
       await tick()
       expect(ch.pushed[1]).toEqual({ text: 'unspecified' })
+      expect(setConfigOption).toHaveBeenCalledTimes(1)
       ch.emit({ type: 'telemetry', sessionId: 's1' })
       await third
     } finally {
@@ -669,7 +880,7 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
     ch.emit({ type: 'session.updated', sessionId: 's1', patch: {} })
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     const events = await frame
-    expect(events.map((e) => e.type)).toEqual(['session.updated', 'telemetry'])
+    expect(events.map(eventLabel)).toEqual(['session_info_update', 'running', 'idle(end_turn)'])
     expect(ch.close).not.toHaveBeenCalled()
     expect(runtime.channelAlive).toBe(true)
     expect(runtime.state).toBe('live')
@@ -696,24 +907,55 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
     expect(ch.pushed).toEqual([{ text: 'second', promptUuid: 'u2' }])
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     const events2 = await f2
-    expect(events2.map((e) => e.type)).toEqual(['telemetry'])
+    expect(events2.map(eventLabel)).toEqual(['running', 'idle(end_turn)'])
     expect(spawns).toBe(1)
   })
 
-  it('후속 pushTurn 이 이번 턴에 해석된 엔진 모델을 싣는다 (0262 EP56 P37)', async () => {
-    const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+  it('후속 턴이 이번 턴에 해석된 엔진 모델을 포트 설정으로 바꾼다 (0262 EP56 P37)', async () => {
+    const setConfigOption = vi.fn(async () => ({ configOptions: [] }))
+    const ch = channelLive({ setConfigOption })
+    const engine: RuntimeSessionAdapter = {
+      ...adapter(ch.liveTurn),
+      sendMessage: (r) => {
+        ch.client.update({
+          sessionId: 's1',
+          update: {
+            sessionUpdate: 'config_option_update',
+            configOptions: [
+              {
+                configId: 'model',
+                name: 'model',
+                type: 'select',
+                currentValue: r.model ?? 'default',
+                options: [
+                  { value: 'third/only', name: 'third/only' },
+                  { value: 'other/extra', name: 'other/extra' }
+                ]
+              }
+            ]
+          }
+        })
+        return ch.liveTurn
+      }
+    }
+    const runtime = new SessionRuntime(engine)
 
     const first = collect(runtime.send({ ...req(), model: 'third/only' }))
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await first
 
-    // 연속 턴이 저장 엔진으로 다시 해석되면 살아있는 채널에도 그 모델이 가야 한다.
+    // 연속 턴이 저장 엔진으로 다시 해석되면 살아있는 채널에도 그 모델이 포트 설정으로 가야 한다.
     const second = collect(
       runtime.send({ ...req(), text: 'next', promptUuid: 'batch-1', model: 'other/extra' })
     )
     await tick()
-    expect(ch.pushed).toEqual([{ text: 'next', promptUuid: 'batch-1', model: 'other/extra' }])
+    expect(setConfigOption).toHaveBeenCalledWith({
+      sessionId: 's1',
+      configId: 'model',
+      type: 'id',
+      value: 'other/extra'
+    })
+    expect(ch.pushed).toEqual([{ text: 'next', promptUuid: 'batch-1' }])
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await second
   })
@@ -814,7 +1056,7 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
     await tick()
     runtime.markAborted('user_cancelled')
     const events = await f1
-    expect(events.map((e) => e.type)).toEqual(['session.updated'])
+    expect(events.map(eventLabel)).toEqual(['session_info_update'])
     expect(ch.interrupted).toHaveBeenCalled()
     expect(ch.close).not.toHaveBeenCalled()
     expect(runtime.cancelled).toBe(true)
@@ -837,11 +1079,11 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
         error: makeClassifiedError('stream_error', 'provider failed', { retryable: false })
       }
     ])
-    expect((await frame).map((event) => event.type)).toEqual(['telemetry', 'error'])
+    expect((await frame).map(eventLabel)).toEqual(['idle(-)'])
     expect(runtime.channelAlive).toBe(true)
   })
 
-  it('취소는 같은 provider 배치에 이미 큐잉된 후속 error도 폐기한다', async () => {
+  it('취소는 같은 provider 배치에 이미 큐잉된 후속 이벤트를 배달한 뒤 프레임을 닫는다', async () => {
     const ch = channelLive()
     const runtime = new SessionRuntime(adapter(ch.liveTurn))
     const stream = runtime.send(req())[Symbol.asyncIterator]()
@@ -854,22 +1096,27 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
         error: makeClassifiedError('stream_error', 'cancelled transport', { retryable: false })
       }
     ])
-    expect((await first).value?.type).toBe('message.delta')
+    expect(eventLabel((await first).value!)).toBe('running')
+    expect(eventLabel((await stream.next()).value!)).toBe('agent_message_chunk')
 
     runtime.markAborted('user_cancelled')
+    // 0364: 취소를 실패로 재표시하지 않는 것은 coordinator 몫 — 프레임에 이미 들어온 끝은 배달한다.
+    const ended = await stream.next()
+    expect(eventLabel(ended.value!)).toBe('idle(error)')
     expect(await stream.next()).toEqual({ done: true, value: undefined })
   })
 
-  // 0165 D10 — 취소가 error 만 걷어내고 **나머지는 배달**하는지. 전량 폐기(discard)면 부분 답변의
-  // 꼬리가 사라지고 같은 배치의 telemetry 가 버스에 못 올라가 usage 집계가 누락된다.
-  it('취소는 아직 소비되지 않은 delta·telemetry 를 버리지 않는다 (error 만 제거)', async () => {
+  // 0165 D10 — 취소가 이미 큐잉된 부분 답변 꼬리와 끝을 버리지 않는지. (취소를 실패로
+  // 재표시하지 않는 것은 coordinator 몫이다, 0364 session-runtime.ts:1320.)
+  it('취소는 아직 소비되지 않은 delta·telemetry 를 버리지 않는다', async () => {
     const ch = channelLive()
     const runtime = new SessionRuntime(adapter(ch.liveTurn))
     const stream = runtime.send(req())[Symbol.asyncIterator]()
 
     ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'A' } })
+    expect(eventLabel((await stream.next()).value!)).toBe('running')
     const first = await stream.next()
-    expect((first.value as { delta: { text: string } }).delta.text).toBe('A')
+    expect(chunkText(first.value!)).toBe('A')
 
     // 소비자가 next() 를 부르기 전에 provider 가 더 보냈다 — 프레임 큐에 적체된다.
     ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'B' } })
@@ -885,14 +1132,15 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
 
     runtime.markAborted('user_cancelled')
 
-    const rest: NormalizedEvent[] = []
+    const rest: ProcessorEvent[] = []
     for (;;) {
       const next = await stream.next()
       if (next.done) break
       rest.push(next.value)
     }
-    // 부분 답변 꼬리(B) 보존 + telemetry(usage 집계) 보존 + error 만 소멸.
-    expect(rest.map((event) => event.type)).toEqual(['message.delta', 'telemetry'])
+    // 부분 답변 꼬리(B) 보존 + 끝(idle error) 보존.
+    expect(rest.map(eventLabel)).toEqual(['agent_message_chunk', 'idle(error)'])
+    expect(chunkText(rest[0]!)).toBe('B')
   })
 
   it('pickFrameDelegates 는 프레임 위임을 **전부** 옮긴다 — 재조립 경로의 절반 누락 차단', () => {
@@ -919,10 +1167,8 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
     expect(pickFrameDelegates(req())).toEqual({})
   })
 
-  // 0165 AC14 — **보고 증상 ① 의 재현 경로**. 취소 턴이 만든 provider error 가 다음 턴 프레임으로
-  // 새면 renderer 에 에러 버블이 뜨고, 그 뒤 delta 가 도착하며 버블이 지워졌다가 다시 그려진다.
-  // (IPC 핸들러가 아니라 프레임 경계에서 재현한다 — 누출이 일어나는 층이 여기다.)
-  it('취소 → 재전송 을 반복해도 다음 턴 프레임에 error 가 섞이지 않는다', async () => {
+  // 0165 AC14 / 0364 D-050 — 취소된 응답의 꼬리는 버리되 그 끝(idle error)만 다음 프레임 앞에 온다.
+  it('취소 → 재전송 을 반복해도 다음 턴 프레임에 본문 꼬리가 섞이지 않는다', async () => {
     const ch = channelLive()
     const runtime = new SessionRuntime(adapter(ch.liveTurn))
 
@@ -934,7 +1180,7 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
       await tick()
       runtime.markAborted('user_cancelled')
       const partial = await cancelled
-      expect(partial.map((event) => event.type)).toEqual(['message.delta'])
+      expect(partial.map(eventLabel)).toEqual(['running', 'agent_message_chunk'])
 
       // ② interrupt 로 CLI 가 낸 실패 result — [telemetry, error] 한 배치. 취소된 턴의 잔여다.
       ch.emitBatch([
@@ -946,16 +1192,21 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
         }
       ])
       await tick()
-      expect(runtime.hasUnframedBacklog).toBe(false) // 다음 프레임으로 새지 않는다
+      expect(runtime.hasUnframedBacklog).toBe(false) // 수신 턴을 깨우는 백로그는 없다
 
-      // ③ 같은 채널에 재전송 — 이 턴에는 error 가 하나도 없어야 한다.
+      // ③ 같은 채널에 재전송 — D-050: 버린 응답의 끝(idle error)만 앞에 오고 새 답이 이어진다.
       const next = collect(runtime.send(req()))
       await tick()
       ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: `정상 ${round}` } })
       ch.emit({ type: 'telemetry', sessionId: 's1' })
       const events = await next
-      expect(events.map((event) => event.type)).toEqual(['message.delta', 'telemetry'])
-      expect((events[0] as { delta: { text: string } }).delta.text).toBe(`정상 ${round}`)
+      expect(events.map(eventLabel)).toEqual([
+        'idle(error)',
+        'running',
+        'agent_message_chunk',
+        'idle(end_turn)'
+      ])
+      expect(chunkText(events[2]!)).toBe(`정상 ${round}`)
     }
   })
 
@@ -1017,18 +1268,19 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
     second.emit({ type: 'telemetry', sessionId: 's1' })
 
     const events = await turn2
-    expect(events.map((event) => event.type)).toEqual(['message.delta', 'telemetry'])
-    expect((events[0] as { delta: { text: string } }).delta.text).toBe('새 채널')
+    expect(events.map(eventLabel)).toEqual(['running', 'agent_message_chunk', 'idle(end_turn)'])
+    expect(chunkText(events[1]!)).toBe('새 채널')
     expect(runtime.hasUnframedBacklog).toBe(false)
   })
 
   it('채널 교체 뒤 지각 도착한 interrupt 영수증은 발행 시점 수신자에게도 전달하지 않는다', async () => {
-    const ch = channelLive()
     let resolveReceipt!: (value: { stillQueued: string[] }) => void
-    ch.liveTurn.interrupt = () =>
-      new Promise((resolve) => {
-        resolveReceipt = resolve
-      })
+    const ch = channelLive({
+      cancel: () =>
+        new Promise((resolve) => {
+          resolveReceipt = resolve
+        })
+    })
     const received = vi.fn()
     const runtime = new SessionRuntime(adapter(ch.liveTurn))
     const frame = collect(
@@ -1056,6 +1308,7 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
     await frame
     runtime.teardownChannel()
     runtime.close()
+    await tick()
     expect(retired).toHaveBeenCalledTimes(1)
     expect(retired).toHaveBeenCalledWith(expect.any(Number))
   })
@@ -1079,7 +1332,7 @@ describe('SessionRuntime 장수명 채널(0067)', () => {
     const f2 = collect(runtime.send({ ...req(), text: 'next' }))
     second.emit({ type: 'telemetry', sessionId: 's1' })
     const events2 = await f2
-    expect(events2.map((e) => e.type)).toEqual(['telemetry'])
+    expect(events2.map(eventLabel)).toEqual(['running', 'idle(end_turn)'])
     expect(first.close).toHaveBeenCalled()
     expect(spawns).toBe(2)
   })
@@ -1254,7 +1507,7 @@ describe('SessionRuntime provider 경계 respawn(0118)', () => {
     const f2 = collect(runtime.send(req()))
     second.emit({ type: 'telemetry', sessionId: 's1' })
     const events2 = await f2
-    expect(events2.map((e) => e.type)).toEqual(['telemetry'])
+    expect(events2.map(eventLabel)).toEqual(['running', 'idle(end_turn)'])
     expect(spawns).toBe(2)
   })
 })
@@ -1284,9 +1537,10 @@ describe('SessionRuntime listen 턴(0136)', () => {
       ch.emit({ type: 'telemetry', sessionId: 's1' })
       await tick()
       expect(runtime.hasUnframedBacklog).toBe(true)
-      expect((await collect(runtime.listen(listenReq()))).map((event) => event.type)).toEqual([
-        'input.received',
-        'telemetry'
+      expect((await collect(runtime.listen(listenReq()))).map(eventLabel)).toEqual([
+        'user_message',
+        'running',
+        'idle(end_turn)'
       ])
       expect(ch.close).not.toHaveBeenCalled()
     } finally {
@@ -1313,7 +1567,7 @@ describe('SessionRuntime listen 턴(0136)', () => {
       ch.emit({ type: 'telemetry', sessionId: 's1' })
       await tick()
       expect(drainEnded).toBe(true)
-      expect(await resumed).toEqual([])
+      expect((await resumed).map(eventLabel)).toEqual(['idle(end_turn)'])
       const next = collect(runtime.listen(listenReq()))
       ch.emit({
         type: 'input.received',
@@ -1322,7 +1576,7 @@ describe('SessionRuntime listen 턴(0136)', () => {
         origin: { kind: 'scheduled' }
       })
       ch.emit({ type: 'telemetry', sessionId: 's1' })
-      expect((await next).map((event) => event.type)).toEqual(['input.received', 'telemetry'])
+      expect((await next).map(eventLabel)).toEqual(['user_message', 'running', 'idle(end_turn)'])
       expect(ch.close).not.toHaveBeenCalled()
     } finally {
       runtime.close()
@@ -1348,7 +1602,7 @@ describe('SessionRuntime listen 턴(0136)', () => {
     })
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     const events = await fl
-    expect(events.map((e) => e.type)).toEqual(['tool.call.completed', 'telemetry'])
+    expect(events.map(eventLabel)).toEqual(['running', 'tool_call_update', 'idle(end_turn)'])
     expect(runtime.channelAlive).toBe(true)
   })
 
@@ -1366,7 +1620,7 @@ describe('SessionRuntime listen 턴(0136)', () => {
     const fl = collect(runtime.listen(listenReq()))
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     const events = await fl
-    expect(events.map((e) => e.type)).toEqual(['session.updated', 'telemetry'])
+    expect(events.map(eventLabel)).toEqual(['session_info_update', 'running', 'idle(end_turn)'])
   })
 
   it('terminal까지 이미 쌓인 unframed 자동 턴은 listen 즉시 종료한다', async () => {
@@ -1383,7 +1637,7 @@ describe('SessionRuntime listen 턴(0136)', () => {
     await tick()
 
     const events = await collect(runtime.listen(listenReq()))
-    expect(events.map((event) => event.type)).toEqual(['session.updated', 'telemetry'])
+    expect(events.map(eventLabel)).toEqual(['running', 'session_info_update', 'idle(end_turn)'])
     expect(runtime.hasUnframedBacklog).toBe(false)
   })
 
@@ -1423,7 +1677,7 @@ describe('SessionRuntime listen 턴(0136)', () => {
     await tick()
     second.emit({ type: 'telemetry', sessionId: 's1' })
     const events2 = await f2
-    expect(events2.map((e) => e.type)).toEqual(['telemetry'])
+    expect(events2.map(eventLabel)).toEqual(['running', 'idle(end_turn)'])
     expect(first.close).toHaveBeenCalled()
     expect(spawns).toBe(2)
   })
@@ -1437,7 +1691,7 @@ describe('SessionRuntime listen 턴(0136)', () => {
     runtime.endListenFrame()
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     const events = await f1
-    expect(events.map((e) => e.type)).toEqual(['telemetry'])
+    expect(events.map(eventLabel)).toEqual(['running', 'idle(end_turn)'])
   })
 })
 
@@ -1467,9 +1721,10 @@ describe('SessionRuntime channelBusy + 밸브 유예(0143)', () => {
     ])
     await tick()
     expect(observed.at(-1)).toEqual({ alive: true, busy: false, backlog: true })
-    expect((await collect(runtime.listen(listenReq()))).map((event) => event.type)).toEqual([
-      'message.completed',
-      'telemetry'
+    expect((await collect(runtime.listen(listenReq()))).map(eventLabel)).toEqual([
+      'running',
+      'agent_message',
+      'idle(end_turn)'
     ])
     expect(observed.at(-1)).toEqual({ alive: true, busy: false, backlog: false })
     runtime.close()
@@ -1482,13 +1737,15 @@ describe('SessionRuntime channelBusy + 밸브 유예(0143)', () => {
 
   it('비-terminal 최상위 이벤트에 busy, terminal 에 유휴로 굴린다', async () => {
     const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+    const runtime = new SessionRuntime(ch.adapter)
     const f1 = collect(runtime.send(req()))
     await tick()
-    expect(runtime.channelBusy).toBe(false) // 아직 이벤트 없음
+    expect(runtime.channelBusy).toBe(false) // 아직 상태·이벤트 없음
+    ch.state('running')
     ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'x' } })
     await tick()
     expect(runtime.channelBusy).toBe(true)
+    ch.state('idle')
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await f1
     expect(runtime.channelBusy).toBe(false)
@@ -1518,29 +1775,43 @@ describe('SessionRuntime channelBusy + 밸브 유예(0143)', () => {
     // 유휴이므로 밸브는 즉시 프레임을 닫는다.
     runtime.endListenFrame()
     const events = await fl
-    expect(events.map((e) => e.type)).toEqual(['subagent.task', 'tool.call.started'])
+    expect(events.map(eventLabel)).toEqual([
+      'subagent_update',
+      'tool_call_content_chunk',
+      'subagent_update',
+      'child:tool_call_update'
+    ])
   })
 
   it('mid auto-turn 밸브는 no-op — auto-turn terminal 이 listen 프레임을 자연 마감(무손실)', async () => {
     const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+    const runtime = new SessionRuntime(ch.adapter)
     const f1 = collect(runtime.send(req()))
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     await f1
 
     const fl = collect(runtime.listen(listenReq()))
     await tick()
-    // CLI 자동(알림) 턴 진행 중 — 최상위 스트림 이벤트가 흐른다.
+    // CLI 자동(알림) 턴 진행 중 — 하네스가 running 을 알리고 최상위 스트림 이벤트가 흐른다.
+    ch.state('running')
     ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: '알림 턴' } })
     await tick()
     expect(runtime.channelBusy).toBe(true)
     // steer 예약(held) 릴리즈 밸브 발화 — busy 라 no-op 이어야 한다.
     runtime.endListenFrame()
     ch.emit({ type: 'message.completed', sessionId: 's1', message: { text: '알림 턴' } })
+    await tick()
+    ch.state('idle')
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     // auto-turn 의 전체 이벤트(terminal 포함)가 listen 프레임에 귀속된다 — steer 프레임 오귀속 없음.
     const events = await fl
-    expect(events.map((e) => e.type)).toEqual(['message.delta', 'message.completed', 'telemetry'])
+    expect(events.map(eventLabel)).toEqual([
+      'running',
+      'running',
+      'agent_message_chunk',
+      'agent_message',
+      'idle(-)'
+    ])
     expect(runtime.channelBusy).toBe(false)
 
     // 이후 held flush 턴은 깨끗한 유휴 채널에서 시작한다.
@@ -1548,7 +1819,7 @@ describe('SessionRuntime channelBusy + 밸브 유예(0143)', () => {
     await tick()
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     const events2 = await f2
-    expect(events2.map((e) => e.type)).toEqual(['telemetry'])
+    expect(events2.map(eventLabel)).toEqual(['idle(end_turn)', 'running', 'idle(end_turn)'])
   })
 
   it('hasUnframedBacklog — 프레임 밖 적체를 노출하고 openFrame 합류로 소진된다', async () => {
@@ -1568,14 +1839,15 @@ describe('SessionRuntime channelBusy + 밸브 유예(0143)', () => {
     expect(runtime.hasUnframedBacklog).toBe(false) // 백로그 선합류
     ch.emit({ type: 'telemetry', sessionId: 's1' })
     const events = await fl
-    expect(events.map((e) => e.type)).toEqual(['session.updated', 'telemetry'])
+    expect(events.map(eventLabel)).toEqual(['session_info_update', 'running', 'idle(end_turn)'])
   })
 
   it('teardownChannel/채널 사망은 busy 를 해제한다', async () => {
     const ch = channelLive()
-    const runtime = new SessionRuntime(adapter(ch.liveTurn))
+    const runtime = new SessionRuntime(ch.adapter)
     const f1 = collect(runtime.send(req()))
     await tick()
+    ch.state('running')
     ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'x' } })
     await tick()
     expect(runtime.channelBusy).toBe(true)
@@ -1743,7 +2015,7 @@ describe('SessionRuntime spawn model 기록(0128)', () => {
 // 인수 2·6(c) — 모드-불변 소비자 계약. Persistent 구현(P1) 없이 검증하기 위해,
 // 동일 send() 표면에 close 정책만 주입 가능한 FakeSessionRuntime 으로 "소비자가 close 정책에
 // 무지함"을 본다 (보강 4). OneShot=terminal 관측 시 self-close, fake-persistent=수명 유지.
-function isTerminal(ev: NormalizedEvent): boolean {
+function isTerminal(ev: LegacySessionEvent): boolean {
   return ev.type === 'telemetry' || ev.type === 'error' || ev.type === 'turn.aborted'
 }
 
@@ -1755,12 +2027,12 @@ class FakeSessionRuntime implements GovernedLiveTurn {
   private emitted = 0
 
   constructor(
-    private readonly script: NormalizedEvent[],
+    private readonly script: LegacySessionEvent[],
     private readonly policy: ClosePolicy
   ) {}
 
   // 소비자 표면 — SessionRuntime.send() 와 동일 시그니처.
-  async *send(): AsyncIterable<NormalizedEvent> {
+  async *send(): AsyncIterable<LegacySessionEvent> {
     try {
       for (const ev of this.script) {
         this.emitted += 1
@@ -1773,14 +2045,6 @@ class FakeSessionRuntime implements GovernedLiveTurn {
     }
   }
 
-  // GovernedLiveTurn 전체 표면 (R3-1 의 stopTask/backgroundTask 포함) — 타입 만족용.
-  get eventBatches(): AsyncIterable<ProviderMessageBatch> {
-    const script = this.script
-    return (async function* () {
-      let sequence = 0
-      for (const event of script) yield { sequence: sequence++, events: [event] }
-    })()
-  }
   close(): void {
     this.closeLog.push(this.emitted)
   }
@@ -1803,12 +2067,12 @@ class FakeSessionRuntime implements GovernedLiveTurn {
 
 // send.ts 소비 루프의 순수 모델 — close 정책을 분기하지 않고 send() 스트림만 본다.
 // 실제 consumer(persist·sendChatEvent·promote)가 의존하는 것은 이벤트 순서뿐임을 고정한다.
-async function consume(runtime: { send: () => AsyncIterable<NormalizedEvent> }): Promise<{
+async function consume(runtime: { send: () => AsyncIterable<LegacySessionEvent> }): Promise<{
   seen: string[]
-  persisted: NormalizedEvent[]
+  persisted: LegacySessionEvent[]
 }> {
   const seen: string[] = []
-  const persisted: NormalizedEvent[] = []
+  const persisted: LegacySessionEvent[] = []
   for await (const ev of runtime.send()) {
     seen.push(ev.type)
     persisted.push(ev)
@@ -1817,8 +2081,8 @@ async function consume(runtime: { send: () => AsyncIterable<NormalizedEvent> }):
 }
 
 describe('SessionRuntime mode-invariance (인수 2·6c)', () => {
-  const script: NormalizedEvent[] = [
-    { type: 'session.updated', sessionId: 's1' } as NormalizedEvent,
+  const script: LegacySessionEvent[] = [
+    { type: 'session.updated', sessionId: 's1' } as LegacySessionEvent,
     { type: 'telemetry', sessionId: 's1' }
   ]
 
@@ -1930,7 +2194,6 @@ describe('SessionRuntime runtime tool revision (0158)', () => {
       decideRespawn({
         channelAlive: runtime.channelAlive,
         providerBoundaryChanged: false,
-        modelChanged: false,
         providerSettingsChanged: false,
         runtimeEnvChanged: false,
         // 이 케이스는 도구 revision 축만 본다 — worktree 폴백은 일어나지 않았다.
@@ -1974,15 +2237,24 @@ describe('SessionRuntime — live 전달 홉 (0212 §10 EP-14)', () => {
       stopTask: vi.fn(async () => {}),
       backgroundTask: vi.fn(async () => moved)
     }
+    const { agent, client } = openAgent()
     const turn: LiveTurn = {
+      agent,
       // 소비를 멈춘 채로 두려면 스트림이 끝나면 안 된다 — terminal 을 내면 `consumeTurnScoped`
       // 의 finally 가 `this.live = null` 로 홉을 끊는다.
-      eventBatches: (async function* () {
-        yield { sequence: 0, events: [{ type: 'assistant.delta', sessionId: 's1', text: 'a' }] }
+      run: async () => {
+        client.update({
+          sessionId: 's1',
+          update: {
+            sessionUpdate: 'agent_message_chunk',
+            messageId: 'm1',
+            content: { type: 'text', text: 'a' }
+          }
+        })
         await new Promise(() => {})
-      })() as AsyncIterable<ProviderMessageBatch>,
+        return { unbound: [] }
+      },
       close: vi.fn(),
-      interrupt: async () => undefined,
       ...spy
     }
     return { turn, spy }
@@ -2114,8 +2386,8 @@ describe('SessionRuntime extra directory scope snapshot', () => {
 
 it('0231 provider lane survives draining and is never forwarded as transcript', async () => {
   const ch = channelLive()
-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
-  const seen: (BackgroundEvent | ProviderMessageEvent)[] = []
+  const runtime = new SessionRuntime(ch.adapter)
+  const seen: (BackgroundFact | ProviderMessageRecord)[] = []
   const iter = runtime
     .send({ ...req(), onProviderEvent: (event) => seen.push(event) })
     [Symbol.asyncIterator]()
@@ -2123,7 +2395,7 @@ it('0231 provider lane survives draining and is never forwarded as transcript', 
   ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'before' } })
   await first
   await iter.return?.()
-  const raw: ProviderMessageEvent = {
+  const raw: ProviderMessageRecord = {
     type: 'provider.message',
     sessionId: 's1',
     source: { generation: 'g1', sequence: 1, receivedAt: 1, replay: false },
@@ -2133,6 +2405,7 @@ it('0231 provider lane survives draining and is never forwarded as transcript', 
   await tick()
   expect(seen).toEqual([raw])
   runtime.close()
+  await tick()
   expect(seen).toContainEqual(
     expect.objectContaining({
       type: 'background.connection',
@@ -2142,10 +2415,37 @@ it('0231 provider lane survives draining and is never forwarded as transcript', 
   )
 })
 
+it('0363 스폰 세션 id 가 없으면 비재생 값의 세션 id 가 채널 종료 사실의 세션이 되고, 세션 id 가 빈 값은 그것을 바꾸지 않는다', async () => {
+  const ch = channelLive()
+  const runtime = new SessionRuntime(ch.adapter)
+  const seen: (BackgroundFact | ProviderMessageRecord)[] = []
+  const iter = runtime
+    .send({ ...req(), sessionId: null, onProviderEvent: (event) => seen.push(event) })
+    [Symbol.asyncIterator]()
+  const first = iter.next()
+  ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'before' } })
+  await first
+  await iter.return?.()
+  const record = (sessionId: string, sequence: number): ProviderMessageRecord => ({
+    type: 'provider.message',
+    sessionId,
+    source: { generation: 'g1', sequence, receivedAt: sequence, replay: false },
+    raw: {}
+  })
+  ch.emitProvider([record('s1', 1), record('', 2)])
+  await tick()
+  expect(seen).toEqual([record('s1', 1), record('', 2)])
+  runtime.close()
+  await tick()
+  expect(seen.at(-1)).toEqual(
+    expect.objectContaining({ type: 'background.connection', sessionId: 's1', state: 'terminated' })
+  )
+})
+
 it('0231 failed retirement observation cannot strand the live channel', async () => {
   const log = vi.spyOn(getLogger().child('engine'), 'error')
   const ch = channelLive()
-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
+  const runtime = new SessionRuntime(ch.adapter)
   const retired = vi.fn()
   const running = collect(
     runtime.send({
@@ -2171,6 +2471,7 @@ it('0231 failed retirement observation cannot strand the live channel', async ()
   expect(ch.close).toHaveBeenCalledTimes(1)
   expect(runtime.channelToken).toBeNull()
   expect(runtime.providerGeneration).toBeUndefined()
+  await tick()
   expect(retired).toHaveBeenCalledTimes(1)
   expect(log).toHaveBeenCalledWith('engine.channel.retirement-observer.failed', undefined, {
     provider: 'claude'
@@ -2179,10 +2480,57 @@ it('0231 failed retirement observation cannot strand the live channel', async ()
   log.mockRestore()
 })
 
+it('0363 턴-스코프 소비는 관찰 실패를 다음 묶음에서 원문 없이 던지고 그 묶음을 내지 않는다', async () => {
+  const { agent, client } = openAgent()
+  const lifecycle = createAcpLifecycle(client, 's1')
+  const content = createAcpContent()
+  const turn: LiveTurn = {
+    ...live([]),
+    agent,
+    run: runBatches(
+      (async function* () {
+        client.extension({
+          sessionId: 's1',
+          update: {
+            sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE,
+            record: {
+              type: 'provider.message',
+              sessionId: 's1',
+              source: { generation: 'g1', sequence: 0, receivedAt: 1, replay: false },
+              raw: { private: true }
+            }
+          }
+        })
+        const events: LegacySessionEvent[] = [{ type: 'telemetry', sessionId: 's1' }]
+        applyAcpSignals(lifecycle, signalsFor(content, events))
+        yield { sequence: 0, events }
+      })(),
+      lifecycle
+    )
+  }
+  const runtime = new SessionRuntime(adapter(turn))
+  const seen: ProcessorEvent[] = []
+  const consume = async (): Promise<void> => {
+    for await (const event of runtime.send({
+      ...req(),
+      onProviderEvent: () => {
+        throw new Error('raw private payload')
+      }
+    }))
+      seen.push(event)
+  }
+  const error = await consume().then(
+    () => undefined,
+    (reason: unknown) => reason
+  )
+  expect(String(error)).toBe('Error: Provider event observation failed')
+  expect(seen).toEqual([])
+})
+
 it('0231 idle provider observation failure retires the query without logging raw error details', async () => {
   const warning = vi.spyOn(getLogger().child('engine'), 'warn')
   const ch = channelLive()
-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
+  const runtime = new SessionRuntime(ch.adapter)
   const running = collect(
     runtime.send({
       ...req(),
@@ -2214,8 +2562,8 @@ it('0231 idle provider observation failure retires the query without logging raw
 
 it('0231 provider-only idle batches do not start a main response or enter the next frame', async () => {
   const ch = channelLive()
-  const runtime = new SessionRuntime(adapter(ch.liveTurn))
-  const seen: (BackgroundEvent | ProviderMessageEvent)[] = []
+  const runtime = new SessionRuntime(ch.adapter)
+  const seen: (BackgroundFact | ProviderMessageRecord)[] = []
   const running = collect(runtime.send({ ...req(), onProviderEvent: (event) => seen.push(event) }))
   ch.emit({ type: 'telemetry', sessionId: 's1' })
   await running
@@ -2231,7 +2579,7 @@ it('0231 provider-only idle batches do not start a main response or enter the ne
   expect(seen).toHaveLength(1)
   const next = collect(runtime.send({ ...req(), onProviderEvent: (event) => seen.push(event) }))
   ch.emit({ type: 'telemetry', sessionId: 's1' })
-  expect(await next).toEqual([{ type: 'telemetry', sessionId: 's1' }])
+  expect((await next).map(eventLabel)).toEqual(['running', 'idle(end_turn)'])
   expect(ch.pushed).toHaveLength(1)
   runtime.close()
 })
@@ -2244,7 +2592,7 @@ it('0231 main cancel preserves child frames received before the interrupt termin
   await tick()
   runtime.markAborted('user_cancelled')
   await running
-  const child: NormalizedEvent = {
+  const child: LegacySessionEvent = {
     type: 'message.reasoning',
     sessionId: 's1',
     parentToolRunId: 'agent',
@@ -2256,7 +2604,14 @@ it('0231 main cancel preserves child frames received before the interrupt termin
   await tick()
   const next = collect(runtime.listen(req()))
   ch.emit({ type: 'telemetry', sessionId: 's1' })
-  expect(await next).toEqual([child, { type: 'telemetry', sessionId: 's1' }])
+  expect((await next).map(eventLabel)).toEqual([
+    'subagent_update',
+    'tool_call_content_chunk',
+    'child:agent_thought',
+    'idle(end_turn)',
+    'running',
+    'idle(end_turn)'
+  ])
   runtime.close()
 })
 
@@ -2325,15 +2680,16 @@ describe('SessionRuntime native resource generation', () => {
     nativeResources: Mock<() => Promise<{ state: 'connected'; generation: string; items: never[] }>>
     done(): Promise<void>
   }> {
-    const turn = live([{ type: 'message.delta', sessionId: 's1', delta: { text: 'a' } }])
+    const ch = channelLive()
     const nativeResources = vi.fn(async () => ({
       state: 'connected' as const,
       generation: 'gen-B',
       items: []
     }))
-    Object.assign(turn, { providerGeneration: 'gen-B', nativeResources })
-    const runtime = new SessionRuntime(adapter(turn))
+    Object.assign(ch.liveTurn, { providerGeneration: 'gen-B', nativeResources })
+    const runtime = new SessionRuntime(ch.adapter)
     const stream = runtime.send(req())[Symbol.asyncIterator]()
+    ch.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'a' } })
     await stream.next()
     return {
       runtime,
@@ -2389,7 +2745,7 @@ it('rejects a stale spawn admission before recording a spawn, building tool cont
     expect(sendMessage).not.toHaveBeenCalled()
     expect(info.mock.calls.map(([event]) => event)).not.toContain('engine.spawn.started')
     expect(rollback).toHaveBeenCalledOnce()
-    expect((runtime as unknown as { runtimeToolContext: unknown }).runtimeToolContext).toBeNull()
+    expect(runtime.spawnedExtraDirs).toBeUndefined()
   } finally {
     info.mockRestore()
   }

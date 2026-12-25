@@ -44,4 +44,16 @@ describe('0337 EP-6′ ⑨ 실패 초안 판정', () => {
     installChatStoreHarness({ sessionId: null })
     expect(failedNewChatDraftKey(state({ sessionId: 'born' }))).toBeNull()
   })
+  it('보낸 적 없는 draft 키는 실패 초안이 아니다 (0367)', () => {
+    installChatStoreHarness({ sessionId: null })
+    expect(failedNewChatDraftKey(state({ sessionId: null, sendCount: 0 }))).toBeNull()
+  })
+  it('멈췄어도 첫 보내기가 끝나기 전에는 실패 초안이 아니다 (0367)', () => {
+    installChatStoreHarness({ sessionId: null })
+    const stopped = (sendStage: (typeof initialChatState)['sendStage']): string | null =>
+      failedNewChatDraftKey(state({ sessionId: null, inflight: false, sendStage }))
+    expect(stopped('sent')).toBeNull()
+    expect(stopped('taken')).toBeNull()
+    expect(stopped('stopped')).toBe('draft:a')
+  })
 })

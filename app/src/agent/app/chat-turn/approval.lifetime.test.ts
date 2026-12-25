@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { ApprovalResolution, NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
+import { askingAgent } from '../../adapters/common/acp-requests.testfixture'
+import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
@@ -16,6 +19,12 @@ const sendChatEvent = vi.hoisted(() => vi.fn())
 vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent }))
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+const runningState: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const idleState: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
 
 function turn(sessionId: string): TurnContext<ClientRef> {
   return {
@@ -42,6 +51,12 @@ function requester(active: TurnContext<ClientRef>): {
   const persist = vi.fn()
   const request = createApprovalRequester({
     wc: {} as ClientRef,
+    // 발행기 흉내 — 중계 경로는 창 직접 전송(옛 sendChatEvent 스파이)으로 간다.
+    publisher: {
+      publish: (input) => {
+        if (input.route !== 'background') void sendChatEvent({} as ClientRef, input.event)
+      }
+    },
     approvals,
     permissionModes,
     persistence: { persist, flushAskAnswers: vi.fn() } as unknown as TurnPersistSink<ClientRef>,
@@ -52,51 +67,42 @@ function requester(active: TurnContext<ClientRef>): {
 
 function channel(onClose: () => void = () => {}): {
   live: LiveTurn
-  emit: (event: NormalizedEvent) => void
+  /** 어댑터 쪽 승인 요청기 — 이 채널의 연결로 묻는다. */
+  ask: ReturnType<typeof askingAgent>['ask']
+  emit: (sessionId: string, ...updates: AcpSessionUpdate[]) => void
   finish: (error?: Error) => void
 } {
-  const queue: ProviderMessageBatch[] = []
-  let closed = false
-  let wake: (() => void) | undefined
-  let sequence = 0
-  let failure: Error | undefined
+  const { agent, update: send, ask } = askingAgent()
+  const ended = Promise.withResolvers<void>()
   return {
+    ask,
     live: {
-      eventBatches: (async function* () {
-        while (!closed) {
-          while (queue.length) yield queue.shift()!
-          if (closed) return
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-        }
-        if (failure) throw failure
-      })(),
+      agent,
+      run: async () => {
+        await ended.promise
+        return { unbound: [] }
+      },
       close: () => {
-        closed = true
         onClose()
-        wake?.()
+        ended.resolve()
       },
       pushTurn: async () => ({ kind: 'accepted' }),
       setPermissionMode: async () => {},
-      interrupt: async () => undefined,
       setModel: async () => {},
       stopTask: async () => {},
       backgroundTask: async () => false
     },
-    emit: (event) => {
-      queue.push({ sequence: sequence++, events: [event] })
-      wake?.()
+    emit: (sessionId, ...updates) => {
+      for (const update of updates) send({ sessionId, update })
     },
     finish: (error) => {
-      failure = error
-      closed = true
-      wake?.()
+      if (error) ended.reject(error)
+      else ended.resolve()
     }
   }
 }
 
-async function collect(stream: AsyncIterable<NormalizedEvent>): Promise<void> {
+async function collect(stream: AsyncIterable<ProcessorEvent>): Promise<void> {
   for await (const ignored of stream) void ignored
 }
 
@@ -105,7 +111,7 @@ function req(sessionId: string, requestApproval: TurnRequest['requestApproval'])
     sessionId,
     text: 'lifetime fixture',
     cwd: '/workspace',
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     requestApproval
   }
 }
@@ -175,7 +181,7 @@ describe('0249 AC25/26 approval callback lifetime', () => {
         release = resolve
       })
       const getPlanFiles = vi.fn(async () => files)
-      const canUse = makeCanUseTool(captured[0].requestApproval, {
+      const canUse = makeCanUseTool(channels[0].ask, {
         providerGeneration: 'old-generation',
         getPlanFiles
       })
@@ -219,7 +225,7 @@ describe('0249 AC25/26 approval callback lifetime', () => {
         expect(owner.setMode).not.toHaveBeenCalled()
       }
       expect(sendChatEvent).not.toHaveBeenCalled()
-      channels[1].emit({ type: 'telemetry', sessionId: currentSessionId })
+      channels[1].emit(currentSessionId, runningState, idleState)
       await next
       runtime.close()
     }
@@ -277,7 +283,10 @@ describe('0249 AC25/26 approval callback lifetime', () => {
     sdk.abort()
     expect(await pending).toEqual({ behavior: 'deny' })
     expect(sendChatEvent).toHaveBeenCalledTimes(2)
-    expect(sendChatEvent.mock.calls[1][1]).toMatchObject({ type: 'permission.resolved' })
+    expect(sendChatEvent.mock.calls[1][1]).toMatchObject({
+      type: 'session.permission',
+      oo: { resolution: { behavior: 'deny' } }
+    })
     expect(h.setMode).not.toHaveBeenCalled()
   })
 
@@ -295,11 +304,14 @@ describe('0249 AC25/26 approval callback lifetime', () => {
       else active.controller.abort()
       expect(await pending).toEqual({ behavior: 'deny' })
       expect(sendChatEvent).toHaveBeenCalledTimes(2)
-      expect(sendChatEvent.mock.calls[1][1]).toMatchObject({ type: 'permission.resolved' })
+      expect(sendChatEvent.mock.calls[1][1]).toMatchObject({
+        type: 'session.permission',
+        oo: { resolution: { behavior: 'deny' } }
+      })
     }
   )
 
-  it('a retired runtime wrapper with a live SDK signal never reaches the latest delegate', async () => {
+  it('a retired channel request with a live SDK signal never reaches the latest delegate', async () => {
     const channels = [channel(), channel()]
     const captured: TurnRequest[] = []
     const runtime = new SessionRuntime({
@@ -323,30 +335,26 @@ describe('0249 AC25/26 approval callback lifetime', () => {
     await tick()
     const liveSDK = new AbortController()
     expect(liveSDK.signal.aborted).toBe(false)
-    expect(await captured[0].requestApproval!(planAction(), liveSDK.signal)).toEqual({
+    expect(await channels[0].ask(planAction(), liveSDK.signal)).toEqual({
       behavior: 'deny'
     })
     expect(old).not.toHaveBeenCalled()
     expect(current).not.toHaveBeenCalled()
-    expect(await captured[1].requestApproval!(planAction(), liveSDK.signal)).toEqual({
+    expect(await channels[1].ask(planAction(), liveSDK.signal)).toEqual({
       behavior: 'allow'
     })
     expect(current).toHaveBeenCalledTimes(1)
-    channels[1].emit({ type: 'telemetry', sessionId: 's1' })
+    channels[1].emit('s1', runningState, idleState)
     await next
     runtime.close()
   })
 
-  it('a live runtime wrapper rejects an already cancelled SDK request and forwards live send/listen delegates', async () => {
+  it('a live channel denies an already cancelled SDK request and asks the live send/listen delegates', async () => {
     const ch = channel()
-    let captured!: TurnRequest
     const runtime = new SessionRuntime({
       id: 'claude',
       complete: async () => '',
-      sendMessage: (request) => {
-        captured = request
-        return ch.live
-      },
+      sendMessage: () => ch.live,
       classifyError: (error) => {
         throw error
       }
@@ -358,22 +366,22 @@ describe('0249 AC25/26 approval callback lifetime', () => {
     await tick()
     const sdk = new AbortController()
     sdk.abort()
-    expect(await captured.requestApproval!(planAction(), sdk.signal)).toEqual({ behavior: 'deny' })
+    expect(await ch.ask(planAction(), sdk.signal)).toEqual({ behavior: 'deny' })
     expect(firstDelegate).not.toHaveBeenCalled()
-    ch.emit({ type: 'telemetry', sessionId: 's1' })
+    ch.emit('s1', runningState, idleState)
     await first
     const next = collect(runtime.send(req('s1', sendDelegate)))
     await tick()
-    expect(await captured.requestApproval!(planAction())).toEqual({ behavior: 'allow' })
+    expect(await ch.ask(planAction())).toEqual({ behavior: 'allow' })
     expect(sendDelegate).toHaveBeenCalledTimes(1)
-    ch.emit({ type: 'telemetry', sessionId: 's1' })
+    ch.emit('s1', runningState, idleState)
     await next
     const listening = collect(runtime.listen(req('s1', listenDelegate)))
     await tick()
-    expect(await captured.requestApproval!(planAction())).toEqual({ behavior: 'deny' })
+    expect(await ch.ask(planAction())).toEqual({ behavior: 'deny' })
     expect(listenDelegate).toHaveBeenCalledTimes(1)
     expect(firstDelegate).not.toHaveBeenCalled()
-    ch.emit({ type: 'telemetry', sessionId: 's1' })
+    ch.emit('s1', runningState, idleState)
     await listening
     runtime.close()
   })

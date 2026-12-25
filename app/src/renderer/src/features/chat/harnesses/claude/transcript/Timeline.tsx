@@ -10,6 +10,7 @@ import { TurnErrorBanner } from '../../common/transcript/TurnErrorBanner'
 import { PendingAssistant } from './PendingAssistant'
 import { PendingAssistantStatus } from '../../../components/transcript/PendingAssistantStatus'
 import { PendingSteerTurn } from '../../common/transcript/PendingSteerTurn'
+import { RetryStatus } from '../../common/transcript/RetryStatus'
 import { ClaudeAssistantSegment } from './AssistantSegment'
 import { ActivityDisclosure } from './WorkActivity'
 import { turnCopyText } from '../../../lib/turns'
@@ -97,14 +98,16 @@ export const ClaudeTranscriptView = memo(function ClaudeTranscriptView({
 
   const footer = (
     <>
+      {/* 진행 표시는 응답의 마지막이다 — 다음 차례를 기다리는 메시지는 그 아래에 선다. */}
+      {inflight && (
+        <div className="flex flex-col gap-2.5 pt-[16px]">
+          <RetryStatus />
+          <PendingAssistantStatus />
+        </div>
+      )}
       {hasPending && (
         <div className="pt-[24px]">
           <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />
-        </div>
-      )}
-      {inflight && (
-        <div className="pt-[16px]">
-          {snapshot.count === 0 ? <PendingAssistant /> : <PendingAssistantStatus />}
         </div>
       )}
       {error && (
@@ -217,7 +220,7 @@ export const ClaudeTranscriptView = memo(function ClaudeTranscriptView({
                   />
                 )
               case 'live':
-                return <PendingAssistant showStatus={false} />
+                return <PendingAssistant />
             }
           }}
         />

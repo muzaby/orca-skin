@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ClientRef } from '../../../node/contracts/client'
-import { CHANNELS, type ChatActivitySnapshot, type NormalizedEvent } from '../../../shared/ipc'
+import { CHANNELS, type ChatActivitySnapshot } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import { sessionLeaseKey } from '../../shared/lease-key'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
+import { OO_SCHEDULES_UPDATE } from '../../adapters/common/acp-extensions'
+import type { AcpSessionUpdate, AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { RuntimeSupervisor } from '../../features/sessions/supervisor'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
@@ -14,12 +18,11 @@ import {
   sessionForeground
 } from '../../features/chat/session-activity-projector'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import { setRootLogger } from '../../../node/infra/log/registry'
 import type { AppLogger } from '../../../node/infra/log/log-manager'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
+import type { SessionSchedule } from '../../../shared/session-schedules'
 
 vi.mock('../../../node/infra/ipc/send', () => ({
   sendChatEvent: vi.fn(),
@@ -30,6 +33,7 @@ import { runTurnWithContinuations } from './post-turn'
 import { sendChatEvent } from '../../../node/infra/ipc/send'
 import { buildTurnRequest } from './turn-request'
 import { reserveOnBusySession } from './enqueue'
+import type { SessionPublisher } from '../../contracts/session-publisher'
 import {
   invokeChannel,
   registeredChannels,
@@ -37,7 +41,7 @@ import {
 } from '../../../node/infra/ipc/test-transport.testfixture'
 import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
 
-// 정본 시드 — 어댑터 `providerEvents` 가 들어오는 진입점(`observe`)으로 live 집합을 세운다.
+// 정본 시드 — 어댑터 백그라운드 사실이 들어오는 진입점(`observe`)으로 live 집합을 세운다.
 let backgroundSeedSequence = 0
 function seedLiveBackgroundSnapshot(
   tracker: BackgroundTaskTracker,
@@ -66,43 +70,53 @@ function seedLiveBackgroundTask(
 }
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
-const schedules = [{ id: 'cron1', schedule: '*/5 * * * *', recurring: true, prompt: 'check' }]
+const schedules: SessionSchedule[] = [
+  { id: 'cron1', schedule: '*/5 * * * *', recurring: true, prompt: 'check' }
+]
+const runningState: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const idleState: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
 
 // 실제 runtime/coordinator/lease를 잇는다. SDK 스트림과 디스크 영속만 메모리 경계로 대체한다.
+
+type PortState = 'idle' | 'running' | 'requires_action'
+
+// 0350 표 R — 흉내 채널이 포트 상태를 그 상태가 바뀐 갱신보다 먼저 client 로 보낸다(어댑터와 같은 순서).
+function stateUpdate(state: PortState): AcpUpdateSessionNotification {
+  return {
+    sessionId: 's1',
+    update: { sessionUpdate: 'state_update', state }
+  } as AcpUpdateSessionNotification
+}
+
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function fixture(options: { activeChain?: boolean } = {}) {
-  const queue: ProviderMessageBatch[] = []
-  let wake: (() => void) | undefined
-  let closed = false
-  let sequence = 0
+  const cancel = vi.fn(async () => undefined)
+  const fake = fakeAcpAgent({ cancel })
+  const ended = Promise.withResolvers<void>()
   const pushed: string[] = []
   const eventsAtPush: Array<Array<{ type: string }>> = []
   const live: LiveTurn = {
-    eventBatches: (async function* () {
-      while (!closed) {
-        while (queue.length) yield queue.shift()!
-        if (!closed)
-          await new Promise<void>((resolve) => {
-            wake = resolve
-          })
-      }
-    })(),
-    close: () => {
-      closed = true
-      wake?.()
+    agent: fake.agent,
+    run: async () => {
+      await ended.promise
+      return { unbound: [] }
     },
+    close: () => ended.resolve(),
     pushTurn: async (input) => {
       eventsAtPush.push(vi.mocked(sendChatEvent).mock.calls.map((call) => call[1]))
       pushed.push(input.text)
       return { kind: 'accepted' }
     },
-    interrupt: vi.fn(async () => undefined),
     setPermissionMode: async () => {},
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
   }
-  const sendMessage = vi.fn(() => live)
+  const sendMessage = vi.fn<(req: TurnRequest) => LiveTurn>(() => live)
   const runtime = new SessionRuntime({
     id: 'claude',
     sendMessage,
@@ -151,11 +165,14 @@ function fixture(options: { activeChain?: boolean } = {}) {
     },
     emit: (snapshot) => activityEvents.push(snapshot)
   })
-  const events: NormalizedEvent[] = []
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ ev }) => {
-    events.push(ev)
-  })
+  const events: SessionEvent[] = []
+  // 발행기 흉내 — 턴 스트림과 중계는 `events` 로, 직접 전송은 창으로 간다.
+  const publisher: SessionPublisher<ClientRef> = {
+    publish(input) {
+      if (input.route === 'turn' || input.route === 'relay') events.push(input.event)
+      if (input.route === 'direct') sendChatEvent(input.owner, input.event as never)
+    }
+  }
   const persistence = {
     persist: () => {},
     flushAskAnswers: () => {},
@@ -164,16 +181,8 @@ function fixture(options: { activeChain?: boolean } = {}) {
   }
   const coordinator = new TurnCoordinator({
     runtime,
-    bus,
+    publisher,
     persist: persistence,
-    forward: {
-      relay: (_turn, ev) => {
-        events.push(ev)
-      },
-      forward: (_owner, ev) => {
-        events.push(ev)
-      }
-    },
     registry: supervisor,
     pendingMessages,
     backgroundTasks,
@@ -184,7 +193,7 @@ function fixture(options: { activeChain?: boolean } = {}) {
   registerChatHandlers({
     ctx: {},
     supervisor,
-    bus,
+    publisher,
     persistence,
     pendingMessages,
     backgroundTasks,
@@ -208,7 +217,7 @@ function fixture(options: { activeChain?: boolean } = {}) {
       sessionId: 's1',
       text: 'initial',
       cwd: '/w',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
   )
   let beforePrepare: (() => Promise<void>) | undefined
@@ -260,6 +269,8 @@ function fixture(options: { activeChain?: boolean } = {}) {
     pushed,
     pendingMessages,
     listenRelease,
+    cancel,
+    settled: fake.settled,
     run,
     warm: async (text = request.text) => {
       for await (const event of runtime.send({ ...request, text })) {
@@ -270,9 +281,24 @@ function fixture(options: { activeChain?: boolean } = {}) {
     beforePrepare: (callback: () => Promise<void>) => {
       beforePrepare = callback
     },
-    emit: (...batch: NormalizedEvent[]) => {
-      queue.push({ sequence: sequence++, events: batch })
-      wake?.()
+    emit: (...updates: AcpSessionUpdate[]) => {
+      for (const update of updates) fake.client.update({ sessionId: 's1', update })
+    },
+    emitChild: (sessionId: string, ...updates: AcpSessionUpdate[]) => {
+      for (const update of updates) fake.client.update({ sessionId, update })
+    },
+    emitSchedules: (nextSchedules: SessionSchedule[], pendingWakeup?: boolean) => {
+      fake.client.extension({
+        sessionId: 's1',
+        update: {
+          sessionUpdate: OO_SCHEDULES_UPDATE,
+          schedules: nextSchedules,
+          ...(pendingWakeup !== undefined ? { pendingWakeup } : {})
+        }
+      })
+    },
+    portState: (foreground: PortState) => {
+      fake.client.update(stateUpdate(foreground))
     },
     stop: () => invokeChannel(CHANNELS.chatCancel, { sessionId: 's1' }, owner),
     sendNow: (raw: unknown = { sessionId: 's1' }) =>
@@ -306,21 +332,22 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       await tick()
       f.queueHeld('first', 'first-id')
       f.queueHeld('second', 'second-id')
+      f.emit(runningState)
       for (let index = 0; index < 3; index++) {
         f.emit(
           {
-            type: 'tool.call.started',
-            sessionId: 's1',
-            toolRunId: `tool${index}`,
-            toolName: 'Read',
-            args: {}
+            sessionUpdate: 'tool_call_update',
+            toolCallId: `tool${index}`,
+            name: 'Read',
+            title: 'Read',
+            status: 'in_progress',
+            rawInput: {}
           },
           {
-            type: 'tool.call.completed',
-            sessionId: 's1',
-            toolRunId: `tool${index}`,
-            result: 'done',
-            isError: false
+            sessionUpdate: 'tool_call_update',
+            toolCallId: `tool${index}`,
+            status: 'completed',
+            rawOutput: 'done'
           }
         )
         await tick()
@@ -330,16 +357,25 @@ describe('0250 queued input and send now through real runtime and handlers', () 
         ])
         expect(f.pushed).toEqual([])
       }
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(idleState)
       await tick()
       expect(f.pushed).toEqual(['first\n\nsecond'])
-      expect(f.events.filter((event) => event.type === 'message.committed')).toEqual([])
-      f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'next answer' } })
+      expect(f.events.filter((event) => event.type === 'prompt.accepted')).toEqual([])
+      f.emit(runningState, {
+        sessionUpdate: 'agent_message_chunk',
+        messageId: 'm1',
+        content: { type: 'text', text: 'next answer' }
+      })
       await tick()
-      expect(f.events.filter((event) => event.type === 'message.committed')).toEqual([
-        expect.objectContaining({ text: 'first\n\nsecond', ids: ['first-id', 'second-id'] })
+      expect(f.events.filter((event) => event.type === 'prompt.accepted')).toEqual([
+        expect.objectContaining({
+          oo: expect.objectContaining({
+            text: 'first\n\nsecond',
+            ids: ['first-id', 'second-id']
+          })
+        })
       ])
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(idleState)
       await running
     } finally {
       f.cleanup()
@@ -352,51 +388,69 @@ describe('0250 queued input and send now through real runtime and handlers', () 
     const f = fixture()
     const running = f.run()
     try {
-      f.emit({
-        type: 'tool.call.started',
-        sessionId: 's1',
-        toolRunId: 'foreground',
-        toolName: 'Bash',
-        args: {}
+      f.emit(runningState, {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'foreground',
+        name: 'Bash',
+        title: 'Bash',
+        status: 'in_progress',
+        rawInput: {}
       })
       await tick()
       f.queueHeld('first', 'first-id')
       f.queueHeld('second', 'second-id')
       await f.sendNow()
       await f.sendNow()
-      expect(f.live.interrupt).toHaveBeenCalledTimes(1)
+      await f.settled()
+      expect(f.cancel).toHaveBeenCalledTimes(1)
       expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
       expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
-      ).toHaveLength(1)
-      expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'message.cancelled')
+        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'prompt.cancelled')
       ).toEqual([])
-      expect(f.events.find((event) => event.type === 'tool.call.completed')).toMatchObject({
-        toolRunId: 'foreground',
-        result: { reason: 'aborted' }
+      expect(
+        f.events.find((event) => event.type === 'session.tool' && event.oo?.settled !== undefined)
+      ).toMatchObject({
+        oo: {
+          settled: {
+            toolCallId: 'foreground',
+            result: { reason: 'aborted' }
+          }
+        }
       })
       expect(f.lease.controller.signal.aborted).toBe(false)
       expect(f.pendingMessages.pending('s1')).toHaveLength(2)
       await tick()
       expect(f.pushed).toEqual([])
       f.emit(
-        { type: 'message.delta', sessionId: 's1', delta: { text: 'cancelled tail' } },
-        { type: 'telemetry', sessionId: 's1' }
+        {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'cancelled tail' }
+        },
+        idleState
       )
       await tick()
       expect(f.pushed).toEqual(['first\n\nsecond'])
       expect(f.sendMessage).toHaveBeenCalledTimes(1)
-      expect(f.eventsAtPush[0]).toContainEqual(
-        expect.objectContaining({ type: 'turn.aborted', reason: 'user_cancelled' })
-      )
       expect(f.events).not.toContainEqual(
-        expect.objectContaining({ type: 'message.delta', delta: { text: 'cancelled tail' } })
+        expect.objectContaining({
+          type: 'session.message',
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message_chunk',
+            messageId: 'm1',
+            content: { type: 'text', text: 'cancelled tail' }
+          })
+        })
       )
       expect(f.active().abortContinuation).toBeUndefined()
       f.emit(
-        { type: 'message.delta', sessionId: 's1', delta: { text: 'new answer' } },
-        { type: 'telemetry', sessionId: 's1' }
+        runningState,
+        {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'new answer' }
+        },
+        idleState
       )
       await running
     } finally {
@@ -415,31 +469,40 @@ describe('0250 queued input and send now through real runtime and handlers', () 
         const running = f.run()
         try {
           if (phase === 'listen') {
-            f.emit({ type: 'telemetry', sessionId: 's1' })
+            f.emit(runningState, idleState)
             await tick()
             expect(f.runtime.responding).toBe(false)
           }
-          f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'working' } })
+          f.portState('running')
+          f.emit({
+            sessionUpdate: 'agent_message_chunk',
+            messageId: 'm1',
+            content: { type: 'text', text: 'working' }
+          })
           await tick()
           expect(f.runtime.responding).toBe(true)
           f.queueHeld('continue', 'held1')
           if (action === 'send-now') await f.sendNow()
           else await f.stop()
-          expect(f.live.interrupt).toHaveBeenCalledTimes(1)
+          await f.settled()
+          expect(f.cancel).toHaveBeenCalledTimes(1)
           expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
-          expect(
-            vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
-          ).toHaveLength(1)
           expect(f.lease.controller.signal.aborted).toBe(false)
-          f.emit({ type: 'telemetry', sessionId: 's1' })
+          f.portState('idle')
+          f.emit(idleState)
           await tick()
           expect(f.backgroundTasks.hasPending('s1')).toBe(true)
           expect(f.pushed).toEqual(action === 'send-now' ? ['continue'] : [])
           if (action === 'send-now') {
-            f.emit(
-              { type: 'message.delta', sessionId: 's1', delta: { text: 'continued' } },
-              { type: 'telemetry', sessionId: 's1' }
-            )
+            f.portState('running')
+            f.emit({
+              sessionUpdate: 'agent_message_chunk',
+              messageId: 'm1',
+              content: { type: 'text', text: 'continued' }
+            })
+            await tick()
+            f.portState('idle')
+            f.emit(idleState)
             await tick()
           }
         } finally {
@@ -460,10 +523,8 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       await expect(f.sendNow({ sessionId: '' })).rejects.toBeDefined()
       await tick()
       await expect(f.sendNow()).resolves.toBeUndefined()
-      expect(f.live.interrupt).not.toHaveBeenCalled()
-      expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
-      ).toEqual([])
+      await f.settled()
+      expect(f.cancel).not.toHaveBeenCalled()
     } finally {
       f.cleanup()
       await running
@@ -489,12 +550,16 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       })
       const running = f.run()
       try {
-        f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'working' } })
+        f.emit(runningState, {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'working' }
+        })
         await tick()
         f.queueHeld('continue', 'held1')
         const sendNow = f.sendNow()
         if (step === 'listen') f.pendingMessages.cancel('s1', 'held1')
-        f.emit({ type: 'telemetry', sessionId: 's1' })
+        f.emit(idleState)
         await sendNow
         await tick()
         expect(preparedStep).toBe(step)
@@ -529,21 +594,24 @@ describe('0250 queued input and send now through real runtime and handlers', () 
     try {
       await tick()
       f.queueHeld('next', 'held1')
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
       await tick()
       expect(f.runtime.responding).toBe(false)
       await f.sendNow()
-      expect(f.live.interrupt).not.toHaveBeenCalled()
-      expect(
-        vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
-      ).toEqual([])
+      await f.settled()
+      expect(f.cancel).not.toHaveBeenCalled()
       expect(f.pendingMessages.pending('s1')).toHaveLength(1)
       release()
       await tick()
       expect(f.pushed).toEqual(['next'])
       f.emit(
-        { type: 'message.delta', sessionId: 's1', delta: { text: 'answer' } },
-        { type: 'telemetry', sessionId: 's1' }
+        runningState,
+        {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'answer' }
+        },
+        idleState
       )
       await running
     } finally {
@@ -560,19 +628,15 @@ describe('0250 queued input and send now through real runtime and handlers', () 
       const running = f.run()
       try {
         if (phase === 'idle') {
-          f.emit(
-            { type: 'session.schedules', sessionId: 's1', schedules },
-            { type: 'telemetry', sessionId: 's1' }
-          )
+          f.emitSchedules(schedules)
+          f.emit(runningState, idleState)
         }
         await tick()
         // 유휴 수신은 enqueue 직후 릴리즈되어 전달한다. 판정 시점만 held로 구성해 무중단을 관측한다.
         f.pendingMessages.enqueue('s1', { text: 'next' }, Date.now(), 'held1')
         await f.sendNow()
-        expect(f.live.interrupt).not.toHaveBeenCalled()
-        expect(
-          vi.mocked(sendChatEvent).mock.calls.filter((call) => call[1].type === 'turn.aborted')
-        ).toEqual([])
+        await f.settled()
+        expect(f.cancel).not.toHaveBeenCalled()
       } finally {
         f.cleanup()
         await running
@@ -592,13 +656,11 @@ describe('0243 interruption delivery through real runtime and handlers', () => {
       f.activity.setResidualAttempts('s1', ['residual-attempt'])
       await invokeChannel(CHANNELS.chatDiscardSession, { sessionId: 's1' }, f.turn.owner)
       expect(
-        vi
-          .mocked(sendChatEvent)
-          .mock.calls.filter(([, event]) => event.type === 'message.cancelled')
+        vi.mocked(sendChatEvent).mock.calls.filter(([, event]) => event.type === 'prompt.cancelled')
       ).toEqual([
         [
           expect.objectContaining({ id: f.turn.owner.id }),
-          { type: 'message.cancelled', sessionId: 's1', ids: ['residual-message'] }
+          { type: 'prompt.cancelled', sessionId: 's1', oo: { ids: ['residual-message'] } }
         ]
       ])
       expect(f.activity.current('s1').residualCount).toBe(0)
@@ -614,12 +676,13 @@ describe('0243 interruption delivery through real runtime and handlers', () => {
       const interrupt = vi.spyOn(f.runtime, 'markAborted')
       const running = f.run()
       try {
-        f.emit({
-          type: 'tool.call.started',
-          sessionId: 's1',
-          toolRunId: 'long',
-          toolName: 'Bash',
-          args: {}
+        f.emit(runningState, {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'long',
+          name: 'Bash',
+          title: 'Bash',
+          status: 'in_progress',
+          rawInput: {}
         })
         await tick()
         if (source === 'database-failure') {
@@ -634,20 +697,13 @@ describe('0243 interruption delivery through real runtime and handlers', () => {
         else f.turn.controller.abort()
         await running
         const all = [...f.events, ...vi.mocked(sendChatEvent).mock.calls.map((call) => call[1])]
-        expect(all.filter((ev) => ev.type === 'turn.aborted')).toEqual([
-          {
-            type: 'turn.aborted',
-            sessionId: 's1',
-            reason: source === 'cancel' ? 'user_cancelled' : 'interrupted'
-          }
-        ])
-        expect(all.filter((ev) => ev.type === 'error')).toEqual([])
-        expect(f.events.find((ev) => ev.type === 'tool.call.completed')).toMatchObject({
-          result: { reason: 'aborted' }
-        })
-        expect(f.events.at(-1)).toMatchObject({
-          type: 'response.boundary',
-          boundary: { outcome: 'aborted' }
+        expect(
+          all.filter((ev) => ev.type === 'session.state' && ev.oo?.error !== undefined)
+        ).toEqual([])
+        expect(
+          f.events.find((ev) => ev.type === 'session.tool' && ev.oo?.settled !== undefined)
+        ).toMatchObject({
+          oo: { settled: { result: { reason: 'aborted' } } }
         })
         expect(f.persistence.finalizeTurn).toHaveBeenCalledTimes(1)
         expect(interrupt).toHaveBeenCalledTimes(1)
@@ -673,27 +729,30 @@ describe('0314 Stop settles open tools against canonical background state', () =
     })
     const running = f.run()
     try {
-      f.emit(
-        {
-          type: 'tool.call.started',
-          sessionId: 's1',
-          toolRunId: 'bg-child',
-          toolName: 'Bash',
-          args: {},
-          parentToolRunId: 'bg'
-        },
-        {
-          type: 'tool.call.started',
-          sessionId: 's1',
-          toolRunId: 'plain',
-          toolName: 'Bash',
-          args: {}
-        }
-      )
+      f.emit(runningState, {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'plain',
+        name: 'Bash',
+        title: 'Bash',
+        status: 'in_progress',
+        rawInput: {}
+      })
+      f.emitChild('subagent:bg', {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'bg-child',
+        name: 'Bash',
+        title: 'Bash',
+        status: 'in_progress',
+        rawInput: {}
+      })
       await tick()
       await f.stop()
       expect(
-        f.events.flatMap((ev) => (ev.type === 'tool.call.completed' ? [ev.toolRunId] : []))
+        f.events.flatMap((ev) =>
+          ev.type === 'session.tool' && ev.oo?.settled !== undefined
+            ? [ev.oo.settled.toolCallId]
+            : []
+        )
       ).toEqual(['plain'])
       expect([...f.turn.openToolRuns.keys()]).toEqual(['bg-child'])
     } finally {
@@ -709,7 +768,7 @@ describe('scheduled reception after Stop', () => {
     seedLiveBackgroundTask(f.backgroundTasks, 's1', 'background1')
     const running = f.run()
     try {
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
       await tick()
       expect(f.activity.current('s1')).toMatchObject({
         transport: 'ready',
@@ -721,7 +780,7 @@ describe('scheduled reception after Stop', () => {
       await tick()
       expect(f.pushed).toEqual(['continue'])
       expect(f.activity.current('s1').transport).toBe('listening')
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
       await tick()
       expect(f.activity.current('s1').transport).toBe('ready')
     } finally {
@@ -734,29 +793,28 @@ describe('scheduled reception after Stop', () => {
     const f = fixture()
     const running = f.run()
     try {
-      f.emit(
-        { type: 'session.schedules', sessionId: 's1', schedules },
-        { type: 'telemetry', sessionId: 's1' }
-      )
+      f.emitSchedules(schedules)
+      f.emit(runningState, idleState)
       await tick()
       expect(f.activity.current('s1').transport).toBe('ready')
       expect(f.activity.current('s1').foreground).toBe('idle')
       expect(f.activityEvents.at(-1)).toMatchObject({ transport: 'ready', foreground: 'idle' })
-      f.emit({
-        type: 'tool.call.started',
-        sessionId: 's1',
-        toolRunId: 'child',
-        toolName: 'Read',
-        args: {},
-        parentToolRunId: 'parent'
+      f.emitChild('subagent:parent', {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'child',
+        name: 'Read',
+        title: 'Read',
+        status: 'in_progress',
+        rawInput: {}
       })
       await tick()
       expect(f.activity.current('s1').transport).toBe('ready')
+      f.portState('running')
       f.emit({
-        type: 'input.received',
-        sessionId: 's1',
-        text: 'scheduled check',
-        origin: { kind: 'scheduled' }
+        sessionUpdate: 'user_message',
+        messageId: 'sched-1',
+        content: [{ type: 'text', text: 'scheduled check' }],
+        _meta: { 'com.orcinus-orca/origin': { kind: 'scheduled' } }
       })
       await tick()
       expect(f.activity.current('s1').transport).toBe('listening')
@@ -765,17 +823,19 @@ describe('scheduled reception after Stop', () => {
         transport: 'listening',
         foreground: 'streaming'
       })
-      f.emit(
-        { type: 'message.completed', sessionId: 's1', message: { text: 'done' } },
-        { type: 'telemetry', sessionId: 's1' }
-      )
+      f.emit({
+        sessionUpdate: 'agent_message',
+        messageId: 'm1',
+        content: [{ type: 'text', text: 'done' }]
+      })
+      await tick()
+      f.portState('idle')
+      f.emit(idleState)
       await tick()
       expect(f.activity.current('s1').transport).toBe('ready')
       expect(f.runtime.channelAlive).toBe(true)
-      f.emit(
-        { type: 'session.schedules', sessionId: 's1', schedules: [] },
-        { type: 'telemetry', sessionId: 's1' }
-      )
+      f.emitSchedules([])
+      f.emit(runningState, idleState)
       await running
       expect(f.activity.current('s1').transport).toBe('idle')
     } finally {
@@ -790,14 +850,17 @@ describe('scheduled reception after Stop', () => {
       const f = fixture()
       const running = f.run()
       try {
-        f.emit(
-          { type: 'session.schedules', sessionId: 's1', schedules },
-          { type: 'telemetry', sessionId: 's1' }
-        )
+        f.emitSchedules(schedules)
+        f.emit(runningState, idleState)
         await tick()
         expect(f.activity.current('s1').transport).toBe('ready')
         if (autoStarted) {
-          f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'automatic answer' } })
+          f.portState('running')
+          f.emit({
+            sessionUpdate: 'agent_message_chunk',
+            messageId: 'm1',
+            content: { type: 'text', text: 'automatic answer' }
+          })
           await tick()
         }
         f.pendingMessages.enqueue('s1', { text: 'resume now' }, Date.now(), 'resume1')
@@ -806,13 +869,14 @@ describe('scheduled reception after Stop', () => {
         if (autoStarted) {
           expect(f.pushed).toEqual([])
           expect(f.activity.current('s1').transport).toBe('listening')
-          f.emit({ type: 'telemetry', sessionId: 's1' })
+          f.portState('idle')
+          f.emit(idleState)
           await tick()
         }
         expect(f.pushed).toEqual(['resume now'])
         expect(f.activity.current('s1').transport).toBe('listening')
         expect(f.runtime.channelAlive).toBe(true)
-        f.emit({ type: 'telemetry', sessionId: 's1' })
+        f.emit(runningState, idleState)
         await tick()
         expect(f.activity.current('s1').transport).toBe('ready')
       } finally {
@@ -826,38 +890,44 @@ describe('scheduled reception after Stop', () => {
     const f = fixture()
     const running = f.run()
     try {
-      f.emit({
-        type: 'session.schedules',
-        sessionId: 's1',
-        schedules: [],
-        pendingWakeup: true
-      })
+      f.emitSchedules([], true)
       await tick()
       const stoppedChild = f.active()
       await f.stop()
       expect(f.lease.controller.signal.aborted).toBe(false)
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
       await tick()
       expect(f.active()).not.toBe(stoppedChild)
       expect(f.active().controller.signal.aborted).toBe(false)
       f.emit(
+        runningState,
         {
-          type: 'input.received',
-          sessionId: 's1',
-          text: 'first wakeup',
-          origin: { kind: 'automatic' }
+          sessionUpdate: 'user_message',
+          messageId: 'wake-1',
+          content: [{ type: 'text', text: 'first wakeup' }],
+          _meta: { 'com.orcinus-orca/origin': { kind: 'automatic' } }
         },
-        { type: 'message.completed', sessionId: 's1', message: { text: 'wakeup answer' } },
-        { type: 'telemetry', sessionId: 's1' }
+        {
+          sessionUpdate: 'agent_message',
+          messageId: 'm-wake',
+          content: [{ type: 'text', text: 'wakeup answer' }]
+        },
+        idleState
       )
       await tick()
       expect(f.events).toContainEqual(
-        expect.objectContaining({ type: 'message.committed', text: 'first wakeup' })
+        expect.objectContaining({
+          type: 'prompt.accepted',
+          oo: expect.objectContaining({ text: 'first wakeup' })
+        })
       )
       expect(f.events).toContainEqual(
         expect.objectContaining({
-          type: 'message.completed',
-          message: { text: 'wakeup answer' }
+          type: 'session.message',
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message',
+            content: [{ type: 'text', text: 'wakeup answer' }]
+          })
         })
       )
       expect(f.pushed).toEqual([])
@@ -870,10 +940,8 @@ describe('scheduled reception after Stop', () => {
   it('준비 중 취소된 최초 prompt는 push하지 않고 살아 있는 예약 수신부터 연다', async () => {
     const f = fixture()
     const warm = f.warm()
-    f.emit(
-      { type: 'session.schedules', sessionId: 's1', schedules },
-      { type: 'telemetry', sessionId: 's1' }
-    )
+    f.emitSchedules(schedules)
+    f.emit(runningState, idleState)
     await warm
     f.turn.controller.abort()
     f.turn.abortContinuation = 'reception'
@@ -883,17 +951,21 @@ describe('scheduled reception after Stop', () => {
       expect(f.pushed).toEqual([])
       expect(f.active()).not.toBe(f.turn)
       f.emit(
+        runningState,
         {
-          type: 'input.received',
-          sessionId: 's1',
-          text: 'still receiving',
-          origin: { kind: 'scheduled' }
+          sessionUpdate: 'user_message',
+          messageId: 'sched-2',
+          content: [{ type: 'text', text: 'still receiving' }],
+          _meta: { 'com.orcinus-orca/origin': { kind: 'scheduled' } }
         },
-        { type: 'telemetry', sessionId: 's1' }
+        idleState
       )
       await tick()
       expect(f.events).toContainEqual(
-        expect.objectContaining({ type: 'message.committed', text: 'still receiving' })
+        expect.objectContaining({
+          type: 'prompt.accepted',
+          oo: expect.objectContaining({ text: 'still receiving' })
+        })
       )
     } finally {
       f.cleanup()
@@ -906,13 +978,13 @@ describe('scheduled reception after Stop', () => {
       const f = fixture()
       const running = f.run()
       try {
-        f.emit({ type: 'session.schedules', sessionId: 's1', schedules })
-        if (phase === 'idle') f.emit({ type: 'telemetry', sessionId: 's1' })
+        f.emitSchedules(schedules)
+        if (phase === 'idle') f.emit(runningState, idleState)
         await tick()
         const stoppedChild = f.active()
         await f.stop()
         expect(f.lease.controller.signal.aborted).toBe(false)
-        if (phase === 'response') f.emit({ type: 'telemetry', sessionId: 's1' })
+        if (phase === 'response') f.emit(runningState, idleState)
         await tick()
         expect(f.active()).not.toBe(stoppedChild)
         expect(f.active().controller.signal.aborted).toBe(false)
@@ -925,18 +997,34 @@ describe('scheduled reception after Stop', () => {
           }).acquired
         ).toBe(false)
         f.emit(
-          { type: 'input.received', sessionId: 's1', text: 'check', origin: { kind: 'scheduled' } },
-          { type: 'message.completed', sessionId: 's1', message: { text: 'scheduled answer' } },
-          { type: 'telemetry', sessionId: 's1' }
+          runningState,
+          {
+            sessionUpdate: 'user_message',
+            messageId: 'sched-3',
+            content: [{ type: 'text', text: 'check' }],
+            _meta: { 'com.orcinus-orca/origin': { kind: 'scheduled' } }
+          },
+          {
+            sessionUpdate: 'agent_message',
+            messageId: 'm-sched',
+            content: [{ type: 'text', text: 'scheduled answer' }]
+          },
+          idleState
         )
         await tick()
         expect(f.events).toContainEqual(
-          expect.objectContaining({ type: 'message.committed', text: 'check' })
+          expect.objectContaining({
+            type: 'prompt.accepted',
+            oo: expect.objectContaining({ text: 'check' })
+          })
         )
         expect(f.events).toContainEqual(
           expect.objectContaining({
-            type: 'message.completed',
-            message: { text: 'scheduled answer' }
+            type: 'session.message',
+            acp: expect.objectContaining({
+              sessionUpdate: 'agent_message',
+              content: [{ type: 'text', text: 'scheduled answer' }]
+            })
           })
         )
         expect(f.pushed).toEqual([])
@@ -970,10 +1058,8 @@ describe('scheduled reception after Stop', () => {
     f.beforePrepare(() => preparing)
     const running = f.run()
     try {
-      f.emit(
-        { type: 'session.schedules', sessionId: 's1', schedules },
-        { type: 'telemetry', sessionId: 's1' }
-      )
+      f.emitSchedules(schedules)
+      f.emit(runningState, idleState)
       await tick()
       await f.stop()
       release()
@@ -981,17 +1067,21 @@ describe('scheduled reception after Stop', () => {
       expect(f.active()).not.toBe(f.turn)
       expect(f.active().controller.signal.aborted).toBe(false)
       f.emit(
+        runningState,
         {
-          type: 'input.received',
-          sessionId: 's1',
-          text: 'after preparation',
-          origin: { kind: 'scheduled' }
+          sessionUpdate: 'user_message',
+          messageId: 'sched-4',
+          content: [{ type: 'text', text: 'after preparation' }],
+          _meta: { 'com.orcinus-orca/origin': { kind: 'scheduled' } }
         },
-        { type: 'telemetry', sessionId: 's1' }
+        idleState
       )
       await tick()
       expect(f.events).toContainEqual(
-        expect.objectContaining({ type: 'message.committed', text: 'after preparation' })
+        expect.objectContaining({
+          type: 'prompt.accepted',
+          oo: expect.objectContaining({ text: 'after preparation' })
+        })
       )
     } finally {
       release()
@@ -1004,10 +1094,12 @@ describe('scheduled reception after Stop', () => {
     const f = fixture()
     const running = f.run()
     try {
-      f.emit(
-        { type: 'session.schedules', sessionId: 's1', schedules },
-        { type: 'message.delta', sessionId: 's1', delta: { text: 'working' } }
-      )
+      f.emitSchedules(schedules)
+      f.emit(runningState, {
+        sessionUpdate: 'agent_message_chunk',
+        messageId: 'm1',
+        content: { type: 'text', text: 'working' }
+      })
       await tick()
       await f.stop()
       await tick()
@@ -1016,16 +1108,27 @@ describe('scheduled reception after Stop', () => {
       await tick()
       expect(f.pushed).toEqual([])
       f.emit(
-        { type: 'message.delta', sessionId: 's1', delta: { text: 'cancelled tail' } },
-        { type: 'telemetry', sessionId: 's1' }
+        {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'cancelled tail' }
+        },
+        idleState
       )
       await tick()
       expect(f.pushed).toEqual(['after stop'])
       expect(f.runtime.hasSchedules).toBe(true)
       expect(f.events).not.toContainEqual(
-        expect.objectContaining({ type: 'message.delta', delta: { text: 'cancelled tail' } })
+        expect.objectContaining({
+          type: 'session.message',
+          acp: expect.objectContaining({
+            sessionUpdate: 'agent_message_chunk',
+            messageId: 'm1',
+            content: { type: 'text', text: 'cancelled tail' }
+          })
+        })
       )
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
     } finally {
       f.cleanup()
       await running
@@ -1036,10 +1139,8 @@ describe('scheduled reception after Stop', () => {
     const f = fixture()
     const running = f.run()
     try {
-      f.emit(
-        { type: 'session.schedules', sessionId: 's1', schedules },
-        { type: 'telemetry', sessionId: 's1' }
-      )
+      f.emitSchedules(schedules)
+      f.emit(runningState, idleState)
       await tick()
       const child = f.active()
       await f.stop()
@@ -1056,7 +1157,7 @@ describe('scheduled reception after Stop', () => {
 // 0239 AC12·AC13 · SD-03 · §10 EP-05 ③④ · EP-09 — 포그라운드 태스크는 턴 후 대기와 Stop 을 붙잡지 않는다.
 describe('0239 — 포그라운드 태스크와 턴 후 판정', () => {
   let sequence = 0
-  const taskStarted = (taskId: string, isBackgrounded: boolean): BackgroundEvent => ({
+  const taskStarted = (taskId: string, isBackgrounded: boolean): BackgroundFact => ({
     type: 'background.task',
     sessionId: 's1',
     source: { generation: 'g1', sequence: ++sequence, receivedAt: sequence, replay: false },
@@ -1086,7 +1187,7 @@ describe('0239 — 포그라운드 태스크와 턴 후 판정', () => {
     f.backgroundTasks.observe(taskStarted('fg', false))
     const running = f.run()
     try {
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
       await tick()
       expect(f.activity.current('s1').transport).toBe('idle')
       await running
@@ -1108,7 +1209,7 @@ describe('0239 — 포그라운드 태스크와 턴 후 판정', () => {
     seedLiveBackgroundTask(f.backgroundTasks, 's1', 'background1')
     const running = f.run()
     try {
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
       await tick()
       expect(steps.at(-1)).toMatchObject({ step: 'listen', haveTasks: true, taskCount: 1 })
     } finally {
@@ -1123,7 +1224,7 @@ describe('0239 — 포그라운드 태스크와 턴 후 판정', () => {
     f.backgroundTasks.observe(taskStarted('bg', true))
     const running = f.run()
     try {
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
       await tick()
       expect(f.activity.current('s1').transport).toBe('ready')
     } finally {
@@ -1151,12 +1252,12 @@ describe('0239 — 포그라운드 태스크와 턴 후 판정', () => {
         requestedProviderKey: null
       })
       expect(next.acquired).toBe(true)
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
       await tick()
       const sent = f.warm('after stop')
       await tick()
       expect(f.pushed).toEqual(['after stop'])
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(runningState, idleState)
       await sent
       f.supervisor.releaseChain(next.lease.leaseId)
     } finally {
@@ -1193,7 +1294,11 @@ it.each(['background', 'mcp'] as const)(
       atAdmission.push(
         f.events
           .filter(
-            (event) => event.type === 'tool.call.completed' && event.toolRunId === 'original-call'
+            (event) =>
+              event.type === 'session.tool' &&
+              event.acp?.sessionUpdate === 'tool_call_update' &&
+              event.acp.toolCallId === 'original-call' &&
+              event.acp.status === 'completed'
           )
           .map((event) => event.type)
       )
@@ -1204,14 +1309,15 @@ it.each(['background', 'mcp'] as const)(
     const running = f.run()
     try {
       await vi.waitFor(() => expect(f.sendMessage).toHaveBeenCalledOnce())
-      f.emit({
-        type: 'tool.call.started',
-        sessionId: 's1',
-        toolRunId: 'original-call',
-        toolName: owner === 'background' ? 'Agent' : 'mcp__fixture__echo',
-        args: {}
+      f.emit(runningState, {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'original-call',
+        name: owner === 'background' ? 'Agent' : 'mcp__fixture__echo',
+        title: owner === 'background' ? 'Agent' : 'mcp__fixture__echo',
+        status: 'in_progress',
+        rawInput: {}
       })
-      f.emit({ type: 'telemetry', sessionId: 's1' })
+      f.emit(idleState)
       await vi.waitFor(() => expect(f.listenRelease.has('s1')).toBe(true))
       changed = true
       f.queueHeld('next with selection', 'next-input')
@@ -1220,14 +1326,14 @@ it.each(['background', 'mcp'] as const)(
       expect(f.runtime.channelAlive).toBe(true)
       if (owner === 'background') seedLiveBackgroundSnapshot(f.backgroundTasks, 's1', [])
       f.emit(
+        runningState,
         {
-          type: 'tool.call.completed',
-          sessionId: 's1',
-          toolRunId: 'original-call',
-          result: 'original result',
-          isError: false
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'original-call',
+          status: 'completed',
+          rawOutput: 'original result'
         },
-        { type: 'telemetry', sessionId: 's1' }
+        idleState
       )
       await vi.waitFor(() => expect(f.pushed).toEqual(['next with selection']))
       expect(atAdmission).toHaveLength(1)

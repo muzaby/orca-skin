@@ -1,6 +1,5 @@
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../../../shared/ipc'
 import {
   installFakeDom,
   type FakeDom,
@@ -16,6 +15,7 @@ import {
 } from '../store/chatStore'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
 import { Composer } from './Composer'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 
 // Real Composer, docks, controller, attachment hook, store and reducer; replace only the
 // React/browser runtime and external data services. Zustand subscriptions still drive rendering.
@@ -108,7 +108,8 @@ const render = (): void =>
   dom.render(createElement(Composer, { backendLabel: 'OpenCode', canAbort: true }))
 const head = (): string | null =>
   dom.query('[data-slot="composer-input-replacement"]')?.getAttribute('data-request-id') ?? null
-const receive = (event: NormalizedEvent): void => dom.act(() => ingestChatEvent(event))
+const receive = (event: LegacySessionEvent): void =>
+  dom.act(() => ingestChatEvent(legacyToSessionEvent(event)))
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 8; i++) {
     await Promise.resolve()
@@ -116,7 +117,7 @@ const settle = async (): Promise<void> => {
   }
 }
 
-function question(id: string, sessionId = 's'): NormalizedEvent {
+function question(id: string, sessionId = 's'): LegacySessionEvent {
   return {
     type: 'permission.requested',
     sessionId,
@@ -141,7 +142,7 @@ function question(id: string, sessionId = 's'): NormalizedEvent {
     }
   }
 }
-function permission(id: string, sessionId = 's'): NormalizedEvent {
+function permission(id: string, sessionId = 's'): LegacySessionEvent {
   return {
     type: 'permission.requested',
     sessionId,
@@ -150,7 +151,7 @@ function permission(id: string, sessionId = 's'): NormalizedEvent {
     action: { kind: 'tool_approval', toolName: 'Read', input: { path: `File ${id}` } }
   }
 }
-const resolved = (approvalId: string, sessionId = 's'): NormalizedEvent => ({
+const resolved = (approvalId: string, sessionId = 's'): LegacySessionEvent => ({
   type: 'permission.resolved',
   sessionId,
   approvalId,

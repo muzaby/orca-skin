@@ -3,12 +3,13 @@ import {
   CONCURRENCY_ORDER,
   concurrencyFixtureRefs
 } from '../../../shared/concurrency-order.testfixture'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
+import type { ProcessorEvent } from '../../contracts/session-facts'
 import { makeClassifiedError } from '../../../node/infra/errors'
 import type { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { concurrencyFixture } from './concurrency-identity.testfixture'
 
-// 정본 시드 — 어댑터 `providerEvents` 가 들어오는 진입점(`observe`)으로 live 집합을 세운다.
+// 정본 시드 — 어댑터 백그라운드 사실이 들어오는 진입점(`observe`)으로 live 집합을 세운다.
 let backgroundSeedSequence = 0
 function seedLiveBackgroundSnapshot(
   tracker: BackgroundTaskTracker,
@@ -36,7 +37,12 @@ function seedLiveBackgroundTask(
   seedLiveBackgroundSnapshot(tracker, sessionId, [taskId])
 }
 
-const terminal: NormalizedEvent = { type: 'telemetry', sessionId: 's1' }
+const runningState: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const idleState: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
 function expectedLists(id: string): unknown[] {
@@ -62,10 +68,17 @@ describe('IT-03 coordinator identity snapshots and real Stop/send-now handlers',
     )
     try {
       f.emit(
-        { type: 'session.updated', sessionId: 's1', patch: {} },
-        { type: 'message.completed', sessionId: 's1', message: { text: 'done' } },
-        terminal,
-        { type: 'turn.ended', sessionId: 's1' }
+        {
+          sessionUpdate: 'session_info_update',
+          _meta: { 'com.orcinus-orca/session': {} }
+        },
+        runningState,
+        {
+          sessionUpdate: 'agent_message',
+          messageId: 'm1',
+          content: [{ type: 'text', text: 'done' }]
+        },
+        idleState
       )
       await running
       expect(f.supervisor.getBySession('s1')).toBe(f.turn)
@@ -87,10 +100,18 @@ describe('IT-03 coordinator identity snapshots and real Stop/send-now handlers',
         if (id === 'P7') {
           f.queueHeld('next', 'queued-next')
           await f.sendNow()
-          f.emit(terminal)
+          f.emit(runningState, idleState)
           await vi.waitFor(() => expect(f.pushed).toEqual(['next']))
         }
-        f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'answer' } }, terminal)
+        f.emit(
+          runningState,
+          {
+            sessionUpdate: 'agent_message_chunk',
+            messageId: 'm1',
+            content: { type: 'text', text: 'answer' }
+          },
+          idleState
+        )
         await running
         expect(f.concurrency).toEqual(expectedLists(id))
         expect(f.supervisor.activeTurns.turns('p1')).toEqual([])
@@ -107,14 +128,14 @@ describe('IT-03 coordinator identity snapshots and real Stop/send-now handlers',
     seedLiveBackgroundTask(f.backgroundTasks, 's1', 'background')
     const running = f.run()
     try {
-      f.emit(terminal)
+      f.emit(runningState, idleState)
       await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(2))
       expect(run.mock.calls[1][2]).toEqual({ sharedPathProjectId: 'p1', kind: 'listen' })
       expect(f.concurrency).toEqual(expectedLists('P2'))
       // 다음 snapshot 에서 빠지면 더는 대기가 아니다 — 중단 뒤 루프가 listen 을 다시 열지 않는다.
       seedLiveBackgroundSnapshot(f.backgroundTasks, 's1', [])
       await f.stop()
-      f.emit(terminal)
+      f.emit(runningState, idleState)
       await running
       expect(f.concurrency).toEqual(expectedLists('P2'))
     } finally {
@@ -130,9 +151,17 @@ describe('IT-03 coordinator identity snapshots and real Stop/send-now handlers',
       await tick()
       f.queueHeld('next', 'queued-next')
       await f.sendNow()
-      f.emit(terminal)
+      f.emit(runningState, idleState)
       await vi.waitFor(() => expect(f.pushed).toEqual(['next']))
-      f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'answer' } }, terminal)
+      f.emit(
+        runningState,
+        {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'answer' }
+        },
+        idleState
+      )
       await running
       expect(f.concurrency).toEqual([])
     } finally {
@@ -146,7 +175,7 @@ describe('IT-03 coordinator identity snapshots and real Stop/send-now handlers',
     error.retryable = false
     const f = concurrencyFixture({ classifyError: () => error })
     vi.spyOn(f.runtime, 'send').mockImplementation(() =>
-      (async function* (): AsyncGenerator<NormalizedEvent> {
+      (async function* (): AsyncGenerator<ProcessorEvent> {
         yield* []
         throw new Error('broken stream')
       })()
@@ -179,7 +208,7 @@ describe('IT-03 coordinator identity snapshots and real Stop/send-now handlers',
     const runtimeSend = f.runtime.send.bind(f.runtime)
     vi.spyOn(f.runtime, 'send')
       .mockImplementationOnce(() =>
-        (async function* (): AsyncGenerator<NormalizedEvent> {
+        (async function* (): AsyncGenerator<ProcessorEvent> {
           yield* []
           throw new Error('retry')
         })()
@@ -188,7 +217,15 @@ describe('IT-03 coordinator identity snapshots and real Stop/send-now handlers',
     const running = f.coordinator.run(f.turn, f.request, { sharedPathProjectId: 'p1' })
     try {
       await vi.advanceTimersByTimeAsync(1_000)
-      f.emit({ type: 'message.delta', sessionId: 's1', delta: { text: 'answer' } }, terminal)
+      f.emit(
+        runningState,
+        {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'm1',
+          content: { type: 'text', text: 'answer' }
+        },
+        idleState
+      )
       await running
       expect(f.concurrency).toEqual([...expectedLists('P2'), ...expectedLists('P2')])
     } finally {
