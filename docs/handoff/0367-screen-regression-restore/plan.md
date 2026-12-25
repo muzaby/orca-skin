@@ -716,4 +716,5 @@ git apply docs/handoff/0367-screen-regression-restore/prototype-dv1.patch   # Δ
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
 | D1 | 새 대화를 세션 id 전에 멈추고 다시 보내면 둘째 메시지가 창에 없는 대화로 가거나, 스피너와 새 대화의 차례가 풀리지 않는다 | [verify 1](verify.md) · [재현 시험](evidence/verify1-d1-probe.txt) | 고침(설계자) — 0360 R7 의 재전송 거부가 멈춘 뒤에 빠졌다 | 닫힘(r2) — [verify 2](verify.md) |
-| D2 | 이어가기를 시작하다 세션 id 전에 에이전트 호스트를 잃으면 새 대화의 차례가 풀리지 않아, 이 창의 다음 새 대화가 나가지 않고 스피너가 돈다 | [verify 2](verify.md) · [재현 시험](evidence/verify2-d2-probe.txt) | 고침(구현자) — AC3 "어느 길로 끝나도 기다리던 다음 새 대화가 나간다" 위반. 자리는 `chatStore.ts:765` | 열림 |
+| D2 | 이어가기를 시작하다 세션 id 전에 에이전트 호스트를 잃으면 새 대화의 차례가 풀리지 않아, 이 창의 다음 새 대화가 나가지 않고 스피너가 돈다 | [verify 2](verify.md) · [재현 시험](evidence/verify2-d2-probe.txt) | 고침(구현자) — AC3 "어느 길로 끝나도 기다리던 다음 새 대화가 나간다" 위반. 자리는 `chatStore.ts:765` | 닫힘(r3) — [verify 3](verify.md) |
+| D5 | 세션 id 를 받은 대화의 보내기 요청이 뒤늦게 거부되면 준비 중인 다른 이어가기의 진행과 차례가 풀린다 | [verify 3](verify.md) · [탐침](evidence/verify3-probe.txt) P5 | 불필요 — 창 밖의 설계 공백이고 그렇게 거부하는 실제 입력을 찾지 못했다 | 후보 표 ⑧ |

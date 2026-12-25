@@ -1,0 +1,105 @@
+// 0367 verify 3 — r3 탐침. app/src/renderer/src/features/chat/store/verify3.probe.test.ts 로 복사하고 app/ 에서 돌린다:
+// node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/verify3.probe.test.ts
+// head 4fce5030: 6 사례 중 5 통과 · P5 "이어가기" 만 red(verify 3 D5 — 실제 입력을 찾지 못해 막지 않는다).
+// r2 4d2314c1: P1 · P3 · P4 가 red 다.
+import { beforeEach, expect, it, vi } from 'vitest'
+import { createHostPortClient } from '../../../shared/api/transport/host-port'
+import type { ChatState } from '../reducer/chatReducer'
+import { chatActions, ingestChatEvent, onHostLifecycle, useChatStore } from './chatStore'
+import { flushRaf, installChatStoreHarness, type ChatStoreHarness } from './chatStore.testHarness'
+
+const HISTORY = ['하나', '답', '둘', '답'].map((text, index) => ({
+  id: `m${index}`, role: index % 2 ? 'assistant' : 'user', parts: [{ type: 'text', text }]
+})) as unknown as ChatState['messages']
+const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0))
+const st = () => useChatStore.getState()
+const info = (sessionId: string): void => {
+  ingestChatEvent({ type: 'session.info', sessionId, oo: { patch: {} } } as never)
+  flushRaf()
+}
+let h: ChatStoreHarness
+let posted: unknown[]
+let client: ReturnType<typeof createHostPortClient>
+const attach = (): void => client.attachPort({
+  postMessage: (m: unknown) => posted.push(m), onMessage: () => {}, close: () => {}
+} as never)
+const lose = async (): Promise<void> => {
+  client.hostExited()
+  onHostLifecycle({ kind: 'exited', host: 'agent' } as never)
+  await settle()
+}
+beforeEach(() => {
+  h = installChatStoreHarness({ messages: HISTORY })
+  posted = []
+  client = createHostPortClient({ host: 'agent', requestConnect: vi.fn() } as never)
+  h.chatSend.mockImplementation((p: unknown) => client.invoke('oo:chat:send', p))
+  attach()
+})
+it('P1 이어가기를 멈춘 뒤 호스트를 잃어도 다음 새 대화가 나간다', async () => {
+  expect(chatActions.startHandoff()).toBe(true)
+  const d = st().pendingNewChatKey!
+  chatActions.cancel()
+  await lose()
+  expect(st().pendingNewChatKey).toBeNull()
+  expect(st().sessions[d]!.session.inflight).toBe(false)
+  attach()
+  chatActions.newChat()
+  expect(chatActions.send('다음')).toBe(true)
+  await settle()
+  expect(posted).toHaveLength(2)
+})
+it('P2 승격된 이어가기가 답변 중 호스트를 잃으면 오류가 남고 다음 새 대화가 나간다', async () => {
+  expect(chatActions.startHandoff()).toBe(true)
+  info('n1')
+  expect(st().pendingNewChatKey).toBeNull()
+  await lose()
+  expect(st().sessions['n1']!.session.inflight).toBe(false)
+  expect(st().sessions['n1']!.session.error).toBeDefined()
+  attach()
+  chatActions.newChat()
+  expect(chatActions.send('다음')).toBe(true)
+  await settle()
+  expect(posted).toHaveLength(2)
+})
+it('P3 이어가기 뒤에 줄 선 새 대화가 요청 거부 뒤 한 번 나간다', async () => {
+  let reject!: (e: Error) => void
+  h.chatSend.mockReset()
+  h.chatSend.mockImplementationOnce(() => new Promise((_r, j) => (reject = j))).mockResolvedValue(undefined)
+  expect(chatActions.startHandoff()).toBe(true)
+  chatActions.newChat()
+  expect(chatActions.send('줄')).toBe(true)
+  expect(h.chatSend).toHaveBeenCalledTimes(1)
+  const queued = st().newChatQueue[0]!.key
+  reject(new Error('x'))
+  await settle()
+  expect(h.chatSend).toHaveBeenCalledTimes(2)
+  expect(st().pendingNewChatKey).toBe(queued)
+  expect(st().sessions[queued]!.session.inflight).toBe(true)
+})
+it('P4 호스트를 잃은 뒤 원본에서 이어가기를 다시 시작할 수 있다', async () => {
+  expect(chatActions.startHandoff()).toBe(true)
+  await lose()
+  attach()
+  useChatStore.setState({ activeKey: 's' })
+  expect(chatActions.startHandoff()).toBe(true)
+  expect(posted).toHaveLength(2)
+})
+it.each(['이어가기', '새 대화'])('P5 승격된 이어가기의 늦은 거부가 준비 중인 다른 %s 를 끄지 않는다', async (kind) => {
+  let reject!: (e: Error) => void
+  h.chatSend.mockReset()
+  h.chatSend.mockImplementationOnce(() => new Promise((_r, j) => (reject = j))).mockResolvedValue(undefined)
+  expect(chatActions.startHandoff()).toBe(true)
+  info('n1')
+  if (kind === '이어가기') {
+    useChatStore.setState({ activeKey: 's' })
+    expect(chatActions.startHandoff()).toBe(true)
+  } else {
+    chatActions.newChat()
+    expect(chatActions.send('B')).toBe(true)
+  }
+  const b = st().pendingNewChatKey!
+  reject(new Error('late'))
+  await settle()
+  expect(st().sessions[b]!.session.inflight).toBe(true)
+  expect(st().pendingNewChatKey).toBe(b)
+})
