@@ -27,7 +27,7 @@ const TEST = /\.(test|testfixture|testlib|testHarness)\.[cm]?[jt]sx?$/
 const SOURCE = /\.(ts|tsx|mts)$/
 const MOCKS = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock'])
 /** 미도달 등록의 종류 → 위치 (P4). */
-const KIND_SUBJECT = { 'fork-extension': 'data', tooling: 'node' }
+const KIND_SUBJECT = { 'fork-extension': 'data', staged: 'agent', tooling: 'node' }
 
 const toPosix = (path) => path.split(sep).join('/')
 

@@ -1,0 +1,2011 @@
+diff --git a/.github/workflows/opencode-2x-windows.yml b/.github/workflows/opencode-2x-windows.yml
+index 0202c51835f32742bae05edd775f70b72acdc19d..aa88f799737cfeed5ff37e85738d1b2f9d2d1b80 100644
+--- a/.github/workflows/opencode-2x-windows.yml
++++ b/.github/workflows/opencode-2x-windows.yml
+@@ -1,17 +1,26 @@
+-# OpenCode 2.x를 배포 타깃과 같은 Windows 러너에서 확인한다(0369 D-011) — 하위 handoff의 plan을 쓰기 위한 시험용이다.
+-# - reference: 0370의 참조 구현과 보호 시험을 러너에서만 붙여 돌린다. 저장소의 앱 코드는 바뀌지 않는다.
++# 실제 OpenCode 2.x CLI로 도는 시험을 배포 타깃과 같은 Windows 러너에서 돌린다(0369 D-011 · 0370).
++# CLI가 버전마다 약 270 MB라 ci.yml에 넣지 않고, 2.x 어댑터가 바뀔 때만 따로 돈다.
++# - tests: 지원하는 가장 낮은 버전과 고정 버전으로 도는 시험. 실패하면 막는다.
+ # - probe: 측정값만 job 로그에 남긴다. 버전을 올릴 때 수동으로 돌린다.
+ # 저장소에 쓰지 않으며 비밀값도 쓰지 않는다.
+-name: OpenCode 2.x Windows probe
++name: OpenCode 2.x on Windows
+ 
+ on:
+   push:
+-    branches: [claude/fervent-allen-7tqsxp]
++    branches: [main]
+     paths:
+       - '.github/workflows/opencode-2x-windows.yml'
+-      - 'docs/handoff/0370-opencode-v2-server/gate.json'
+-      - 'docs/handoff/0370-opencode-v2-server/prototype.patch'
+-      - 'docs/handoff/0370-opencode-v2-server/tests/**'
++      - 'app/package.json'
++      - 'app/scripts/opencode-cli.mjs'
++      - 'app/scripts/e2e/opencode-v2-*'
++      - 'app/src/agent/adapters/opencode/v2/**'
++  pull_request:
++    paths:
++      - '.github/workflows/opencode-2x-windows.yml'
++      - 'app/package.json'
++      - 'app/scripts/opencode-cli.mjs'
++      - 'app/scripts/e2e/opencode-v2-*'
++      - 'app/src/agent/adapters/opencode/v2/**'
+   workflow_dispatch:
+ 
+ permissions:
+@@ -22,19 +31,14 @@ concurrency:
+   cancel-in-progress: true
+ 
+ jobs:
+-  reference:
+-    name: 0370 reference ${{ matrix.part }}
++  tests:
+     runs-on: windows-latest
+     timeout-minutes: 30
+-    strategy:
+-      fail-fast: false
+-      matrix:
+-        part: [tests, gate]
++    defaults:
++      run:
++        working-directory: app
+     steps:
+       - uses: actions/checkout@v4
+-        with:
+-          # 게이트가 gate.json의 기준 커밋과 대조한다
+-          fetch-depth: 0
+ 
+       - uses: actions/setup-node@v4
+         with:
+@@ -42,47 +46,16 @@ jobs:
+           cache: npm
+           cache-dependency-path: app/package-lock.json
+ 
+-      - name: Apply the reference implementation and copy the protected tests
+-        shell: bash
+-        run: |
+-          git apply docs/handoff/0370-opencode-v2-server/prototype.patch
+-          node -e '
+-            const fs = require("node:fs")
+-            const gate = JSON.parse(fs.readFileSync("docs/handoff/0370-opencode-v2-server/gate.json", "utf8"))
+-            for (const { source, target } of gate.protectedTests) fs.copyFileSync(source, target)
+-          '
+-
+-      - name: Install app dependencies (scripts off)
+-        working-directory: app
++      # 시험이 electron을 부르지 않으므로 설치 스크립트(electron 다운로드)는 돌리지 않는다
++      - name: Install dependencies (scripts off)
+         run: npm ci --ignore-scripts
+ 
+-      - name: Download both CLI versions
+-        working-directory: app
+-        run: node scripts/opencode-cli.mjs
+-
+       - name: Real CLI tests
+-        if: matrix.part == 'tests'
+-        working-directory: app
+         run: node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-server.cli.integration.test.ts
+ 
+       - name: Adapter tests
+-        if: always() && matrix.part == 'tests'
+-        working-directory: app
+-        run: node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2 src/agent/adapters/common src/renderer/src/features/chat/components
+-
+-      - name: Rule tests
+-        if: always() && matrix.part == 'tests'
+-        working-directory: app
+-        run: node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs scripts/harness-boundary.test.mjs
+-
+-      - name: Process boundary guard
+-        if: always() && matrix.part == 'tests'
+-        working-directory: app
+-        run: node scripts/check-ui-thread.mjs
+-
+-      - name: Gate
+-        if: matrix.part == 'gate'
+-        run: node .agents/skills/handoff-verify/scripts/gate.mjs 0370 --label windows
++        if: always()
++        run: node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2
+ 
+   probe:
+     if: github.event_name == 'workflow_dispatch'
+diff --git a/app/AGENTS.md b/app/AGENTS.md
+index 9e01b42ed4053a3b64f2deba3b689e6021d2bc47..d5bdff8bb4c57080ea908692e1646ce25d4bbdb6 100644
+--- a/app/AGENTS.md
++++ b/app/AGENTS.md
+@@ -94,7 +94,7 @@ Tailwind 시맨틱 토큰 · 그룹 스코프 격리(`group/<이름>`) · 단일
+ ## 의존성 정책
+ 
+ - TRD §2 Stack 표 **밖**의 패키지 추가는 **사용자 승인 필수** + PR 설명에 _왜_ 명시.
+-- 이미 채택 (도입 시점만 자유): React, react-markdown(+remark-gfm), Markdown 워커용 unified·remark-parse·remark-rehype와 화면 변환용 hast-util-to-jsx-runtime, shiki, electron-store, zod, zustand@5, vitest, Tailwind v4, better-sqlite3@12, react-router-dom v7, croner, electron-updater@6, diff, `@tanstack/react-virtual`@3(transcript 가상화, 0102), i18next/react-i18next(0096, devDeps), recharts(설정 사용량 차트, 0112), Confluence storage→markdown 변환 3종(`cheerio`·`turndown`·`turndown-plugin-gfm`, 0160 승인 — **0188 이설**: `features/plugins/confluence/`), undici(devDeps), `@agentclientprotocol/sdk`(ACP 타입·메서드 상수·오류·앱 연결, 정확한 버전 고정 — 프록시(타입 `src/shared/acp/sdk.ts` · 값 `src/agent/adapters/common/acp-sdk.ts`)로만 import, ADR-026 · ADR-030). 템플릿 동봉(사전 승인): `@electron-toolkit/{utils,preload}`. (playwright 는 TRD 채택 목록에 있으나 아직 미설치 — 도입 시 devDependency 추가.)
++- 이미 채택 (도입 시점만 자유): React, react-markdown(+remark-gfm), Markdown 워커용 unified·remark-parse·remark-rehype와 화면 변환용 hast-util-to-jsx-runtime, shiki, electron-store, zod, zustand@5, vitest, Tailwind v4, better-sqlite3@12, react-router-dom v7, croner, electron-updater@6, diff, `@tanstack/react-virtual`@3(transcript 가상화, 0102), i18next/react-i18next(0096, devDeps), recharts(설정 사용량 차트, 0112), Confluence storage→markdown 변환 3종(`cheerio`·`turndown`·`turndown-plugin-gfm`, 0160 승인 — **0188 이설**: `features/plugins/confluence/`), undici(devDeps), `@opencode/client`(OpenCode 2.x 서버 클라이언트, devDeps · 정확한 버전 고정 — 번들에 들어가므로 설치본의 의존성이 아니다. `src/agent/adapters/opencode/v2/` 안에서만 import), `@agentclientprotocol/sdk`(ACP 타입·메서드 상수·오류·앱 연결, 정확한 버전 고정 — 프록시(타입 `src/shared/acp/sdk.ts` · 값 `src/agent/adapters/common/acp-sdk.ts`)로만 import, ADR-026 · ADR-030). 템플릿 동봉(사전 승인): `@electron-toolkit/{utils,preload}`. (playwright 는 TRD 채택 목록에 있으나 아직 미설치 — 도입 시 devDependency 추가.)
+ - 미정 항목 (PRD §11 / TRD §10 — 단독 결정 금지): 코드 서명(현재 unsigned NSIS) · 텔레메트리 · 라이센스 · 성능 SLA · 기본 백엔드. (패키징=electron-builder NSIS·자동 업데이트=electron-updater 는 0084~0089 로 채택 완료.)
+ 
+ ## 빌드 / 실행
+@@ -174,6 +174,7 @@ Tailwind 시맨틱 토큰 · 그룹 스코프 격리(`group/<이름>`) · 단일
+ - `check-visible-views.mjs` — Git·산출물·transcript 7개 화면에서 선택·복사를 검증한다. Linux 실행은 `xvfb-run -a node scripts/check-visible-views.mjs`이며 통과 0, 실행·판정 실패 1, Electron 바이너리 없음 3을 반환한다.
+ - `check-transcript-streaming.mjs`는 Electron에서 세 transcript 화면의 긴 Markdown 꼬리를 재생한다. 하단 추적과 위로 스크롤한 읽기 위치를 단계마다 측정한다. `xvfb-run -a node scripts/check-transcript-streaming.mjs`의 JSON에 단계별 실측값이 남는다. 종료 코드 0은 통과, 1은 실행 또는 판정 실패, 3은 Electron 바이너리 부재다.
+ - `measure-stage-d.mjs` — 0328 Electron 진단. `xvfb-run -a node scripts/measure-stage-d.mjs`는 이미지 작업 대기·계획 댓글·설치 로그·입력 높이를 재생한다. `--host`는 Electron ABI로 파일·세션·프로젝트·산출물·예약의 실제 data 핸들러와 창 포트를 재생한다. `--shell`은 자산 요청과 실제 상태·로그 파일을 재생한다. 도구 체크아웃에 `c7d2adf2`의 `app/src`를 복원하고 `--baseline`으로 실행한다. `--app-source <full SHA>`는 후속 앱 소스를 대조한다. `--compare <기준 JSON> <적용 JSON>`은 `--host` 기록의 환경·크기·출처와 판정을 대조한다. `--catalogs`는 목록의 DOM 비용을 센다. 종료 코드는 성공 0, 실행·판정 실패 1, Electron 바이너리 부재 3이다.
++- `opencode-cli.mjs` — **실제 OpenCode 2.x CLI 시험의 준비** (0370). 지원하는 가장 낮은 버전(`adapters/opencode/v2/cli.ts` 의 `MINIMUM_OPENCODE_VERSION`)과 고정 버전(`package.json` 의 `@opencode/client`)의 CLI 를 `node_modules/.cache/opencode-cli/` 에 받는다(버전마다 약 270 MB, 한 번). `node scripts/opencode-cli.mjs <시험 파일> …` 은 받은 뒤 그 시험을 돌리고 종료 코드를 넘긴다. PC 에 설치된 OpenCode 와 PATH 는 쓰지 않는다. `npm test` 에서는 넘겨받은 CLI 가 없어 그 시험을 건너뛴다.
+ - `validate-dist.mjs` — 릴리스 산출물(installer/latest.yml/blockmap) sha512 재계산 검증.
+ - `analyze-composer-input-trace.mjs` — Composer 입력 트레이스 분석 (0145 진단 도구).
+ 
+@@ -183,6 +184,7 @@ Tailwind 시맨틱 토큰 · 그룹 스코프 격리(`group/<이름>`) · 단일
+ | --- | --- | --- |
+ | `.github/workflows/ci.yml` | `main` push + 모든 PR (둘 다 paths `app/**`·`.github/workflows/**`) + 수동 dispatch | windows-latest · Node 22 — `npm ci` → 마이그레이션 append-only 가드 → 문서 인벤토리 가드 → 제품 이름 가드 → 테스트 예산 가드 → 프로세스 경계 가드 → lint → typecheck → test → 호스트 기동 스모크(번들 + 두 호스트) → preload sandbox 스모크(산출 대조 + 흉내 실행). PR CI 추가(0113 — 0088 "PR CI 없음" supersede), 로컬 게이트는 유지 |
+ | `.github/workflows/handoff.yml` | `main` push + 모든 PR (paths `docs/handoff/**`·`.agents/**`·`.githooks/**`·`AGENTS.md`·`app/**`) + 수동 dispatch | ubuntu · Node 22 — handoff 커밋 trailer·보호 시험·보드 검사(`check-handoff.mjs`, `.githooks/commit-msg`와 같은 검사) → Hook-Override 집계 → `npm ci --ignore-scripts` → handoff 도구 시험(node·python). 앱 게이트가 아니다 — handoff 운영 규칙(review round 63) |
++| `.github/workflows/opencode-2x-windows.yml` | `main` push + 모든 PR (paths — 2.x 어댑터 · 그 실제 CLI 시험 · `app/package.json`) + 수동 dispatch | windows-latest · Node 22 — `npm ci --ignore-scripts` → `opencode-cli.mjs` 로 두 버전을 받아 실제 CLI 시험과 2.x 어댑터 시험(0370). 수동 dispatch 는 plan 용 측정(0369 · 0370 `evidence/`)도 돈다 |
+ | `.github/workflows/test-pools-experiment.yml` | 수동 dispatch(러너·모드·반복 입력)만 | 모드별 vitest 실측 행렬(0298) — npm ci → ABI(node) → vitest(기본 reporter: 파일별 `\|project\|` 줄 + Duration 분해) → `node --test`(dot). 게이트가 아니다 |
+ | `.github/workflows/release.yml` | `v*` 태그 push (수동 dispatch = 항상 dry-run) | 버전 검증(fail-fast) → 게이트 → NSIS `build:win` → GitHub Release **즉시 게시**(installer·latest.yml·blockmap) → sha512 검증 |
+ 
+diff --git a/app/eslint.config.mjs b/app/eslint.config.mjs
+index a453b26e2af9c2f9a6c8018395a0824f2fd55c48..253a34bfe70a01b9180ebe2e6f094f9ad35acdc3 100644
+--- a/app/eslint.config.mjs
++++ b/app/eslint.config.mjs
+@@ -252,6 +252,7 @@ export default defineConfig(
+       'src/agent/infra/git/gateway.ts',
+       'src/agent/infra/git/runner.ts',
+       'src/agent/adapters/opencode/v1/server.ts',
++      'src/agent/adapters/opencode/v2/server.ts',
+       'src/*/features/plugins/**',
+       // 예약 shell 명령 — 사용자가 적은 명령을 셸로 실행하는 것이 기능 자체다.
+       // 경계는 docs/arch/backend/security.md §1.10.
+@@ -301,7 +302,7 @@ export default defineConfig(
+       ]
+     }
+   },
+-  // OpenCode SDK와 CLI 프로토콜은 v1 구현에만 둔다. 제품 공통 UI/포트는 SDK를 import하지 않는다.
++  // OpenCode SDK와 CLI 프로토콜은 버전마다 그 구현(v1 · v2)에만 둔다. 제품 공통 UI/포트는 SDK를 import하지 않는다.
+   {
+     files: ['src/**/*.{ts,tsx}'],
+     ignores: ['**/*.test.ts', '**/*.test.tsx', '**/*.testfixture.ts'],
+@@ -310,7 +311,6 @@ export default defineConfig(
+   },
+   {
+     files: ['src/**/*.{ts,tsx}'],
+-    ignores: ['src/*/adapters/opencode/v1/**'],
+     plugins: { harness: harnessBoundary },
+     rules: {
+       'harness/sdk-version': 'error'
+diff --git a/app/package-lock.json b/app/package-lock.json
+index 569c2d5934bcde83b95263f81ea67f5fd93f5909..e3f60085730062de14348e73fb6af10c3a8f1fcb 100644
+--- a/app/package-lock.json
++++ b/app/package-lock.json
+@@ -42,6 +42,7 @@
+         "@electron-toolkit/eslint-config-prettier": "^3.0.0",
+         "@electron-toolkit/eslint-config-ts": "^3.1.0",
+         "@electron-toolkit/tsconfig": "^2.0.0",
++        "@opencode/client": "2.6.7",
+         "@tailwindcss/vite": "^4.1.16",
+         "@types/better-sqlite3": "^7.6.13",
+         "@types/diff": "^7.0.2",
+@@ -2025,6 +2026,51 @@
+         "cross-spawn": "7.0.6"
+       }
+     },
++    "node_modules/@opencode/client": {
++      "version": "2.6.7",
++      "resolved": "https://registry.npmjs.org/@opencode/client/-/client-2.6.7.tgz",
++      "integrity": "sha512-fNna0WhAGtfW6PTRwFM469bhlXDzK5JbXWQTCTVa5lJBYIEWr/fbSdeS9a2AVfXbUdD0KeD5e+0TQY5iVNhjmA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@opencode/protocol": "2.6.7",
++        "@opencode/schema": "2.6.7"
++      },
++      "peerDependencies": {
++        "effect": "4.1.0",
++        "solid-js": ">=1.9.0"
++      },
++      "peerDependenciesMeta": {
++        "effect": {
++          "optional": true
++        },
++        "solid-js": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@opencode/protocol": {
++      "version": "2.6.7",
++      "resolved": "https://registry.npmjs.org/@opencode/protocol/-/protocol-2.6.7.tgz",
++      "integrity": "sha512-RG/QTyeAax5sHiHyJpkhboiSHOxcrFGbMgHUGAWpLwkfcFZkBLIm2d0/sefzDb1BMyEnkltj7AOXeE4oOUBc8Q==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@opencode/schema": "2.6.7",
++        "effect": "4.1.0"
++      }
++    },
++    "node_modules/@opencode/schema": {
++      "version": "2.6.7",
++      "resolved": "https://registry.npmjs.org/@opencode/schema/-/schema-2.6.7.tgz",
++      "integrity": "sha512-kxcds3f+0CW9Xq1muuxgroPVezREYdsEpi8mixQTXaoebEwO/1/6zDIkRq3O7DPokyYGkVkFyTz1FMbtbrDXUQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@standard-schema/spec": "1.1.0",
++        "effect": "4.1.0"
++      }
++    },
+     "node_modules/@peculiar/asn1-schema": {
+       "version": "2.8.0",
+       "resolved": "https://registry.npmjs.org/@peculiar/asn1-schema/-/asn1-schema-2.8.0.tgz",
+@@ -2815,6 +2861,72 @@
+         "node": ">=14.0.0"
+       }
+     },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/core": {
++      "version": "1.11.1",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "@emnapi/wasi-threads": "1.2.2",
++        "tslib": "^2.4.0"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/runtime": {
++      "version": "1.11.1",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "tslib": "^2.4.0"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/wasi-threads": {
++      "version": "1.2.2",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "tslib": "^2.4.0"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@napi-rs/wasm-runtime": {
++      "version": "1.1.4",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "@tybys/wasm-util": "^0.10.1"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/Brooooooklyn"
++      },
++      "peerDependencies": {
++        "@emnapi/core": "^1.7.1",
++        "@emnapi/runtime": "^1.7.1"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util": {
++      "version": "0.10.2",
++      "dev": true,
++      "inBundle": true,
++      "license": "MIT",
++      "optional": true,
++      "dependencies": {
++        "tslib": "^2.4.0"
++      }
++    },
++    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib": {
++      "version": "2.8.1",
++      "dev": true,
++      "inBundle": true,
++      "license": "0BSD",
++      "optional": true
++    },
+     "node_modules/@tailwindcss/oxide-win32-arm64-msvc": {
+       "version": "4.3.3",
+       "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-win32-arm64-msvc/-/oxide-win32-arm64-msvc-4.3.3.tgz",
+@@ -5769,6 +5881,13 @@
+       "integrity": "sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==",
+       "license": "MIT"
+     },
++    "node_modules/effect": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/effect/-/effect-4.1.0.tgz",
++      "integrity": "sha512-lGx2MJJyrXA8RZb2UpQ/0Nkb5Utaimby7oD92+18noBxLPE85IFOvptdzau8dvcxAOwfwHo9iqapbKeFzqQM/Q==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/ejs": {
+       "version": "3.1.10",
+       "resolved": "https://registry.npmjs.org/ejs/-/ejs-3.1.10.tgz",
+diff --git a/app/package.json b/app/package.json
+index 4259d2132f359e701b1805a686e9d91d0942f45e..96280bd918bd6b3145f2eb42f5d2541024759f06 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -65,6 +65,7 @@
+     "@electron-toolkit/eslint-config-prettier": "^3.0.0",
+     "@electron-toolkit/eslint-config-ts": "^3.1.0",
+     "@electron-toolkit/tsconfig": "^2.0.0",
++    "@opencode/client": "2.6.7",
+     "@tailwindcss/vite": "^4.1.16",
+     "@types/better-sqlite3": "^7.6.13",
+     "@types/diff": "^7.0.2",
+diff --git a/app/scripts/harness-boundary.mjs b/app/scripts/harness-boundary.mjs
+index 80c758a7f2c5321267136144563b0de993acd407..921c30839b42940a4effbc2216eee4ede1500d5f 100644
+--- a/app/scripts/harness-boundary.mjs
++++ b/app/scripts/harness-boundary.mjs
+@@ -60,6 +60,12 @@ function owner(file) {
+ }
+ 
+ // SDK 소스 종류를 구분하고 동적 import/require/re-export도 같은 경계로 검사한다.
++/** OpenCode 패키지 → 그것을 import해도 되는 버전 폴더 */
++const OPENCODE_SDKS = [
++  ['@opencode-ai/sdk', 'v1'],
++  ['@opencode/client', 'v2']
++]
++
+ export const harnessBoundary = {
+   rules: {
+     ownership: {
+@@ -131,13 +137,17 @@ export const harnessBoundary = {
+       meta: {
+         type: 'problem',
+         schema: [],
+-        messages: { version: 'OpenCode SDK imports belong in adapters/opencode/v1.' }
++        messages: { version: 'OpenCode SDK imports belong in adapters/opencode/{{version}}.' }
+       },
+       create(context) {
++        const own = /\/adapters\/opencode\/(v\d+)\//.exec(
++          context.filename.replaceAll('\\', '/')
++        )?.[1]
+         const check = (node) => {
+-          if (typeof node?.value === 'string' && /^@opencode-ai\/sdk(?:\/|$)/.test(node.value)) {
+-            context.report({ node, messageId: 'version' })
+-          }
++          if (typeof node?.value !== 'string') return
++          for (const [sdk, version] of OPENCODE_SDKS)
++            if (own !== version && (node.value === sdk || node.value.startsWith(`${sdk}/`)))
++              context.report({ node, messageId: 'version', data: { version } })
+         }
+         return importVisitors(check)
+       }
+diff --git a/app/scripts/opencode-cli.mjs b/app/scripts/opencode-cli.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1d5726f201a3f9c4d65a08572930e317cbaf23ad
+--- /dev/null
++++ b/app/scripts/opencode-cli.mjs
+@@ -0,0 +1,84 @@
++// 실제 OpenCode CLI로 도는 시험의 준비 (0370) — 지원하는 가장 낮은 버전과 고정 버전을 받아 두고 vitest에 넘긴다.
++//
++//   node scripts/opencode-cli.mjs                 두 버전을 받아 두기만 한다
++//   node scripts/opencode-cli.mjs <시험 파일> …   받은 뒤 그 시험을 돌린다. 종료 코드는 vitest의 것이다
++//
++// 플랫폼 패키지(약 270 MB) 하나만 받아 `node_modules/.cache`에 둔다. PC에 설치된 OpenCode와 PATH는 쓰지 않는다.
++import { spawnSync } from 'node:child_process'
++import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
++import { delimiter, dirname, join } from 'node:path'
++import { fileURLToPath } from 'node:url'
++
++const APP = join(dirname(fileURLToPath(import.meta.url)), '..')
++const CACHE = join(APP, 'node_modules', '.cache', 'opencode-cli')
++const read = (file) => readFileSync(join(APP, file), 'utf8')
++
++/** [가장 낮은 버전, 고정 버전] — 값의 정본은 판정 코드와 `package.json`이다. */
++export function versions() {
++  const minimum = /MINIMUM_OPENCODE_VERSION = '([\d.]+)'/.exec(
++    read('src/agent/adapters/opencode/v2/cli.ts')
++  )[1]
++  return [minimum, JSON.parse(read('package.json')).devDependencies['@opencode/client']]
++}
++
++function npmCli() {
++  const candidates = [
++    process.env.npm_execpath,
++    ...(process.env.PATH ?? process.env.Path ?? '')
++      .split(delimiter)
++      .flatMap((dir) => [
++        join(dir, 'node_modules/npm/bin/npm-cli.js'),
++        join(dir, '../lib/node_modules/npm/bin/npm-cli.js')
++      ])
++  ]
++  const found = candidates.find((file) => file?.endsWith('.js') && existsSync(file))
++  if (!found) throw new Error('npm을 찾을 수 없다')
++  return found
++}
++
++export function ensure(version) {
++  const windows = process.platform === 'win32'
++  const name = `cli-${windows ? 'windows' : process.platform}-${process.arch}`
++  const binary = join(
++    'node_modules',
++    '@opencode',
++    name,
++    'bin',
++    windows ? 'opencode.exe' : 'opencode'
++  )
++  const target = join(CACHE, version)
++  if (!existsSync(join(target, binary))) {
++    const partial = `${target}.partial`
++    rmSync(partial, { recursive: true, force: true })
++    mkdirSync(partial, { recursive: true })
++    const { status } = spawnSync(
++      process.execPath,
++      [
++        npmCli(),
++        ...['install', `@opencode/${name}@${version}`, '--prefix', partial],
++        ...['--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error']
++      ],
++      { stdio: 'inherit', windowsHide: true }
++    )
++    if (status !== 0 || !existsSync(join(partial, binary)))
++      throw new Error(`OpenCode CLI ${version}을 받지 못했다`)
++    rmSync(target, { recursive: true, force: true })
++    renameSync(partial, target)
++  }
++  return join(target, binary)
++}
++
++if (process.argv[1] === fileURLToPath(import.meta.url)) {
++  const clis = Object.fromEntries(versions().map((version) => [version, ensure(version)]))
++  const tests = process.argv.slice(2)
++  if (tests.length) {
++    const vitest = join(APP, 'node_modules', 'vitest', 'vitest.mjs')
++    const { status } = spawnSync(process.execPath, [vitest, 'run', ...tests], {
++      cwd: APP,
++      env: { ...process.env, ORCINUS_ORCA_OPENCODE_CLIS: JSON.stringify(clis) },
++      stdio: 'inherit',
++      windowsHide: true
++    })
++    process.exit(status ?? 1)
++  }
++}
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index 55126728a4f81fd2b3962da89dc16ba97aa0ad34..e1f0ec20a5422b2094226ca67283310308d5039c 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -93,7 +93,7 @@ export const RULE_IDS = Object.keys(RULES)
+ 
+ // ── 실행 주체 구역·결합·배치 순수 판정 (TS·fs 없음, handoff 0340 D-014) ────────────────
+ export const NODE_SIDE = ['main', 'agent', 'data', 'node']
+-const KIND_SUBJECT = { 'fork-extension': 'data', tooling: 'node' }
++const KIND_SUBJECT = { 'fork-extension': 'data', staged: 'agent', tooling: 'node' }
+ const mixedSubject = (a, b) => (NODE_SIDE.includes(a) && NODE_SIDE.includes(b) ? 'node' : 'shared')
+ export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubject(a, b))
+ 
+@@ -448,6 +448,12 @@ export const SYNC_REGISTRY = [
+     class: 'single-file',
+     reason: '실행 파일·설정 경로의 존재 확인'
+   },
++  {
++    file: `${AGENT}adapters/opencode/v2/cli.ts`,
++    count: 5,
++    class: 'single-file',
++    reason: '실행 파일 경로 하나의 존재 확인·stat'
++  },
+   {
+     file: `${NODE}adapters/opencode/v1/settings.ts`,
+     count: 3,
+@@ -534,6 +540,8 @@ export const SYNC_REGISTRY = [
+   }
+ ]
+ 
++const STAGED_REASON =
++  'OpenCode 2.x 교체를 나누어 넣는 중 — 전환 handoff(0369)가 진입점에 잇고 이 등록을 지운다'
+ const FORK_EXTENSION_REASON =
+   '포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다'
+ const TOOLING_REASON = '시험 전용 헬퍼(파일 머리 주석) — 런타임 경로에서 부르지 않는다'
+@@ -608,7 +616,8 @@ export const ALLOWED = {
+           'child_process',
+           'node:child_process',
+           '@anthropic-ai/claude-agent-sdk',
+-          '@opencode-ai/sdk'
++          '@opencode-ai/sdk',
++          '@opencode/client'
+         ],
+         hosts: ['data']
+       }
+@@ -639,7 +648,8 @@ export const ALLOWED = {
+     childProcess: [
+       `${AGENT}infra/git/runner.ts`,
+       `${NODE}infra/shell/shell-runner.ts`,
+-      `${AGENT}adapters/opencode/v1/server.ts`
++      `${AGENT}adapters/opencode/v1/server.ts`,
++      `${AGENT}adapters/opencode/v2/server.ts`
+     ],
+     utilityProcess: [`${MAIN}app/shell/host-supervisor.ts`, `${MAIN}app/shell/electron-hosts.ts`]
+   },
+@@ -659,6 +669,41 @@ export const ALLOWED = {
+   // (m) 진입점에서 닿지 않는 프로덕션 파일의 등록 표 (0340 D-007).
+   m: {
+     unreached: [
++      {
++        file: 'src/agent/adapters/opencode/v2/cli.ts',
++        kind: 'staged',
++        reason: STAGED_REASON
++      },
++      {
++        file: 'src/agent/adapters/opencode/v2/client.ts',
++        kind: 'staged',
++        reason: STAGED_REASON
++      },
++      {
++        file: 'src/agent/adapters/opencode/v2/event-hub.ts',
++        kind: 'staged',
++        reason: STAGED_REASON
++      },
++      {
++        file: 'src/agent/adapters/opencode/v2/folders.ts',
++        kind: 'staged',
++        reason: STAGED_REASON
++      },
++      {
++        file: 'src/agent/adapters/opencode/v2/server-profile.ts',
++        kind: 'staged',
++        reason: STAGED_REASON
++      },
++      {
++        file: 'src/agent/adapters/opencode/v2/server.ts',
++        kind: 'staged',
++        reason: STAGED_REASON
++      },
++      {
++        file: 'src/agent/adapters/opencode/v2/text-feed.ts',
++        kind: 'staged',
++        reason: STAGED_REASON
++      },
+       {
+         file: 'src/data/features/auth/specs/credential.ts',
+         kind: 'fork-extension',
+@@ -1079,6 +1124,11 @@ export const ALLOWED = {
+         file: 'scripts/e2e/opencode-acp-content.cli.integration.test.ts',
+         reason: '실제 OpenCode CLI 통합 — ACP v2 내용 갱신·완료·유휴 상태 실측(0351 AT-02)'
+       },
++      {
++        file: 'scripts/e2e/opencode-v2-server.cli.integration.test.ts',
++        reason:
++          '실제 OpenCode 2.x CLI 통합 — 서버 시작·종료·정책·이벤트 연결·폴더·MCP 대기 실측(0370 AT-01)'
++      },
+       {
+         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
+         reason:
+diff --git a/app/src/agent/AGENTS.md b/app/src/agent/AGENTS.md
+index c3e69b219554d95f7909f39882e5678c537899cd..31edbc6dbe02efc191ddf3cf89abb548163cd926 100644
+--- a/app/src/agent/AGENTS.md
++++ b/app/src/agent/AGENTS.md
+@@ -15,6 +15,11 @@ Electron **에이전트 호스트(`agent-host` utilityProcess)** 전용 코드
+ - **데이터 접근**: 실행 쪽 코드는 DB·설정 파일·비밀 저장소를 직접 열지 않는다. 턴 저장 입력은 `TurnPersistence`(`src/agent/app/chat-turn/deps.ts`)로, 조회·쓰기는 `ctx.data`(`DataPort`)로, 설정은 사본(`ctx.settings`)으로 간다.
+ - **시험 경계**: 이 주체의 시험은 `src/agent` + `src/node` + `src/shared` 만 참조한다 — 데이터 호스트와의 계약은 `src/node/shared/contract-*.testfixture.ts` 표본으로 맞춘다(규칙 (n), [실행 모델](../../../docs/arch/execution-model.md)).
+ 
++## 미도달 등록 (`staged`)
++
++- 여러 handoff에 나누어 넣는 교체 어댑터는 전환 전까지 진입점에서 닿지 않는다. 그런 파일은 `app/scripts/ui-thread-rules.mjs` 의 `ALLOWED.m.unreached` 에 `kind: 'staged'` 로 등록하고, `reason` 에 등록을 지울 handoff를 적는다.
++- 진입점에 이은 뒤에도 등록이 남아 있으면 `(m)` 가드가 실패한다.
++
+ ## `app/chat-turn/` 분해
+ 
+ `chat:send` 한 요청이 지나는 길(검증·lease·continuity·turn 조립·respawn·큐 적재·승인 배선·요청 조립·턴-후 루프·정리 2단)은 `src/agent/app/chat-turn/` 아래 단계별 모듈로 나뉘어 있다:
+diff --git a/app/src/agent/adapters/common/registry.ts b/app/src/agent/adapters/common/registry.ts
+index ef88e1aae5d9661f5b88ad0ed18499409b23038f..83099af63b4b2320ef2c6da85170ac3990e4d2e9 100644
+--- a/app/src/agent/adapters/common/registry.ts
++++ b/app/src/agent/adapters/common/registry.ts
+@@ -79,7 +79,7 @@ export class AdapterRegistry {
+     if (this.closed) return
+     for (const [id, adapter] of this.adapters) {
+       const reason = this.availability(id).unavailableReason
+-      if (reason !== 'missing' && reason !== 'failed') continue
++      if (reason !== 'missing' && reason !== 'incomplete' && reason !== 'failed') continue
+       let identity: string | undefined
+       try {
+         identity = adapter.executableIdentity?.()
+diff --git a/app/src/agent/adapters/opencode/v2/cli.ts b/app/src/agent/adapters/opencode/v2/cli.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f481a17480391f06dcc09de45fe3c2303e257509
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/cli.ts
+@@ -0,0 +1,123 @@
++import { existsSync, statSync } from 'node:fs'
++import { open } from 'node:fs/promises'
++import { delimiter, isAbsolute, join } from 'node:path'
++import type { HarnessUnavailableReason } from '../../../../shared/ipc'
++
++/** 지원하는 가장 낮은 버전 — 0369 D-012. */
++export const MINIMUM_OPENCODE_VERSION = '2.4.6'
++
++export type OpenCodeCli =
++  | { usable: true; path: string; version: string; reason?: undefined }
++  | {
++      usable: false
++      reason: HarnessUnavailableReason
++      message: string
++      path?: string
++      version?: string
++    }
++
++const MISSING =
++  'OpenCode 실행 파일을 찾을 수 없습니다. `npm i -g @opencode/cli`로 설치하거나 하네스 설정에서 경로를 지정해 주세요.'
++const INVALID_PATH = '하네스 설정에 적은 OpenCode 실행 파일의 절대 경로를 확인해 주세요.'
++const LEGACY =
++  '1.x는 지원하지 않습니다. npm으로 설치했다면 `npm uninstall -g opencode-ai`로 먼저 지우고 `npm i -g @opencode/cli`를 실행해 주세요.'
++const INCOMPLETE =
++  'OpenCode 설치가 끝나지 않았습니다. 패키지 관리자에서 설치 스크립트를 허용한 뒤 `@opencode/cli`를 다시 설치해 주세요.'
++const FAILED = 'OpenCode 버전을 확인하지 못했습니다. 하네스 설정의 실행 파일을 확인해 주세요.'
++
++/** PATH에서 셸과 같은 순서로 찾는다. npm 전역 폴더에는 실행 파일 대신 셸 스크립트만 있어 패키지 안을 본다. */
++export function findOpenCodeCli(
++  configured: string | undefined,
++  env: NodeJS.ProcessEnv = process.env,
++  platform: NodeJS.Platform = process.platform
++): string | undefined {
++  if (configured) {
++    const executable = platform !== 'win32' || configured.toLowerCase().endsWith('.exe')
++    return executable && isAbsolute(configured) && existsSync(configured) ? configured : undefined
++  }
++  const name = platform === 'win32' ? 'opencode.exe' : 'opencode'
++  for (const directory of (env.PATH ?? '').split(delimiter)) {
++    // 상대 경로와 빈 항목은 앱의 작업 폴더를 가리킨다
++    if (!isAbsolute(directory)) continue
++    const modules = join(directory, 'node_modules')
++    for (const candidate of [
++      join(directory, name),
++      join(modules, '@opencode', 'cli', 'bin', 'opencode.exe'),
++      join(modules, 'opencode-ai', 'bin', name)
++    ])
++      if (existsSync(candidate)) return candidate
++  }
++  return undefined
++}
++
++/** 같은 파일인지 — 다시 설치하면 달라진다. */
++export function openCodeExecutableIdentity(path: string): string {
++  const stat = statSync(path, { throwIfNoEntry: false })
++  return JSON.stringify([path, stat?.mtimeMs, stat?.ctimeMs, stat?.size])
++}
++
++const NATIVE = ['7f454c46', 'cffaedfe', 'cefaedfe', 'cafebabe']
++/** 설치 스크립트가 돌지 않으면 실행 파일 자리에 안내문이 남는다. 크기로는 가르지 못한다(bun의 실행 파일은 8 KB). */
++async function isProgram(path: string, platform: NodeJS.Platform): Promise<boolean> {
++  try {
++    const file = await open(path, 'r')
++    try {
++      const { buffer, bytesRead } = await file.read(Buffer.alloc(4), 0, 4, 0)
++      const head = buffer.subarray(0, bytesRead)
++      const start = head.toString('latin1', 0, 2)
++      if (platform === 'win32') return start === 'MZ'
++      return start === '#!' || NATIVE.includes(head.toString('hex'))
++    } finally {
++      await file.close()
++    }
++  } catch {
++    return true
++  }
++}
++
++const VERSION = /^(?:opencode\s+)?v?((\d+)\.(\d+)\.(\d+)(-[\w.-]+)?(?:\+[\w.-]+)?)$/
++const MINIMUM = MINIMUM_OPENCODE_VERSION.split('.').map(Number)
++
++function judgeVersion(path: string, [, version, ...rest]: RegExpExecArray): OpenCodeCli {
++  const numbers = rest.slice(0, 3).map(Number)
++  const refuse = (message: string): OpenCodeCli => ({
++    usable: false,
++    reason: 'unsupported',
++    message: `OpenCode ${message}`,
++    path,
++    version
++  })
++  if (numbers[0] === 1) return refuse(LEGACY)
++  if (numbers[0] !== MINIMUM[0])
++    return refuse(
++      `${version}은(는) 지원하지 않습니다. 2.x(${MINIMUM_OPENCODE_VERSION} 이상)를 설치해 주세요.`
++    )
++  const order = numbers[1] - MINIMUM[1] || numbers[2] - MINIMUM[2] || (rest[3] ? -1 : 0)
++  if (order < 0)
++    return refuse(
++      `${MINIMUM_OPENCODE_VERSION} 이상이 필요합니다(지금 ${version}). \`opencode upgrade\`로 업데이트해 주세요.`
++    )
++  return { usable: true, path, version }
++}
++
++/** 서버를 띄우기 전에 실행 파일을 판정한다. `readVersion`은 `--version`의 출력을 돌려준다. */
++export async function judgeOpenCodeCli(
++  configured: string | undefined,
++  readVersion: (path: string) => Promise<string>,
++  env: NodeJS.ProcessEnv = process.env,
++  platform: NodeJS.Platform = process.platform
++): Promise<OpenCodeCli> {
++  const path = findOpenCodeCli(configured, env, platform)
++  if (!path)
++    return { usable: false, reason: 'missing', message: configured ? INVALID_PATH : MISSING }
++  if (!(await isProgram(path, platform)))
++    return { usable: false, reason: 'incomplete', message: INCOMPLETE, path }
++  let match: RegExpExecArray | null = null
++  try {
++    match = VERSION.exec((await readVersion(path)).trim())
++  } catch {
++    /* 실행하지 못함 */
++  }
++  if (!match) return { usable: false, reason: 'failed', message: FAILED, path }
++  return judgeVersion(path, match)
++}
+diff --git a/app/src/agent/adapters/opencode/v2/client.ts b/app/src/agent/adapters/opencode/v2/client.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..51c505c07860ab4a5cbbd37a6785bee802649cf0
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/client.ts
+@@ -0,0 +1,17 @@
++import { OpenCode, type OpenCodeClient, type OpenCodeEvent } from '@opencode/client'
++
++export type { OpenCodeClient, OpenCodeEvent }
++
++/** 앱이 만든 서버의 계정 — 0369 C-09. */
++export function createOpenCodeClient(options: {
++  url: string
++  password: string
++  fetchImpl: typeof fetch
++}): OpenCodeClient {
++  const credentials = Buffer.from(`opencode:${options.password}`).toString('base64')
++  return OpenCode.make({
++    baseUrl: options.url,
++    headers: { authorization: `Basic ${credentials}` },
++    fetch: options.fetchImpl
++  })
++}
+diff --git a/app/src/agent/adapters/opencode/v2/event-hub.ts b/app/src/agent/adapters/opencode/v2/event-hub.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..90fed2500517e170deb43dbaa98b0f4a4e30b21e
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/event-hub.ts
+@@ -0,0 +1,103 @@
++import type { OpenCodeEvent } from './client'
++import { getLogger } from '../../../../node/infra/log/registry'
++
++/** `resync` — 이 앞에서 이벤트를 놓쳤을 수 있다. 받은 쪽이 서버에서 다시 읽는다. */
++export type OpenCodeHubItem = { type: 'event'; event: OpenCodeEvent } | { type: 'resync' }
++
++interface Listener {
++  select: (event: OpenCodeEvent) => boolean
++  receive: (item: OpenCodeHubItem) => void
++}
++
++/** 서버는 15초마다 연결 확인을 보낸다. */
++const SILENCE_MS = 45_000
++const GIVE_UP_MS = 30_000
++
++/**
++ * 서버 하나의 이벤트 연결. 끊기면 다시 잇고, 그 사이의 이벤트를 놓쳤을 수 있음을 알린다.
++ * 연결은 하나만 둔다 — Chromium은 한 서버에 동시에 6개까지만 접속하므로 대화마다 연결하면 다른 요청이 막힌다.
++ */
++export class OpenCodeEventHub {
++  private readonly listeners = new Set<Listener>()
++  private readonly first = Promise.withResolvers<void>()
++
++  constructor(
++    private readonly deps: {
++      /** `onActivity`는 연결 확인을 포함해 무엇이든 올 때마다 불린다. */
++      open(options: { signal: AbortSignal; onActivity: () => void }): AsyncIterable<OpenCodeEvent>
++      /** 서버가 끝나면 abort된다. */
++      signal: AbortSignal
++      /** 다시 잇지 못함 — 서버를 더 쓸 수 없다. */
++      lost(error: Error): void
++    }
++  ) {
++    void this.run()
++  }
++
++  /** 처음 이어지면 풀린다. */
++  ready(): Promise<void> {
++    return this.first.promise
++  }
++
++  /** 호출은 이벤트가 온 순서대로 동기로 일어난다. */
++  subscribe(select: Listener['select'], receive: Listener['receive']): () => void {
++    const listener = { select, receive }
++    this.listeners.add(listener)
++    return () => void this.listeners.delete(listener)
++  }
++
++  private async run(): Promise<void> {
++    const { signal, lost } = this.deps
++    let since = Date.now()
++    let failures = 0
++    while (!signal.aborted) {
++      if (await this.connect()) {
++        since = Date.now()
++        failures = 0
++      }
++      if (Date.now() - since >= GIVE_UP_MS)
++        return lost(new Error('OpenCode 서버의 이벤트 연결이 끊겼습니다.'))
++      const wait = Math.min(100 * 2 ** failures++, 2_000)
++      await new Promise((resolve) => setTimeout(resolve, wait))
++    }
++  }
++
++  /** 끊길 때까지 돈다. 한 번이라도 이어졌으면 true. */
++  private async connect(): Promise<boolean> {
++    const silent = new AbortController()
++    let timer: ReturnType<typeof setTimeout> | undefined
++    const alive = (): void => {
++      clearTimeout(timer)
++      timer = setTimeout(() => silent.abort(), SILENCE_MS)
++    }
++    let opened = false
++    alive()
++    try {
++      const signal = AbortSignal.any([this.deps.signal, silent.signal])
++      for await (const event of this.deps.open({ signal, onActivity: alive })) {
++        if (event.type !== 'server.connected') this.deliver({ type: 'event', event })
++        else {
++          opened = true
++          // 처음 이어질 때는 아직 듣는 쪽이 없다
++          this.deliver({ type: 'resync' })
++          this.first.resolve()
++        }
++      }
++    } catch {
++      /* 끊김 — run이 다시 잇는다 */
++    } finally {
++      clearTimeout(timer)
++    }
++    return opened
++  }
++
++  private deliver(item: OpenCodeHubItem): void {
++    for (const listener of [...this.listeners]) {
++      try {
++        if (item.type === 'resync' || listener.select(item.event)) listener.receive(item)
++      } catch (error) {
++        getLogger().child('opencode').error('opencode.event.listener', error)
++      }
++    }
++  }
++}
+diff --git a/app/src/agent/adapters/opencode/v2/folders.ts b/app/src/agent/adapters/opencode/v2/folders.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ffd7abe12e530ff9beea4b69a3e6f25fa60c3e9f
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/folders.ts
+@@ -0,0 +1,172 @@
++import { resolve } from 'node:path'
++import type { OpenCodeClient, OpenCodeEvent } from './client'
++import type { OpenCodeEventHub } from './event-hub'
++import { openCodePathKey } from './server-profile'
++import { getLogger } from '../../../../node/infra/log/registry'
++
++/** 0369 D-004 — 대화가 없는 폴더를 닫기까지. */
++const IDLE_MS = 60_000
++const MAX_IDLE = 4
++const READY_MS = 30_000
++const POLL_MS = 250
++
++/** 쉬는 폴더. 어댑터의 모든 서버가 함께 세고, 넘으면 가장 오래 쉰 것부터 닫는다. */
++export class OpenCodeIdleFolders {
++  private readonly closers = new Map<object, () => void>()
++  remove(folder: object): void {
++    this.closers.delete(folder)
++  }
++  /** `close`는 닫기 전에 `remove`를 부른다. */
++  add(folder: object, close: () => void): void {
++    this.closers.set(folder, close)
++    if (this.closers.size > MAX_IDLE) this.closers.values().next().value!()
++  }
++}
++
++interface Folder {
++  key: string
++  directory: string
++  owners: number
++  ready?: Promise<void>
++  /** 준비가 끝났는지 지금 다시 본다. */
++  check?: () => void
++  closing?: Promise<void>
++  timer?: ReturnType<typeof setTimeout>
++}
++
++const isAbout = (event: OpenCodeEvent, folder: Folder): boolean =>
++  !!event.location && openCodePathKey(event.location.directory) === folder.key
++
++export interface OpenCodeFolderLease {
++  /** 서버에 넘길 경로. 같은 폴더를 다르게 적으면 서버는 다른 폴더로 연다. */
++  readonly directory: string
++  /** 서버가 폴더를 닫았으면 다시 준비한다. */
++  ready(signal?: AbortSignal): Promise<void>
++  release(): void
++}
++
++/** 서버 하나에 열린 폴더들. 대화가 하나라도 있으면 닫지 않는다. */
++export class OpenCodeFolders {
++  private readonly folders = new Map<string, Folder>()
++
++  constructor(
++    private readonly deps: {
++      client: {
++        plugin: Pick<OpenCodeClient['plugin'], 'list'>
++        debug: { location: Pick<OpenCodeClient['debug']['location'], 'list' | 'evict'> }
++      }
++      events: Pick<OpenCodeEventHub, 'subscribe'>
++      idle: OpenCodeIdleFolders
++      /** 서버가 끝나면 abort된다. */
++      signal: AbortSignal
++    },
++    private readonly idleMs = IDLE_MS
++  ) {
++    deps.events.subscribe(
++      (event) => event.type === 'plugin.updated' || event.type === 'location.shutdown',
++      (item) => {
++        for (const folder of this.folders.values()) {
++          if (item.type === 'event' && !isAbout(item.event, folder)) continue
++          // 이벤트를 놓쳤으면 어느 폴더가 닫혔는지 모르므로 모두 다시 확인한다
++          if (item.type === 'resync' || item.event.type === 'location.shutdown')
++            folder.ready = undefined
++          folder.check?.()
++        }
++      }
++    )
++    deps.signal.addEventListener('abort', () => {
++      for (const folder of this.folders.values()) this.wake(folder)
++    })
++  }
++
++  async acquire(directory: string, signal?: AbortSignal): Promise<OpenCodeFolderLease> {
++    const key = openCodePathKey(directory)
++    let folder = this.folders.get(key)
++    while (folder?.closing) {
++      await waitFor(folder.closing, signal)
++      folder = this.folders.get(key)
++    }
++    this.deps.signal.throwIfAborted()
++    if (!folder) this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))
++    const owned = folder
++    this.wake(owned)
++    owned.owners++
++    let released = false
++    const lease: OpenCodeFolderLease = {
++      directory: owned.directory,
++      ready: (signal) => waitFor((owned.ready ??= this.prepare(owned)), signal),
++      release: () => {
++        if (released) return
++        released = true
++        if (--owned.owners === 0) this.rest(owned)
++      }
++    }
++    try {
++      await lease.ready(signal)
++      return lease
++    } catch (error) {
++      lease.release()
++      throw error
++    }
++  }
++
++  private async prepare(folder: Folder): Promise<void> {
++    const limit = new AbortController()
++    const timer = setTimeout(
++      () => limit.abort(new Error('OpenCode가 폴더를 제한 시간 안에 열지 못했습니다.')),
++      READY_MS
++    )
++    const signal = AbortSignal.any([this.deps.signal, limit.signal])
++    const location = { directory: folder.directory }
++    try {
++      // 목록은 폴더를 여는 작업이 모두 끝나야 채워진다
++      while (!(await this.deps.client.plugin.list({ location }, { signal })).data.length)
++        await new Promise<void>((resolve) => {
++          folder.check = resolve
++          setTimeout(resolve, POLL_MS)
++        })
++    } catch (error) {
++      folder.ready = undefined
++      throw signal.aborted ? signal.reason : error
++    } finally {
++      clearTimeout(timer)
++    }
++  }
++
++  private rest(folder: Folder): void {
++    if (this.deps.signal.aborted) return
++    const close = (): void => void (folder.closing = this.close(folder))
++    folder.timer = setTimeout(close, this.idleMs)
++    this.deps.idle.add(folder, close)
++  }
++
++  private wake(folder: Folder): void {
++    clearTimeout(folder.timer)
++    this.deps.idle.remove(folder)
++  }
++
++  private async close(folder: Folder): Promise<void> {
++    this.wake(folder)
++    try {
++      const { location } = this.deps.client.debug
++      for (const { directory } of await location.list())
++        if (openCodePathKey(directory) === folder.key)
++          await location.evict({ location: { directory } })
++    } catch (error) {
++      getLogger()
++        .child('opencode')
++        .warn('opencode.folder.close', { error: String(error) })
++    }
++    this.folders.delete(folder.key)
++  }
++}
++
++/** 기다리기를 그만두어도 함께 기다리는 다른 대화의 작업은 멈추지 않는다. */
++function waitFor(task: Promise<void>, signal?: AbortSignal): Promise<void> {
++  if (!signal) return task
++  const cancelled = new Promise<never>((_, reject) => {
++    if (signal.aborted) reject(signal.reason)
++    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
++  })
++  return Promise.race([task, cancelled])
++}
+diff --git a/app/src/agent/adapters/opencode/v2/server-profile.test.ts b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..473b73e99c8bf9c320b6ade9ab09706babb1c33b
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
+@@ -0,0 +1,176 @@
++import {
++  mkdtempSync,
++  readFileSync,
++  readdirSync,
++  rmSync,
++  statSync,
++  utimesSync,
++  writeFileSync
++} from 'node:fs'
++import { homedir, tmpdir } from 'node:os'
++import { join, resolve } from 'node:path'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import {
++  OPENCODE_POLICIES,
++  openCodePathKey,
++  openCodeServerProfile,
++  writeOpenCodePolicy,
++  type OpenCodeServerProfile
++} from './server-profile'
++
++let root = ''
++beforeEach(() => void (root = mkdtempSync(join(tmpdir(), 'oo-profile-'))))
++afterEach(() => {
++  vi.unstubAllEnvs()
++  rmSync(root, { recursive: true, force: true })
++})
++type Options = Partial<Parameters<typeof openCodeServerProfile>[0]>
++const profile = (options: Options = {}): OpenCodeServerProfile =>
++  openCodeServerProfile({ executable: 'cli', dataDirectory: join(root, 'data'), ...options })
++const content = (of: OpenCodeServerProfile): Record<string, unknown> =>
++  JSON.parse(of.environment.OPENCODE_CONFIG_CONTENT!)
++
++describe('승인 정책', () => {
++  it('질문과 할 일 말고는 모두 묻는다 — 파일과 주입 설정에 같은 것을 둔다', () => {
++    expect(OPENCODE_POLICIES).toEqual([
++      { action: 'experimental.tool.auto', resource: '*', effect: 'deny' },
++      { action: 'experimental.tool.auto', resource: 'question:*', effect: 'allow' },
++      { action: 'experimental.tool.auto', resource: 'todowrite:*', effect: 'allow' }
++    ])
++    const made = profile()
++    expect(JSON.parse(made.policy!.content)).toEqual({ policies: OPENCODE_POLICIES })
++    expect(content(made).policies).toEqual(OPENCODE_POLICIES)
++    expect(made.policy!.path).toBe(made.environment.OPENCODE_CONFIG)
++    expect(made.policy!.path.startsWith(join(root, 'data', 'policy-'))).toBe(true)
++  })
++  it.each([
++    ['절대 경로', resolve('/etc/oc.json'), resolve('/etc/oc.json')],
++    ['상대 경로', 'oc.json', resolve('/work', 'oc.json')]
++  ])('사용자의 OPENCODE_CONFIG(%s)는 그대로 둔다', (_name, value, expected) => {
++    const made = profile({ env: { OPENCODE_CONFIG: value }, cwd: resolve('/work') })
++    expect(made.policy).toBeUndefined()
++    expect(made.environment.OPENCODE_CONFIG).toBe(expected)
++    expect(content(made).policies).toEqual(OPENCODE_POLICIES)
++  })
++  it('빈 OPENCODE_CONFIG는 없는 것과 같다', () => {
++    expect(profile({ env: { OPENCODE_CONFIG: '' } }).policy).toBeDefined()
++  })
++})
++
++describe('주입 설정', () => {
++  it('엔진 설정을 넘기되 앱이 정한 값이 이긴다', () => {
++    const made = profile({
++      config: {
++        model: 'a/b',
++        provider: { a: {} },
++        share: 'auto',
++        snapshots: true,
++        automations: true,
++        plugin: ['x'],
++        experimental: { todo: false, other: 1 },
++        policies: []
++      }
++    })
++    expect(content(made)).toEqual({
++      model: 'a/b',
++      provider: { a: {} },
++      share: 'disabled',
++      snapshots: false,
++      automations: false,
++      experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },
++      policies: OPENCODE_POLICIES
++    })
++  })
++})
++
++describe('환경 변수', () => {
++  it('사용자의 서버 계정은 넘기지 않는다', () => {
++    const names = ['OPENCODE_PASSWORD', 'OPENCODE_SERVER_PASSWORD', 'OPENCODE_SERVER_USERNAME']
++    vi.stubEnv(names[0], 'x')
++    const { environment } = profile({ env: { [names[1]]: 'y', [names[2]]: 'z', KEEP: 'k' } })
++    for (const name of names) expect(environment[name]).toBeUndefined()
++    expect(environment.KEEP).toBe('k')
++  })
++  it('경로는 엔진의 작업 폴더를 기준으로 절대 경로로 바꾼다', () => {
++    const { environment, cwd } = profile({
++      cwd: resolve('/work'),
++      env: {
++        OPENCODE_DB: 'a.db',
++        OPENCODE_CONFIG_DIR: resolve('/abs'),
++        OPENCODE_MODELS_PATH: 'https://x/y',
++        NODE_EXTRA_CA_CERTS: '',
++        OTHER: 'rel'
++      }
++    })
++    expect(environment.OPENCODE_DB).toBe(resolve('/work', 'a.db'))
++    expect(environment.OPENCODE_CONFIG_DIR).toBe(resolve('/abs'))
++    expect(environment.OPENCODE_MODELS_PATH).toBe('https://x/y')
++    expect(environment.NODE_EXTRA_CA_CERTS).toBe('')
++    expect(environment.OTHER).toBe('rel')
++    expect(cwd).toBe(homedir())
++  })
++  it('PC의 환경 변수를 넘기고, 엔진에 적은 값이 이긴다', () => {
++    vi.stubEnv('OO_ONE', 'pc')
++    vi.stubEnv('OO_TWO', 'pc')
++    expect(profile({ env: { OO_TWO: 'engine' } }).environment).toMatchObject({
++      OO_ONE: 'pc',
++      OO_TWO: 'engine'
++    })
++  })
++  it('드라이브 문자는 주소가 아니다', () => {
++    const { environment } = profile({ cwd: resolve('/work'), env: { OPENCODE_DB: 'c:a.db' } })
++    expect(environment.OPENCODE_DB).toBe(resolve('/work', 'c:a.db'))
++  })
++  it('메모리 DB는 경로가 아니다', () => {
++    expect(profile({ env: { OPENCODE_DB: ':memory:' } }).environment.OPENCODE_DB).toBe(':memory:')
++  })
++  it('XDG 경로가 상대면 그 폴더에서 띄운다', () => {
++    const made = profile({ cwd: resolve('/work'), env: { XDG_DATA_HOME: 'data' } })
++    expect(made.cwd).toBe(resolve('/work'))
++    expect(made.environment.XDG_DATA_HOME).toBe('data')
++  })
++})
++
++describe('서버를 가르는 값', () => {
++  it('프로젝트 폴더가 달라도 설정이 같으면 같은 서버다', () => {
++    const base = { config: { model: 'a' }, env: { A: '1', B: '2' } }
++    const { key } = profile({ ...base, cwd: resolve('/one') })
++    expect(profile({ ...base, cwd: resolve('/two') }).key).toBe(key)
++    expect(profile({ ...base, env: { B: '2', A: '1' } }).key).toBe(key)
++  })
++  it.each<[string, Options]>([
++    ['실행 파일', { executable: 'new' }],
++    ['엔진 설정', { config: { model: 'b' } }],
++    ['환경 변수', { env: { A: '2' } }],
++    ['상대 XDG의 기준 폴더', { env: { XDG_DATA_HOME: 'd' }, cwd: resolve('/two') }]
++  ])('%s이(가) 다르면 다른 서버다', (_name, change) => {
++    const base: Options = change.cwd
++      ? { env: { XDG_DATA_HOME: 'd' }, cwd: resolve('/one') }
++      : { config: { model: 'a' }, env: { A: '1' } }
++    expect(profile({ ...base, ...change }).key).not.toBe(profile(base).key)
++  })
++  it('같은 폴더의 다른 표기를 같게 본다', () => {
++    expect(openCodePathKey(`${root}/x/..`)).toBe(openCodePathKey(root))
++    expect(openCodePathKey('/A', 'win32')).toBe(openCodePathKey('/a', 'win32'))
++    expect(openCodePathKey('/A', 'linux')).not.toBe(openCodePathKey('/a', 'linux'))
++  })
++})
++
++describe('정책 파일', () => {
++  it('없으면 만들고, 같으면 건드리지 않고, 다르면 되돌린다', async () => {
++    const { policy } = profile()
++    await writeOpenCodePolicy(policy!)
++    expect(readFileSync(policy!.path, 'utf8')).toBe(policy!.content)
++    utimesSync(policy!.path, 1, 1)
++    await writeOpenCodePolicy(policy!)
++    expect(statSync(policy!.path).mtimeMs).toBe(1_000)
++    writeFileSync(policy!.path, '{}')
++    await writeOpenCodePolicy(policy!)
++    expect(readFileSync(policy!.path, 'utf8')).toBe(policy!.content)
++    expect(readdirSync(join(root, 'data'))).toHaveLength(1)
++  })
++  it('쓰지 못하면 실패한다', async () => {
++    writeFileSync(join(root, 'data'), '')
++    await expect(writeOpenCodePolicy(profile().policy!)).rejects.toThrow()
++  })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/server-profile.ts b/app/src/agent/adapters/opencode/v2/server-profile.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a12b555acf070e621b7e7537502f6096fa531b2
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/server-profile.ts
+@@ -0,0 +1,115 @@
++import { createHash, randomUUID } from 'node:crypto'
++import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
++import { homedir } from 'node:os'
++import { dirname, isAbsolute, join, resolve } from 'node:path'
++import { harnessEnvFingerprint } from '../../common/harness-config'
++
++const AUTO = 'experimental.tool.auto'
++/** 묻지 않고 실행되는 도구를 없앤다. 질문과 할 일은 승인이 필요 없다(0369 §9). */
++export const OPENCODE_POLICIES = [
++  { action: AUTO, resource: '*', effect: 'deny' },
++  { action: AUTO, resource: 'question:*', effect: 'allow' },
++  { action: AUTO, resource: 'todowrite:*', effect: 'allow' }
++] as const
++
++export interface OpenCodePolicyFile {
++  path: string
++  content: string
++}
++
++export interface OpenCodeServerProfile {
++  key: string
++  cwd: string
++  environment: NodeJS.ProcessEnv
++  policy?: OpenCodePolicyFile
++}
++
++/** Windows의 환경 변수 이름은 대소문자를 가리지 않는다. */
++const canonical = (name: string): string =>
++  process.platform === 'win32' ? name.toUpperCase() : name
++
++const CREDENTIALS = ['OPENCODE_PASSWORD', 'OPENCODE_SERVER_PASSWORD', 'OPENCODE_SERVER_USERNAME']
++const PATHS = [
++  'OPENCODE_CONFIG',
++  'OPENCODE_CONFIG_DIR',
++  'OPENCODE_MODELS_PATH',
++  'OPENCODE_DB',
++  'NPM_CONFIG_USERCONFIG',
++  'NODE_EXTRA_CA_CERTS'
++]
++
++/** 폴더와 서버를 가르는 경로 비교 값. */
++export function openCodePathKey(path: string, platform = process.platform): string {
++  const value = resolve(path)
++  return platform === 'win32' ? value.toLowerCase() : value
++}
++
++function serverConfig(config: Record<string, unknown> | undefined): string {
++  return JSON.stringify({
++    ...config,
++    // 예전에 저장한 제공자 설정에 남은 1.x 플러그인 선언
++    plugin: undefined,
++    share: 'disabled',
++    snapshots: false,
++    automations: false,
++    experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },
++    policies: OPENCODE_POLICIES
++  })
++}
++
++function policyFile(directory: string): OpenCodePolicyFile {
++  const content = `${JSON.stringify({ policies: OPENCODE_POLICIES }, null, 2)}\n`
++  const digest = createHash('sha256').update(content).digest('hex').slice(0, 16)
++  return { path: join(directory, `policy-${digest}.json`), content }
++}
++
++export function openCodeServerProfile(options: {
++  /** 실행 파일의 식별 값(`openCodeExecutableIdentity`) */
++  executable: string
++  dataDirectory: string
++  config?: Record<string, unknown>
++  env?: Readonly<Record<string, string>>
++  cwd?: string
++}): OpenCodeServerProfile {
++  const environment: NodeJS.ProcessEnv = { ...process.env, ...options.env }
++  const source = resolve(options.cwd || homedir())
++  let relativeXdg = false
++  let userConfig = false
++  for (const [key, value] of Object.entries(environment)) {
++    const name = canonical(key)
++    if (CREDENTIALS.includes(name)) delete environment[key]
++    if (!value) continue
++    if (name === 'OPENCODE_CONFIG') userConfig = true
++    if (isAbsolute(value) || value === ':memory:') continue
++    // 주소. 한 글자는 Windows의 드라이브다
++    if (/^[a-z][a-z\d+.-]+:/i.test(value)) continue
++    if (/^XDG_(?:DATA|CONFIG|STATE|CACHE)_HOME$/.test(name)) relativeXdg = true
++    else if (PATHS.includes(name)) environment[key] = resolve(source, value)
++  }
++  // 프로젝트 설정보다 먼저 읽히는 자리다. 사용자가 이미 쓰고 있으면 그대로 둔다.
++  const policy = userConfig ? undefined : policyFile(options.dataDirectory)
++  if (policy) environment.OPENCODE_CONFIG = policy.path
++  environment.OPENCODE_CONFIG_CONTENT = serverConfig(options.config)
++  const cwd = relativeXdg ? source : homedir()
++  return {
++    key: harnessEnvFingerprint({
++      executable: options.executable,
++      environment: JSON.stringify(
++        Object.entries(environment).sort(([a], [b]) => a.localeCompare(b))
++      ),
++      cwd
++    }),
++    cwd,
++    environment,
++    policy
++  }
++}
++
++/** 이름이 내용으로 정해지므로 떠 있는 서버가 쓰는 파일은 바뀌지 않는다. 고쳐진 파일은 되돌린다. */
++export async function writeOpenCodePolicy({ path, content }: OpenCodePolicyFile): Promise<void> {
++  if ((await readFile(path, 'utf8').catch(() => undefined)) === content) return
++  await mkdir(dirname(path), { recursive: true })
++  const temporary = `${path}.${randomUUID()}.tmp`
++  await writeFile(temporary, content)
++  await rename(temporary, path)
++}
+diff --git a/app/src/agent/adapters/opencode/v2/server.test.ts b/app/src/agent/adapters/opencode/v2/server.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3eb2fbd833090f4ccc5ca69e910b5fa573b15f92
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/server.test.ts
+@@ -0,0 +1,60 @@
++import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { afterEach, beforeEach, expect, it, vi } from 'vitest'
++import { OpenCodeServers } from './server'
++
++let root = ''
++beforeEach(() => void (root = mkdtempSync(join(tmpdir(), 'oo-servers-'))))
++afterEach(() => rmSync(root, { recursive: true, force: true }))
++
++function setup(output: string): {
++  servers: OpenCodeServers
++  read: ReturnType<typeof vi.fn>
++  path: string
++} {
++  const path = join(root, process.platform === 'win32' ? 'opencode.exe' : 'opencode')
++  const read = vi.fn(async () => output)
++  const servers = new OpenCodeServers({
++    dataDirectory: root,
++    executablePath: () => path,
++    fetchImpl: fetch,
++    readVersion: read
++  })
++  return { servers, read, path }
++}
++const install = (path: string, at: number): void => {
++  writeFileSync(path, process.platform === 'win32' ? 'MZ' : '#!')
++  utimesSync(path, at, at)
++}
++
++it('실행 파일이 그대로면 버전을 한 번만 읽고, 바뀌면 다시 읽는다', async () => {
++  const { servers, read, path } = setup('opencode v2.6.7')
++  install(path, 1)
++  const before = servers.executableIdentity()
++  await Promise.all([servers.cli(), servers.cli()])
++  expect(await servers.cli()).toMatchObject({ usable: true })
++  expect(read).toHaveBeenCalledTimes(1)
++  install(path, 2)
++  expect(servers.executableIdentity()).not.toBe(before)
++  await servers.cli()
++  expect(read).toHaveBeenCalledTimes(2)
++})
++it('확인하지 못한 결과는 기억하지 않는다. 지원하지 않는 버전은 기억한다', async () => {
++  const { servers, read, path } = setup('')
++  install(path, 1)
++  await servers.cli()
++  await servers.cli()
++  expect(read).toHaveBeenCalledTimes(2)
++  read.mockResolvedValue('1.18.27')
++  await servers.cli()
++  await servers.cli()
++  expect(read).toHaveBeenCalledTimes(3)
++})
++it('없으면 식별 값이 없고, 설치하면 다시 확인한다', async () => {
++  const { servers, path } = setup('opencode v2.6.7')
++  expect(servers.executableIdentity()).toBeUndefined()
++  expect(await servers.cli()).toMatchObject({ reason: 'missing' })
++  install(path, 1)
++  expect(await servers.cli()).toMatchObject({ usable: true })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..be1b74003bb6abc2ef6e3f2502ff4841aec37205
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/server.ts
+@@ -0,0 +1,307 @@
++import { execFile, spawn, type ChildProcess } from 'node:child_process'
++import { randomBytes } from 'node:crypto'
++import { join } from 'node:path'
++import { createInterface } from 'node:readline'
++import type { Readable } from 'node:stream'
++import type { HarnessUnavailableReason } from '../../../../shared/ipc'
++import { getLogger } from '../../../../node/infra/log/registry'
++import {
++  findOpenCodeCli,
++  judgeOpenCodeCli,
++  openCodeExecutableIdentity,
++  type OpenCodeCli
++} from './cli'
++import { createOpenCodeClient, type OpenCodeClient } from './client'
++import { OpenCodeEventHub } from './event-hub'
++import { OpenCodeFolders, OpenCodeIdleFolders } from './folders'
++import {
++  openCodeServerProfile,
++  writeOpenCodePolicy,
++  type OpenCodeServerProfile
++} from './server-profile'
++
++const ARGUMENTS = ['serve', '--stdio', '--hostname', '127.0.0.1', '--port', '0']
++const START_MS = 15_000
++/** 셸은 에이전트 호스트를 3초 뒤에 강제로 끝낸다. 두 값의 합이 그보다 짧아야 한다. */
++const CLOSE_MS = 1_000
++const KILL_MS = 1_500
++
++export class OpenCodeUnavailableError extends Error {
++  constructor(
++    message: string,
++    readonly reason: HarnessUnavailableReason
++  ) {
++    super(message)
++  }
++}
++
++export interface OpenCodeServerRequest {
++  /** 엔진의 식별 값. 엔진마다 마지막에 쓴 서버 하나만 쉬는 채로 남긴다. */
++  engine: string
++  config?: Record<string, unknown>
++  env?: Readonly<Record<string, string>>
++  cwd?: string
++  /** 서버를 새로 띄우거나 뜨는 중인 서버를 기다릴 때 */
++  onStarting?: () => void
++}
++
++export interface OpenCodeServer {
++  readonly version: string
++  readonly client: OpenCodeClient
++  readonly events: OpenCodeEventHub
++  readonly folders: OpenCodeFolders
++  /** 서버가 끝나면 abort된다. */
++  readonly signal: AbortSignal
++}
++
++export interface OpenCodeServerLease extends OpenCodeServer {
++  release(): void
++}
++
++interface Entry {
++  key: string
++  owners: number
++  running: boolean
++  /** 끝났거나 닫히는 중이면 abort된다. */
++  ended: AbortController
++  child?: ChildProcess
++  ready?: Promise<OpenCodeServer>
++  stopping?: Promise<void>
++}
++
++interface Dependencies {
++  dataDirectory: string
++  executablePath: () => string | undefined
++  fetchImpl: typeof fetch
++  folderIdleMs?: number
++}
++const defaults = { spawnProcess: spawn, readVersion, killTree }
++
++/** 이 앱이 띄운 서버만 다룬다. 이미 떠 있는 서버나 터미널의 OpenCode에는 접속하지 않는다. */
++export class OpenCodeServers {
++  private readonly entries = new Map<string, Entry>()
++  /** 아직 끝나지 않은 서버 전부 — 새 대화에 쓰지 않기로 한 것도 들어 있다. */
++  private readonly alive = new Set<Entry>()
++  private readonly latest = new Map<string, Entry>()
++  private readonly idle = new OpenCodeIdleFolders()
++  private judged?: { identity: string; cli: Promise<OpenCodeCli> }
++  private closed?: Promise<void>
++  private readonly deps: Dependencies & typeof defaults
++
++  constructor(deps: Dependencies & Partial<typeof defaults>) {
++    this.deps = { ...defaults, ...deps }
++  }
++
++  executableIdentity(): string | undefined {
++    const path = findOpenCodeCli(this.deps.executablePath())
++    return path && openCodeExecutableIdentity(path)
++  }
++
++  /** 서버를 띄울 수 있는지. 실행 파일이 바뀌었을 때만 다시 확인한다. */
++  async cli(): Promise<OpenCodeCli> {
++    const identity = this.executableIdentity() ?? ''
++    if (this.judged?.identity !== identity)
++      this.judged = {
++        identity,
++        cli: judgeOpenCodeCli(this.deps.executablePath(), this.deps.readVersion)
++      }
++    const cli = await this.judged!.cli
++    // 확인하지 못한 것은 기억하지 않는다
++    if (cli.reason === 'failed') this.judged = undefined
++    return cli
++  }
++
++  async acquire(request: OpenCodeServerRequest): Promise<OpenCodeServerLease> {
++    const cli = await this.cli()
++    if (this.closed) throw new Error('OpenCode 서버 관리자가 종료되었습니다.')
++    if (!cli.usable) throw new OpenCodeUnavailableError(cli.message, cli.reason)
++    const profile = openCodeServerProfile({
++      executable: openCodeExecutableIdentity(cli.path),
++      dataDirectory: this.deps.dataDirectory,
++      config: request.config,
++      env: request.env,
++      cwd: request.cwd
++    })
++    const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)
++    entry.owners++
++    const previous = this.latest.get(request.engine)
++    this.latest.set(request.engine, entry)
++    if (previous) this.settle(previous)
++    if (!entry.running) request.onStarting?.()
++    const server = await entry.ready!
++    let released = false
++    return {
++      ...server,
++      release: () => {
++        if (released) return
++        released = true
++        entry.owners--
++        this.settle(entry)
++      }
++    }
++  }
++
++  /** 새 대화는 새 서버에서 시작한다. 쓰던 대화가 있는 서버는 그 대화들이 끝나면 닫는다. */
++  retireAll(): void {
++    const entries = [...this.entries.values()]
++    this.entries.clear()
++    this.latest.clear()
++    for (const entry of entries) this.settle(entry)
++  }
++
++  close(): Promise<void> {
++    this.closed ??= Promise.all([...this.alive].map((entry) => this.stop(entry))).then(
++      () => undefined
++    )
++    return this.closed
++  }
++
++  /** 쓰는 대화가 없고 어느 엔진의 마지막 서버도 아니면 끝낸다. */
++  private settle(entry: Entry): void {
++    if (entry.owners === 0 && ![...this.latest.values()].includes(entry)) void this.stop(entry)
++  }
++
++  private start(executable: string, profile: OpenCodeServerProfile): Entry {
++    const entry: Entry = {
++      key: profile.key,
++      owners: 0,
++      running: false,
++      ended: new AbortController()
++    }
++    this.entries.set(profile.key, entry)
++    this.alive.add(entry)
++    const { signal } = entry.ended
++    const ended = new Promise<never>((_, reject) => {
++      signal.addEventListener('abort', () => {
++        // 끝났거나 닫히는 서버는 새 대화에 쓰지 않는다
++        if (this.entries.get(entry.key) === entry) this.entries.delete(entry.key)
++        reject(signal.reason)
++      })
++    })
++    entry.ready = Promise.race([this.launch(entry, executable, profile), ended]).then(
++      (server) => {
++        entry.running = true
++        return server
++      },
++      (error) => {
++        void this.stop(entry)
++        throw error
++      }
++    )
++    return entry
++  }
++
++  private async launch(
++    entry: Entry,
++    executable: string,
++    profile: OpenCodeServerProfile
++  ): Promise<OpenCodeServer> {
++    const started = Date.now()
++    const { signal } = entry.ended
++    const end = (message: string): void => entry.ended.abort(new Error(message))
++    const timer = setTimeout(
++      () => end('OpenCode 서버가 제한 시간 안에 준비되지 않았습니다.'),
++      START_MS
++    )
++    if (profile.policy) await writeOpenCodePolicy(profile.policy)
++    signal.throwIfAborted()
++    const password = randomBytes(32).toString('base64url')
++    const child = this.deps.spawnProcess(executable, ARGUMENTS, {
++      cwd: profile.cwd,
++      env: { ...profile.environment, OPENCODE_PASSWORD: password },
++      // 오류 출력은 받지 않는다 — 제공자의 오류에 비밀값이 섞일 수 있다
++      stdio: ['pipe', 'pipe', 'ignore'],
++      windowsHide: true
++    })
++    entry.child = child
++    child.once('error', (error) => end(`OpenCode 서버를 실행하지 못했습니다. ${error.message}`))
++    child.once('exit', () => {
++      this.alive.delete(entry)
++      end('OpenCode 서버가 종료되었습니다. 실행 파일과 설정을 확인해 주세요.')
++    })
++    child.stdin!.on('error', () => undefined)
++    const url = await listeningAddress(child.stdout!)
++    const client = createOpenCodeClient({ url, password, fetchImpl: this.deps.fetchImpl })
++    const { version } = await client.server.info()
++    const events = new OpenCodeEventHub({
++      open: (options) => client.event.subscribe(options),
++      signal,
++      lost: (error) => {
++        entry.ended.abort(error)
++        void this.stop(entry)
++      }
++    })
++    await events.ready()
++    clearTimeout(timer)
++    const folders = new OpenCodeFolders(
++      { client, events, idle: this.idle, signal },
++      this.deps.folderIdleMs
++    )
++    getLogger()
++      .child('opencode')
++      .info('opencode.server.started', { version, ms: Date.now() - started })
++    return { version, client, events, folders, signal }
++  }
++
++  private stop(entry: Entry): Promise<void> {
++    return (entry.stopping ??= this.finish(entry))
++  }
++
++  /** stdin을 닫으면 서버가 MCP까지 정리하고 끝난다. 늦으면 프로세스 트리를 끝낸다. */
++  private async finish(entry: Entry): Promise<void> {
++    entry.ended.abort(new Error('OpenCode 서버를 닫았습니다.'))
++    const { child } = entry
++    // 뜨지 못했거나 이미 끝났다. 끝난 프로세스의 번호는 다른 프로그램의 것일 수 있다
++    if (!child?.pid || !this.alive.has(entry)) return void this.alive.delete(entry)
++    const done = Promise.withResolvers<void>()
++    child.once('exit', () => done.resolve())
++    const timer = setTimeout(() => void this.deps.killTree(child).then(done.resolve), CLOSE_MS)
++    child.stdin!.end()
++    await done.promise
++    clearTimeout(timer)
++  }
++}
++
++/** 서버는 첫 줄에 주소를 JSON으로 적는다. */
++async function listeningAddress(output: Readable): Promise<string> {
++  const line = await new Promise<string>((resolve) =>
++    createInterface({ input: output }).once('line', resolve)
++  )
++  try {
++    const { url } = JSON.parse(line) as { url: string }
++    if (/^http:\/\/127\.0\.0\.1:\d+$/.test(url)) return url
++  } catch {
++    /* 주소가 아니다 */
++  }
++  throw new Error('OpenCode 서버의 주소를 읽지 못했습니다.')
++}
++
++function readVersion(executable: string): Promise<string> {
++  return new Promise((resolve, reject) => {
++    execFile(
++      executable,
++      ['--version'],
++      { encoding: 'utf8', timeout: START_MS, windowsHide: true },
++      (error, stdout) => (error ? reject(error) : resolve(stdout))
++    )
++  })
++}
++
++/** Windows는 부모만 끝내면 자식이 남는다. 다른 OS에서는 서버가 신호를 받고 자식을 정리한다. */
++function killTree(child: ChildProcess): Promise<void> {
++  if (process.platform !== 'win32') {
++    child.kill()
++    return Promise.resolve()
++  }
++  return new Promise((resolve) => {
++    execFile(
++      join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe'),
++      ['/PID', String(child.pid), '/T', '/F'],
++      { windowsHide: true, timeout: KILL_MS },
++      (error) => {
++        if (error && child.exitCode === null) child.kill()
++        resolve()
++      }
++    )
++  })
++}
+diff --git a/app/src/agent/adapters/opencode/v2/text-feed.test.ts b/app/src/agent/adapters/opencode/v2/text-feed.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..88b95ae7483f3f355c97cc4a22a46f4991ff30a3
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/text-feed.test.ts
+@@ -0,0 +1,32 @@
++import { afterEach, expect, it, vi } from 'vitest'
++import type { OpenCodeEvent } from './client'
++import { OpenCodeTextFeed } from './text-feed'
++import { setRootLogger } from '../../../../node/infra/log/registry'
++import type { AppLogger } from '../../../../node/infra/log/log-manager'
++
++afterEach(() => setRootLogger(null))
++const event = (step: string, data: object): OpenCodeEvent =>
++  ({
++    type: `session.text.${step}`,
++    data: { assistantMessageID: 'm', ordinal: 0, ...data }
++  }) as never
++
++it.each([
++  ['보낸 것과 이어지지 않으면 내보내지 않고 기록한다', '다른 글', 1],
++  ['보낸 것보다 짧으면 아직 덜 온 것이다', '가', 0]
++])('%s', (_name, text, warnings) => {
++  const warn = vi.fn()
++  const logger = { warn, child: () => logger } as unknown as AppLogger
++  setRootLogger(logger)
++  const sent: string[] = []
++  const feed = new OpenCodeTextFeed({
++    read: async () => [],
++    emit: (_, added) => void sent.push(added)
++  })
++  feed.apply(event('started', {}))
++  feed.apply(event('delta', { delta: '가나' }))
++  feed.apply(event('ended', { text }))
++  expect(sent).toEqual(['가나'])
++  expect(warn).toHaveBeenCalledTimes(warnings)
++  expect(JSON.stringify(warn.mock.calls)).not.toContain('다른 글')
++})
+diff --git a/app/src/agent/adapters/opencode/v2/text-feed.ts b/app/src/agent/adapters/opencode/v2/text-feed.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7ca995e3c373dec9202860bf7102fbc1aa03ce0f
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/text-feed.ts
+@@ -0,0 +1,143 @@
++import type { OpenCodeClient, OpenCodeEvent } from './client'
++import { getLogger } from '../../../../node/infra/log/registry'
++
++type Messages = Awaited<ReturnType<OpenCodeClient['message']['list']>>['data']
++export type OpenCodeAssistantMessage = Extract<Messages[number], { type: 'assistant' }>
++
++export interface OpenCodeTextPart {
++  messageID: string
++  kind: 'text' | 'reasoning'
++  /** 메시지 안에서 같은 종류끼리 센 순서 */
++  ordinal: number
++}
++
++interface Part extends OpenCodeTextPart {
++  sent: string
++  /** 이벤트를 놓쳤다. 조각에는 위치가 없어 이어 붙이지 못하므로 서버에서 읽은 본문만 쓴다. */
++  behind: boolean
++}
++
++const REREAD_MS = 500
++const ATTEMPTS = 4
++
++/**
++ * 답변 하나의 본문. 연결이 끊겼다 이어져도 빠지거나 겹치는 글자 없이 `emit`한다.
++ * 놓친 뒤에는 서버에서 읽은 본문과 끝 이벤트의 본문을 이미 보낸 것과 비교해 나머지만 보낸다.
++ */
++export class OpenCodeTextFeed {
++  private readonly parts = new Map<string, Part>()
++  private readonly held: OpenCodeEvent[] = []
++  private reading?: Promise<void>
++  private again = false
++  private timer?: ReturnType<typeof setTimeout>
++  private closed = false
++
++  constructor(
++    private readonly deps: {
++      /** 지금 답변의 assistant 메시지를 오래된 것부터 */
++      read(): Promise<readonly OpenCodeAssistantMessage[]>
++      emit(part: OpenCodeTextPart, text: string): void
++    }
++  ) {}
++
++  /** 본문 이벤트가 아니면 false. 다시 읽는 동안 온 것은 모아 두었다가 순서대로 처리한다. */
++  apply(event: OpenCodeEvent): boolean {
++    if (!/^session\.(?:text|reasoning)\.(?:started|delta|ended)$/.test(event.type)) return false
++    if (this.reading) this.held.push(event)
++    else this.handle(event)
++    return true
++  }
++
++  /** 이벤트를 놓쳤다. 끝나지 않은 본문은 서버에서 읽은 것으로만 잇는다. */
++  resync(): void {
++    for (const part of this.parts.values()) part.behind = true
++    this.read()
++  }
++
++  /** 다시 읽기가 끝나면 풀린다. 끝내 읽지 못하면 거부한다. */
++  async settled(): Promise<void> {
++    while (this.reading) await this.reading
++  }
++
++  /** 더는 내보내지 않는다. */
++  close(): void {
++    this.closed = true
++    clearTimeout(this.timer)
++  }
++
++  private read(): void {
++    clearTimeout(this.timer)
++    this.timer = undefined
++    if (this.reading) {
++      this.again = true
++      return
++    }
++    // 끝내 읽지 못하면 남겨 둔다 — 뒤에 온 본문을 앞이 빠진 채로 내보내지 않는다
++    this.reading = this.refresh().then(() => {
++      this.reading = undefined
++    })
++    this.reading.catch(() => undefined)
++  }
++
++  private async refresh(): Promise<void> {
++    for (let failures = 0; ;) {
++      this.again = false
++      try {
++        const messages = await this.deps.read()
++        if (this.again) continue
++        for (const message of messages) this.snapshot(message)
++        break
++      } catch (error) {
++        if (++failures === ATTEMPTS) throw error
++        await new Promise((resolve) => setTimeout(resolve, 100 * 2 ** failures))
++      }
++    }
++    for (const event of this.held.splice(0)) this.handle(event)
++  }
++
++  private snapshot(message: OpenCodeAssistantMessage): void {
++    const counts = { text: 0, reasoning: 0 }
++    for (const item of message.content) {
++      if (item.type !== 'text' && item.type !== 'reasoning') continue
++      const ordinal = counts[item.type]++
++      const part = this.part({ messageID: message.id, kind: item.type, ordinal }, true)
++      if (part.behind) this.complete(part, item.text)
++    }
++  }
++
++  private handle(event: OpenCodeEvent): void {
++    const { type, data } = event as Extract<
++      OpenCodeEvent,
++      { type: 'session.text.delta' | 'session.text.ended' | 'session.text.started' }
++    >
++    const [, kind, step] = type.split('.') as [string, OpenCodeTextPart['kind'], string]
++    const part = this.part(
++      { messageID: data.assistantMessageID, kind, ordinal: data.ordinal },
++      step === 'delta'
++    )
++    if (step === 'ended') this.complete(part, (data as { text: string }).text)
++    else if (step === 'delta') {
++      if (part.behind) this.timer ??= setTimeout(() => this.read(), REREAD_MS)
++      else this.send(part, (data as { delta: string }).delta)
++    }
++  }
++
++  private part(id: OpenCodeTextPart, behind: boolean): Part {
++    const key = `${id.messageID}/${id.kind}/${id.ordinal}`
++    let part = this.parts.get(key)
++    if (!part) this.parts.set(key, (part = { ...id, sent: '', behind }))
++    return part
++  }
++
++  private complete(part: Part, text: string): void {
++    if (text.startsWith(part.sent)) this.send(part, text.slice(part.sent.length))
++    else if (!part.sent.startsWith(text))
++      getLogger().child('opencode').warn('opencode.text.mismatch', { kind: part.kind })
++  }
++
++  private send(part: Part, text: string): void {
++    if (!text || this.closed) return
++    part.sent += text
++    this.deps.emit({ messageID: part.messageID, kind: part.kind, ordinal: part.ordinal }, text)
++  }
++}
+diff --git a/app/src/data/AGENTS.md b/app/src/data/AGENTS.md
+index 0ef210dc54411ca13c9f9d4e740352b29059bafb..f6d137700281c7e8b2a3026add81eb6ea8679dce 100644
+--- a/app/src/data/AGENTS.md
++++ b/app/src/data/AGENTS.md
+@@ -11,7 +11,7 @@ Electron **데이터 호스트(`data-host` utilityProcess)** 전용 코드가 
+ - **Z6 (에이전트 호스트 조립 금지)**: `app/agent-host/` 아래 파일 값 import 금지.
+ - **Z7 (어댑터·서버 구현 금지)**: `adapters/claude/adapter.ts` · `adapters/claude/mock.ts` · `adapters/opencode/index.ts` · `adapters/opencode/v1/index.ts` · `adapters/opencode/v1/adapter.ts` · `adapters/opencode/v1/server.ts` 값 import 금지(`adapters/common/` 은 허용).
+ - **Z8 (셸 명령 실행기 금지)**: `infra/shell/shell-runner.ts` 값 import 금지(예약 작업 셸 실행은 에이전트 호스트 교차 요청으로 위임).
+-- **금지 패키지**: `child_process` · `node:child_process` · `@anthropic-ai/claude-agent-sdk` · `@opencode-ai/sdk`.
++- **금지 패키지**: `child_process` · `node:child_process` · `@anthropic-ai/claude-agent-sdk` · `@opencode-ai/sdk` · `@opencode/client`.
+ 
+ ## 미도달 등록 (`fork-extension`)
+ 
+diff --git a/app/src/renderer/src/shared/i18n/resources/en.ts b/app/src/renderer/src/shared/i18n/resources/en.ts
+index af54166474acc361d4928af5f572a27d85d95544..5a2a06c9be6e80069f1e03cc6620134017a872d7 100644
+--- a/app/src/renderer/src/shared/i18n/resources/en.ts
++++ b/app/src/renderer/src/shared/i18n/resources/en.ts
+@@ -9,6 +9,7 @@ export const en: typeof ko = {
+   harnessUnavailable: {
+     missing: 'OpenCode is not installed',
+     unsupported: 'This OpenCode version is unsupported',
++    incomplete: 'The OpenCode installation did not finish. Allow install scripts and reinstall it',
+     failed: 'Could not verify the OpenCode installation',
+     recheck: 'Check again'
+   },
+diff --git a/app/src/renderer/src/shared/i18n/resources/ko.ts b/app/src/renderer/src/shared/i18n/resources/ko.ts
+index 34bf0d1471d262c6a44af616f6b35d2a9fe3121c..cd387fd50af6daf086a1913f8a6649eb5a13ffa8 100644
+--- a/app/src/renderer/src/shared/i18n/resources/ko.ts
++++ b/app/src/renderer/src/shared/i18n/resources/ko.ts
+@@ -9,6 +9,7 @@ export const ko = {
+   harnessUnavailable: {
+     missing: 'OpenCode가 설치되어 있지 않습니다',
+     unsupported: '지원하지 않는 OpenCode 버전입니다',
++    incomplete: 'OpenCode 설치가 끝나지 않았습니다. 설치 스크립트를 허용하고 다시 설치해 주세요',
+     failed: 'OpenCode 설치 상태를 확인하지 못했습니다',
+     recheck: '다시 확인'
+   },
+diff --git a/app/src/shared/ipc.ts b/app/src/shared/ipc.ts
+index 522e812ec41bc333722803686ef529b6b400eb37..9fa245cfbe4696e126cca4a8e7e18e70880c3920 100644
+--- a/app/src/shared/ipc.ts
++++ b/app/src/shared/ipc.ts
+@@ -824,7 +824,7 @@ export interface ProviderDescriptor {
+   cancellation: CancellationCapability
+ }
+ 
+-export type HarnessUnavailableReason = 'missing' | 'unsupported' | 'failed'
++export type HarnessUnavailableReason = 'missing' | 'unsupported' | 'incomplete' | 'failed'
+ export interface HarnessAvailability {
+   id: Backend
+   installed: boolean
+diff --git a/docs/IPC_CONTRACT.md b/docs/IPC_CONTRACT.md
+index 6bc5bfb4301977e7ed451a34a0640f72f52802a2..79afc773da7e98312faf14034396102b8637b787 100644
+--- a/docs/IPC_CONTRACT.md
++++ b/docs/IPC_CONTRACT.md
+@@ -91,7 +91,7 @@ Composer의 `dialog`·`drag_drop`·`clipboard` 첨부는 `chat:send` 정규화 
+ | 채널                | 방향         | 페이로드 | 응답                                                                                                                                               | 설명                                                                                                                                                                |
+ | ------------------- | ------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+ | `oo:backend:list` | R→M (invoke) | —        | `BackendListResult` = `{ backends: { id: Backend; installed: boolean; version?: string; usable: boolean; unavailableReason?: HarnessUnavailableReason; capabilities?: ProviderDescriptor }[]; active?: Backend }` | 등록된 어댑터의 설치 상태 + 활성 백엔드 + 능력 서술자(`capabilities`, computed-on-the-fly — provider-runtime.md §4/§15). 신규 채널 아님(기존 페이로드 비파괴 확장). |
+-| `oo:harness:availability` | M→R (push) | — | `HarnessAvailability` = `{ id; installed; version?; usable; unavailableReason? }` | registry 판정이 바뀔 때만 방송. 사유는 `missing`·`unsupported`·`failed`이며 사용 가능하면 사유를 생략한다. |
++| `oo:harness:availability` | M→R (push) | — | `HarnessAvailability` = `{ id; installed; version?; usable; unavailableReason? }` | registry 판정이 바뀔 때만 방송. 사유는 `missing`·`unsupported`·`incomplete`(설치 스크립트가 돌지 않아 실행 파일이 없음)·`failed`이며 사용 가능하면 사유를 생략한다. |
+ | `oo:harness:recheck` | R→M (invoke) | `{ backend: Backend }` | `HarnessAvailability` | 선택한 하네스를 재확인한다. 진행 중 확인은 합류하며 결과 변경은 availability push로 전달한다. |
+ 
+ > `oo:backend:select`는 노출하지 않는다. 하네스 선택은 모델 선택 후 `chat:send.backend`로 전달하며, 기존 세션은 DB backend가 정본이다.
+diff --git a/docs/TRD.md b/docs/TRD.md
+index 97197df01cb462d41e44394a2e3e8dc065feab5d..e65a9cad08f2b85e6421a6fba48d5523e35add03 100644
+--- a/docs/TRD.md
++++ b/docs/TRD.md
+@@ -109,6 +109,7 @@ electron-vite 환경 기준. 표 밖 의존성 추가 시 **사용자 승인 필
+ | 마크다운 렌더링 | react-markdown + remark-gfm + shiki, 워커의 unified·remark-parse·remark-rehype, 화면의 hast-util-to-jsx-runtime | `^9` / `^4` / `^1`, 워커 파서 `^11`, JSX 변환 `^2` | 확정 (Phase A `feat-pretty-ui` 도입) | GFM (표·체크박스) + 코드 블록 syntax highlighting. shiki 번들은 11개 언어 (ts/js/tsx/jsx/python/bash/json/yaml/html/css/markdown) 로 제한 |
+ | LLM 백엔드 SDK (Claude) | `@anthropic-ai/claude-agent-sdk` | **exact pin** (`app/package.json` — 모델 세대 추가 시 갱신) | 확정 (Phase 3 채택, 2026-05-18) | TypeScript SDK. 진입점 `query({ prompt, options })` — 대화는 세션당 장수명 채널(§7.1). 플랫폼별 native binary 는 `optionalDependencies` 자동 처리. 최소 요구 Node.js 18.14+. API 명세 SSOT 는 `docs/spec/claude/agent-sdk/typescript.md` |
+ | HTTP (opencode) | `@opencode-ai/sdk` | 1.18.27 (exact) | 확정 | Orcinus orca가 소유한 CLI 서버의 SDK client; [기준/제약](opencode-sdk-spec.md) |
++| HTTP (opencode 2.x) | `@opencode/client` | 2.6.7 (exact) · devDependency | 사용자 승인 (2026-12-29) | OpenCode 2.x 서버의 클라이언트. 번들에 들어가므로 설치본에는 패키지를 따로 넣지 않는다. `adapters/opencode/v2/`만 import하며 아직 앱에 이어지지 않았다 |
+ | ACP(에이전트 포트) | `@agentclientprotocol/sdk` | 2.15.0 (exact) — `/experimental/v2` 진입점 | 사용자 승인 (2026-12-15) | 타입·메서드 상수·오류·앱 연결. 프록시(타입 `app/src/shared/acp/sdk.ts` · 값 `app/src/agent/adapters/common/acp-sdk.ts`)로만 import 한다 — [ADR-026](decisions/026-acp-sdk-adoption.md) · [ADR-030](decisions/030-acp-sdk-connect.md) |
+ | 표준 MCP bridge | `@modelcontextprotocol/sdk` | 1.29.0 (exact) | 사용자 승인 | main 소유 loopback 서버에서 application 도구를 노출한다. [보안 경계](arch/backend/security.md) 참조 |
+ | IPC | Electron 기본 ipcRenderer/ipcMain | — | 확정 | 별도 RPC 라이브러리 금지. main→renderer 는 Electron 가 ordered + lossless 보장 — 별도 메시지큐 미도입 (멀티 세션도 1채널 + `sessionId` 라우팅, [arch/frontend/state.md](arch/frontend/state.md) §2) |
+diff --git a/docs/arch/backend/security.md b/docs/arch/backend/security.md
+index 052fd02c212764ab90cc87c02aa946b436ceece0..fe9b02294ec3602991a5c6c400d611f89b8d8db3 100644
+--- a/docs/arch/backend/security.md
++++ b/docs/arch/backend/security.md
+@@ -211,7 +211,7 @@ Git 명령은 `infra/git/gateway.ts`를 거쳐 `runner.ts`의 `execFile`로 실
+ 
+ 읽기는 `--no-optional-locks`와 `GIT_OPTIONAL_LOCKS=0`을 적용하며 전역 동시 실행을 제한한다. 같은 세대의 동일한 진행 중 요청만 공유하고 완료 결과는 저장하지 않는다. 쓰기는 저장소별 mutation queue를 사용하며 성공·실패 모두 세대를 전진시킨다. diff/log는 외부 diff·textconv 실행을 차단한다. Git 실행기 직접 import는 ESLint 경계가 제한한다.
+ 
+-`child_process`·`node:child_process` 정적·동적 import는 소유 로컬 서버 모듈(`adapters/opencode/v1/server.ts`), Git gateway·runner,
++`child_process`·`node:child_process` 정적·동적 import는 소유 로컬 서버 모듈(`adapters/opencode/{v1,v2}/server.ts`), Git gateway·runner,
+ 예약 shell 실행기(`infra/shell/shell-runner.ts`)와 `src/data/features/plugins/**`에서 허용한다. 그 밖 main의 실행 경계는 유지하며, Plugin도
+ `infra/git/runner`를 직접 import할 수 없다. Plugin은 호스트에 설치된 프로그램을 직접 실행하고
+ 인자·timeout·취소·출력 처리를 소유한다. 공용 호스트 실행기를 추가하지 않는다.
+diff --git a/docs/arch/execution-model.md b/docs/arch/execution-model.md
+index 44e1ad46eadf748b3c8a5584756588a59e1de3d5..3b619c8583ef05493ceb490ca33b5af0be6e36d0 100644
+--- a/docs/arch/execution-model.md
++++ b/docs/arch/execution-model.md
+@@ -95,7 +95,7 @@ Orcinus orca 는 한 프로세스가 아니다. 창이 멈추지 않도록 **실
+ 
+ - 에이전트 호스트의 범용 SQLite 열기(`app/src/node/infra/db/file-database.ts`)는 하네스가 자기 저장소를 SQLite 로 두는 경우(네이티브 이력 읽기)를 위한 것이다. 앱 DB 는 열지 않는다.
+ - 두 호스트가 나누는 것은 계약(`app/src/node/shared/peer-protocol.ts`)과 공용 호스트 인프라(`app/src/node/app/host-process.ts` · `app/src/node/app/host-runtime.ts` · `app/src/node/app/host-port-server.ts` · `app/src/node/app/host-shell-client.ts`)다. 서로의 조립 폴더는 타입으로만 import 한다.
+-- 배치 규칙 (m) 은 진입점 다섯에서 값 참조로 닿는 호스트들의 결합(단일 주체 → 그 자리 · node 쪽 둘 이상 → `src/node/` · 창 쪽 섞임 또는 창 쪽 타입 참조 → `src/shared/`)이 파일 위치와 같은지 본다. 진입점에서 닿지 않는 파일은 `ALLOWED.m.unreached` 에 `fork-extension`(→ `src/data/`) 또는 `tooling`(→ `src/node/`)으로 등록해야 통과한다(fail-closed).
++- 배치 규칙 (m) 은 진입점 다섯에서 값 참조로 닿는 호스트들의 결합(단일 주체 → 그 자리 · node 쪽 둘 이상 → `src/node/` · 창 쪽 섞임 또는 창 쪽 타입 참조 → `src/shared/`)이 파일 위치와 같은지 본다. 진입점에서 닿지 않는 파일은 `ALLOWED.m.unreached` 에 `fork-extension`(→ `src/data/`) · `staged`(→ `src/agent/`) · `tooling`(→ `src/node/`) 중 하나로 등록해야 통과한다(fail-closed).
+ 
+ - 시험 경계 규칙 (n) 은 `app/src` 아래 시험 소스(`*.test`·`*.testfixture`·`*.testlib`·`*.testHarness`)의 참조 — `import`·`export … from`·`import =`·`import()`·`require()`·`new URL(…, import.meta.url)`·`vi.mock` 류 — 가 시험이 사는 주체 + 그 아래 공용 영역 안인지 본다. 방향표는 production 규칙 (e) 와 같고(`TEST_ALLOWED`), 형식 전용 참조는 면제이며 리터럴이 아니거나 풀리지 않는 참조는 위반이다. 같은 방향표를 vitest 의 실행 중 읽기 가드(`scripts/vitest-setup.mjs`)가 fs 읽기·목록마다 판정해, 정적 규칙이 못 보는 소스 판독도 그 시험을 red 로 만든다. `scripts/policy/`(저장소 규칙 스윕)·`scripts/e2e/`(실제 CLI·SDK 통합)의 시험은 `ALLOWED.n` 에 파일·사유로 등록된 집합과 같아야 하고, 등록된 시험은 실행 중 읽기도 허용된다.
+ 
