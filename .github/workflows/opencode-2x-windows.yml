@@ -39,6 +39,10 @@ jobs:
             script: 0370-opencode-v2-server/evidence/server-probe.mjs
             cli: 2.6.7
             cases: install update
+          - name: bun
+            script: 0370-opencode-v2-server/evidence/server-probe.mjs
+            cli: 2.6.7
+            cases: bun
           - name: policy 2.6.7
             script: 0369-opencode-v2-replacement/evidence/opencode-2x-probe.mjs
             cli: 2.6.7

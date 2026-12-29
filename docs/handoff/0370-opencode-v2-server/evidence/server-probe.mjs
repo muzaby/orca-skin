@@ -2,10 +2,10 @@
 // 돌아 사용자의 OpenCode 설정·DB를 건드리지 않는다. 판정하지 않고 측정한 값만 한 줄씩 낸다.
 //
 //   npm i --prefix <폴더> @opencode/client@2.6.7 @opencode/cli@2.6.7
-//   node server-probe.mjs <폴더> [경우 …]   (생략하면 update·install을 뺀 전부 — 하나씩 돈다)
-//   경우: start stop paths folder mcp reconnect update install
+//   node server-probe.mjs <폴더> [경우 …]   (생략하면 update·install·bun을 뺀 전부 — 하나씩 돈다)
+//   경우: start stop paths folder mcp reconnect update install bun
 //
-// 다른 CLI 버전은 OPENCODE_BIN=<실행 파일>로 넘긴다. update·install은 임시 폴더에 npm으로 CLI를 설치한다.
+// 다른 CLI 버전은 OPENCODE_BIN=<실행 파일>로 넘긴다. update·install·bun은 임시 폴더에 CLI를 설치한다.
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import {
@@ -173,6 +173,27 @@ async function serve(at, content, { bin = BIN, owner = false } = {}) {
   }
 }
 
+// 로컬 MCP count개. 앞의 broken개는 응답하지 않는다
+function mcpServers(at, count, broken) {
+  const script = join(at.home, 'mcp.cjs')
+  writeFileSync(
+    script,
+    `const mode=process.argv[2];let buffer='';const send=(m)=>process.stdout.write(JSON.stringify(m)+'\\n');
+process.stdin.on('data',(chunk)=>{buffer+=chunk;let i;while((i=buffer.indexOf('\\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);if(!line.trim()||mode==='silent')continue;const m=JSON.parse(line);if(m.method==='initialize')send({jsonrpc:'2.0',id:m.id,result:{protocolVersion:m.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:'probe',version:'1'}}});else if(m.method==='tools/list')send({jsonrpc:'2.0',id:m.id,result:{tools:[{name:'ping',inputSchema:{type:'object',properties:{}}}]}});else if(m.id!==undefined)send({jsonrpc:'2.0',id:m.id,result:{}})}});setInterval(()=>{},1000)`
+  )
+  const servers = Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      `probe${i}`,
+      {
+        type: 'local',
+        command: [process.execPath, script, i < broken ? 'silent' : 'ok'],
+        codemode: false
+      }
+    ])
+  )
+  return { mcp: { servers } }
+}
+
 const items = (value) => value?.data ?? value ?? []
 const ready = (client, directory) =>
   until(async () => items(await client.plugin.list({ location: { directory } })).length)
@@ -287,7 +308,7 @@ const cases = {
     model.close()
   },
 
-  // 명령이 도는 중에 서버를 끝내면 무엇이 남는가
+  // 명령 하나가 돌고 로컬 MCP 두 개(하나는 무응답)가 붙은 서버를 끝내면 무엇이 남는가
   async stop() {
     const ways = [
       ['stdin을 닫음', false, (server) => server.child.stdin.end()],
@@ -312,9 +333,14 @@ const cases = {
           ? { text: 'done' }
           : { tool: { name: 'shell', args: { command, description: 'probe' } } }
       )
-      const server = await serve(at, config(model.url, { permission: 'ask' }), { owner })
+      const server = await serve(
+        at,
+        config(model.url, { permission: 'ask', ...mcpServers(at, 2, 1) }),
+        { owner }
+      )
       await running(at, server, model, file)
       const before = tree(await processes(), server.pid)
+      const mcp = before.filter((item) => item.args.includes('mcp.cjs')).length
       // 다른 프로세스 아래로 옮겨 가는 도우미도 찾도록 pid로 센다
       const pids = new Set(before.map((item) => item.pid))
       const at0 = performance.now()
@@ -324,7 +350,7 @@ const cases = {
       const rest = gone ? [] : await left()
       print(
         `stop | ${way}`,
-        `끝내기 전 ${before.map(short).join('+')}`,
+        `끝내기 전 ${before.map(short).join('+')}(MCP ${mcp}개)`,
         gone
           ? `${Math.round(performance.now() - at0)} ms 안에 0개`
           : `10초 뒤 남음 ${rest.map(short).join('+')}`,
@@ -421,25 +447,9 @@ const cases = {
   // MCP 10개 중 7개가 응답하지 않을 때 첫 모델 호출까지
   async mcp() {
     const at = world()
-    const script = join(at.home, 'mcp.cjs')
-    writeFileSync(
-      script,
-      `const mode=process.argv[2];let buffer='';const send=(m)=>process.stdout.write(JSON.stringify(m)+'\\n');
-process.stdin.on('data',(chunk)=>{buffer+=chunk;let i;while((i=buffer.indexOf('\\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);if(!line.trim()||mode==='silent')continue;const m=JSON.parse(line);if(m.method==='initialize')send({jsonrpc:'2.0',id:m.id,result:{protocolVersion:m.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:'probe',version:'1'}}});else if(m.method==='tools/list')send({jsonrpc:'2.0',id:m.id,result:{tools:[{name:'ping',inputSchema:{type:'object',properties:{}}}]}});else if(m.id!==undefined)send({jsonrpc:'2.0',id:m.id,result:{}})}});setInterval(()=>{},1000)`
-    )
     for (const broken of [0, 7]) {
       const model = await mockModel(() => ({ text: 'ok' }))
-      const servers = Object.fromEntries(
-        Array.from({ length: 10 }, (_, i) => [
-          `probe${i}`,
-          {
-            type: 'local',
-            command: [process.execPath, script, i < broken ? 'silent' : 'ok'],
-            codemode: false
-          }
-        ])
-      )
-      const server = await serve(at, config(model.url, { mcp: { servers } }))
+      const server = await serve(at, config(model.url, mcpServers(at, 10, broken)))
       const started = performance.now()
       const wall = Date.now()
       await ready(server.client, at.directory)
@@ -565,16 +575,83 @@ process.stdin.on('data',(chunk)=>{buffer+=chunk;let i;while((i=buffer.indexOf('\
         () => '응답 없음'
       )
       const next = installedCli(prefix)
-      const version = next
-        ? await run(next, ['--version'], { windowsHide: true }).then(
-            ({ stdout }) => stdout.trim(),
-            (error) => String(error.message).slice(0, 80)
-          )
-        : '없음'
+      const version = next ? await versionOf(next) : '없음'
       print(`update | ${label}`, `npm ${second}`, `떠 있던 서버 ${alive}`, `설치된 버전 ${version}`)
       await server.close()
       if (retained)
         print(`update | ${label}`, `서버가 끝난 뒤 링크 지우기 ${remove(link) ? '됨' : '안 됨'}`)
+      model.close()
+    }
+  },
+
+  // bun으로 설치한 CLI — PATH에 놓이는 실행 파일로 띄우기, 서버가 떠 있는 동안의 업데이트
+  async bun() {
+    const tools = mkdtempSync(join(TEMP, 'opencode-npm-'))
+    homes.push(tools)
+    for (const [version, retained] of [
+      ['1.5.0', false],
+      ['1.4.5', false],
+      ['1.4.5', true]
+    ]) {
+      const label = `bun ${version}${retained ? ' · 하드 링크를 하나 더 둠' : ''}`
+      const prefix = join(tools, `bun-${version}`)
+      const installed = await npm(prefix, `bun@${version}`)
+      const bun = join(prefix, ...(windows ? [] : ['lib']), 'node_modules/bun/bin/bun.exe')
+      const at = world()
+      const root = join(at.home, '.bun')
+      const add = async (spec) => {
+        const started = performance.now()
+        const child = spawn(bun, ['install', '-g', '--trust', spec], {
+          env: { ...at.env, BUN_INSTALL: root },
+          stdio: ['ignore', 'ignore', 'pipe'],
+          windowsHide: true
+        })
+        let output = ''
+        child.stderr.on('data', (chunk) => (output += chunk))
+        const code = await Promise.race([
+          new Promise((done) => child.once('exit', done)),
+          sleep(60_000).then(() => 'timeout')
+        ])
+        if (code === 'timeout') child.kill('SIGKILL')
+        const seconds = ((performance.now() - started) / 1000).toFixed(1)
+        if (code === 0) return `성공 ${seconds}초`
+        return `실패(${code === 'timeout' ? '60초 넘김' : output.trim().split('\n').at(-1).slice(0, 120)}) ${seconds}초`
+      }
+      const first = await add('@opencode/cli@2.4.6')
+      const bin = join(root, 'install/global/node_modules/@opencode/cli/bin/opencode.exe')
+      const shim = join(root, 'bin', windows ? 'opencode.exe' : 'opencode')
+      if (!existsSync(bin) || !existsSync(shim)) {
+        print(label, `bun 설치 ${installed}`, `CLI 설치 ${first}`, '실행 파일 없음')
+        continue
+      }
+      const model = await mockModel(() => ({ text: 'ok' }))
+      const server = await serve(at, config(model.url), { bin: shim })
+      const info = await server.client.server.info()
+      const pids = new Set(tree(await processes(), server.pid).map((item) => item.pid))
+      const link = join(at.home, 'opencode-retained.exe')
+      if (retained) linkSync(bin, link)
+      const second = await add('@opencode/cli@2.6.7')
+      const alive = await server.client.server.info().then(
+        (value) => `살아 있음(${value.version})`,
+        () => '응답 없음'
+      )
+      const started = performance.now()
+      server.child.stdin.end()
+      const gone = await until(
+        async () => !(await processes()).some((item) => pids.has(item.pid)),
+        10_000,
+        100
+      )
+      print(
+        label,
+        `PATH의 실행 파일 ${statSync(shim).size} B`,
+        `띄운 pid와 서버 pid ${info.pid === server.pid ? '같음' : '다름'}`,
+        `서버가 떠 있는 동안 업데이트 ${second}`,
+        `떠 있던 서버 ${alive}`,
+        `설치된 버전 ${existsSync(bin) ? await versionOf(bin) : '없음'}`,
+        `stdin을 닫은 뒤 ${gone ? `${Math.round(performance.now() - started)} ms 안에 0개` : '10초 뒤에도 남음'}`
+      )
+      await server.close()
       model.close()
     }
   },
@@ -598,12 +675,7 @@ process.stdin.on('data',(chunk)=>{buffer+=chunk;let i;while((i=buffer.indexOf('\
       const shims = readdirSync(windows ? prefix : join(prefix, 'bin')).filter((name) =>
         name.startsWith('opencode')
       )
-      const started = bin
-        ? await run(bin, ['--version'], { windowsHide: true, timeout: 20_000 }).then(
-            ({ stdout }) => stdout.trim().slice(0, 60),
-            (error) => `실행 실패 ${String(error.code)}`
-          )
-        : '실행 파일 없음'
+      const started = bin ? await versionOf(bin) : '실행 파일 없음'
       print(
         `install | ${label}`,
         `npm ${results.join(' → ')}`,
@@ -615,6 +687,15 @@ process.stdin.on('data',(chunk)=>{buffer+=chunk;let i;while((i=buffer.indexOf('\
   }
 }
 
+// Windows는 실행 파일이 아닌 .exe를 띄우면 콜백이 아니라 예외로 실패한다
+async function versionOf(bin) {
+  try {
+    const { stdout } = await run(bin, ['--version'], { windowsHide: true, timeout: 20_000 })
+    return stdout.trim().slice(0, 60)
+  } catch (error) {
+    return `실행 실패 ${String(error.code)}`
+  }
+}
 function remove(file) {
   try {
     rmSync(file)
@@ -661,7 +742,7 @@ async function npm(prefix, first, ...rest) {
 
 const chosen = picked.length
   ? picked
-  : Object.keys(cases).filter((name) => !['update', 'install'].includes(name))
+  : Object.keys(cases).filter((name) => !['update', 'install', 'bun'].includes(name))
 for (const name of chosen)
   await cases[name]().catch((error) => print(name, `오류 ${String(error?.stack ?? error)}`))
 await sleep(500) // Windows는 서버가 끝난 직후 폴더가 잠겨 있을 수 있다
