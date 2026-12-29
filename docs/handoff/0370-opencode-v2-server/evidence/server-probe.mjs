@@ -322,7 +322,19 @@ const cases = {
               (server) => run('taskkill.exe', ['/PID', String(server.pid), '/T', '/F'])
             ]
           ]
-        : [])
+        : []),
+      // 앱이 닫는 순서 — 서버가 정리하는 도중에 끝내면 자식이 떨어져 남는지를 때를 바꿔 가며 본다
+      ...[100, 400, 1000, 2000].map((ms) => [
+        `stdin을 닫고 ${ms} ms 뒤 트리 종료`,
+        false,
+        async (server) => {
+          server.child.stdin.end()
+          const exited = server.exited.then(() => true)
+          if (await Promise.race([exited, sleep(ms).then(() => false)])) return
+          if (!windows) return void server.child.kill()
+          await run('taskkill.exe', ['/PID', String(server.pid), '/T', '/F']).catch(() => undefined)
+        }
+      ])
     ]
     for (const [way, owner, end] of ways) {
       const at = world()
