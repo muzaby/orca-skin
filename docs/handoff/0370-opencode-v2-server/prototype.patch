@@ -175,7 +175,7 @@ index a453b26e2af9c2f9a6c8018395a0824f2fd55c48..253a34bfe70a01b9180ebe2e6f094f9a
      rules: {
        'harness/sdk-version': 'error'
 diff --git a/app/package-lock.json b/app/package-lock.json
-index 569c2d5934bcde83b95263f81ea67f5fd93f5909..e3f60085730062de14348e73fb6af10c3a8f1fcb 100644
+index 569c2d5934bcde83b95263f81ea67f5fd93f5909..dfbd06276b9c83d8f59ffd001e5ef42f4f7a7a14 100644
 --- a/app/package-lock.json
 +++ b/app/package-lock.json
 @@ -42,6 +42,7 @@
@@ -238,80 +238,7 @@ index 569c2d5934bcde83b95263f81ea67f5fd93f5909..e3f60085730062de14348e73fb6af10c
      "node_modules/@peculiar/asn1-schema": {
        "version": "2.8.0",
        "resolved": "https://registry.npmjs.org/@peculiar/asn1-schema/-/asn1-schema-2.8.0.tgz",
-@@ -2815,6 +2861,72 @@
-         "node": ">=14.0.0"
-       }
-     },
-+    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/core": {
-+      "version": "1.11.1",
-+      "dev": true,
-+      "inBundle": true,
-+      "license": "MIT",
-+      "optional": true,
-+      "dependencies": {
-+        "@emnapi/wasi-threads": "1.2.2",
-+        "tslib": "^2.4.0"
-+      }
-+    },
-+    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/runtime": {
-+      "version": "1.11.1",
-+      "dev": true,
-+      "inBundle": true,
-+      "license": "MIT",
-+      "optional": true,
-+      "dependencies": {
-+        "tslib": "^2.4.0"
-+      }
-+    },
-+    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/wasi-threads": {
-+      "version": "1.2.2",
-+      "dev": true,
-+      "inBundle": true,
-+      "license": "MIT",
-+      "optional": true,
-+      "dependencies": {
-+        "tslib": "^2.4.0"
-+      }
-+    },
-+    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@napi-rs/wasm-runtime": {
-+      "version": "1.1.4",
-+      "dev": true,
-+      "inBundle": true,
-+      "license": "MIT",
-+      "optional": true,
-+      "dependencies": {
-+        "@tybys/wasm-util": "^0.10.1"
-+      },
-+      "funding": {
-+        "type": "github",
-+        "url": "https://github.com/sponsors/Brooooooklyn"
-+      },
-+      "peerDependencies": {
-+        "@emnapi/core": "^1.7.1",
-+        "@emnapi/runtime": "^1.7.1"
-+      }
-+    },
-+    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util": {
-+      "version": "0.10.2",
-+      "dev": true,
-+      "inBundle": true,
-+      "license": "MIT",
-+      "optional": true,
-+      "dependencies": {
-+        "tslib": "^2.4.0"
-+      }
-+    },
-+    "node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib": {
-+      "version": "2.8.1",
-+      "dev": true,
-+      "inBundle": true,
-+      "license": "0BSD",
-+      "optional": true
-+    },
-     "node_modules/@tailwindcss/oxide-win32-arm64-msvc": {
-       "version": "4.3.3",
-       "resolved": "https://registry.npmjs.org/@tailwindcss/oxide-win32-arm64-msvc/-/oxide-win32-arm64-msvc-4.3.3.tgz",
-@@ -5769,6 +5881,13 @@
+@@ -5769,6 +5815,13 @@
        "integrity": "sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==",
        "license": "MIT"
      },
@@ -1045,10 +972,10 @@ index 0000000000000000000000000000000000000000..ffd7abe12e530ff9beea4b69a3e6f25f
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/server-profile.test.ts b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..473b73e99c8bf9c320b6ade9ab09706babb1c33b
+index 0000000000000000000000000000000000000000..c0a7826f5deeae11fd0070fa7dd270ccc7e72267
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,177 @@
 +import {
 +  mkdtempSync,
 +  readFileSync,
@@ -1169,8 +1096,9 @@ index 0000000000000000000000000000000000000000..473b73e99c8bf9c320b6ade9ab09706b
 +    })
 +  })
 +  it('드라이브 문자는 주소가 아니다', () => {
-+    const { environment } = profile({ cwd: resolve('/work'), env: { OPENCODE_DB: 'c:a.db' } })
-+    expect(environment.OPENCODE_DB).toBe(resolve('/work', 'c:a.db'))
++    const cwd = resolve('/work')
++    const { environment } = profile({ cwd, env: { OPENCODE_DB: 'c:a.db' } })
++    expect(environment.OPENCODE_DB).toBe(resolve(cwd, 'c:a.db'))
 +  })
 +  it('메모리 DB는 경로가 아니다', () => {
 +    expect(profile({ env: { OPENCODE_DB: ':memory:' } }).environment.OPENCODE_DB).toBe(':memory:')
