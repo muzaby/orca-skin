@@ -238,8 +238,13 @@ async function open(text: string, promptUuid: string, extra: Partial<TurnRequest
   const until = async (): Promise<void> => {
     await vi.waitFor(
       () => {
-        const last = notes.at(-1)?.update
-        if (last?.sessionUpdate !== 'state_update' || last.state !== 'idle')
+        // 0368: 하위 세션의 idle 이 채널 세션의 idle 보다 먼저 온다 — 채널 세션(첫 갱신의 세션)의 idle 만 끝으로 본다.
+        const last = notes.at(-1)
+        if (
+          last?.sessionId !== notes[0]?.sessionId ||
+          last?.update.sessionUpdate !== 'state_update' ||
+          last.update.state !== 'idle'
+        )
           throw new Error(notes.map((note) => note.update.sessionUpdate).join(' | '))
       },
       { timeout: 60_000, interval: 50 }
