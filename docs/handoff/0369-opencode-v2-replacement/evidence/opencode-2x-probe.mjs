@@ -42,7 +42,10 @@ const LIFTED = { policies: [{ action: AUTO, resource: '*', effect: 'allow' }] }
 // PowerShell·cmd·sh에서 같은 뜻인 명령
 const append = (file) => ({
   name: 'shell',
-  args: { command: `node -e "require('fs').appendFileSync('${file}','x')"`, description: 'probe' }
+  args: {
+    command: `node -e "require('fs').appendFileSync('${file.replaceAll('\\', '/')}','x')"`,
+    description: 'probe'
+  }
 })
 
 // OpenAI 호환 모의 모델. reply(body, n) → { text } | { tool } | { usage }
@@ -467,5 +470,9 @@ const work = async () => {
 await Promise.all([work(), work()])
 await sleep(500) // Windows는 서버가 끝난 직후 폴더가 잠겨 있을 수 있다
 for (const home of homes)
-  rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
+  try {
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
+  } catch (error) {
+    console.log(`정리 | 지우지 못한 폴더 ${error.code}`)
+  }
 process.exit(0)
