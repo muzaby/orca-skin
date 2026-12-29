@@ -1,7 +1,8 @@
-// 0369 plan §8 정정의 재현 도구 — 모의 모델과 빈 홈 폴더로 돌아 사용자의 OpenCode 설정·DB를 건드리지 않는다.
+// 0369 plan §5·§6·§8의 재현 도구 — 모의 모델과 빈 홈 폴더로 돌아 사용자의 OpenCode 설정·DB를 건드리지 않는다.
 //
 //   npm i --prefix <폴더> @opencode/client@2.6.7 @opencode/cli@2.6.7
-//   node opencode-2x-probe.mjs <폴더> [policy|filter|compaction|instructions|corrected|double-run …]   (생략하면 전부)
+//   node opencode-2x-probe.mjs <폴더> [경우 …]   (생략하면 전부 — 두 개씩 함께 돈다)
+//   경우: deny policy filter compaction instructions corrected double-run crash
 //
 // 다른 CLI 버전은 OPENCODE_BIN=<실행 파일>로 넘긴다. 판정하지 않고 측정한 값만 한 줄씩 낸다.
 import { spawn } from 'node:child_process'
@@ -146,8 +147,14 @@ async function serve(at, content, file) {
   let sent = 0
   return {
     client,
-    newSession: async () =>
-      (await client.session.create({ location: { directory: at.project }, title: 'probe' })).id,
+    newSession: async (agent) =>
+      (
+        await client.session.create({
+          location: { directory: at.project },
+          title: 'probe',
+          ...(agent ? { agent } : {})
+        })
+      ).id,
     send: (sessionID, text) =>
       client.session.prompt({
         sessionID,
@@ -159,6 +166,11 @@ async function serve(at, content, file) {
     allow: (sessionID, request) =>
       client.permission.reply({ sessionID, requestID: request.id, decision: 'once' }),
     idle: (sessionID) => until(async () => !(await client.session.active())[sessionID]),
+    kill: () =>
+      new Promise((done) => {
+        child.once('exit', done)
+        child.kill('SIGKILL')
+      }),
     close: async () => {
       const exited = new Promise((done) => child.once('exit', done))
       child.stdin.end()
@@ -167,7 +179,60 @@ async function serve(at, content, file) {
   }
 }
 
+// 터미널에서 OpenCode를 켜면 함께 뜨는 CLI의 백그라운드 서버
+const terminal = (at) =>
+  spawn(BIN, ['serve', '--service'], {
+    cwd: at.project,
+    env: at.env,
+    stdio: 'ignore',
+    windowsHide: true
+  })
+// append('ran.txt')가 실행된 횟수
+const ran = (at) =>
+  existsSync(join(at.project, 'ran.txt'))
+    ? readFileSync(join(at.project, 'ran.txt'), 'utf8').length
+    : 0
+
 const cases = {
+  // §5: 사용자가 금지한 작업을 묻지 않고 거절하는가. 마지막 줄은 금지하지 않은 명령(대조)
+  async deny() {
+    const make = (path) => ({ name: 'write', args: { path, content: 'x' } })
+    for (const [kind, permission, agent, folder, tool] of [
+      ['명령', { bash: { 'node *': 'deny' } }, undefined, 'project', () => append('made.txt')],
+      ['도구', { edit: 'deny' }, undefined, 'project', make],
+      ['폴더 밖 접근', { external_directory: 'deny' }, undefined, 'outside', make],
+      ['계획 에이전트의 파일 수정', {}, 'plan', 'project', make],
+      ['금지하지 않은 명령', {}, undefined, 'project', () => append('made.txt')]
+    ]) {
+      const at = world()
+      const made = join(at.home, folder, 'made.txt')
+      mkdirSync(join(at.home, folder), { recursive: true })
+      write(at.global, { permission })
+      const file = join(at.home, 'orca-policy.json')
+      write(file, { policies: POLICIES })
+      const model = await mockModel((body) =>
+        body.messages.at(-1).role === 'tool' ? { text: 'done' } : { tool: tool(made) }
+      )
+      const server = await serve(at, { ...engine(model.url), policies: POLICIES }, file)
+      const id = await server.newSession(agent)
+      await server.send(id, 'go')
+      const asked = new Set()
+      await until(async () => {
+        const request = await server.pending(id)
+        if (request && !asked.has(request.id)) {
+          asked.add(request.id)
+          await server.allow(id, request)
+        }
+        return model.requests.length > 1 && !(await server.client.session.active())[id]
+      })
+      console.log(
+        `deny | ${kind} | 승인 요청 ${asked.size}회 | ${existsSync(made) ? '실행됨' : '실행되지 않음'}`
+      )
+      await server.close()
+      model.close()
+    }
+  },
+
   // C-02: 모델이 답변 중에 프로젝트 opencode.json으로 승인을 끌 수 있는가 · 정책 파일이 지워지면 어떻게 되는가
   async policy() {
     for (const place of ['주입 설정만', '파일만', '파일과 주입 설정'])
@@ -347,31 +412,59 @@ const cases = {
     const id = await server.newSession()
     await server.send(id, 'go')
     const request = await until(() => server.pending(id))
-    const ran = () =>
-      existsSync(join(at.project, 'ran.txt'))
-        ? readFileSync(join(at.project, 'ran.txt'), 'utf8').length
-        : 0
-    const before = ran()
-    const terminal = spawn(BIN, ['serve', '--service'], {
-      cwd: at.project,
-      env: at.env,
-      stdio: 'ignore',
-      windowsHide: true
-    })
-    await until(ran, 10_000)
-    const byTerminal = ran()
+    const before = ran(at)
+    const cli = terminal(at)
+    await until(() => ran(at), 10_000)
+    const byTerminal = ran(at)
     await server.allow(id, request).catch(() => undefined)
-    await until(() => ran() > byTerminal, 5000)
+    await until(() => ran(at) > byTerminal, 5000)
     console.log(
-      `double-run | 승인 전 ${before}회 → 터미널 서버를 켠 뒤 ${byTerminal}회 → Orca에서 승인한 뒤 ${ran()}회 실행`
+      `double-run | 승인 전 ${before}회 → 터미널 서버를 켠 뒤 ${byTerminal}회 → Orca에서 승인한 뒤 ${ran(at)}회 실행`
     )
-    terminal.kill()
+    cli.kill()
     await server.close()
     model.close()
+  },
+
+  // §6: 승인을 기다리던 앱이 죽은 뒤 터미널을 켜면 끊긴 명령이 실행되는가 · 앱에서 먼저 이어 쓰면 막히는가
+  async crash() {
+    for (const next of ['바로 터미널을 켬', '앱을 다시 켜 다음 질문을 보낸 뒤 터미널을 켬']) {
+      const at = world()
+      const model = await mockModel((body) => {
+        const last = body.messages.at(-1)
+        const answer = last.role === 'tool' || JSON.stringify(last.content).includes('NEXT')
+        return answer ? { text: 'done' } : { tool: append('ran.txt') }
+      })
+      write(at.global, { model: 'mock/m1', ...engine(model.url) }) // 터미널도 같은 모델을 쓴다
+      const open = () => serve(at, { ...engine(model.url), policies: POLICIES })
+      const server = await open()
+      const id = await server.newSession()
+      await server.send(id, 'go')
+      await until(() => server.pending(id))
+      await server.kill()
+      if (next.startsWith('앱을')) {
+        const again = await open()
+        const sent = model.requests.length
+        await again.client.session.prompt({ sessionID: id, text: 'NEXT', delivery: 'queue' })
+        await until(() => model.requests.length > sent)
+        await again.idle(id)
+        await again.close()
+      }
+      const before = ran(at)
+      const cli = terminal(at)
+      await until(() => ran(at) > before, 8000)
+      console.log(`crash | ${next} | 끊긴 명령: 켜기 전 ${before}회 → 켠 뒤 ${ran(at)}회 실행`)
+      cli.kill()
+      model.close()
+    }
   }
 }
 
-for (const name of picked.length ? picked : Object.keys(cases)) await cases[name]()
+const queue = picked.length ? picked : Object.keys(cases)
+const work = async () => {
+  while (queue.length) await cases[queue.shift()]()
+}
+await Promise.all([work(), work()])
 await sleep(500) // Windows는 서버가 끝난 직후 폴더가 잠겨 있을 수 있다
 for (const home of homes)
   rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
