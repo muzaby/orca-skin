@@ -1616,10 +1616,11 @@ index 0000000000000000000000000000000000000000..c70254bc4c297206d503218f24cf925c
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/channel.test.ts b/app/src/agent/adapters/opencode/v2/channel.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f7f5163f27bc344331dc58e379e900a0d02ef6f4
+index 0000000000000000000000000000000000000000..f9c7e4a1792e4a80286f89ba5888ac93453d48be
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/channel.test.ts
-@@ -0,0 +1,503 @@
+@@ -0,0 +1,502 @@
++import { pathToFileURL } from 'node:url'
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 +import { reportError } from '../../../../node/infra/error-report'
 +import { acpChildSession } from '../../common/acp-content'
@@ -1780,7 +1781,7 @@ index 0000000000000000000000000000000000000000..f7f5163f27bc344331dc58e379e900a0
 +      _meta: { 'com.orcinus-orca/prelude': true },
 +      prompt: [
 +        { type: 'text', text: '앞' },
-+        { type: 'resource_link', uri: 'file:///work/a.txt', name: 'a.txt' }
++        { type: 'resource_link', uri: pathToFileURL('/work/a.txt').href, name: 'a.txt' }
 +      ]
 +    })
 +    const answers = await Promise.all([first, c.send('본문')])
@@ -1810,17 +1811,15 @@ index 0000000000000000000000000000000000000000..f7f5163f27bc344331dc58e379e900a0
 +
 +  it('첨부는 파일로 넘긴다', async () => {
 +    const c = open()
++    const memo = { uri: pathToFileURL('/work/메모.txt').href, name: '메모.txt' }
 +    await c.send('', {
 +      prompt: [
 +        { type: 'text', text: '봐줘' },
-+        { type: 'resource_link', uri: 'file:///work/%EB%A9%94%EB%AA%A8.txt', name: '메모.txt' },
++        { type: 'resource_link', ...memo },
 +        { type: 'image', data: 'QUJD', mimeType: 'image/png' }
 +      ]
 +    })
-+    expect(prompts()[0].files).toMatchObject([
-+      { uri: 'file:///work/%EB%A9%94%EB%AA%A8.txt', name: '메모.txt' },
-+      { uri: 'data:image/png;base64,QUJD' }
-+    ])
++    expect(prompts()[0].files).toMatchObject([memo, { uri: 'data:image/png;base64,QUJD' }])
 +  })
 +
 +  it.each([
@@ -4347,10 +4346,10 @@ index be1b74003bb6abc2ef6e3f2502ff4841aec37205..44a84e7c15249887682896ff4c66652e
    private stop(entry: Entry): Promise<void> {
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4c2b28ef0eba4a10e786b2621aaf2a0f90c89e6b
+index 0000000000000000000000000000000000000000..551ea0e11d76d690813e6c2f1cfeebbe2dbec045
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -0,0 +1,1161 @@
+@@ -0,0 +1,1162 @@
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 +import type { ApprovalResolution } from '../../../../shared/ipc'
 +import { acpPromptUnsent } from '../../common/acp-port'
@@ -5382,6 +5381,7 @@ index 0000000000000000000000000000000000000000..4c2b28ef0eba4a10e786b2621aaf2a0f
 +    await until(() => called('job.list').length)
 +    expect(log()).toEqual([])
 +    deliver('auto')
++    await until(() => log().length)
 +    expect(log()).toEqual(['inserted auto', 'running'])
 +  })
 +
