@@ -1,8 +1,9 @@
 // 0370 IT-02 — 설치된 OpenCode를 판정하는 규칙과 화면에 알리는 이유의 경계(보호 시험 · 설계 턴 작성, 구현자
 // 수정 불가). 폴더 모양과 파일의 첫 바이트, `--version`의 출력은 npm·bun으로 설치해 본 그대로다(plan §8).
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, isAbsolute, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionAdapter } from '../../../../node/adapters/common/types'
 import { AdapterRegistry } from '../../common/registry'
@@ -67,16 +68,16 @@ describe('찾기', () => {
     expect(findOpenCodeCli(script, path('bin'), 'win32')).toBeUndefined()
   })
 
-  // 임시 폴더가 다른 드라이브에 있으면 상대 경로로 적을 수 없다
-  it.skipIf(isAbsolute(relative(process.cwd(), tmpdir())))(
-    '상대 경로는 쓰지 않는다 — 앱의 작업 폴더에 있는 파일을 실행하게 된다',
-    () => {
-      const program = relative(process.cwd(), put(PROGRAM.linux, 'bin', 'opencode'))
-      expect(findOpenCodeCli(program, {}, 'linux')).toBeUndefined()
-      const PATH = ['', dirname(program)].join(delimiter)
-      expect(findOpenCodeCli(undefined, { PATH }, 'linux')).toBeUndefined()
-    }
-  )
+  it('상대 경로는 쓰지 않는다 — 앱의 작업 폴더에 있는 파일을 실행하게 된다', () => {
+    // 임시 폴더는 다른 드라이브일 수 있어, 작업 폴더에서 상대 경로로 닿는 `adapters/opencode`를 쓴다
+    const program = relative(process.cwd(), fileURLToPath(new URL('..', import.meta.url)))
+    const directory = dirname(program)
+    expect(isAbsolute(program)).toBe(false)
+    expect(existsSync(join(directory, 'opencode'))).toBe(true)
+    expect(findOpenCodeCli(program, {}, 'linux')).toBeUndefined()
+    const PATH = ['', directory].join(delimiter)
+    expect(findOpenCodeCli(undefined, { PATH }, 'linux')).toBeUndefined()
+  })
 
   it('PATH가 없으면 없는 것이다', () => {
     expect(findOpenCodeCli(undefined, {}, 'linux')).toBeUndefined()
