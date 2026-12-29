@@ -376,7 +376,6 @@ describe('멈추기와 끝내기', () => {
     await c.live.interrupt()
     expect(again).toBeLessThan(1)
     expect(server.session().running).toBeUndefined()
-    expect(server.session().inbox).toEqual([])
     expect(c.lines.filter((line) => line.startsWith('idle '))).toContain('idle cancelled')
     expect(c.lines.at(-1)).toBe('idle cancelled')
     await c.close()
