@@ -11,14 +11,14 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-29 |
 | 매핑 | 사용자가 첨부한 설계(2026-12-29 · 저장소에는 없음)의 1단계. 이하 "첨부 설계". Claude SDK 교체는 [0368](../0368-sdk-update-0-3-358/plan.md)로 나눴다 |
-| 상태 | **DRAFT** — 사용자 결정이 모두 끝났다(D-009 ~ D-013). 하위 handoff(§11)를 차례로 READY로 만든다 |
+| 상태 | **DRAFT** — 사용자 결정이 모두 끝났다(D-009 ~ D-013). 하위 handoff(§11)를 차례로 READY로 만든다. 첫 번째인 서버는 [0370](../0370-opencode-v2-server/plan.md)이다 |
 | 기준 트리 | `52085701` |
 | V mode | 이 문서는 결정·정정·분할만 갖는다. V·보호 시험·`gate.json`은 하위 handoff(§11)가 각자 갖는다 |
 | 구현 주체 | Claude(의존성 교체 — 비기능). 사용자가 바꿀 수 있다 |
 
 ## 검토 결론
 
-**조건부 타당하다.** 어댑터를 옆에 새로 만들고 마지막에 바꿔 끼우는 구조는 맞고, 1단계의 핵심 동작은 OpenCode 2.6.7에서 재현됐다(§8 표 A). 첨부 설계와 실제가 다른 것이 14건 있어 고칠 방법과 함께 적었다(§8 표 B).
+**조건부 타당하다.** 어댑터를 옆에 새로 만들고 마지막에 바꿔 끼우는 구조는 맞고, 1단계의 핵심 동작은 OpenCode 2.6.7에서 재현됐다(§8 표 A). 첨부 설계와 실제가 다른 것이 18건 있어 고칠 방법과 함께 적었다(§8 표 B).
 
 가장 무거운 것은 C-02다. 적힌 대로 만들면 받은 저장소의 설정 파일이나 답변 중인 모델이 승인을 끌 수 있다. 지금 1.x에서는 그렇지 않다(1.18.27 실측).
 
@@ -77,7 +77,7 @@
 | 요구가 증상이 아니라 원인을 겨냥하는가 | 타당 | 2.x는 서버 API·클라이언트가 새 계약이다(공식 이전 안내서) |
 | 이미 기존 코드가 충족하는가 | 아니오 | `CLI_VERSION`이 1.x만 받는다(`v1/server.ts:18`) |
 | 더 작은 해법이 있는가 | 없음 | 1.x와 2.x를 함께 지원하면 어댑터를 두 벌 유지해야 하고 D-001과 어긋난다 |
-| 선행 자료의 주장을 코드와 대조했는가 | 했다. 재현 14건 · 정정 14건 | §8 표 A · 표 B |
+| 선행 자료의 주장을 코드와 대조했는가 | 했다. 재현 14건 · 정정 18건 | §8 표 A · 표 B |
 | 기존 결정과 충돌하는가 | 첨부 설계의 표에 없던 두 건(0289 D21·D28)을 더 찾았다 | §16 |
 
 - 사용자에게 올릴 결정: 없음.
@@ -144,7 +144,7 @@
 
 1. 1단계의 하위 handoff 일곱 개가 PASS다(OpenCode 여섯 · Claude MCP 대기). Claude MCP 대기와 0368은 먼저 배포해도 된다.
 2. 전체 시험과 Windows 설치본 실기를 통과했다(§7 전환).
-3. 아직 재지 않은 것을 확인했다. Windows에서 실행 파일 찾기 · 서버 끝내기 · 한글 경로와 경로 비교 · 폴더를 여는 시간 · 정책과 도구 설정, 실제 제공자에서 스트리밍 · 오류 분류 · 문맥 사용량 · 압축이다.
+3. 아직 재지 않은 것을 확인했다. 실제 제공자에서 스트리밍 · 오류 분류 · 문맥 사용량 · 압축이다. Windows에서 볼 것은 GitHub의 러너에서 쟀다(§8).
 4. 릴리스 노트(`docs/guides/release-operations.md`)에 아래 표와 C-05·C-06·C-07을 적었다.
 
 | 알려진 한계 | 일어나는 일 | 릴리스 노트에 적을 것 |
@@ -162,8 +162,8 @@
 |---|---|---|
 | 플러그인 | 없음(D-008). 주입 설정의 `plugins`는 OpenCode에 들어 있는 도구를 이름으로 켜고 끄는 목록이며 외부 코드를 받지 않는다 | — |
 | 사용자의 `opencode.json` · 프로젝트 파일 · PC의 환경 변수 | 고치지 않는다(0282 D-030). 설정과 비밀번호는 앱이 띄운 서버 프로세스의 환경 변수로만 넘긴다 | — |
-| 앱 데이터 폴더의 새 파일 | ① 승인 정책(서버 프로필마다 하나). 없으면 저장소나 모델이 승인을 끌 수 있다(C-02) ② 공통 지시문(D-013). 2.x의 `instructions`는 파일·글롭·주소만 받는다(공식 설정 문서). 비밀값은 넣지 않는다 | 앱 |
-| CLI 설치 | OpenCode CLI 2.4.6 이상이 있어야 한다. 지금처럼 앱은 설치하지 않고 안내만 한다. npm으로 1.x를 쓰던 PC는 `opencode-ai`를 먼저 지운다(C-06) | 사용자 · 한 번 |
+| 앱 데이터 폴더의 새 파일 | ① 승인 정책(내용이 같으면 한 파일). 없으면 저장소나 모델이 승인을 끌 수 있다(C-02) ② 공통 지시문(D-013). 2.x의 `instructions`는 파일·글롭·주소만 받는다(공식 설정 문서). 비밀값은 넣지 않는다 | 앱 |
+| CLI 설치 | OpenCode CLI 2.4.6 이상이 있어야 한다. 지금처럼 앱은 설치하지 않고 안내만 한다. npm으로 1.x를 쓰던 PC는 `opencode-ai`를 먼저 지운다(C-06). 앱을 켜 둔 채로 CLI를 업데이트해도 된다(C-08) | 사용자 · 한 번 |
 | 앱에 들어가는 패키지 | `@opencode-ai/sdk` → `@opencode/client`, Claude Agent SDK 0.3.358(0368). 설치본에 들어 있다 | 빌드 |
 | 2.x CLI가 스스로 만드는 것 | `~/.cache/opencode/bin`에 보조 실행 파일을 푼다 — `opencode-pty`(3.6 MB), PC에 ripgrep이 없으면 `rg`(5.2 MB). 둘 다 CLI 안에 들어 있어 내려받지 않는다. 기존 DB에는 2.x 표가 더해지고 1.x 대화가 한 번 옮겨진다 | CLI |
 | 네트워크 | 모델 목록을 `models.opencode.ai`에서 받는다. 1.18.27도 같은 곳에 접속한다. 폴더를 열 때 이 PC의 1234·11434·8000번 포트(로컬 모델 서버)를 한 번씩 확인한다 | CLI |
@@ -190,7 +190,7 @@
 
 하위 handoff마다 끝났다고 볼 조건이다. 각 handoff가 이것을 AC와 보호 시험으로 옮긴다. **굵은 글씨**는 첨부 설계에 없거나 바뀐 조건이다.
 
-**서버**
+**서버** — [0370](../0370-opencode-v2-server/plan.md) §7이 AC로 옮겼다
 
 1. 2.4.6과 고정 버전을 띄우고 닫은 뒤 남은 프로세스 0개
 2. 1.x · 낮은 2.x · 없음 · 설치 스크립트 미실행이면 서버를 띄우지 않고 원인별로 안내
@@ -199,7 +199,7 @@
 5. 이벤트 연결을 끊었다 이어도 본문 누락·중복 0건
 6. 세션이 없는 폴더만 60초 뒤에 닫히고, 같은 폴더의 두 번째 대화는 다시 준비하지 않음
 7. **MCP 10개 중 7개가 고장나도 서버가 MCP를 기다리는 시간이 2초를 넘지 않음**(전체 시간은 기록만)
-8. **Windows에서 서버가 떠 있는 동안에도 CLI 업데이트가 됨**
+8. **Windows에서 서버가 떠 있는 동안에도 CLI 업데이트가 됨** — 된다(C-08)
 
 **채널과 권한**
 
@@ -242,6 +242,7 @@
 1. 앱 코드에 `@opencode-ai/sdk` 0건, **`adapters/opencode/v1` 경로 0건, `ALLOWED.m.unreached`의 새 어댑터 등록 0건**
 2. 전체 시험과 Windows 설치본 실기 통과
 3. 문서(§18)와 릴리스 노트(§6)
+4. **쓸 수 없는 CLI면 까닭과 할 일이 화면에 함께 보임** — 지금 화면은 사유마다 한 문장만 보인다(`HarnessUnavailableNotice.tsx:21`). 할 일의 글은 0370이 만든다
 
 **Claude MCP 대기**
 
@@ -257,10 +258,10 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 
 ## 8. Research — 첨부 설계의 주장과 실제
 
-- 환경: Linux 컨테이너 · 모의 모델 · 비운 홈 폴더 · CLI 2.6.7·2.4.6·1.18.27 · 클라이언트 2.6.7.
-- 재지 않은 것: **Windows · 실제 제공자 · Electron 안에서의 실행 · 사용자 PC의 시간.** 첨부 설계의 2단계 동작도 재현하지 않았다.
-- 표 A는 2.6.7에서 쟀다. 승인·도구 목록·지시문·두 번 실행은 2.4.6에서도 같았다.
-- §5의 표(2.x 칸), §6의 한계, 표 B의 C-01~C-04, D-013, §9의 정정 설정은 [`evidence/opencode-2x-probe.mjs`](evidence/opencode-2x-probe.mjs)로 다시 볼 수 있다(두 버전에서 같은 결과). Windows에서도 돌도록 썼지만 돌려 보지는 않았다.
+- 환경: Linux 컨테이너와 GitHub의 Windows 러너 · 모의 모델 · 비운 홈 폴더 · CLI 2.6.7·2.4.6 · 클라이언트 2.6.7. CLI 1.18.27은 Linux에서만 쟀다.
+- 재지 않은 것: **실제 제공자 · 설치한 앱 안에서의 실행 · 사용자 PC의 시간.** 첨부 설계의 2단계 동작도 재현하지 않았다.
+- 표 A는 Linux의 2.6.7에서 쟀다. Windows의 시간 · 남는 프로세스 · 경로는 0370 §8 표 B에 있다. 승인·도구 목록·지시문·두 번 실행은 2.4.6에서도 같았다.
+- §5의 표(2.x 칸), §6의 한계, 표 B의 C-01~C-04, D-013, §9의 정정 설정은 [`evidence/opencode-2x-probe.mjs`](evidence/opencode-2x-probe.mjs)로 다시 볼 수 있다. 두 버전에서 결과가 같고, Windows 러너에서도 모든 경우가 같았다([실행 52486213832](https://github.com/muzaby/orca-skin/actions/runs/52486213832)).
 
 ### 표 A — 재현된 주장
 
@@ -292,13 +293,17 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 | C-05 | "터미널이 1.x이고 DB가 없으면 띄우지 않는다"를 2단계에 둔다 | 2.x가 DB를 먼저 만들면 1.18.27은 `Database is not empty and has no session table`로 실행되지 않는다. 앱은 PATH의 OpenCode를 쓰므로, 하네스 설정에서 다른 실행 파일을 지정했을 때만 생긴다 | 확인하는 코드는 만들지 않는다(D-001 · D-002). "터미널도 2.x로 바꾼다"를 적는다 | 전환(릴리스 노트) |
 | C-06 | 낮은 버전이면 업데이트를 안내한다 | npm 전역에 1.x(`opencode-ai`)가 있으면 `npm i -g @opencode/cli`가 `EEXIST`로 실패한다. 두 패키지가 같은 명령 이름을 쓴다 | 안내에 `npm uninstall -g opencode-ai`를 먼저 적는다 | 서버 |
 | C-07 | 되돌리면 "2.x에서 만든 대화"는 사본으로 이어진다 | 2.x에서 만든 대화만 그렇다. **1.x에서 만들어 2.x로 이어 쓴 대화**는 1.x 표에 2.x의 내용이 없어서, 되돌린 앱이 Orca 사본에서 그 부분을 지운다(`native-sync.ts:137` `replace`). 코드와 DB로 확인했고 앱에서 재현하지는 않았다 | 릴리스 노트에 적고, 되돌리기 전에 Orca DB를 복사해 두게 한다 | 이력과 저장소 |
-| C-08 | Windows에서 CLI 업데이트가 막히면 하드 링크를 만든다 | 지금은 쉬면 서버가 꺼지지만, 바뀐 뒤에는 트레이에 있는 동안에도 켜져 있다. 실행 중인 파일은 덮어쓸 수 없어 막힐 가능성이 크다(Windows에서 재지 않았다). OpenCode는 자기 공유 서버를 띄울 때만 이 처리를 한다 | "막히면"이 아니라 완료 조건으로 둔다 | 서버 |
+| C-08 | Windows에서 CLI 업데이트가 막히면 하드 링크를 만든다 | 막히지 않는다. 서버가 떠 있는 동안 npm과 bun으로 2.4.6을 2.6.7로 올렸다(Windows 러너) | 하드 링크를 만들지 않는다(0370 D-105) | — |
 | C-09 | 인증 방법을 적지 않았다 | `OPENCODE_PASSWORD` 환경변수 · HTTP Basic · 사용자 이름 `opencode`. 없이 부르면 401 | 계약에 적는다 | 서버 |
 | C-10 | "첫 질문이 3초 안에 모델에 닿는다" | 단독 2.6초, 부하가 있으면 3.8초. 시험이 PC에 따라 흔들린다 | 서버의 MCP 대기 2초로 판정하고 전체 시간은 기록만 한다 | 서버 |
 | C-11 | 바꿀 파일 목록 | 어댑터 밖에서 SDK 이름을 쓰는 파일 11개, `adapters/opencode/v1` 경로를 쓰는 파일 43개가 있다. 새 폴더의 파일은 전환 전까지 도달 불가로 등록해야 검사를 통과한다 | §18 | 전환 · 모든 하위 |
 | C-12 | "여기에 없는 결정은 바꾸지 않는다" | 0289 D21(idle 90초를 바꾸지 않는다)과 D28(정의 변경은 답변이 끝난 뒤 적용)이 바뀌는데 표에 없다 | §16 | 전환(ADR-032) |
 | C-13 | Claude MCP: 다음 질문 0.03초 | 상한만 줄이면 질문마다 2초다 | §6 | Claude MCP 대기 |
 | C-14 | `databasePath`를 없앤다 | 이력의 식별자가 이 경로로 만들어진다(`v1/adapter.ts:373` `sourceKey`). 값이 달라지면 기존 대화의 갱신이 `migration-required`로 멈춘다(`native-sync.ts:119`). 지금 쓰는 `opencode db path`는 2.x에 없다 | `opencode debug paths`의 `db` 값으로 같은 식별자를 만든다. 1.18.27·2.4.6·2.6.7이 같은 경로를 돌려준다 | 이력과 저장소 |
+| C-15 | 설치 스크립트 미실행을 파일 크기로 가린다 | bun이 PATH에 두는 실행 파일도 작아서 크기로 갈리지 않는다 | 파일의 첫 4바이트로 가린다 | 서버 |
+| C-16 | 제한 시간을 넘으면 `taskkill`을 쓴다 | 시간을 적지 않았다. 셸은 앱을 끝낼 때 3초만 기다린다 | 1초로 정한다 | 서버 |
+| C-17 | 폴더의 경로 표기를 다루지 않는다 | Windows에서 같은 폴더를 대소문자만 다르게 적어도 서버는 따로 연다 | 앱이 폴더마다 처음 연 경로 하나만 넘긴다 | 서버 |
+| C-18 | 다시 이은 뒤, 쌓아 둔 이벤트를 읽은 본문 뒤에 적용한다 | 읽은 본문에 이미 든 조각이 한 번 더 붙는다 | 다시 읽은 본문과 끝 이벤트로만 잇는다 | 서버 |
 
 ### 표 C — 전수 조사
 
@@ -324,7 +329,7 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 
 ### 서버에 넘기는 설정 — 정정안
 
-파일은 서버 프로필마다 하나씩 앱 데이터 폴더에 두고, 비밀값은 넣지 않는다. 합친 설정을 2.4.6과 2.6.7에서 돌렸다 — 저장소의 `opencode.json`이 정책을 풀고 다른 제공자만 허용해도 질문이 나가고, 명령을 묻고, 내장 도구는 11개다(probe `corrected`).
+파일은 앱 데이터 폴더에 두고 이름은 내용의 해시로 짓는다. 비밀값은 넣지 않는다. 합친 설정을 2.4.6과 2.6.7에서 돌렸다 — 저장소의 `opencode.json`이 정책을 풀고 다른 제공자만 허용해도 질문이 나가고, 명령을 묻고, 내장 도구는 11개다(probe `corrected`).
 
 ```jsonc
 // ① OPENCODE_CONFIG가 가리키는 Orca의 파일 — 정책 순위: 관리자 > 조직 > 전역 > 이 파일 > 프로젝트 > ②
@@ -354,7 +359,7 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 
 | 순서 | 이름(첨부 설계 번호) | 새 코드(`adapters/opencode/v2/`) | 먼저 끝나야 할 것 |
 |---|---|---|---|
-| 1 | 서버(0368) | `server.ts` · `server-profile.ts` · `native-storage.ts` · `event-hub.ts` · `instance-lifecycle.ts` | 없음 |
+| 1 | 서버(0368) — [0370](../0370-opencode-v2-server/plan.md) READY | `cli.ts` · `server-profile.ts` · `client.ts` · `server.ts` · `event-hub.ts` · `text-feed.ts` · `folders.ts` | 없음 |
 | 2 | 채널과 권한(0369) | `channel.ts` · `events.ts` · `tools.ts` · `approval.ts` · `errors.ts` · `adapter.ts` | 1 |
 | 3 | 목록과 MCP(0370) | `catalog.ts` · `mcp.ts` · `managed-mcp.ts` · `project-settings.ts` | 2 |
 | 3 | 이력과 저장소(0371) | `history.ts` | 2 |
@@ -364,7 +369,7 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 
 ### 테스트 가능성
 
-- 실제 CLI 시험은 `app/scripts/e2e/`에 두고 `ui-thread-rules.mjs`의 `ALLOWED.n.e2e`에 등록한다. 2.4.6과 고정 버전 두 개로 돈다.
+- 실제 CLI 시험은 `app/scripts/e2e/`에 두고 `ui-thread-rules.mjs`의 `ALLOWED.n.e2e`에 등록한다. 2.4.6과 고정 버전 두 개로 돈다. CLI는 0370의 `app/scripts/opencode-cli.mjs`가 준비한다.
 - 고정 버전을 올릴 때마다 `evidence/opencode-2x-probe.mjs`와 "모델에 보이는 도구 목록" 비교를 다시 돌린다. `double-run`과 `crash`의 첫 줄은 알려진 한계를 보여 주는 값이라 판정에 쓰지 않는다. 부 버전은 11월 13일부터 12월 17일까지 네 번 나왔다(2.3.0 · 2.4.0 · 2.5.0 · 2.6.0, npm 배포 기록).
 
 ## 12~15.
@@ -400,7 +405,7 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 |---|---|
 | 승인이 실험 기능(`experimental.tool.auto`) 하나에 달려 있다. 이름이 바뀌면 서버가 오류 없이 버린다 | 유효 확인에 실패하면 질문을 보내지 않는다(§9). 고정 버전을 올릴 때마다 probe를 돌린다 |
 | 1단계만 배포한다. 터미널을 함께 쓰거나, 앱이 비정상 종료한 뒤 터미널을 켜면 명령이 승인 없이 실행될 수 있다 | 사용자 결정(D-009). 릴리스 노트에 적는다(§6) |
-| Windows에서 잰 것이 없다 | 서버 handoff의 첫 작업으로 둔다. 결과가 다르면 뒤의 handoff를 시작하지 않는다 |
+| Windows는 GitHub의 러너에서만 쟀다 | 사용자 PC와 설치본에서 보는 것은 전환의 실기다(§7). 하위 handoff마다 실제 CLI 시험을 러너에서도 돌린다(D-011) |
 | 2.x는 같은 DB 파일에 자기 표를 만들고 1.x 대화를 한 번만 옮긴다. 그 뒤 터미널의 1.x가 쓴 내용은 2.x에 보이지 않는다 | 릴리스 노트에 "터미널도 2.x로 바꾼다"를 적는다 |
 | 1.x로 되돌리면 이어 쓴 대화가 줄어든다(C-07) | 되돌리기를 배포 계획의 안전망으로 세지 않는다 |
 
@@ -411,8 +416,8 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 
 첨부 설계의 파일 표를 기본으로 하고, 거기에 없는 것만 적는다.
 
-- 앱: `app/src/agent/app/harnesses/opencode/prepared-mcp-resources.ts`(오른쪽 패널의 MCP 목록 — 바꿀지 확인 필요) · `app/src/node/adapters/opencode/v1/sdk.test.ts` · `app/electron.vite.config.ts:32`
-- 계약: `app/src/shared/ipc.ts:827` `HarnessUnavailableReason` — 첨부 설계의 "설치 스크립트 미실행"을 더한다. `docs/IPC_CONTRACT.md`도 같은 변경에 넣는다
+- 앱: `app/src/agent/app/harnesses/opencode/prepared-mcp-resources.ts`(오른쪽 패널의 MCP 목록 — 바꿀지 확인 필요) · `app/src/node/adapters/opencode/v1/sdk.test.ts` · `app/electron.vite.config.ts:32`(1.x SDK만 지운다. `@opencode/client`는 `devDependencies`라 번들에 저절로 들어간다)
+- 계약: `app/src/shared/ipc.ts:827` `HarnessUnavailableReason` — 첨부 설계의 "설치 스크립트 미실행"은 0370이 더한다. 할 일의 글을 담는 칸(`HarnessAvailability`)은 전환이 더한다. `docs/IPC_CONTRACT.md`도 같은 변경에 넣는다
 - 검사·도구: `app/eslint.config.mjs` · `app/scripts/{harness-boundary,ui-thread-rules,check-test-budgets}.mjs` · `app/scripts/{execution-boundary,execution-lint,execution-rules,harness-boundary,git-boundary}.test.mjs` · `app/scripts/policy/` 시험 4개 · `app/scripts/smoke-opencode-{retention,startup}.mjs`(앞의 것은 0365 전부터 고장 — INDEX 후보)
 - 문서: `docs/TRD.md:111` · `docs/arch/backend/{overview,adapters,provider-runtime,security}.md` · `docs/arch/frontend/layers.md:109` · `docs/guides/closed-network-extensions.md:1055` · `docs/guides/release-operations.md`(릴리스 노트) · `docs/opencode-sdk-spec.md` · `docs/spec/opencode/` · `app/src/AGENTS.md` · `app/src/data/AGENTS.md:14`
 
@@ -423,7 +428,7 @@ DRAFT라서 `gate.json`이 없다. 하위 handoff마다 600초 안에서 나눈�
 ## READY self-review
 
 - [x] Decision Ledger가 사용자 턴 1~4와 첨부 설계의 요구를 보존한다. 1단계에서 빠지는 요구 9는 사용자 결정(D-009)으로 적었다.
-- [x] 첨부 설계의 주장을 실측했고, 재지 않은 것(Windows · 실제 제공자 · 앱 안)을 적었다.
+- [x] 첨부 설계의 주장을 실측했고, 재지 않은 것(실제 제공자 · 설치한 앱 · 사용자 PC)을 적었다.
 - [x] INDEX 후보와 겹치는 행을 확인했다 — 0364 plan §10(채널에서 흡수) · 0365 D8·D9(전환) · N-0262-3(비범위).
 - [x] 사용자 결정이 모두 정해졌다(OPEN 0건).
-- [ ] 하위 handoff에 V·보호 시험·`gate.json`이 있다.
+- [ ] 하위 handoff에 V·보호 시험·`gate.json`이 있다. 서버(0370)만 있다.
