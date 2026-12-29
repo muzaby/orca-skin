@@ -1,0 +1,63 @@
+# OpenCode 2.x를 배포 타깃과 같은 Windows 러너에서 잰다(0369 D-011) — 하위 handoff의 plan을 쓰기 위한 시험용이다.
+# 판정하지 않고 측정값만 job 로그에 남긴다. 저장소에 쓰지 않으며 비밀값도 쓰지 않는다.
+name: OpenCode 2.x Windows probe
+
+on:
+  push:
+    branches: [claude/fervent-allen-7tqsxp]
+    paths:
+      - '.github/workflows/opencode-2x-windows.yml'
+      - 'docs/handoff/0369-opencode-v2-replacement/evidence/**'
+      - 'docs/handoff/0370-opencode-v2-server/evidence/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opencode-2x-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: server 2.6.7
+            script: 0370-opencode-v2-server/evidence/server-probe.mjs
+            cli: 2.6.7
+            cases: start stop paths folder mcp reconnect
+          - name: server 2.4.6
+            script: 0370-opencode-v2-server/evidence/server-probe.mjs
+            cli: 2.4.6
+            cases: start stop paths folder mcp reconnect
+          - name: npm
+            script: 0370-opencode-v2-server/evidence/server-probe.mjs
+            cli: 2.6.7
+            cases: install update
+          - name: policy 2.6.7
+            script: 0369-opencode-v2-replacement/evidence/opencode-2x-probe.mjs
+            cli: 2.6.7
+            cases: ''
+          - name: policy 2.4.6
+            script: 0369-opencode-v2-replacement/evidence/opencode-2x-probe.mjs
+            cli: 2.4.6
+            cases: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install OpenCode CLI ${{ matrix.cli }} and client 2.6.7
+        shell: bash
+        run: npm install --prefix "$RUNNER_TEMP/opencode" --no-audit --no-fund @opencode/client@2.6.7 @opencode/cli@${{ matrix.cli }}
+
+      - name: Probe
+        shell: bash
+        run: node docs/handoff/${{ matrix.script }} "$RUNNER_TEMP/opencode" ${{ matrix.cases }}
