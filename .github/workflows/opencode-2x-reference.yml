@@ -109,12 +109,19 @@ jobs:
       - name: Rule tests
         if: always() && matrix.part == 'tests'
         working-directory: app
-        run: node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs scripts/harness-boundary.test.mjs
+        shell: bash
+        run: node --test scripts/opencode-v2-*.test.mjs scripts/execution-layout.test.mjs scripts/harness-boundary.test.mjs
 
       - name: Process boundary guard
         if: always() && matrix.part == 'tests'
         working-directory: app
         run: node scripts/check-ui-thread.mjs
+
+      # 1.x 앱이 보관한 대화는 이 경로로 알아본다. 임시 폴더에서 1.x와 2.x의 CLI에 묻는다
+      - name: Storage path of 1.x and 2.x
+        if: always() && matrix.part == 'tests' && matrix.handoff == '0373'
+        working-directory: app
+        run: node ../docs/handoff/0373-opencode-v2-history/evidence/opencode-db-path.mjs
 
       - name: Gate
         if: matrix.part == 'gate'
