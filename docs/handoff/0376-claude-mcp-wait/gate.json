@@ -384,6 +384,33 @@
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-saved-off.test.ts",
       "reason": "AC5 — 꺼짐이 지워지기 전에 CLI를 다시 띄운다",
       "task": "T2"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "extensionControl?.deploymentRevision?.()].join()",
+      "new": "undefined].join()",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/claude-mcp-wiring.contract.test.ts",
+      "reason": "AC2 — MCP의 주소를 고쳐 다시 배포해도 늦던 것을 기다리지 않는다",
+      "task": "T2"
+    },
+    {
+      "id": "M8",
+      "file": "src/agent/app/agent-host/bootstrap.ts",
+      "old": "choiceRevision: () => this.mirror.getAll().nativeExtensionRevision",
+      "new": "choiceRevision: () => this.deployment?.revision",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/claude-mcp-wiring.contract.test.ts",
+      "reason": "AC2 — 형제 자리와 맞바꿈: 껐다 켜도 늦던 것을 기다리지 않는다",
+      "task": "T2"
+    },
+    {
+      "id": "M9",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "mcp = { excluded, unregistered: [], restart: false, waited }",
+      "new": "mcp = { excluded: [], unregistered: [], restart: false, waited }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-options.contract.test.ts",
+      "reason": "AC6 — 상태를 읽지 못했는데 도구를 막지 않는다(0337 D-001)",
+      "task": "T2"
     }
   ],
   "equivalents": [],
