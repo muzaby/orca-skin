@@ -777,6 +777,20 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 - CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npm run lint`(0 errors · 20 existing warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r2 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r3)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 2의 D4 ~ D6을 불변식 단위로 고쳤다. 보호 시험 사본 16개와 `gate.json`은 바꾸지 않았다.<br>- D4([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `resume()`이 `settle(true)` 실패를 잡으면 `reject()`에서 `this.fail(error)`로 세션을 닫고 다시 던진다. 채널은 `retired = true`가 되어 `restart`로 새 세션을 열고, 정리되지 않은 기존 세션으로 다음 질문이 넘어가지 않는다.<br>- D5([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `resend()`는 `this.remove(input.id)`만 보내고 응답에 `requeue()`를 달지 않는다. 실제 재전송(`requeue()`)은 서버의 `session.inbox.cancelled` 알림을 받는 `unmarkMoving()`에서만 실행한다. 취소 알림 없이 이미 답한 입력(`session.inbox.delivered`)은 두 번 보내지 않고, 그사이 멈춰도 입력란으로 돌려주지 않는다.<br>- D6([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `transmit()`이 `this.deps.signal`과 `this.ending.signal`을 결합해 `input.send()`에 넘기고 `untilAborted()`로 경쟁한다(`hand()`와 `requeue()` 공용). 멈춤 5초 만료 등으로 세션이 닫히면 대기 중인 `hand()`도 즉시 풀려 실패로 끝나며, `settled()`로 사전 거부된 `delivered`의 미처리 거부 경고를 막는다.<br>- UT([`session.test.ts`](../../../app/src/agent/adapters/opencode/v2/session.test.ts) +5 → 91케이스, [`channel.test.ts`](../../../app/src/agent/adapters/opencode/v2/channel.test.ts) +2 → 33케이스): `resume()` 5초 만료 시 세션 닫힘·채널 `restart` 전환과 지난 질문 미전송 · 취소 알림 뒤에만 재전송(기존 D1 시험 기대 정정) · 빼기 전 이미 답한 슬래시 명령/글 질문(멈춤 포함) · `session.prompt` 무응답 중 멈춤 5초 뒤 질문 실패 종료 · 이미 끝낸 세션 `hand()` 미전송(`TM-session.ts:218-or4`). |
+| 게이트 결과 | [`evidence/gate/r3.md`](evidence/gate/r3.md) — **PASS** · 559 s / 600 s · 보호 시험 16/16 동일 · pair 11/11 통과(VP-06 70 · VP-07 91 · VP-08 71 · VP-09 80 · VP-10 64 · VP-03 8 · VP-04 1 · VP-05 fail 0 · VP-02 27 · VP-11 92 passed/1 skipped · VP-01 71) · 변이 150개(red 150 · green 0 · SKIP 0) · 찾은 것 없음.<br>첫 실행에서 D6의 `transmit()`이 `ending.signal`로 첫 입력에서 바로 빠져나가면서 `TM-session.ts:218-or4@verify2`가 살아남았고, `입력을 넘긴다`에 이미 끝낸 세션 시험을 추가해 150/150 red · SKIP 0으로 닫았다. |
+| 설계 대비 차이 | 해당 없음 — D-202 · AC19 · AC22 계약을 그대로 지켰고, 등록 변이 문자열과 핵심 자리 18곳도 모두 유지했다. |
+| Product/UX 파생 검토 | 정리 실패한 기존 대화는 `restart`로 새 세션을 열어 지난 질문에 먼저 답하지 않으며, 거부 뒤 이미 답한 입력이 두 번 실행되거나 입력란으로 되돌아가지 않는다. 넘기는 요청이 응답하지 않을 때 멈추면 5초 뒤 실패로 마무리되어 보낸 상태로 남지 않는다. 앱 미연결(D-101)이라 기존 화면 변경은 없다. |
+| 발견 | `transmit()`으로 `hand()`가 `close()` 직후 반환되면서 사전 거부된 `delivered`가 미처리 거부 경고를 낼 수 있어 `settled()`로 처리했다. `npm run lint --fix`가 범위 밖 테스트 11개에 포맷을 적용해 `git checkout`으로 복원했다. |
+
+- 테스트 파일 규칙: 변경 테스트 2파일(`session.test.ts` · `channel.test.ts`) — `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled), 가짜 시계 사용 및 `c.close()` 정리 완료. 보호 사본 16/16 원본 동일.
+- CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npm run lint`(0 errors · 20 existing warnings) · `npx eslint src/agent/adapters/opencode/v2/session.test.ts`(0 errors) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r3 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈

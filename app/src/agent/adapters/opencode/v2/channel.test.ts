@@ -537,3 +537,68 @@ it('어댑터 함수로는 작업을 멈추거나 권한 모드를 바꾸지 않
   await expect(live.setPermissionMode('plan')).rejects.toThrow()
   expect(await live.backgroundTask('t')).toBe(false)
 })
+
+describe('verify 2 회귀 (D4 · D6)', () => {
+  it('D4: 기존 대화의 정리가 5초를 넘기면 채널을 닫고 restart로 돌려보내 지난 질문을 넘기지 않는다', async () => {
+    const existing = server.session('old')
+    existing.inbox.push({
+      id: 'leftover',
+      type: 'user',
+      payload: { text: '남은 질문' },
+      delivery: 'queue'
+    })
+    let hung = true
+    server.before = (name) => {
+      if (name === 'session.active' && hung) {
+        hung = false
+        return new Promise<never>(() => undefined)
+      }
+      return undefined
+    }
+    const c = open({ sessionId: 'old' })
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    try {
+      const first = c.send('새 질문').catch((error) => error)
+      for (let i = 0; i < 20 && !server.calls.includes('session.active'); i++) {
+        await vi.advanceTimersByTimeAsync(10)
+      }
+      expect(server.calls).toContain('session.active')
+      await vi.advanceTimersByTimeAsync(5_100)
+      const err1 = await first
+      expect(acpPromptUnsent(err1)).toBe('restart')
+      const err2 = await c.send('새 질문 둘').catch((error) => error)
+      expect(acpPromptUnsent(err2)).toBe('restart')
+      expect(server.calls.filter((call) => call.startsWith('session.prompt'))).toEqual([])
+      await vi.advanceTimersByTimeAsync(200)
+      await c.close()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('D6: session.prompt가 답하지 않을 때 멈추면 5초 뒤 질문이 실패로 끝난다', async () => {
+    const c = open()
+    await c.send('첫째')
+    await c.idles(1)
+    server.before = (name) =>
+      name === 'session.prompt' ? new Promise<never>(() => undefined) : undefined
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    try {
+      const second = c.send('둘째').catch((error) => error)
+      for (let i = 0; i < 20 && !server.calls.includes('session.prompt 둘째'); i++) {
+        await vi.advanceTimersByTimeAsync(10)
+      }
+      expect(server.calls).toContain('session.prompt 둘째')
+      const stopping = c.live.interrupt()
+      await vi.advanceTimersByTimeAsync(5_100)
+      await stopping
+      const error = await second
+      expect(acpPromptUnsent(error)).toBe('failed')
+      expect(error.message).toBe('OpenCode가 답변을 멈추지 않았습니다.')
+      await vi.advanceTimersByTimeAsync(200)
+      await c.close()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

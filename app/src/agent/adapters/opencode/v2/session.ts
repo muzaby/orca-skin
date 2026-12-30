@@ -185,7 +185,7 @@ export class OpenCodeSession {
 
   /** 쓰던 대화를 연다. 앞서 비정상 종료하며 남긴 입력은 버린다. 두면 다음 질문보다 먼저 답한다. */
   resume(): Promise<void> {
-    return this.settle(true)
+    return this.settle(true).catch((error) => this.reject(error))
   }
 
   /**
@@ -224,7 +224,7 @@ export class OpenCodeSession {
         this.giveBack(handed)
         break
       }
-      handed.sent = input.send(this.deps.signal)
+      handed.sent = this.transmit(input)
       try {
         await handed.sent
       } catch (error) {
@@ -236,7 +236,7 @@ export class OpenCodeSession {
       }
     }
     // 하나가 거절돼도 나머지를 서버에서 뺀 뒤에 알린다. 남겨 두면 다음 질문과 함께 답한다.
-    return { delivered: Promise.allSettled(results).then(() => Promise.all(results)) }
+    return { delivered: settled(Promise.allSettled(results).then(() => Promise.all(results))) }
   }
 
   /** 답변을 멈춘다. 하위 작업은 계속 돈다. */
@@ -655,7 +655,7 @@ export class OpenCodeSession {
   /** 사용자가 승인을 거부해 답변이 멈추면 서버는 기다리던 입력을 그대로 둔다. 빼고 다시 넣어야 답한다. */
   private resend(input: Handed): void {
     input.moving = input.id
-    input.sent = this.remove(input.id).then(() => this.requeue(input))
+    input.sent = this.remove(input.id)
     input.sent.catch((error) => this.fail(error))
   }
 
@@ -852,16 +852,48 @@ export class OpenCodeSession {
     const moving = [...this.handed].find((input) => input.moving === id)
     if (!moving) return false
     moving.moving = undefined
-    if (moving.id === id) moving.waiting = false
+    moving.waiting = false
+    this.requeue(moving)
     return true
   }
 
-  private requeue(input: Handed): Promise<unknown> | undefined {
-    if (!this.handed.has(input) || this.closed) return
+  private requeue(input: Handed): void {
     if (this.stopping || this.halted) return void this.giveBack(input)
     // 서버가 붙인 번호는 다시 넣으면 새 번호로 온다
     if (input.generated) input.id = undefined
-    return input.send(this.deps.signal)
+    input.sent = this.transmit(input)
+    input.sent.catch((error) => this.fail(error))
+  }
+
+  private transmit(input: OpenCodeInput): Promise<unknown> {
+    const signal = AbortSignal.any([this.deps.signal, this.ending.signal])
+    const sent = input.send(signal)
+    sent.catch(() => undefined)
+    return untilAborted(sent, this.ending.signal)
+  }
+
+  private reject(error: unknown): never {
+    this.fail(error)
+    throw error
+  }
+}
+
+function settled<T>(promise: Promise<T>): Promise<T> {
+  promise.catch(() => undefined)
+  return promise
+}
+
+async function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) throw signal.reason
+  let onAbort: (() => void) | undefined
+  const aborted = new Promise<never>((_resolve, reject) => {
+    onAbort = () => reject(signal.reason)
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+  try {
+    return await Promise.race([work, aborted])
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort)
   }
 }
 

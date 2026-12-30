@@ -389,6 +389,14 @@ describe('입력을 넘긴다', () => {
     expect(second).not.toHaveBeenCalled()
   })
 
+  it('이미 끝낸 세션에는 입력을 보내지 않고 돌려준다', async () => {
+    await session.end()
+    const send = vi.fn()
+    const { delivered } = await hand([prompt('질문', { send })])
+    expect(await outcome(delivered)).toBe('retry')
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it('이미 취소된 입력은 보내지 않고, 두었던 지시문을 뺀다', async () => {
     expect(await outcome(hand([prompt('질문')], 'SESSION', () => false))).toBe('retry')
     expect(called('session.prompt')).toEqual([])
@@ -1338,16 +1346,17 @@ describe('verify 1 회귀 (D1~D3)', () => {
     await until(() => server.session(S).entries.size === 0)
   })
 
-  it('D1: 명령 재전송 중 앞 번호 취소가 늦게 와도 새 번호 취소를 삼키지 않는다', async () => {
+  it('D1/D5: 취소 알림이 온 뒤에야 새 번호로 다시 넣고, 새 번호 취소는 돌려준다', async () => {
     const send = vi.fn(async () => undefined)
     const { delivered } = await hand([{ content: [{ type: 'text', text: '/hey 둘' }], send }])
     enqueue('cmd_1')
     emit('session.execution.interrupted', { reason: 'user' })
     await until(() => called('session.inbox.cancel').length === 1)
-    await until(() => send.mock.calls.length === 2)
     expect(called('session.inbox.cancel')).toEqual(['session.inbox.cancel cmd_1'])
-    enqueue('cmd_2')
+    expect(send).toHaveBeenCalledTimes(1)
     emit('session.inbox.cancelled', { inboxID: 'cmd_1' })
+    await until(() => send.mock.calls.length === 2)
+    enqueue('cmd_2')
     emit('session.inbox.cancelled', { inboxID: 'cmd_2' })
     expect(await outcome(delivered)).toBe('retry')
   })
@@ -1657,6 +1666,78 @@ describe('verify 1 회귀 (D1~D3)', () => {
       await until(() => server.session(S).entries.size === 0)
     } finally {
       rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('verify 2 회귀 (D4~D6)', () => {
+  it('D4: resume()이 5초를 넘기면 세션을 닫고 실패를 던진다', async () => {
+    const client = (session as unknown as { deps: OpenCodeSessionDeps }).deps.client
+    client.session.active = vi.fn(() => new Promise<never>(() => undefined)) as never
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    try {
+      const resuming = session.resume().catch((error: Error) => error)
+      await vi.advanceTimersByTimeAsync(4_900)
+      expect(failed).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(100)
+      expect((await resuming)?.message).toBe('OpenCode가 답변을 멈추지 않았습니다.')
+      expect(failed).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('D5: 거부 뒤 빼기 전에 서버가 슬래시 명령을 이미 답했으면 두 번 보내지 않는다', async () => {
+    const send = vi.fn(async () => undefined)
+    const { delivered } = await hand([{ content: [{ type: 'text', text: '/hey 다음' }], send }])
+    enqueue('cmd_1')
+    emit('session.execution.interrupted', { reason: 'user' })
+    await until(() => called('session.inbox.cancel').length === 1)
+    // 서버가 이미 답해 inbox.cancel은 성공했지만 cancelled 대신 delivered가 늦게 온다
+    deliver('cmd_1')
+    expect(await delivered).toEqual(['cmd_1'])
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('D5: 거부 뒤 빼기 전에 서버가 답한 글 질문은 그사이 멈춰도 입력란으로 돌려주지 않는다', async () => {
+    const send = vi.fn(async () => undefined)
+    const { delivered } = await hand([prompt('둘째', { send })])
+    enqueue('둘째')
+    emit('session.execution.interrupted', { reason: 'user' })
+    await until(() => called('session.inbox.cancel').length === 1)
+    const stopping = session.stop()
+    // 서버가 이미 답한 입력의 delivered가 뒤늦게 도착한다
+    deliver('둘째')
+    expect(await outcome(delivered)).toBe('답변')
+    await stopping
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('D6: 넘기는 요청이 답하지 않을 때 멈추면 5초 뒤 채널과 함께 질문도 실패로 끝난다', async () => {
+    let sendSignal: AbortSignal | undefined
+    const send = vi.fn((signal: AbortSignal) => {
+      sendSignal = signal
+      return new Promise<never>(() => undefined)
+    })
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    try {
+      const handing = hand([prompt('질문', { send })])
+      await vi.advanceTimersByTimeAsync(0)
+      expect(send).toHaveBeenCalledOnce()
+      const stopping = session.stop()
+      await vi.advanceTimersByTimeAsync(4_900)
+      expect(failed).not.toHaveBeenCalled()
+      expect(sendSignal?.aborted).toBe(false)
+      await vi.advanceTimersByTimeAsync(200)
+      await stopping
+      const { delivered } = await handing
+      const error = await delivered.catch((err) => err)
+      expect(acpPromptUnsent(error)).toBe('failed')
+      expect(error.message).toBe('OpenCode가 답변을 멈추지 않았습니다.')
+      expect(sendSignal?.aborted).toBe(true)
+      expect(failed).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
     }
   })
 })
