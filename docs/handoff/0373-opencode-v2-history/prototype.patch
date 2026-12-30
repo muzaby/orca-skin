@@ -359,16 +359,39 @@ index c05624f..a859a22 100644
    const { type, status, message, response } = isRecord(error) ? error : {}
    if (status === 403 && isRestrictedFreeTier(message, response))
 diff --git a/app/src/agent/adapters/opencode/v2/events.ts b/app/src/agent/adapters/opencode/v2/events.ts
-index 7a0143e..03f8f96 100644
+index 7a0143e..caf39a8 100644
 --- a/app/src/agent/adapters/opencode/v2/events.ts
 +++ b/app/src/agent/adapters/opencode/v2/events.ts
-@@ -298,5 +298,5 @@ export class OpenCodeAnswer {
+@@ -1,4 +1,6 @@
+ import type { ProviderReportedTelemetry } from '../../../../shared/ipc'
++import type { ReceivedMessageOrigin } from '../../../../shared/session-schedules'
++import { withReceivedInputFormat } from '../../../shared/received-input'
+ import type { HarnessEvent } from '../../common/harness-event'
+ import type { OpenCodeEvent } from './client'
+ import {
+@@ -298,5 +300,21 @@ export class OpenCodeAnswer {
  
  const partKey = (part: OpenCodeTextPart): string => `${part.messageID}/${part.kind}/${part.ordinal}`
  
 -const textOf = (content: readonly { type: string; text?: string }[]): string =>
 +export const textOf = (content: readonly { type: string; text?: string }[]): string =>
    content.flatMap((item) => (item.type === 'text' ? [item.text] : [])).join('\n')
++
++/** 사용자가 쓰지 않은 입력. 실패한 하위 작업의 결과에는 제공자의 원문이 그대로 들어 있어 바꿔 보인다. */
++export function receivedInput({
++  text,
++  metadata
++}: {
++  text: string
++  metadata?: Readonly<Record<string, unknown>>
++}): {
++  text: string
++  origin: ReceivedMessageOrigin
++} {
++  const failed = metadata?.state === 'error'
++  const shown = failed ? text.replace(/>\n[\s\S]*\n</, '>\n하위 작업이 실패했습니다.\n<') : text
++  return { text: shown, origin: withReceivedInputFormat(shown, { kind: 'automatic' }) }
++}
 diff --git a/app/src/agent/adapters/opencode/v2/history.test.ts b/app/src/agent/adapters/opencode/v2/history.test.ts
 new file mode 100644
 index 0000000..ab14c9c
@@ -636,10 +659,10 @@ index 0000000..ab14c9c
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/history.ts b/app/src/agent/adapters/opencode/v2/history.ts
 new file mode 100644
-index 0000000..4542b00
+index 0000000..350b152
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/history.ts
-@@ -0,0 +1,271 @@
+@@ -0,0 +1,270 @@
 +import { createHash } from 'node:crypto'
 +import type { AppMessagePart } from '../../../../shared/ipc'
 +import type {
@@ -649,10 +672,9 @@ index 0000000..4542b00
 +} from '../../../../node/adapters/common/native-history'
 +import type { OpenCodeClient } from './client'
 +import { classifyOpenCodeError, openCodeErrorTag } from './errors'
-+import { textOf } from './events'
++import { receivedInput, textOf } from './events'
 +import type { OpenCodeServer } from './server'
 +import { openCodePathKey } from './server-profile'
-+import { receivedInput } from './session'
 +import type { OpenCodeAssistantMessage, OpenCodeMessage } from './text-feed'
 +import { normalizeOpenCodeTool } from './tools'
 +
@@ -1097,18 +1119,32 @@ index 48e4ee2..44f6780 100644
  function killTree(child: ChildProcess): Promise<void> {
    if (process.platform !== 'win32') {
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index d8fee98..501c4f8 100644
+index d8fee98..3b8e718 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
-@@ -1,6 +1,7 @@
+@@ -1,7 +1,6 @@
  import type { AcpContentBlock, AcpStopReason } from '../../../../shared/acp/v2'
  import type { BackgroundFact } from '../../../../shared/background-task'
  import type { ApprovalResolution, ClassifiedError, PermissionAction } from '../../../../shared/ipc'
-+import type { ReceivedMessageOrigin } from '../../../../shared/session-schedules'
- import { withReceivedInputFormat } from '../../../shared/received-input'
+-import { withReceivedInputFormat } from '../../../shared/received-input'
  import {
    ACP_INTERNAL_ERROR,
-@@ -498,8 +499,8 @@ export class OpenCodeSession {
+   ACP_REQUEST_CANCELLED,
+@@ -14,7 +13,12 @@ import { OpenCodeBackground, type OpenCodeJob } from './background'
+ import type { OpenCodeClient, OpenCodeEvent } from './client'
+ import { classifyOpenCodeError, OpenCodeChannelError, openCodeErrorTag } from './errors'
+ import type { OpenCodeEventHub, OpenCodeHubItem } from './event-hub'
+-import { OpenCodeAnswer, type OpenCodeEventOf, type OpenCodeToolCall } from './events'
++import {
++  OpenCodeAnswer,
++  receivedInput,
++  type OpenCodeEventOf,
++  type OpenCodeToolCall
++} from './events'
+ import type { OpenCodePolicyGuard } from './policy'
+ import { openCodePathKey } from './server-profile'
+ import type { OpenCodeMessage } from './text-feed'
+@@ -498,8 +502,8 @@ export class OpenCodeSession {
        }
        input.result.resolve(id)
      } else if (payload) {
@@ -1119,7 +1155,7 @@ index d8fee98..501c4f8 100644
        const facts = this.background.end(
          String(metadata?.shellID ?? metadata?.childID),
          metadata?.state
-@@ -508,8 +509,8 @@ export class OpenCodeSession {
+@@ -508,8 +512,8 @@ export class OpenCodeSession {
        this.inserted({
          messageId: id,
          nativeMessageId: id,
@@ -1130,22 +1166,14 @@ index d8fee98..501c4f8 100644
        })
      }
    }
-@@ -838,6 +839,12 @@ const unsent = (outcome: 'restart' | 'retry' | 'failed', error: unknown): unknow
+@@ -837,7 +841,3 @@ const unsent = (outcome: 'restart' | 'retry' | 'failed', error: unknown): unknow
+   acpPromptUnsentError(outcome, ACP_REQUEST_CANCELLED, classifyOpenCodeError(error).message, error)
  const CUT = 'OpenCode가 답변을 끝내지 못했습니다. 다시 보내 주세요.'
  const stopped = (): Error => new DOMException('답변이 시작되기 전에 멈췄습니다.', 'AbortError')
- 
+-
 -/** 실패한 하위 작업의 결과에는 제공자의 원문이 그대로 들어 있다. */
 -const failedResult = (text: string): string =>
 -  text.replace(/>\n[\s\S]*\n</, '>\n하위 작업이 실패했습니다.\n<')
-+/** 사용자가 쓰지 않은 입력. 실패한 하위 작업의 결과에는 제공자의 원문이 그대로 들어 있어 바꿔 보인다. */
-+export function receivedInput({ text, metadata }: Pick<Synthetic, 'text' | 'metadata'>): {
-+  text: string
-+  origin: ReceivedMessageOrigin
-+} {
-+  const failed = metadata?.state === 'error'
-+  const shown = failed ? text.replace(/>\n[\s\S]*\n</, '>\n하위 작업이 실패했습니다.\n<') : text
-+  return { text: shown, origin: withReceivedInputFormat(shown, { kind: 'automatic' }) }
-+}
 diff --git a/app/src/agent/adapters/opencode/v2/tools.test.ts b/app/src/agent/adapters/opencode/v2/tools.test.ts
 index 2b47b31..7856413 100644
 --- a/app/src/agent/adapters/opencode/v2/tools.test.ts
