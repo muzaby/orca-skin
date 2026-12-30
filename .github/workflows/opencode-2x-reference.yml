@@ -42,7 +42,8 @@ jobs:
         run: |
           git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=$(git merge-base origin/main HEAD)
           changed=$(git diff --name-only "$BEFORE" HEAD -- 'docs/handoff/037*/gate.json' 'docs/handoff/037*/prototype.patch' 'docs/handoff/037*/tests/*' | cut -d/ -f3 | cut -c1-4)
-          list=$(printf '%s\n' ${CHOSEN:-$changed} | sort -u | awk '$1 >= 372' | jq -Rnc '[inputs | select(. != "")]')
+          # 0376은 OpenCode 교체와 독립이라 claude-mcp-wait-reference.yml이 본다
+          list=$(printf '%s\n' ${CHOSEN:-$changed} | sort -u | awk '$1 >= 372 && $1 != 376' | jq -Rnc '[inputs | select(. != "")]')
           echo "handoffs=$list" | tee -a "$GITHUB_OUTPUT"
 
   reference:
