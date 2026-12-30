@@ -273,13 +273,11 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
       at.script = () => 'ok'
       await c.send('안녕')
       await c.idles(1)
-      expect(
-        at.chats
-          .at(-1)!
-          .tools.map((tool) => tool.function.name)
-          .sort()
-      ).toEqual(
-        'edit glob grep question read shell skill subagent todowrite webfetch write'.split(' ')
+      // 2.7.0부터는 코드 실행이 `webfetch`를 대신한다(0375)
+      const web = Number(version.split('.')[1]) >= 7 ? 'execute' : 'webfetch'
+      const names = at.chats.at(-1)!.tools.map((tool) => tool.function.name)
+      expect(names.sort()).toEqual(
+        `edit glob grep question read shell skill subagent todowrite write ${web}`.split(' ').sort()
       )
       await c.close()
     })
