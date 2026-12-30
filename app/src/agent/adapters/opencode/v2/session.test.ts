@@ -1741,3 +1741,116 @@ describe('verify 2 회귀 (D4~D6)', () => {
     }
   })
 })
+
+describe('verify 3 회귀 (D7)', () => {
+  const commandInput = (text = '둘째'): OpenCodeInput => ({
+    content: [{ type: 'text', text: `/hey ${text}` }],
+    send: (signal) => server.client.session.command({ sessionID: S, name: 'hey', text }, { signal })
+  })
+
+  it.each([
+    ['글 질문', () => prompt('둘째'), (id: string) => expect(id).toBe('둘째')],
+    ['슬래시 명령', () => commandInput('둘째'), (id: string) => expect(id).toMatch(/^msg_/)]
+  ])('D7: 끊긴 사이에 승인을 거부해도 기다리던 %s을 이어서 답한다', async (_label, make, check) => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    const seen: string[] = []
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand([make()], 'SESSION')
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 1)
+    server.disconnect()
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => !server.session(S).running)
+    server.reconnect()
+    const [id] = await delivered
+    await until(() => ended.mock.calls.length === 2)
+    check(id)
+    expect(seen.filter((text) => text.includes('둘째'))).toHaveLength(1)
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D7: 거부 뒤 빼는 중에 끊겨 취소 알림을 놓쳐도 다시 이어지면 질문을 다시 넣어 답한다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    const seen: string[] = []
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')])
+    ).delivered
+    const { delivered } = await hand([prompt('둘째')])
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 1)
+    let cut = false
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel' && !cut) {
+        cut = true
+        server.disconnect()
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => cut && server.session(S).inbox.length === 0)
+    server.reconnect()
+    expect(await delivered).toEqual(['둘째'])
+    await until(() => ended.mock.calls.length === 2)
+    expect(seen.filter((text) => text === '둘째')).toHaveLength(1)
+  })
+
+  it('D7: 빼는 중 끊긴 사이에 서버가 이미 답한 입력은 다시 이어져도 중복 재전송하지 않는다', async () => {
+    let calls = 0
+    const send = vi.fn(async () => {
+      calls += 1
+    })
+    const { delivered } = await hand([prompt('둘째', { send })])
+    enqueue('둘째')
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel') server.disconnect()
+      return undefined
+    }
+    emit('session.execution.interrupted', { reason: 'user' })
+    await until(() => called('session.inbox.cancel').length === 1)
+    // 끊긴 사이 서버가 이미 배달해 메시지로 남아 있는 상태
+    server.session(S).messages.push({
+      id: '둘째',
+      type: 'user',
+      text: '둘째',
+      time: { created: server.now() }
+    })
+    server.reconnect()
+    expect(await delivered).toEqual(['둘째'])
+    expect(calls).toBe(1)
+  })
+
+  it('D7/N8: 다시 넣기가 실패하면 세션을 닫고 질문이 실패로 끝난다', async () => {
+    let calls = 0
+    const send = vi.fn(async () => {
+      calls += 1
+      if (calls === 2) throw new Error('재전송 실패')
+    })
+    const { delivered } = await hand([prompt('둘째', { send })])
+    enqueue('둘째')
+    emit('session.execution.interrupted', { reason: 'user' })
+    await until(() => called('session.inbox.cancel').length === 1)
+    emit('session.inbox.cancelled', { inboxID: '둘째' })
+    const error = await delivered.catch((err) => err)
+    expect(acpPromptUnsent(error)).toBe('failed')
+    expect(error.message).toBe('재전송 실패')
+    expect(failed).toHaveBeenCalledOnce()
+  })
+})

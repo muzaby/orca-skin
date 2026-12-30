@@ -774,8 +774,8 @@ export class OpenCodeSession {
     for (const item of inbox) this.enqueued(item.id, item as InboxItem)
     for (const track of this.recovering()) await this.reread(track)
     for (const input of handed) {
-      input.moving = undefined
-      if (!inbox.some(({ id }) => id === input.id)) this.giveBack(input)
+      if (!this.handed.has(input) || inbox.some(({ id }) => id === input.id)) continue
+      this.missing(input)
     }
     for (const track of this.tracks()) {
       const input = { sessionID: track.sessionID }
@@ -858,6 +858,7 @@ export class OpenCodeSession {
   }
 
   private requeue(input: Handed): void {
+    if (this.closed) return
     if (this.stopping || this.halted) return void this.giveBack(input)
     // 서버가 붙인 번호는 다시 넣으면 새 번호로 온다
     if (input.generated) input.id = undefined
@@ -875,6 +876,21 @@ export class OpenCodeSession {
   private reject(error: unknown): never {
     this.fail(error)
     throw error
+  }
+
+  private missing(input: Handed): void {
+    if (!input.moving) return this.giveBack(input)
+    if (!this.hasCancel(input.moving)) this.unmarkMoving(input.moving)
+  }
+
+  private hasCancel(id: string): boolean {
+    return this.queue.some(
+      (item) =>
+        item.type === 'event' &&
+        item.event.type === 'session.inbox.cancelled' &&
+        item.event.data.inboxID === id &&
+        sessionOf(item.event) === this.root.sessionID
+    )
   }
 }
 

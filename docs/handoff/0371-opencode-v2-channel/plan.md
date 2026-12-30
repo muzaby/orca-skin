@@ -791,6 +791,20 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 - CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npm run lint`(0 errors · 20 existing warnings) · `npx eslint src/agent/adapters/opencode/v2/session.test.ts`(0 errors) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r3 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r4)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 3의 D7과 N8 권고를 불변식 단위로 고쳤다. 보호 시험 사본 16개와 `gate.json`은 바꾸지 않았다.<br>- D7([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `recover()`가 `reread()` 뒤 `handed`를 정리할 때 이미 배달되어 `this.handed`에서 빠졌거나 서버 `inbox`에 남아 있는 입력은 그대로 두고 `moving` 표시를 지우지 않는다(끊긴 사이 거부 시 `resend()`가 방금 표시한 `moving` 유지). 목록에도 없고 답변에도 들어가지 않은 입력은 `missing()`으로 넘겨, `moving`이 없으면 `giveBack()`, `moving`이 있으면 대기 큐(`this.queue`)에 해당 `session.inbox.cancelled`가 이미 들어 있지 않을 때만 `unmarkMoving()` → `requeue()`를 실행한다(취소 알림이 재연결 뒤 큐에 들어온 경우에는 `pump()`가 한 번만 소비해 재전송 후 오반환을 막는다). `requeue()`는 `this.closed`일 때 전송하지 않고 즉시 반환한다.<br>- UT([`session.test.ts`](../../../app/src/agent/adapters/opencode/v2/session.test.ts) +5 → 96케이스): 끊긴 사이 승인 거부 뒤 기다리던 글 질문·슬래시 명령 이어서 답변 및 지시문 해제 · 빼는 중 끊겨 취소 알림을 놓쳤을 때 재연결 시 재전송 답변 · 빼는 중 끊긴 사이 이미 배달된 입력의 중복 재전송 방지 · `requeue()` 실패 시 세션 종료 및 질문 `failed` 종료(N8). |
+| 게이트 결과 | [`evidence/gate/r4.md`](evidence/gate/r4.md) — **PASS** · 512 s / 600 s · 보호 시험 16/16 동일 · pair 11/11 통과(VP-06 70 · VP-07 96 · VP-08 71 · VP-09 80 · VP-10 64 · VP-03 8 · VP-04 1 · VP-05 fail 0 · VP-02 27 · VP-11 92 passed/1 skipped · VP-01 71) · 변이 150개(red 150 · green 0 · SKIP 0) · 찾은 것 없음. |
+| 설계 대비 차이 | 해당 없음 — AC11 · AC21 · §5 '넘긴 입력의 결말' 계약을 그대로 지켰고, 등록 변이 문자열과 핵심 자리 18곳의 줄 번호도 모두 유지했다. |
+| Product/UX 파생 검토 | 승인 거부와 이벤트 연결 끊김이 겹쳐도 기다리던 글 질문·슬래시 명령이 입력란으로 되돌아가지 않고 이어서 답하며, 재전송이 실패하면 질문이 `failed`로 마무리된다. 앱 미연결(D-101)이라 기존 화면 변경은 없다. |
+| 발견 | 재연결 직후 `remove()`가 완료되어 `session.inbox.cancelled`가 `recover()` 뒤 `this.queue`에 쌓이는 경합에서 `recover()`가 먼저 `requeue()`하면 뒤늦은 `cancelled`가 새 글 질문을 `giveBack()`할 수 있어 `hasCancel()`로 가드했다. |
+
+- 테스트 파일 규칙: 변경 테스트 1파일(`session.test.ts`) — `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled), 지연 리터럴 없음. 보호 사본 16/16 원본 동일.
+- CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/session.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r4 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈
