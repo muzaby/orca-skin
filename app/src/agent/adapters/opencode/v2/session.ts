@@ -60,10 +60,10 @@ interface Handed extends OpenCodeInput {
   sent?: Promise<unknown>
   /** 서버의 대기 목록에 있다. */
   waiting?: boolean
-  /** 뺐다가 다시 넣는 중. 뺐다는 알림을 한 번 넘긴다. */
-  moving?: boolean
-  /** 돌려주는 이유. 없으면 사용자가 멈춘 것이다. */
-  reason?: unknown
+  moving?: string /** 뺐다가 다시 넣는 중인 번호. 그 번호의 취소 알림을 한 번 넘긴다. */
+  reason?: unknown /** 돌려주는 이유. 없으면 사용자가 멈춘 것이다. */
+  /** 번호를 서버가 붙였다. 다시 넣기 전에 비운다. */
+  generated?: boolean
 }
 
 export interface OpenCodeSessionDeps {
@@ -138,6 +138,7 @@ export class OpenCodeSession {
   private halted?: Error
   private checking?: Promise<void>
   private approving = new AbortController()
+  private readonly preparing = new Set<AbortController>()
   private placed = false
   private clearing?: Promise<unknown>
   private readonly approvals: OpenCodeApprovals
@@ -201,8 +202,8 @@ export class OpenCodeSession {
     try {
       await this.stopping
       await this.checking
-      await this.place(instructions, signal)
-      await this.deps.policy.restore()
+      await this.prepare(instructions, signal)
+      // 멈춤이 늦게 도착해도 넘기기 전에 한 번 더 본다.
       if (!handing()) throw stopped()
     } catch (error) {
       this.tidy()
@@ -210,7 +211,11 @@ export class OpenCodeSession {
     }
     const results: Promise<string>[] = []
     for (const input of inputs) {
-      const handed: Handed = { ...input, result: Promise.withResolvers<string>() }
+      const handed: Handed = {
+        ...input,
+        generated: !input.id,
+        result: Promise.withResolvers<string>()
+      }
       const { promise } = handed.result
       promise.catch(() => undefined)
       results.push(promise)
@@ -236,6 +241,7 @@ export class OpenCodeSession {
 
   /** 답변을 멈춘다. 하위 작업은 계속 돈다. */
   stop(): Promise<void> {
+    for (const prep of this.preparing) prep.abort(stopped())
     if (!this.root.running && !this.handed.size) return Promise.resolve()
     this.approving.abort()
     this.stopping ??= this.settle(false)
@@ -252,14 +258,18 @@ export class OpenCodeSession {
     await this.stopping
   }
 
-  /** 하위 작업 하나를 그것이 시작한 명령까지 멈춘다. 답변과 다른 하위 작업은 그대로 둔다. */
+  /** 하위 작업 하나를 그것이 시작한 명령까지 멈춘다.
+   * 답변과 다른 하위 작업은 그대로 둔다. */
   async stopChild(runId: string): Promise<void> {
     const child = [...this.children.values()].find((track) => track.runId === runId)
     if (!child) return
     const { sessionID } = child
-    const { client, signal } = this.deps
-    await this.repeat(async () => {
-      const [active, jobs] = await Promise.all([client.session.active({ signal }), this.jobs()])
+    const { client } = this.deps
+    await this.repeat(async (signal) => {
+      const [active, jobs] = await Promise.all([
+        client.session.active({ signal }),
+        this.jobs(signal)
+      ])
       const commands = jobs.filter((job) => job.sessionID === sessionID)
       const running = sessionID in active
       const stops = commands.map(({ id }) =>
@@ -527,11 +537,11 @@ export class OpenCodeSession {
 
   private cancelled(id: string): void {
     this.received.delete(id)
+    // 재전송 중 빼기 알림은 번호가 바뀐 뒤 늦게 와도 한 번 넘긴다
+    if (this.unmarkMoving(id)) return
     const input = this.find(id)
-    if (!input) return
-    if (!input.moving) return this.giveBack(input)
-    input.moving = false
-    input.waiting = false
+    // 이미 돌려주거나 들어간 번호면 무시한다
+    if (input) this.giveBack(input)
   }
 
   private compacted(reason: 'auto' | 'manual'): void {
@@ -644,13 +654,13 @@ export class OpenCodeSession {
 
   /** 사용자가 승인을 거부해 답변이 멈추면 서버는 기다리던 입력을 그대로 둔다. 빼고 다시 넣어야 답한다. */
   private resend(input: Handed): void {
-    input.moving = true
-    input.sent = this.remove(input.id).then(() => input.send(this.deps.signal))
+    input.moving = input.id
+    input.sent = this.remove(input.id).then(() => this.requeue(input))
     input.sent.catch((error) => this.fail(error))
   }
 
-  private async remove(inboxID?: string): Promise<void> {
-    const { client, sessionID, signal } = this.deps
+  private async remove(inboxID?: string, signal = this.deps.signal): Promise<void> {
+    const { client, sessionID } = this.deps
     if (inboxID) await client.session.inbox.cancel({ sessionID, inboxID }, { signal })
   }
 
@@ -661,11 +671,11 @@ export class OpenCodeSession {
    * 한 번으로는 부족하다. 넘기는 중인 입력은 아직 서버에 없고, 취소된 하위 작업은 결과를 남겨 답변을 다시 시작한다.
    */
   private async settle(everything: boolean): Promise<void> {
-    const { client, sessionID, signal } = this.deps
-    await this.repeat(async () => {
+    const { client, sessionID } = this.deps
+    await this.repeat(async (signal) => {
       const [active, jobs, inbox] = await Promise.all([
         client.session.active({ signal }),
-        everything ? this.jobs() : [],
+        everything ? this.jobs(signal) : [],
         everything ? client.session.inbox.list({ sessionID }, { signal }) : []
       ])
       const running = Object.keys(active).filter((id) =>
@@ -673,7 +683,7 @@ export class OpenCodeSession {
       )
       const inputs = [...new Set([...this.handed, ...inbox].map(({ id }) => id))]
       await Promise.allSettled([
-        ...inputs.map((id) => this.remove(id)),
+        ...inputs.map((id) => this.remove(id, signal)),
         ...jobs.map(({ id }) => client.experimental.job.cancel({ id, quiet: true }, { signal })),
         ...running.map((sessionID) => client.session.interrupt({ sessionID }, { signal }))
       ])
@@ -683,17 +693,17 @@ export class OpenCodeSession {
   }
 
   /** `stop`이 남은 것이 없다고 세 번 이어서 답할 때까지 되풀이한다. */
-  private async repeat(stop: () => Promise<boolean>): Promise<void> {
+  private async repeat(stop: (signal: AbortSignal) => Promise<boolean>): Promise<void> {
     const end = Date.now() + SETTLE_MS
     for (let quiet = 0; quiet < 3 && !this.deps.signal.aborted;) {
-      if (Date.now() > end) throw new OpenCodeChannelError('OpenCode가 답변을 멈추지 않았습니다.')
-      quiet = (await stop()) ? 0 : quiet + 1
+      const left = await settleStep(stop, end, this.deps.signal)
+      quiet = left ? 0 : quiet + 1
       await new Promise((resolve) => setTimeout(resolve, 10))
     }
   }
 
-  private async jobs(): Promise<OpenCodeJob[]> {
-    const { client, sessionID, signal } = this.deps
+  private async jobs(signal = this.deps.signal): Promise<OpenCodeJob[]> {
+    const { client, sessionID } = this.deps
     const input = { sessionID, descendants: true, status: 'running' as const }
     const jobs = await client.experimental.job.list(input, { signal })
     for (const job of jobs) if (job.kind === 'subagent') this.own.add(job.childSessionID)
@@ -764,7 +774,7 @@ export class OpenCodeSession {
     for (const item of inbox) this.enqueued(item.id, item as InboxItem)
     for (const track of this.recovering()) await this.reread(track)
     for (const input of handed) {
-      input.moving = false
+      input.moving = undefined
       if (!inbox.some(({ id }) => id === input.id)) this.giveBack(input)
     }
     for (const track of this.tracks()) {
@@ -825,6 +835,34 @@ export class OpenCodeSession {
     track.ended = { at: idle.time.created, outcome: idle.outcome, error: idle.error }
     return found.slice(0, at)
   }
+
+  private async prepare(instructions: string, signal: AbortSignal): Promise<void> {
+    const prep = new AbortController()
+    const combined = AbortSignal.any([signal, this.ending.signal, prep.signal])
+    this.preparing.add(prep)
+    try {
+      await this.place(instructions, combined)
+      await this.deps.policy.restore(combined)
+    } finally {
+      this.preparing.delete(prep)
+    }
+  }
+
+  private unmarkMoving(id: string): boolean {
+    const moving = [...this.handed].find((input) => input.moving === id)
+    if (!moving) return false
+    moving.moving = undefined
+    if (moving.id === id) moving.waiting = false
+    return true
+  }
+
+  private requeue(input: Handed): Promise<unknown> | undefined {
+    if (!this.handed.has(input) || this.closed) return
+    if (this.stopping || this.halted) return void this.giveBack(input)
+    // 서버가 붙인 번호는 다시 넣으면 새 번호로 온다
+    if (input.generated) input.id = undefined
+    return input.send(this.deps.signal)
+  }
 }
 
 /** 이벤트가 어느 세션의 것인지. 폴더의 것이면 없다. */
@@ -836,7 +874,37 @@ const sessionOf = ({ data }: OpenCodeEvent): string | undefined => {
 const unsent = (outcome: 'restart' | 'retry' | 'failed', error: unknown): unknown =>
   acpPromptUnsentError(outcome, ACP_REQUEST_CANCELLED, classifyOpenCodeError(error).message, error)
 const CUT = 'OpenCode가 답변을 끝내지 못했습니다. 다시 보내 주세요.'
+const UNSTOPPED = 'OpenCode가 답변을 멈추지 않았습니다.'
 const stopped = (): Error => new DOMException('답변이 시작되기 전에 멈췄습니다.', 'AbortError')
+
+async function settleStep(
+  stop: (signal: AbortSignal) => Promise<boolean>,
+  end: number,
+  parent: AbortSignal
+): Promise<boolean> {
+  const left = end - Date.now()
+  if (left <= 0) throw new OpenCodeChannelError(UNSTOPPED)
+  const local = new AbortController()
+  const signal = AbortSignal.any([parent, local.signal])
+  const work = stop(signal)
+  work.catch(() => undefined)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let onAbort: (() => void) | undefined
+  const guard = new Promise<true>((resolve, reject) => {
+    timer = setTimeout(() => {
+      local.abort()
+      reject(new OpenCodeChannelError(UNSTOPPED))
+    }, left)
+    onAbort = () => resolve(true)
+    parent.addEventListener('abort', onAbort, { once: true })
+  })
+  try {
+    return await Promise.race([work, guard])
+  } finally {
+    clearTimeout(timer)
+    if (onAbort) parent.removeEventListener('abort', onAbort)
+  }
+}
 
 /** 실패한 하위 작업의 결과에는 제공자의 원문이 그대로 들어 있다. */
 const failedResult = (text: string): string =>

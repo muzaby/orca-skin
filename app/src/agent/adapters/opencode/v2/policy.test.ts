@@ -183,4 +183,117 @@ describe('답변 앞과 답변 중의 확인', () => {
     expect(get).toHaveBeenCalledOnce()
     expect(() => readFileSync(path)).toThrow()
   })
+
+  it('첫 config.get이 답하지 않으면 check와 restore 모두 5초 뒤에 실패하고 신호를 끊는다', async () => {
+    const path = join(root, 'policy.json')
+    const signals: (AbortSignal | undefined)[] = []
+    const get = vi.fn(
+      (_input: unknown, options?: { signal?: AbortSignal }) =>
+        new Promise<object[]>(() => void signals.push(options?.signal))
+    )
+    const client = { config: { get } } as unknown as OpenCodeClient
+    const at = openCodePolicyGuard(
+      client,
+      '/work',
+      { path, content: 'POLICY' },
+      new AbortController().signal
+    )
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    const checking = at.check().catch((error: Error) => error)
+    await vi.advanceTimersByTimeAsync(4_900)
+    expect(signals[0]?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(100)
+    expect((await checking)?.message).toBe('OpenCode 설정을 확인하지 못했습니다.')
+    expect(signals[0]?.aborted).toBe(true)
+
+    const restoring = at.restore().catch((error: Error) => error)
+    await vi.advanceTimersByTimeAsync(4_900)
+    expect(signals[1]?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(100)
+    expect((await restoring)?.message).toBe('OpenCode 설정을 확인하지 못했습니다.')
+    expect(signals[1]?.aborted).toBe(true)
+  })
+
+  it('되돌린 뒤 config.get이 답하지 않아도 첫 대기와 합쳐 5초 뒤에 알린다', async () => {
+    const path = join(root, 'policy.json')
+    const first = Promise.withResolvers<object[]>()
+    let secondSignal: AbortSignal | undefined
+    const get = vi.fn((_input: unknown, options?: { signal?: AbortSignal }) => {
+      if (get.mock.calls.length === 1) return first.promise
+      secondSignal = options?.signal
+      return new Promise<object[]>(() => undefined)
+    })
+    const client = { config: { get } } as unknown as OpenCodeClient
+    const at = openCodePolicyGuard(
+      client,
+      '/work',
+      { path, content: 'POLICY' },
+      new AbortController().signal
+    )
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    const settled = vi.fn()
+    const failed = at
+      .restore()
+      .catch((error: Error) => error)
+      .finally(settled)
+    await vi.advanceTimersByTimeAsync(2_000)
+    first.resolve([document(project, allow)])
+    await vi.waitFor(() => expect(readFileSync(path, 'utf8')).toBe('POLICY'))
+    await vi.advanceTimersByTimeAsync(2_800)
+    expect(settled).not.toHaveBeenCalled()
+    expect(secondSignal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(100)
+    expect((await failed)?.message).toContain(project)
+    expect(secondSignal?.aborted).toBe(true)
+  })
+
+  it.each(['첫 확인', '되돌린 뒤 대기', '되돌린 뒤 재확인'])(
+    '%s 중에 호출 신호가 취소되면 5초를 기다리지 않고 멈춘다',
+    async (stage) => {
+      const path = join(root, 'policy.json')
+      let activeSignal: AbortSignal | undefined
+      const caller = new AbortController()
+      const get = vi.fn((_input: unknown, options?: { signal?: AbortSignal }) => {
+        activeSignal = options?.signal
+        if (stage === '첫 확인') return new Promise<object[]>(() => undefined)
+        if (get.mock.calls.length === 1) return Promise.resolve([document(project, allow)])
+        return new Promise<object[]>(() => undefined)
+      })
+      const client = { config: { get } } as unknown as OpenCodeClient
+      const at = openCodePolicyGuard(
+        client,
+        '/work',
+        { path, content: 'POLICY' },
+        new AbortController().signal
+      )
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+      const failed = at.restore(caller.signal).catch((error: Error) => error)
+      if (stage === '첫 확인') await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(1))
+      else {
+        await vi.waitFor(() => expect(readFileSync(path, 'utf8')).toBe('POLICY'))
+        if (stage === '되돌린 뒤 재확인') {
+          await vi.advanceTimersByTimeAsync(100)
+          await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+        }
+      }
+      caller.abort(new DOMException('멈췄다', 'AbortError'))
+      expect((await failed)?.name).toBe('AbortError')
+      if (stage !== '되돌린 뒤 대기') expect(activeSignal?.aborted).toBe(true)
+      else expect(get).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it('되돌린 뒤 대기 중에 서버가 끝나면 즉시 멈춘다', async () => {
+    const path = join(root, 'policy.json')
+    const server = new AbortController()
+    const get = vi.fn(async () => [document(project, allow)])
+    const client = { config: { get } } as unknown as OpenCodeClient
+    const at = openCodePolicyGuard(client, '/work', { path, content: 'POLICY' }, server.signal)
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    const failed = at.restore().catch((error: Error) => error)
+    await vi.waitFor(() => expect(readFileSync(path, 'utf8')).toBe('POLICY'))
+    server.abort(new DOMException('서버 종료', 'AbortError'))
+    expect((await failed)?.name).toBe('AbortError')
+    expect(get).toHaveBeenCalledTimes(1)
+  })
 })

@@ -763,6 +763,20 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 - CI: 로컬 확인 — `npm run lint`(0 errors · 20 existing warnings) · `npm run typecheck`(node · web · test 통과) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-product-naming.mjs` OK(3305파일 · 허용 7항목) · `check-migrations-appendonly.mjs` ok · 0370 실제 CLI 회귀 `node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-server.cli.integration.test.ts` 13/13 통과(67.6 s). `ci.yml`과 `opencode-2x-windows.yml`은 push 뒤 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r2)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 1의 D1 ~ D3를 불변식 단위로 고쳤다. 보호 시험 사본 16개와 `gate.json`은 바꾸지 않았다.<br>- D1([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `Handed`에 `generated: !input.id`를 기록하고 `moving`이 빼는 중인 번호(`string`)를 보관한다. `requeue()`는 이미 돌려주거나 닫혔으면 중단하고, `stopping || halted`이면 재전송 대신 `giveBack()`하며, 서버가 붙인 번호(`generated`)는 `input.send()` 전에 비운다. `unmarkMoving()`은 번호가 바뀐 뒤 늦게 도착한 앞 번호 취소만 소비해 새 번호 취소를 삼키지 않는다. `recover()`는 `moving`을 `undefined`로 비운다.<br>- D2([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `repeat()` 각 회차가 남은 `SETTLE_MS`(5초)와 결합된 `AbortSignal`을 `settle()` · `stopChild()` · `jobs()` · `remove()`에 전달하고 `settleStep()`으로 마감·부모 종료 신호와 경쟁한다. 무응답 시 요청 신호를 끊고 즉시 `'OpenCode가 답변을 멈추지 않았습니다.'`로 실패한다.<br>- D3([`policy.ts`](../../../app/src/agent/adapters/opencode/v2/policy.ts), [`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `OpenCodePolicyGuard.restore(signal?)`가 호출 취소 신호를 받는다. `readPolicy()`와 `sleepPolicy()`가 `check()` · `restore()`의 첫 조회와 재조회 대기를 하나의 `RELOAD_MS`(5초) 마감과 `server`/`caller` 취소 신호로 묶는다. `session.prepare()`는 `place()`와 `restore()`에 `signal` · `ending.signal` · `preparing` 컨트롤러 신호를 합쳐 전달하고, `session.stop()`은 준비 중인 컨트롤러도 중단한다.<br>- UT([`policy.test.ts`](../../../app/src/agent/adapters/opencode/v2/policy.test.ts) +6 → 28케이스, [`session.test.ts`](../../../app/src/agent/adapters/opencode/v2/session.test.ts) +16 → 86케이스): 거부 뒤 슬래시 명령·묶음 재전송과 지시문 해제 · 늦은 앞 번호 취소 · 멈춤 중 재전송 생략 · `leftover()` 시작 전 실패 시 원래 이유 유지 · `stop()`/`end()`/`stopChild()` 무응답 5초 상한(가짜 시계) · 정책 첫/재조회 합산 5초 상한 및 취소 신호 즉시 중단(가짜 시계) · `session.stop()` 후 다음 질문 진행. |
+| 게이트 결과 | [`evidence/gate/r2.md`](evidence/gate/r2.md) — **PASS** · 569 s / 600 s · 보호 시험 16/16 동일 · pair 11/11 통과(VP-06 70 · VP-07 86 · VP-08 71 · VP-09 78 · VP-10 64 · VP-03 8 · VP-04 1 · VP-05 fail 0 · VP-02 27 · VP-11 92 passed/1 skipped · VP-01 71) · 변이 158개(red 150 · green 0 · SKIP 8) · 찾은 것 없음.<br>첫 실행에서 `requeue()`의 `stopping || halted` 방어 때문에 `TM-session.ts:569-if1/or2/or3@verify1`이 살아남았고, `기다리던 입력`에 시작 전 실패 시 원래 이유 유지 시험을 추가해 3건 모두 red로 닫은 뒤 재실행했다. SKIP 8건은 리팩터링된 기존 줄의 `old 원문 없음`(`TM-policy.ts:63/65` · `TM-session.ts:668/676/689/690`)이며 신규 항 변이(`TM-policy.ts:67-if1` · `TM-session.ts:217-candidate1` · `678-ternary1/2` · `686-spread1` · `700-ternary1/2`)가 모두 red로 닫혔다. |
+| 설계 대비 차이 | 해당 없음 — D-202 · D-203 · §5 '넘긴 입력의 결말' 계약을 그대로 지켰고, 등록 변이 문자열과 핵심 자리 18곳도 모두 유지했다. |
+| Product/UX 파생 검토 | 거부 뒤 기다리던 슬래시 명령도 응답을 마치고 지시문이 빠지며, 멈춤·정책 확인에서 서버가 답하지 않아도 5초 상한 안에 오류/취소로 돌아온다. 정책 확인 중 멈춘 다음 질문도 즉시 진행된다. 앱 미연결(D-101)이라 기존 화면 변경은 없다. |
+| 발견 | `npm run lint --fix`가 범위 밖 테스트 11개에 포맷을 적용해 `git checkout`으로 복원했다. `typecheck:test`에서 `BackgroundFact` 좁히기 오류 1건(`session.test.ts`)을 고친 뒤 최종 게이트를 재실행했다. |
+
+- 테스트 파일 규칙: 변경 테스트 2파일(`policy.test.ts` · `session.test.ts`) — `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled), 가짜 시계와 `Promise.withResolvers` 사용으로 2초 리터럴 지연 없음. 보호 사본 16/16 원본 동일.
+- CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npm run lint`(0 errors · 20 existing warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r2 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈

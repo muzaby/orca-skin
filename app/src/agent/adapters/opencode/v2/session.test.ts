@@ -1,3 +1,6 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApprovalResolution } from '../../../../shared/ipc'
 import { acpPromptUnsent } from '../../common/acp-port'
@@ -10,6 +13,7 @@ import {
   until,
   type FakeRun
 } from './fake-server.testfixture'
+import { openCodePolicyGuard } from './policy'
 import { OpenCodeSession, type OpenCodeInput, type OpenCodeSessionDeps } from './session'
 
 const S = 'ses'
@@ -23,7 +27,7 @@ let outputs: Output[]
 let outer: AbortController | undefined
 const ask = vi.fn<OpenCodeSessionDeps['ask']>()
 const check = vi.fn<() => Promise<void>>()
-const restore = vi.fn<() => Promise<void>>()
+const restore = vi.fn<(signal?: AbortSignal) => Promise<void>>()
 const retrying = vi.fn()
 const ended = vi.fn()
 const failed = vi.fn()
@@ -518,6 +522,42 @@ describe('기다리던 입력', () => {
     expect(error.message).toBe(reason)
     await pause(20)
     expect(called('session.prompt')).toHaveLength(2)
+  })
+
+  it.each<[string, string, () => Promise<void>]>([
+    [
+      '멈추면',
+      '답변이 시작되기 전에 멈췄습니다.',
+      async () => {
+        void session.stop()
+      }
+    ],
+    [
+      '정책이 풀리면',
+      '정책이 풀렸습니다.',
+      async () => {
+        check.mockRejectedValueOnce(new Error('정책이 풀렸습니다.'))
+        emit('config.updated')
+        await until(() => called('session.interrupt').length)
+      }
+    ]
+  ])('%s 시작 전 실패가 와도 원래 이유를 덮어쓰지 않는다', async (_name, reason, act) => {
+    server.session(S).inbox.push({
+      id: '질문',
+      type: 'user',
+      payload: { text: '질문' },
+      delivery: 'queue'
+    })
+    const { delivered } = await hand([accepted('질문')])
+    enqueue('질문')
+    server.before = async (name) => {
+      if (name === 'session.inbox.cancel') await until(() => ended.mock.calls.length)
+    }
+    await act()
+    emit('session.execution.failed', { error: { type: 'provider.auth' } })
+    const error = await delivered.catch((err) => err)
+    expect(acpPromptUnsent(error)).toBe('retry')
+    expect(error.message).toBe(reason)
   })
 
   it('명령은 앱의 다른 입력이나 이미 답한 입력의 번호를 쓰지 않는다', async () => {
@@ -1246,5 +1286,377 @@ describe('끊긴 뒤 다시 읽기', () => {
     server.job({ ...server.jobs[0], status: 'completed' })
     await pause(20)
     expect(server.session(S).entries.size).toBe(1)
+  })
+})
+
+describe('verify 1 회귀 (D1~D3)', () => {
+  const commandInput = (text = '다음'): OpenCodeInput => ({
+    content: [{ type: 'text', text: `/hey ${text}` }],
+    send: (signal) => server.client.session.command({ sessionID: S, name: 'hey', text }, { signal })
+  })
+
+  it('D1: 거부 뒤 기다리던 슬래시 명령은 새 번호로 이어져 끝나고 지시문도 빠진다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      if (run.texts[0] === '첫째') await run.ask('shell')
+      run.text('ok')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand([commandInput('다음')], 'SESSION')
+    await until(() => called('session.command').length === 1)
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    const [secondId] = await delivered
+    await until(() => ended.mock.calls.length === 2)
+    const cancel = called('session.inbox.cancel')
+    expect(cancel).toHaveLength(1)
+    expect(secondId).toMatch(/^msg_/)
+    expect(`session.inbox.cancel ${secondId}`).not.toBe(cancel[0])
+    expect(called('session.command')).toHaveLength(2)
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D1: 앞 입력과 슬래시 명령 묶음이 거부 뒤 다시 넣어져도 둘 다 끝나고 지시문이 빠진다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      if (run.texts[0] === '첫째') await run.ask('shell')
+      run.text('ok')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand([prompt('앞'), commandInput('둘')], 'SESSION')
+    await until(() => called('session.command').length === 1)
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    const [firstId, secondId] = await delivered
+    await until(() => ended.mock.calls.length === 2)
+    expect(firstId).toBe('앞')
+    expect(secondId).toMatch(/^msg_/)
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D1: 명령 재전송 중 앞 번호 취소가 늦게 와도 새 번호 취소를 삼키지 않는다', async () => {
+    const send = vi.fn(async () => undefined)
+    const { delivered } = await hand([{ content: [{ type: 'text', text: '/hey 둘' }], send }])
+    enqueue('cmd_1')
+    emit('session.execution.interrupted', { reason: 'user' })
+    await until(() => called('session.inbox.cancel').length === 1)
+    await until(() => send.mock.calls.length === 2)
+    expect(called('session.inbox.cancel')).toEqual(['session.inbox.cancel cmd_1'])
+    enqueue('cmd_2')
+    emit('session.inbox.cancelled', { inboxID: 'cmd_1' })
+    emit('session.inbox.cancelled', { inboxID: 'cmd_2' })
+    expect(await outcome(delivered)).toBe('retry')
+  })
+
+  it('D1: 명령을 다시 넣기 전에 멈추면 새 명령을 보내지 않고 돌려준다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      await busy(run)
+    }
+    await (
+      await hand([prompt('첫째')])
+    ).delivered
+    const { delivered } = await hand([commandInput('둘')])
+    await until(() => called('session.command').length === 1 && ask.mock.calls.length === 1)
+    const release = Promise.withResolvers<void>()
+    let held = false
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel' && !held) {
+        held = true
+        return release.promise
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => held)
+    const stopping = session.stop()
+    release.resolve()
+    expect(await outcome(delivered)).toBe('retry')
+    await stopping
+    expect(called('session.command')).toHaveLength(1)
+  })
+
+  it.each(['session.active', 'session.interrupt', 'session.inbox.cancel'])(
+    'D2: 멈출 때 %s가 답하지 않아도 5초 뒤에 세션을 닫고 요청 신호를 끊는다',
+    async (api) => {
+      let captured: AbortSignal | undefined
+      const hang = vi.fn((first: { signal?: AbortSignal }, second?: { signal?: AbortSignal }) => {
+        captured = api === 'session.active' ? first?.signal : second?.signal
+        return new Promise<never>(() => undefined)
+      })
+      server.end.abort(new Error('재연결'))
+      await session.end()
+      outputs = []
+      server = new FakeOpenCode()
+      const base = server.client
+      const patched: Partial<OpenCodeClient> =
+        api === 'session.active'
+          ? { session: { ...base.session, active: hang as never } }
+          : api === 'session.interrupt'
+            ? { session: { ...base.session, interrupt: hang as never } }
+            : {
+                session: {
+                  ...base.session,
+                  inbox: { ...base.session.inbox, cancel: hang as never }
+                }
+              }
+      await open(patched)
+      server.session(S).running = new AbortController()
+      emit('session.execution.started')
+      emit('session.step.started', { ...M, model: MODEL })
+      if (api === 'session.inbox.cancel') {
+        const { delivered } = await hand([accepted('둘째')])
+        delivered.catch(() => undefined)
+        enqueue('둘째')
+      }
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+      try {
+        const stopping = session.stop()
+        await vi.advanceTimersByTimeAsync(4_900)
+        expect(failed).not.toHaveBeenCalled()
+        expect(captured?.aborted).toBe(false)
+        await vi.advanceTimersByTimeAsync(100)
+        await stopping
+        expect(failed).toHaveBeenCalledOnce()
+        expect(errors()).toMatchObject([{ message: 'OpenCode가 답변을 멈추지 않았습니다.' }])
+        expect(captured?.aborted).toBe(true)
+      } finally {
+        vi.useRealTimers()
+      }
+    }
+  )
+
+  it('D2: end()에서 job.list가 답하지 않아도 5초 뒤에 실패한다', async () => {
+    let captured: AbortSignal | undefined
+    const hang = vi.fn((_input: unknown, options?: { signal?: AbortSignal }) => {
+      captured = options?.signal
+      return new Promise<never>(() => undefined)
+    })
+    const client = (session as unknown as { deps: OpenCodeSessionDeps }).deps.client
+    client.experimental.job.list = hang as never
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    try {
+      const ending = session.end().catch((error: Error) => error)
+      await vi.advanceTimersByTimeAsync(4_900)
+      expect(captured?.aborted).toBe(false)
+      await vi.advanceTimersByTimeAsync(100)
+      expect((await ending)?.message).toBe('OpenCode가 답변을 멈추지 않았습니다.')
+      expect(captured?.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each(['session.active', 'job.list', 'job.cancel', 'session.interrupt'])(
+    'D2: 하위 작업 하나를 멈출 때 %s가 답하지 않아도 5초 뒤에 그 요청만 실패한다',
+    async (api) => {
+      let captured: AbortSignal | undefined
+      const hang = vi.fn((first: { signal?: AbortSignal }, second?: { signal?: AbortSignal }) => {
+        captured = api === 'session.active' ? first?.signal : second?.signal
+        return new Promise<never>(() => undefined)
+      })
+      server.reply = async (run) => {
+        if (run.sessionID === S) return void run.delegate('하나')
+        run.background('명령')
+        await run.until(new Promise(() => undefined))
+      }
+      await (
+        await hand([prompt('질문')])
+      ).delivered
+      await until(() => server.jobs.length === 2)
+      const client = (session as unknown as { deps: OpenCodeSessionDeps }).deps.client
+      if (api === 'session.active') client.session.active = hang as never
+      else if (api === 'session.interrupt') client.session.interrupt = hang as never
+      else if (api === 'job.list') client.experimental.job.list = hang as never
+      else client.experimental.job.cancel = hang as never
+      const runId = outputs
+        .flatMap(({ facts = [] }) => facts)
+        .flatMap((fact) =>
+          fact.type === 'background.task' && fact.patch?.agentId && fact.toolUseId
+            ? [fact.toolUseId]
+            : []
+        )[0]
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+      try {
+        const stopping = session.stopChild(runId).catch((error: Error) => error)
+        await vi.advanceTimersByTimeAsync(4_900)
+        expect(captured?.aborted).toBe(false)
+        await vi.advanceTimersByTimeAsync(100)
+        expect((await stopping)?.message).toBe('OpenCode가 답변을 멈추지 않았습니다.')
+        expect(captured?.aborted).toBe(true)
+        expect(failed).not.toHaveBeenCalled()
+      } finally {
+        vi.useRealTimers()
+      }
+    }
+  )
+
+  it('D3: 정책 확인 중에 멈추면 다음 질문이 앞의 응답을 기다리지 않고 넘어간다', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'oo-session-policy-'))
+    const path = join(dir, 'policy.json')
+    try {
+      let firstSignal: AbortSignal | undefined
+      let count = 0
+      const get = vi.fn((_input: unknown, options?: { signal?: AbortSignal }) => {
+        if (++count === 1) {
+          firstSignal = options?.signal
+          return new Promise<object[]>(() => undefined)
+        }
+        return Promise.resolve([
+          {
+            type: 'document',
+            path,
+            info: {
+              policies: [{ action: 'experimental.tool.auto', resource: '*', effect: 'deny' }]
+            }
+          }
+        ])
+      })
+      server.end.abort(new Error('재연결'))
+      await session.end()
+      server = new FakeOpenCode()
+      outputs = []
+      const { events } = await server.servers.acquire({ engine: '' })
+      const policy = openCodePolicyGuard(
+        { ...server.client, config: { get } } as unknown as OpenCodeClient,
+        '/work',
+        { path, content: '{}' },
+        server.end.signal
+      )
+      session = new OpenCodeSession({
+        client: server.client,
+        events,
+        directory: '/work',
+        sessionID: S,
+        generation: 'g',
+        signal: server.end.signal,
+        send: (output) => outputs.push(output),
+        ask,
+        autoApprove: () => false,
+        excluded: () => false,
+        approvalSignal: () => outer?.signal,
+        policy,
+        contextWindow: () => 1_000,
+        retrying,
+        ended,
+        failed
+      })
+      const first = session.hand([prompt('첫째')], 'SESSION', {
+        signal: new AbortController().signal,
+        handing: () => true
+      })
+      await until(() => count === 1)
+      await session.stop()
+      expect(await outcome(first)).toBe('retry')
+      expect(firstSignal?.aborted).toBe(true)
+      await until(() => server.session(S).entries.size === 0)
+      const second = await hand([prompt('둘째')])
+      expect(await second.delivered).toEqual(['둘째'])
+      expect(count).toBe(2)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('D3: 되돌린 뒤 config.get이 답하지 않으면 5초 뒤에 돌려주고 지시문도 뺀다', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'oo-session-policy-'))
+    const path = join(dir, 'policy.json')
+    try {
+      let secondSignal: AbortSignal | undefined
+      const secondCalled = Promise.withResolvers<void>()
+      let count = 0
+      const get = vi.fn((_input: unknown, options?: { signal?: AbortSignal }) => {
+        if (++count === 1)
+          return Promise.resolve([
+            {
+              type: 'document',
+              path: '/work/opencode.json',
+              info: {
+                policies: [{ action: 'experimental.tool.auto', resource: '*', effect: 'allow' }]
+              }
+            }
+          ])
+        secondSignal = options?.signal
+        secondCalled.resolve()
+        return new Promise<object[]>(() => undefined)
+      })
+      server.end.abort(new Error('재연결'))
+      await session.end()
+      server = new FakeOpenCode()
+      outputs = []
+      const { events } = await server.servers.acquire({ engine: '' })
+      const policy = openCodePolicyGuard(
+        { ...server.client, config: { get } } as unknown as OpenCodeClient,
+        '/work',
+        { path, content: '{}' },
+        server.end.signal
+      )
+      session = new OpenCodeSession({
+        client: server.client,
+        events,
+        directory: '/work',
+        sessionID: S,
+        generation: 'g',
+        signal: server.end.signal,
+        send: (output) => outputs.push(output),
+        ask,
+        autoApprove: () => false,
+        excluded: () => false,
+        approvalSignal: () => outer?.signal,
+        policy,
+        contextWindow: () => 1_000,
+        retrying,
+        ended,
+        failed
+      })
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+      try {
+        const start = Date.now()
+        const tick = (): Promise<void> =>
+          new Promise((resolve) => {
+            const id = setInterval(() => {
+              clearInterval(id)
+              resolve()
+            }, 5)
+          })
+        const error = session
+          .hand([prompt('첫째')], 'SESSION', {
+            signal: new AbortController().signal,
+            handing: () => true
+          })
+          .catch((err) => err)
+        await vi.advanceTimersByTimeAsync(0)
+        while (!existsSync(path)) await tick()
+        while (count < 2) {
+          await tick()
+          await vi.advanceTimersByTimeAsync(100)
+        }
+        await secondCalled.promise
+        const remaining = 5_000 - (Date.now() - start)
+        expect(remaining).toBeGreaterThan(100)
+        await vi.advanceTimersByTimeAsync(remaining - 100)
+        expect(secondSignal?.aborted).toBe(false)
+        await vi.advanceTimersByTimeAsync(100)
+        const result = await error
+        expect(acpPromptUnsent(result)).toBe('retry')
+        expect(result.message).toContain('/work/opencode.json')
+        expect(secondSignal?.aborted).toBe(true)
+        await vi.advanceTimersByTimeAsync(10)
+      } finally {
+        vi.useRealTimers()
+      }
+      await until(() => server.session(S).entries.size === 0)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
