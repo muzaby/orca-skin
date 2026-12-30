@@ -8,6 +8,7 @@ import { connect, createServer as createRelay, type AddressInfo, type Socket } f
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
+import { afterEach } from 'vitest'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
 import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v2/adapter'
 import {
@@ -69,8 +70,8 @@ export const touch = (file: string): string =>
 export const erase = (file: string): string => script(`require('fs').rmSync(${literal(file)})`)
 /** `mark`로 찾을 수 있는, 1분 동안 도는 명령 */
 export const linger = (mark: string): string => script(`/* ${mark} */ setTimeout(() => {}, 60000)`)
-/** `mark`가 명령줄에 있는 프로세스 */
-export async function running(mark: string): Promise<number[]> {
+/** 도는 프로세스 */
+export async function processes(): Promise<{ pid: number; command: string }[]> {
   const options = { maxBuffer: 2 ** 26 }
   const { stdout } = await (process.platform === 'win32'
     ? promisify(execFile)(
@@ -83,10 +84,15 @@ export async function running(mark: string): Promise<number[]> {
         options
       )
     : promisify(execFile)('ps', ['-eo', 'pid=,args='], options))
-  return [...stdout.matchAll(/^\s*(\d+)\s+(.*)$/gm)]
-    .filter(([, , args]) => args.includes(mark))
-    .map(([, pid]) => Number(pid))
+  return [...stdout.matchAll(/^\s*(\d+)\s+(.*)$/gm)].map(([, pid, command]) => ({
+    pid: Number(pid),
+    command
+  }))
 }
+/** `mark`가 명령줄에 있는 프로세스 */
+export const running = async (mark: string): Promise<number[]> =>
+  (await processes()).filter(({ command }) => command.includes(mark)).map(({ pid }) => pid)
+export const alive = async (mark: string): Promise<boolean> => (await running(mark)).length > 0
 export const shell = (command: string, extra: object = {}): { name: string; args: object } => ({
   name: 'shell',
   args: { command, description: 'test', ...extra }
@@ -257,6 +263,19 @@ export async function world(
     await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
   }
   return at
+}
+
+/** 시험이 만든 세계를 그 시험이 끝나면 모두 치운다. */
+export function worlds(version: string): (options?: Parameters<typeof world>[1]) => Promise<World> {
+  const made: World[] = []
+  afterEach(async () => {
+    for (const at of made.splice(0).reverse()) await at.dispose()
+  })
+  return async (options) => {
+    const at = await world(version, options)
+    made.push(at)
+    return at
+  }
 }
 
 export interface Relay {

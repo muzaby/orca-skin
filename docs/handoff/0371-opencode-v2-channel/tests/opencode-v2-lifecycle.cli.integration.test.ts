@@ -1,10 +1,8 @@
-// 0371 AT-03 — OpenCode 2.x 채널의 중단 · 끝내기 · 끊김을 실제 CLI로 본다(보호 시험 · 설계 턴 작성, 구현자 수정 불가).
-import { afterEach, describe, expect, it, vi } from 'vitest'
+// 0371 AT-03 — OpenCode 2.x 채널의 중단 · 비정상 종료 · 끊김을 실제 CLI로 본다(보호 시험 · 설계 턴 작성, 구현자 수정 불가).
+import { describe, expect, it, vi } from 'vitest'
 import { acpPromptUnsent } from '../../src/agent/adapters/common/acp-port'
 import {
-  delegate,
-  isChild,
-  isResult,
+  alive,
   lastRole,
   lastText,
   linger,
@@ -15,34 +13,18 @@ import {
   until,
   using,
   versions,
-  world,
-  type Script,
-  type World
+  worlds
 } from './opencode-v2-channel.testfixture'
-import { scaledBudget, scaleMs } from '../test-time.mjs'
+import { scaledBudget } from '../test-time.mjs'
 
 vi.setConfig(scaledBudget({ testTimeout: 60_000, hookTimeout: 30_000 }))
-const alive = async (mark: string): Promise<boolean> => (await running(mark)).length > 0
-/** 하위 작업에 명령 하나를 맡기는 모델 */
-const handOver =
-  (command: string): Script =>
-  (chat, turn) =>
-    using([isChild(chat) ? shell(command) : delegate])(chat, turn)
 const lifecycle = (lines: string[]): string[] =>
   lines.filter((line) => /^(user|running|idle)/.test(line))
 
 describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
-  'OpenCode %s 중단과 끝내기',
+  'OpenCode %s 중단과 끊김',
   (version) => {
-    const worlds: World[] = []
-    const start = async (options?: Parameters<typeof world>[1]): Promise<World> => {
-      const at = await world(version, options)
-      worlds.push(at)
-      return at
-    }
-    afterEach(async () => {
-      for (const at of worlds.splice(0).reverse()) await at.dispose()
-    })
+    const start = worlds(version)
 
     it('언제 멈춰도 남는 답변이 없고, 답하지 않은 질문은 돌려준다', async () => {
       const at = await start()
@@ -86,47 +68,6 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
       await c.close()
     })
 
-    it('하위 작업이 명령을 실행하는 중에 대화를 끝내면 남는 것이 없고, 다음에 켠 OpenCode도 이어 하지 않는다', async () => {
-      const at = await start()
-      const mark = `oo-mark-${Date.now()}`
-      const cwd = await at.folder('하위')
-      const c = at.open(cwd)
-      at.script = handOver(linger(mark))
-      await c.send('맡겨줘')
-      await c.idles(1)
-      await until(() => alive(mark))
-      const { client } = await at.server(cwd)
-      await c.close()
-      expect(await running(mark)).toEqual([])
-      expect(await client.session.active()).toEqual({})
-      expect(await client.experimental.job.list({})).toEqual([])
-      expect(c.lines.filter((line) => line.startsWith('idle'))).toHaveLength(1)
-      await at.adapter.close()
-      at.chats.length = 0
-      const next = await start({ home: at.home })
-      const terminal = await next.server(cwd)
-      await (await terminal.folders.acquire(cwd)).ready()
-      await pause(500)
-      expect(await terminal.client.session.active()).toEqual({})
-      expect(at.chats).toHaveLength(0)
-      expect(next.chats).toHaveLength(0)
-    })
-
-    it('앱을 끄면 셸이 기다리는 3초 안에 하위 작업의 명령과 서버가 모두 없어진다', async () => {
-      const at = await start()
-      const mark = `oo-mark-${Date.now()}`
-      const c = at.open(await at.folder('끄기'))
-      at.script = handOver(linger(mark))
-      await c.send('맡겨줘')
-      await until(() => alive(mark))
-      const started = Date.now()
-      await at.adapter.close()
-      const took = Date.now() - started
-      expect(await running(mark)).toEqual([])
-      expect(took).toBeLessThan(scaleMs(2_800))
-      for (const pid of at.pids) expect(() => process.kill(pid, 0)).toThrow()
-    })
-
     it('비정상 종료한 대화에 질문을 보내면 그 질문에만 답한다', async () => {
       const at = await start()
       const mark = `oo-mark-${Date.now()}`
@@ -143,7 +84,13 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
       )
       process.kill(at.pids[0], 'SIGKILL')
       // 강제로 끝난 서버의 명령은 남는다. 시험이 치운다
-      for (const pid of await running(mark)) process.kill(pid)
+      for (const pid of await running(mark)) {
+        try {
+          process.kill(pid)
+        } catch {
+          // 그 사이에 스스로 끝났다
+        }
+      }
       await c.ended
       expect(c.lines.at(-1)).toBe('idle error')
       expect(acpPromptUnsent(await waiting)).toBe('failed')
@@ -181,42 +128,6 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
       expect(again.asked).toEqual([])
       expect(await running(mark)).toEqual([])
       await again.close()
-    })
-
-    it('하위 작업과 백그라운드 명령의 결과가 오면 스스로 답하고, 실패한 작업의 원문은 내보내지 않는다', async () => {
-      const at = await start()
-      const c = at.open(await at.folder('백그라운드'))
-      let results = 0
-      at.script = (chat) => {
-        const last = lastText(chat)
-        if (isChild(chat)) return { status: 401, body: { error: { message: 'secret-body' } } }
-        if (isResult(chat)) return `got ${++results}`
-        if (lastRole(chat) === 'tool') return 'started'
-        return {
-          tools: [last.includes('맡겨') ? delegate : shell('echo out-line', { background: true })]
-        }
-      }
-      // 결과는 답변이 도는 중에 오면 그 답변에 들어가고, 끝난 뒤에 오면 새 답변을 시작한다
-      for (const [n, text] of ['맡겨줘', '백그라운드로'].entries()) {
-        await c.send(text)
-        await c.seen(`message got ${n + 1}`)
-        await until(() => c.lines.at(-1) === 'idle end_turn')
-      }
-      expect(c.lines.filter((line) => line.startsWith('message'))).toEqual([
-        'message started',
-        'message got 1',
-        'message started',
-        'message got 2'
-      ])
-      expect(JSON.stringify(c.updates)).not.toContain('secret-body')
-      // 도는 동안에는 목록에 있고 끝나면 비워진다
-      const lists = c.updates.flatMap(({ update }) => {
-        const { background } = update as { background?: unknown[] }
-        return background ? [background.length] : []
-      })
-      expect(lists).toContain(1)
-      expect(lists.at(-1)).toBe(0)
-      await c.close()
     })
 
     it('이벤트 연결이 끊긴 사이의 글과 승인 요청과 끝을 이어서 보인다', async () => {

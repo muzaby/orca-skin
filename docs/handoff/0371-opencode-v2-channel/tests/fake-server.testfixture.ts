@@ -60,6 +60,10 @@ export interface FakeRun {
   text(text: string): void
   /** 도구를 부른다. 끝나면 `end`로 결과를 적는다. */
   tool(name: string, input: Data): { id: string; end(result: string, metadata?: Data): void }
+  /** 하위 작업을 띄우고 도구 호출의 ID를 돌려준다. `child`는 그 세션의 ID고, 모델은 `reply`가 맡는다. */
+  delegate(child: string): string
+  /** 명령을 백그라운드에서 돌린다. `id`는 그 셸의 ID다. */
+  background(id: string): void
   /** 승인을 묻고 답을 기다린다. */
   ask(action: string, callID?: string): Promise<string>
   /** 멈추면 거부하는 기다림 */
@@ -88,6 +92,8 @@ export class FakeOpenCode {
   documents: { path?: string; policies: { action: string; resource: string; effect: string }[] }[]
   /** 요청을 처리하기 앞. 기다리게 하거나 던진다. */
   before?: (name: string, input: Data) => Promise<void> | void
+  /** 명령을 조용히 취소하면 결과를 남기지 않는다. 2.4.6은 그래도 남긴다. */
+  quiet = true
   /** 모델 */
   reply: (run: FakeRun) => Promise<void> | void = (run) => run.text('ok')
   /** 이벤트를 채널에 보내지 않는다. 풀면 놓쳤다는 알림(`resync`)이 간다. */
@@ -101,6 +107,8 @@ export class FakeOpenCode {
     receive(item: OpenCodeHubItem): void
   }>()
   private readonly answers = new Map<string, (decision: string) => void>()
+  /** 하위 작업을 띄운 세션 */
+  private readonly parents = new Map<string, string>()
   private clock = 0
   private count = 0
 
@@ -161,6 +169,16 @@ export class FakeOpenCode {
     if (at >= 0) this.jobs.splice(at, 1)
     if (job.status === 'running') this.jobs.push(job)
     this.emit('experimental.job.updated', { info: job })
+  }
+
+  /** 하위 작업의 답변이 끝났다. 결과가 띄운 대화에 가고, 시작한 명령이 아직 돌면 그렇다고 적힌다. */
+  private childEnded(id: string, status: string, sessionID = this.parents.get(id)): void {
+    if (!sessionID) return
+    const job = this.jobs.find((it) => it.id === id)
+    if (job) this.job({ ...job, status })
+    const text = this.jobs.some((it) => it.sessionID === id) ? 'Background work still running' : 'x'
+    const result = `<background-result state="${status}">${text}</background-result>`
+    this.synthetic(sessionID, result, { childID: id, state: status })
   }
 
   /** 명령을 묻지 않고 실행하게 푼다. 앞선 문서가 이기므로 앱의 파일도 없앤다. */
@@ -234,6 +252,7 @@ export class FakeOpenCode {
     const { outcome, error } = end
     session.messages.push({ id: this.id('msg'), type: 'idle', outcome, error, time: { created } })
     this.emit(`session.execution.${end.type}`, { sessionID, ...end.data }, created)
+    this.childEnded(sessionID, OUTCOMES[outcome])
   }
 
   private async step(session: Session, next: Input[], signal: AbortSignal): Promise<void> {
@@ -252,6 +271,41 @@ export class FakeOpenCode {
     const about = { sessionID, assistantMessageID: messageID }
     this.emit('session.step.started', { ...about, model: message.model, agent: 'build' })
     const texts = (): number => content.filter(({ type }) => type === 'text').length
+    const tool: FakeRun['tool'] = (name, input) => {
+      const id = this.id('call')
+      const state: Data = { status: 'running', input }
+      content.push({
+        type: 'tool',
+        id,
+        name,
+        state,
+        time: { created: this.now(), ran: this.now() }
+      })
+      this.emit('session.tool.input.started', { ...about, id, name })
+      this.emit('session.tool.called', { ...about, id, input })
+      return {
+        id,
+        end: (result, metadata) => {
+          const output = [{ type: 'text', text: result }]
+          Object.assign(state, { status: 'completed', content: output, metadata })
+          if (metadata) this.emit('session.tool.progress', { ...about, id, metadata })
+          this.emit('session.tool.success', { ...about, id, content: output, metadata })
+        }
+      }
+    }
+    /** 작업을 띄우고 바로 끝나는 도구. 작업의 번호를 먼저 알린다. */
+    const launch = (
+      name: string,
+      input: Data,
+      metadata: Data,
+      job: Omit<FakeJob, 'status'>
+    ): string => {
+      const call = tool(name, input)
+      this.emit('session.tool.progress', { ...about, id: call.id, metadata })
+      this.job({ ...job, status: 'running' } as FakeJob)
+      call.end('started', metadata)
+      return call.id
+    }
     await this.reply({
       sessionID,
       texts: next.map(({ payload }) => payload.text),
@@ -263,27 +317,17 @@ export class FakeOpenCode {
         this.emit('session.text.delta', { ...about, ordinal, delta: text })
         this.emit('session.text.ended', { ...about, ordinal, text })
       },
-      tool: (name, input) => {
-        const id = this.id('call')
-        const state: Data = { status: 'running', input }
-        content.push({
-          type: 'tool',
-          id,
-          name,
-          state,
-          time: { created: this.now(), ran: this.now() }
-        })
-        this.emit('session.tool.input.started', { ...about, id, name })
-        this.emit('session.tool.called', { ...about, id, input })
-        return {
-          id,
-          end: (result, metadata) => {
-            const output = [{ type: 'text', text: result }]
-            Object.assign(state, { status: 'completed', content: output, metadata })
-            if (metadata) this.emit('session.tool.progress', { ...about, id, metadata })
-            this.emit('session.tool.success', { ...about, id, content: output, metadata })
-          }
-        }
+      tool,
+      delegate: (child) => {
+        const job = { id: child, kind: 'subagent', sessionID, childSessionID: child } as const
+        this.parents.set(child, sessionID)
+        const id = launch('subagent', { description: child }, { sessionID: child }, job)
+        this.accept(child, { id: this.id('msg'), text: child })
+        return id
+      },
+      background: (id) => {
+        const job = { id, kind: 'shell', sessionID, shellID: id, command: id } as const
+        launch('shell', { command: id }, { shellID: id }, job)
       },
       ask: (action, callID) => {
         const id = this.id('per')
@@ -297,8 +341,9 @@ export class FakeOpenCode {
         this.permissions.push(request)
         const answered = new Promise<string>((resolve, reject) => {
           this.answers.set(id, resolve)
+          // 멈춘 답변의 요청은 알리지 않고 버린다
           signal.addEventListener('abort', () => {
-            this.settle(id, 'reject')
+            this.permissions.splice(0, Infinity, ...this.permissions.filter((it) => it !== request))
             reject(signal.reason)
           })
         })
@@ -465,20 +510,19 @@ export class FakeOpenCode {
           list: api('job.list', () => this.jobs),
           cancel: api(
             'job.cancel',
-            ({ id }) => {
+            ({ id, quiet }) => {
               const job = this.jobs.find((it) => it.id === id)
               if (!job) return
-              if (job.kind === 'subagent') this.interrupt(job.childSessionID as string)
+              if (job.kind === 'subagent') {
+                this.interrupt(job.id)
+                // `delegate`로 띄운 것은 답변이 끝나면서 알린다
+                if (!this.parents.has(job.id)) this.childEnded(job.id, 'cancelled', job.sessionID)
+                return
+              }
               this.job({ ...job, status: 'cancelled' })
-              if (job.kind === 'subagent')
-                this.synthetic(
-                  job.sessionID,
-                  '<background-result state="cancelled">x</background-result>',
-                  {
-                    childID: job.id,
-                    state: 'cancelled'
-                  }
-                )
+              if (quiet && this.quiet) return
+              const result = '<background-result state="cancelled">x</background-result>'
+              this.synthetic(job.sessionID, result, { shellID: job.id, state: 'cancelled' })
             },
             'id'
           )
@@ -557,4 +601,10 @@ export class FakeOpenCode {
 }
 
 const DENY = { action: 'experimental.tool.auto', resource: '*', effect: 'deny' }
+/** 답변의 끝 → 작업의 상태 */
+const OUTCOMES: Record<string, string> = {
+  succeeded: 'completed',
+  interrupted: 'cancelled',
+  failed: 'error'
+}
 const TOKENS = { input: 10, output: 5, reasoning: 0, cache: { read: 2, write: 1 } }

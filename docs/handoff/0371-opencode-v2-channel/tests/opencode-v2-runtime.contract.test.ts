@@ -189,6 +189,36 @@ describe('세션 처리기와 OpenCode 채널', () => {
     expect(server.acquired).toHaveLength(1)
   })
 
+  it('작업 목록의 하위 작업 하나만 멈추고, 명령과 끝난 작업은 멈출 수 없다고 답한다', async () => {
+    server.reply = async (run) => {
+      if (run.texts[0].startsWith('맡긴')) return run.until(new Promise(() => undefined))
+      if (run.texts[0] !== '질문') return run.text('noted')
+      run.delegate('맡긴1')
+      run.delegate('맡긴2')
+      run.background('명령')
+    }
+    await ask(question('질문'))
+    const { id: sessionID } = server.session()
+    const task = (id: string): { taskId: string; status?: string } =>
+      Object.values(tasks.getState(sessionID).tasks).find(({ taskId }) => taskId.includes(id))!
+    const listening = collect(runtime.listen(question('무시', sessionID).request))
+    await runtime.stopTask(task('맡긴1').taskId)
+    expect(server.jobs.map(({ id }) => id)).toEqual(['맡긴2', '명령'])
+    expect(await listening).toEqual([
+      '<background-result state="cancelled">x</background-result>',
+      'answer noted',
+      'idle end_turn'
+    ])
+    expect(['맡긴1', '맡긴2', '명령'].map((id) => task(id).status)).toEqual([
+      'stopped',
+      'running',
+      'running'
+    ])
+    for (const id of ['맡긴1', '명령'])
+      await expect(runtime.stopTask(task(id).taskId)).rejects.toThrow('cannot be stopped')
+    expect(server.jobs).toHaveLength(2)
+  })
+
   it('백그라운드 명령이 도는 동안 기다리고, 그 결과에 서버가 스스로 한 답변을 받는다', async () => {
     const shell = { id: 'sh1', kind: 'shell', shellID: 'sh1', command: 'x' } as const
     server.reply = (run) => {
