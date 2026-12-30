@@ -130,3 +130,65 @@ r2 diff와 그것이 닿는 경로를 봤다. 바뀌지 않은 파일은 verify 
 - plan `[검증자 기입] 파생 이슈`: D1 · D2 닫힘 · D3(고침) · N2 · N3(불필요).
 - INDEX: `verify/FAIL` · 다음 주체 Gemini · 라운드 3 · 대상 커밋 `1f1e2e77` — `git cat-file -t` = commit, `origin/main`의 조상이 아니다(PR #719 브랜치 해시, `main` 미병합).
 - 후보 표: 없음.
+
+---
+
+## 판정 — verify 3회째: **PASS**
+
+게이트 PASS · head CI green · 막는 발견 0(구현자 0 · 설계자 0) — D3은 실제 CLI 두 버전에서 30.0초로 닫혔다. 종료하며 사람 실기는 없다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 |
+| 대상 | 구현 커밋 `7bc4e6c5`(r3) · 설계는 verify 1과 같음 · 검증한 head `7bc4e6c5` |
+| 확장 창 | verify 3회째 — 창 밖 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음 |
+| 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입]` r3만) · 보호 시험 · `gate.json` 변경: 없음 · `Hook-Override` 0.<br>코드 변경은 `folders.ts`와 `folders.test.ts`뿐이다 |
+| 게이트 | [`evidence/gate/verify3.md`](evidence/gate/verify3.md) — **PASS** · 313 s / 600 s · 보호 시험 8/8 · pair 9/9 · 변이 161(red 160 · green 0 · SKIP 1) · 찾은 것 없음.<br>같은 컨테이너에서 아래 재현을 함께 돌려 시간이 verify 2보다 길다 |
+| CI | head의 GitHub Actions(PR #719): `ci.yml`(run 52713957849) · `handoff.yml`(52713957863) · `opencode-2x-windows.yml`(52713957872) 모두 success.<br>로그 관측(Windows): vitest 1,442파일 passed · 6 skipped(15,266 시험 passed) · `node --test` 1,580 pass · 0 fail · eslint 0 errors · 20 warnings.<br>실제 CLI 시험 13/13 · 2.x 어댑터 시험 9파일 126 passed · 커밋 188개 위반 0 |
+| review 필요 | 불필요 — 회귀 0 · 새어 나간 결함 보고 없음 · 3회째 |
+
+### 체크리스트
+
+r3 diff와 그것이 닿는 경로를 봤다. 바뀌지 않은 파일은 verify 1 · 2의 관측에 게이트 재실행을 더한 것이다.
+
+| # | 확인 | 결과 · 근거(파일:줄 · 시험 이름 · 명령) |
+|---|---|---|
+| 1 | 각 pair의 시험이 그 레벨의 설계 문장을 검사한다 | ✅ 새 UT가 닫기 0 · 5 · 20 · 29초 뒤 준비가 멈추는 입력을 29,999 / 30,000 ms 경계로 본다. 공유 준비 유지와 부른 쪽의 abort도 본다(`folders.test.ts`) |
+| 2 | 시험이 production 경로에 들어간다 | ✅ 실제 `OpenCodeFolders`를 부르고 클라이언트만 가짜다. D3은 실제 CLI로 따로 봤다(재현 1) |
+| 3 | AC마다 핵심 자리가 있고 인용이 맞다 · 동치 근거 | ✅ `gate.json`은 verify 1과 같다. `equivalents` 0 |
+| 4 | ACTIVE Decision · Product/UX end-to-end | ✅ AC6 · D-102의 폴더 30초가 닫기와 준비를 합쳐 지켜진다. 그만둔 대화만 빠지고 준비는 이어진다(plan §5 cancel) |
+| 5 | diff 실패 모드 | ✅ 결함을 찾지 못했다 — 닫기의 `list`가 멈춤 · 빈 목록이 이어짐 · 30초 직전 성공 · 실패 뒤 재시도 · 준비 중 서버 종료 · 이중 `release`(재현 2) |
+| 6 | 역방향 탐색(`scan-surface.sh 3b4984c..7bc4e6c`) | ✅ 값 export 미사용 0 · 테스트 전용 0 · 형제 비대칭 0. 후보 하나(`OpenCodeFolderLease`)는 타입이고 앱에 잇지 않는 것이 D-101이다 |
+| 7 | 사람 실기 경계 | ✅ 없음 |
+| 8 | 운영 산출물 | ✅ INDEX IMPL_DONE · 다음 주체 하나 · r3 다섯 필드 · trailer 5키 파싱 · `check-handoff.mjs --range 3b4984c..7bc4e6c` 위반 0. 바뀐 `AGENTS.md` 없음 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D3 | 닫기 대기와 준비 대기가 30초를 따로 세던 것 | verify 2 · AC6 | 닫힘 | 실제 CLI에서 30,001 ms(두 버전, 고치기 전 34.0초). 준비에 넘기는 `waitSignal`을 `signal`로 되돌린 변이가 새 UT에서 red |
+| N2 | 닫기를 기다리다 그만두는 입력이 없던 것 | verify 2 | 닫힘 | `signal`을 뺀 변이가 새 UT에서 red |
+| N4 | 남은 시간 계산(`folders.ts:95`)을 `READY_MS`로 바꿔도, `finally`의 `clearTimeout`(`:125`)을 빼도 시험이 통과한다 | 검증자 변이 | 불필요 | 지금 동작은 맞고 게이트가 심는 변이가 아니다. 앞은 닫기가 잇달아 두 번 걸려야 달라진다. 뒤는 아무도 듣지 않는 abort만 남긴다 |
+| N5 | Linux에서는 `servers.close()`가 1.0초에 풀리고 서버와 MCP는 3.1초(SIGTERM을 무시하는 MCP면 5.1초)에 사라진다 | 검증자 측정 · AC13 | 불필요 | r1부터 같고 plan §8이 이미 잰 값이다(Linux 3.1초 · Windows 1.4 / 1.6초). 배포 타깃은 Windows다(D-011). 남는 프로세스는 0개다 |
+| N6 | `TM-folders.ts:90-if1@verify2`가 SKIP | `verify3.json` | 불필요 | 그 줄이 r3에서 바뀌었다. 같은 조건의 새 변이 `TM-folders.ts:104-if1`이 red다 |
+
+**재현** — 임시 worktree의 시험이고 저장소에는 넣지 않았다.
+
+1. D3(실제 CLI): verify 2의 재현 2와 같다 — SIGTERM을 무시하는 MCP를 두고 폴더를 닫는 중에 다시 `acquire`하고, `plugin` 요청이 나가는 순간 `SIGSTOP`을 보낸다. 닫기 4,066 / 4,075 ms → '제한 시간' 실패 30,001 / 30,001 ms(2.4.6 / 2.6.7). `SIGCONT` 뒤 다시 열면 356 / 535 ms에 열린다.
+2. 가짜 시계: 닫기 0 · 5 · 20 · 29 · 29.9초 뒤 준비 멈춤, 닫기의 `list` 멈춤, 빈 목록 반복이 모두 30.0초에 실패한다. 닫기 20초 + 준비 9초는 29.0초에 성공하고 다음 `acquire`는 요청 0회다. 11 / 11 통과.
+3. N5(실제 CLI): MCP 하나를 띄운 채 `servers.close()`를 부르고 그때의 PID가 모두 사라질 때까지 잰다 — 보통 3.1초 · SIGTERM 무시 5.1초(두 버전).
+
+### 못 본 것
+
+- D3의 실제 CLI 재현은 Linux에서만 했다. Windows에는 `SIGSTOP`이 없다 — `folders.ts`는 OS로 갈라지지 않고, 새 UT는 Windows 러너에서도 통과했다.
+- SIGTERM을 무시하는 MCP의 종료 시간은 Windows에서 재지 않았다. Windows는 `taskkill /T /F`를 쓴다.
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음 — 앱에 연결하지 않는다(D-101).
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: D3 닫힘 · N4 ~ N6(불필요).
+- INDEX: 행을 archive history로 옮겼다 · 대상 커밋 `7bc4e6c5` — `git cat-file -t` = commit, `origin/main`의 조상이 아니다(PR #719 브랜치 해시, `main` 미병합).
+- 후보 표: 없음.
