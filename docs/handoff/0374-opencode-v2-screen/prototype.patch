@@ -896,7 +896,7 @@ index 3b8e718..461daa7 100644
      const input = this.find(id)
      if (input) {
 diff --git a/app/src/agent/adapters/opencode/v2/tools.test.ts b/app/src/agent/adapters/opencode/v2/tools.test.ts
-index 7856413..83fde7c 100644
+index 7856413..d0d8b57 100644
 --- a/app/src/agent/adapters/opencode/v2/tools.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/tools.test.ts
 @@ -1,9 +1,13 @@
@@ -937,7 +937,7 @@ index 7856413..83fde7c 100644
    ['bash', { command: 'ls' }, 'Bash', { command: 'ls' }],
    ['task', { subagent_type: 'general' }, 'Task', { subagent_type: 'general' }],
    ['glob', {}, 'Glob', {}],
-@@ -37,5 +41,21 @@ it.each([
+@@ -37,5 +41,23 @@ it.each([
    ['patch', { patchText: 'p' }, 'patch', { patchText: 'p' }],
    ['docs_search', { path: 'a' }, 'docs_search', { path: 'a' }]
  ])('%s', (name, input, expected, mapped) => {
@@ -949,6 +949,8 @@ index 7856413..83fde7c 100644
 +  ['src/a.ts', resolve('/w/src/a.ts')],
 +  ['../a.ts', resolve('/a.ts')],
 +  [resolve('/x/a.ts'), resolve('/x/a.ts')],
++  // 이미 전체 경로면 적힌 그대로다. Windows의 `C:\work/a.ts`도 그렇다
++  [`${resolve('/x')}/../a.ts`, `${resolve('/x')}/../a.ts`],
 +  ['~/a.ts', join(homedir(), 'a.ts')],
 +  ['~', homedir()],
 +  ['~a.ts', resolve('/w/~a.ts')]
@@ -961,17 +963,17 @@ index 7856413..83fde7c 100644
 +  expect(normalizeOpenCodeTool('read', { path: 1 }, '/w').input).toEqual({ path: 1, file_path: 1 })
  })
 diff --git a/app/src/agent/adapters/opencode/v2/tools.ts b/app/src/agent/adapters/opencode/v2/tools.ts
-index 5cb2cc3..3327ea5 100644
+index 5cb2cc3..a6a160c 100644
 --- a/app/src/agent/adapters/opencode/v2/tools.ts
 +++ b/app/src/agent/adapters/opencode/v2/tools.ts
 @@ -1,3 +1,6 @@
 +import { homedir } from 'node:os'
-+import { resolve } from 'node:path'
++import { isAbsolute, join } from 'node:path'
 +
  /** 화면과 앱이 쓰는 도구 이름. 여기 없는 이름(MCP · `patch`)은 그대로 쓴다. `bash`와 `task`는 1.x의 이름이다. */
  const NAMES: Readonly<Record<string, string>> = {
    read: 'Read',
-@@ -30,13 +33,19 @@ const INPUTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+@@ -30,13 +33,21 @@ const INPUTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
    subagent: { agent: 'subagent_type' }
  }
  
@@ -989,8 +991,10 @@ index 5cb2cc3..3327ea5 100644
      if (from in input) mapped[to] = input[from]
 -  return { name: NAMES[name] ?? name, input: mapped }
 +  // 2.x의 모델은 작업 폴더 기준으로도 적는다. 앱은 전체 경로만 파일로 센다.
-+  if (typeof mapped.file_path === 'string')
-+    mapped.file_path = resolve(cwd, mapped.file_path.replace(/^~(?=$|[\\/])/, homedir()))
++  if (typeof mapped.file_path === 'string') {
++    const path = mapped.file_path.replace(/^~(?=$|[\\/])/, homedir())
++    mapped.file_path = isAbsolute(path) ? path : join(cwd, path)
++  }
 +  return { name: openCodeToolName(name), input: mapped }
  }
 diff --git a/app/src/renderer/src/features/chat/components/rightpanel/entrypoints.interaction.test.ts b/app/src/renderer/src/features/chat/components/rightpanel/entrypoints.interaction.test.ts
