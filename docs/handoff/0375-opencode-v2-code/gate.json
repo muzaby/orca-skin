@@ -1,7 +1,7 @@
 {
   "version": 1,
   "budgetSeconds": 600,
-  "base": "fb4c73ed597a99830860b9b83d5059bc7269a7ed",
+  "base": "1f3cd4862e2c98f5cd5fa95e5c64413c82a33abd",
   "cwd": "app",
   "protectedTests": [
     {
@@ -518,7 +518,7 @@
     {
       "id": "T1",
       "title": "코드 실행을 켜는 규칙 · 코드가 낸 요청의 승인",
-      "budgetSeconds": 180
+      "budgetSeconds": 160
     },
     {
       "id": "T2",
@@ -528,7 +528,7 @@
     {
       "id": "T3",
       "title": "실제 CLI 시험 · 규칙 · 앞 handoff의 실제 CLI 회귀",
-      "budgetSeconds": 240
+      "budgetSeconds": 260
     }
   ]
 }
