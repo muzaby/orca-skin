@@ -56,7 +56,11 @@ async function webPage(): Promise<string> {
   onTestFinished(() => void server.close())
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}/page`
 }
-const posix = (card: Card): Card => ({ ...card, body: card.body.replaceAll('\\', '/') })
+/** 경로의 구분자와 찾은 파일의 차례는 OS마다 다르다. */
+const alike = ({ body, ...card }: Card): Card => {
+  const lines = body.replaceAll('\\', '/').split('\n')
+  return { ...card, body: (card.head.startsWith('Glob ') ? lines.sort() : lines).join('\n') }
+}
 const seen = (opened: App): Drawn => draw(opened.shown().map(fromLoadedMessage), opened.tasks())
 /** 도구 · 질문 · 오류와 사용자의 글이 보이는 줄 */
 const rows = ({ lines }: Drawn): string[] =>
@@ -187,8 +191,8 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
         .filter((line) => /^(?:tools|ask): /.test(line) && (web || !line.includes(page)))
         .slice(0, web ? 10 : 9)
       for (const view of views) {
-        expect(view.cards.map(posix)).toEqual(
-          done.map(posix).map((card) => ({ ...card, body: BODIES[card.head] ?? card.body }))
+        expect(view.cards.map(alike)).toEqual(
+          done.map(alike).map((card) => ({ ...card, body: BODIES[card.head] ?? card.body }))
         )
         expect(rows(view).filter((line) => /^(?:tools|ask): /.test(line))).toEqual(lines)
         expect(view.todos).toBe(before.todos)
