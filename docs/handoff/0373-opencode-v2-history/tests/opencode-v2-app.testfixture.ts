@@ -33,7 +33,15 @@ import type { ClientRef } from '../../src/node/contracts/client'
 import type { TurnContext } from '../../src/node/contracts/turn'
 import { restoreRecoveryResult } from '../../src/node/features/history/native-recovery'
 import { resolveAgentProfile } from '../../src/node/features/agents/profiles'
-import { backgroundFactEvent } from '../../src/shared/background-fact-event'
+import { StopBackgroundTaskSchema } from '../../src/node/shared/protocol'
+import {
+  backgroundFactEvent,
+  type BackgroundFactEvent
+} from '../../src/shared/background-fact-event'
+import type {
+  BackgroundSessionState,
+  BackgroundTaskRequest
+} from '../../src/shared/background-task'
 import type {
   ApprovalResolution,
   AttachmentView,
@@ -60,6 +68,10 @@ export interface App {
   blocked?: string
   /** 도는 답변을 멈춘다. */
   stop(): void
+  /** 백그라운드 작업 하나를 멈춘다. */
+  stopTask(request: BackgroundTaskRequest): Promise<void>
+  /** 화면이 대화를 열 때 읽는 백그라운드 기록 */
+  tasks(): BackgroundSessionState
   /** 지금 화면에 보이는 대화 */
   shown(): LoadedMessage[]
   /** 대화를 다시 연다. 원본을 읽은 결과가 온다. */
@@ -85,12 +97,15 @@ export function app(
     database = openNodeSqlite(),
     sessionId,
     kind = 'code',
-    decide = () => ({ behavior: 'allow' })
+    decide = () => ({ behavior: 'allow' }),
+    window = { event: () => undefined, background: () => undefined }
   }: {
     database?: Database.Database
     sessionId?: string
     kind?: 'code' | 'work'
     decide?: (action: PermissionAction) => ApprovalResolution
+    /** 화면에 온 것을 받는다. */
+    window?: { event(event: SessionEvent): void; background(event: BackgroundFactEvent): void }
   } = {}
 ): App {
   applyMigrations(database)
@@ -114,8 +129,10 @@ export function app(
   const sender = createPersistenceSender({
     newId: randomUUID,
     link: createPeerLink(receiver).link,
-    sendEvent: (_, { oo }) => {
+    sendEvent: (_, event) => {
+      const { oo } = event
       if (oo && 'error' in oo && oo.error) failures.push(oo.error.message)
+      window.event(event)
     },
     failTurn: (_, message) => failures.push(message)
   })
@@ -124,15 +141,19 @@ export function app(
     title: () => undefined,
     relay: (turn, event) => sender.relay(turn, event),
     sendChat: () => undefined,
-    broadcastBackground: () => undefined,
+    broadcastBackground: (event) => window.background(event),
     reportStageError: (stage, error) => failures.push(`${stage}: ${String(error)}`)
   })
   const background = new BackgroundController({
     tracker: backgroundTasks,
     persist: (event, committed) => sender.persistProviderEvent(event, committed),
-    load: () => [],
+    load: (id) => db.background.list(id),
     publish: (fact) => publisher.publish({ route: 'background', event: backgroundFactEvent(fact) }),
-    runtime: () => undefined
+    runtime: () => ({
+      identity: runtime,
+      generation: runtime.providerGeneration,
+      stopTask: (id) => runtime.stopTask(id)
+    })
   })
   const coordinator = new TurnCoordinator<ClientRef>({
     runtime,
@@ -289,6 +310,8 @@ export function app(
       sender.finalizeTurn!(active)
       active.abortAcknowledged = true
     },
+    stopTask: (request) => background.stop(StopBackgroundTaskSchema.parse(request)),
+    tasks: () => background.state(opened.sessionId!),
     shown: () => loadSession(db, opened.sessionId!, () => cwd)!.messages,
     reopen: async () => {
       const id = opened.sessionId!

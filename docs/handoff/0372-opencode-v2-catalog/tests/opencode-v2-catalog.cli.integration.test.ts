@@ -44,9 +44,9 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
         { id: 'mock/m2', variants: ['deep'] }
       ])
       const plugins = await lease.read('plugins', soon())
-      expect(plugins.map(({ name, status }) => `${name} ${status}`).sort()).toEqual([
-        'mine.js enabled',
-        'old.js failed'
+      expect(plugins.map(({ name, enabled }) => `${name} ${enabled}`).sort()).toEqual([
+        'mine.js true',
+        'old.js false'
       ])
       expect(JSON.stringify(plugins)).not.toContain(at.root)
       const c = at.open(cwd)

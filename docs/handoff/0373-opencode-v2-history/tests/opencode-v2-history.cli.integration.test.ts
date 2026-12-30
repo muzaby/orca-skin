@@ -9,7 +9,7 @@ import { versions, worlds } from './opencode-v2-channel.testfixture'
 vi.mock('../../src/node/infra/ipc/send', () => ({ sendChatEvent: () => undefined }))
 vi.setConfig(scaledBudget({ testTimeout: 60_000, hookTimeout: 30_000 }))
 
-/** 누가 언제 무엇을 썼는지. 요약의 경계선은 어느 쪽에 붙어도 같게 보인다. */
+/** 누가 언제 무엇을 썼는지. 요약의 경계선이 어느 메시지에 붙었는지는 견주지 않는다. */
 const lines = (messages: LoadedMessage[]): unknown[] =>
   messages.flatMap(({ role, createdAt, parts }) =>
     parts.map((part) => (part.type === 'compact_boundary' ? { part } : { role, createdAt, part }))

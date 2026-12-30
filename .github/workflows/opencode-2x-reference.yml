@@ -106,6 +106,14 @@ jobs:
           src/agent/features src/node/adapters src/node/app
           --exclude src/agent/adapters/opencode/v1/native-cursor.test.ts
 
+      # 화면은 0374부터 바뀐다
+      - name: Screen tests
+        if: always() && matrix.part == 'tests' && matrix.handoff != '0372' && matrix.handoff != '0373'
+        working-directory: app
+        run: >-
+          node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat src/renderer/src/features/skills
+          src/renderer/src/shared src/shared
+
       - name: Rule tests
         if: always() && matrix.part == 'tests'
         working-directory: app
