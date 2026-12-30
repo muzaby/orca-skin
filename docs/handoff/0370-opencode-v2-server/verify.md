@@ -9,7 +9,7 @@
 | 항목 | 값 |
 |---|---|
 | 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 |
-| 대상 | 구현 커밋 `dd55910e`(r1) · 설계 `3e2ecaab` · `fb83c4ee` · `1c66deb0` · 검증한 head `dd55910e` |
+| 대상 | 구현 커밋 `dd55910e`(r1) · 설계 `3e2ecaab` · `fb83c4ee` · `1c66deb3` · 검증한 head `dd55910e` |
 | 확장 창 | verify 1회째 — 창 안 · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음 |
 | 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입]`만) · 보호 시험·`gate.json` 설계 커밋 밖 변경: 없음 · `Hook-Override` 0.<br>설계 트리에 `prototype.patch`를 붙인 것과 구현 커밋을 비교했다 — 차이는 보호 사본 7 · 게이트 결과 · plan · INDEX뿐이다 |
 | 게이트 | [`evidence/gate/verify1.md`](evidence/gate/verify1.md) — **PASS** · 210 s / 600 s · 보호 시험 8/8 · pair 9/9 · 변이 158(red 158 · green 0 · SKIP 0) · 찾은 것 없음 |
