@@ -1,0 +1,126 @@
+# 하위 handoff(0372부터)의 참조 구현을 배포 타깃과 같은 Windows 러너에서 확인한다(0369 D-011) — plan을 쓰기 위한 시험용이다.
+# 바뀐 handoff마다 0370부터 그 handoff까지의 참조 구현과 보호 시험을 러너에서만 차례로 붙여 돌린다.
+# 저장소의 앱 코드는 바뀌지 않는다. 저장소에 쓰지 않으며 비밀값도 쓰지 않는다. '전환'을 구현하면 지운다.
+name: OpenCode 2.x reference
+
+on:
+  push:
+    branches: [claude/confident-wright-elccm9]
+    paths:
+      - '.github/workflows/opencode-2x-reference.yml'
+      - 'docs/handoff/037*/gate.json'
+      - 'docs/handoff/037*/prototype.patch'
+      - 'docs/handoff/037*/tests/**'
+  workflow_dispatch:
+    inputs:
+      handoffs:
+        description: 돌릴 handoff의 번호(예 0372 0373)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opencode-2x-reference-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      handoffs: ${{ steps.list.outputs.handoffs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: List the handoffs whose reference changed
+        id: list
+        env:
+          CHOSEN: ${{ inputs.handoffs }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=$(git merge-base origin/main HEAD)
+          changed=$(git diff --name-only "$BEFORE" HEAD -- 'docs/handoff/037*/gate.json' 'docs/handoff/037*/prototype.patch' 'docs/handoff/037*/tests/' | cut -d/ -f3 | cut -c1-4)
+          list=$(printf '%s\n' ${CHOSEN:-$changed} | sort -u | awk '$1 >= 372' | jq -Rnc '[inputs | select(. != "")]')
+          echo "handoffs=$list" | tee -a "$GITHUB_OUTPUT"
+
+  reference:
+    needs: changed
+    if: needs.changed.outputs.handoffs != '[]'
+    name: ${{ matrix.handoff }} reference ${{ matrix.part }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        handoff: ${{ fromJSON(needs.changed.outputs.handoffs) }}
+        part: [tests, gate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 게이트가 gate.json의 기준 커밋과 대조한다
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Apply the reference implementations and copy the protected tests
+        shell: bash
+        run: |
+          for folder in docs/handoff/037*/; do
+            handoff=$(basename "$folder")
+            if [ "${handoff:0:4}" -gt "${{ matrix.handoff }}" ] || [ ! -f "$folder/prototype.patch" ]; then continue; fi
+            echo "$handoff"
+            git apply "$folder/prototype.patch"
+            node -e '
+              const fs = require("node:fs")
+              const gate = JSON.parse(fs.readFileSync(`docs/handoff/${process.argv[1]}/gate.json`, "utf8"))
+              for (const { source, target } of gate.protectedTests) fs.copyFileSync(source, target)
+            ' "$handoff"
+          done
+
+      - name: Install app dependencies (scripts off)
+        working-directory: app
+        run: npm ci --ignore-scripts
+
+      - name: Download both CLI versions
+        working-directory: app
+        run: node scripts/opencode-cli.mjs
+
+      - name: Real CLI tests
+        if: matrix.part == 'tests'
+        working-directory: app
+        run: node scripts/opencode-cli.mjs scripts/e2e/opencode-v2- --reporter=default
+
+      # better-sqlite3와 Claude CLI를 설치하지 않으므로 그것을 쓰는 시험이 있는 폴더는 넣지 않는다
+      - name: Adapter and agent host tests
+        if: always() && matrix.part == 'tests'
+        working-directory: app
+        run: >-
+          node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode src/agent/adapters/common
+          src/agent/app/agent-host src/agent/app/chat-turn src/agent/app/handlers src/agent/app/harnesses
+          src/agent/features src/node/adapters src/node/app
+          --exclude src/agent/adapters/opencode/v1/native-cursor.test.ts
+
+      - name: Rule tests
+        if: always() && matrix.part == 'tests'
+        working-directory: app
+        run: node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs scripts/harness-boundary.test.mjs
+
+      - name: Process boundary guard
+        if: always() && matrix.part == 'tests'
+        working-directory: app
+        run: node scripts/check-ui-thread.mjs
+
+      - name: Gate
+        if: matrix.part == 'gate'
+        run: node .agents/skills/handoff-verify/scripts/gate.mjs ${{ matrix.handoff }} --label windows
+
+      - name: Gate report
+        if: always() && matrix.part == 'gate'
+        shell: bash
+        run: cat docs/handoff/${{ matrix.handoff }}-*/evidence/gate/windows.md

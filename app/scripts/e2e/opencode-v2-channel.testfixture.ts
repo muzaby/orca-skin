@@ -230,7 +230,11 @@ export async function world(
             name: 'Mock',
             options: { baseURL: at.url, apiKey: 'x' },
             models: {
-              m1: { name: 'M1', limit: { context: 50_000, output: 2_048 } },
+              m1: {
+                name: 'M1',
+                limit: { context: 50_000, output: 2_048 },
+                modalities: { input: ['text', 'image'], output: ['text'] }
+              },
               m2: { name: 'M2', variants: { deep: { reasoningEffort: 'high' } } }
             }
           }
