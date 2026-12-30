@@ -416,7 +416,7 @@
     {
       "id": "C21",
       "file": "src/agent/adapters/opencode/v2/tools.ts",
-      "lines": "45-50",
+      "lines": "45-48",
       "cite": "AC5 \"모델이 작업 폴더 기준이나 `~`로 적은 경로가 전체 경로로 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/tools.test.ts",
       "task": "T2"
