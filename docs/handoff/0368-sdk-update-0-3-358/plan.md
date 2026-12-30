@@ -426,11 +426,11 @@ CLI 모델 정보 → usage_update.size → 도넛 분모
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | — |
-| 게이트 결과 | — |
-| 설계 대비 차이 | — |
-| Product/UX 파생 검토 | — |
-| 발견 | — |
+| 구현 보고 | `app/package.json` · `app/package-lock.json` (`@anthropic-ai/claude-agent-sdk` `0.3.337` → `0.3.358`, 잠금 파일 SDK 1 + 플랫폼 8항목과 루트 선언만 변경 — `@tailwindcss/oxide-wasm32-wasi` 변동 없음) · `app/src/renderer/src/shared/harnesses/claude/model-effort.ts` (주석 CLI 판 `2.1.358`, Opus 5.6·Sonnet 5.6 행 `medium` 추가, 별칭 `opus`·`sonnet` → `5.6`) · `model-effort.test.ts` (§10 입력 표 9건 + `CLAUDE_ALIAS_VERSION` 직접 단언) · `app/scripts/ui-thread-rules.mjs` (`ALLOWED.n.e2e`에 `claude-opus-sonnet-5-6.cli.integration.test.ts` 등록). 보호 시험 6/6 원본 바이트 동일(`claude-opus-sonnet-5-6.cli.integration.test.ts` 신규 복사, 기존 5파일 동일 확인). 테스트 소스 규칙: `model-effort.test.ts`(순수 UT, 호스트 격리·풀 무관), 보호 사본 `claude-opus-sonnet-5-6.cli.integration.test.ts`(원본 그대로, `scaledBudget`·루프백 흉내 API). |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) · **PASS** · 31s / 600s · 보호 시험 6/6 동일 · pair 6/6 통과(VP-01 5/5 · VP-02 54/54 · VP-03 5/5 · VP-04 3/3 · VP-05 1/1 · VP-06 3/3) · 변이 4/4 red(M1 8 failed · M2 6 failed · M3 1 failed · M4 1 failed) · 찾은 것 0. 로컬 대응: `npm run lint` 0 errors / 20 warnings(기존 파일), `npm run typecheck`(node·web·test) 0 errors, 가드 4종(`check-ui-thread` · `check-test-budgets` · `check-doc-inventory` · `check-product-naming`) 통과, `site_census.mjs` 검색 36줄 · 운반 32 · 목록 29 · 제외 4 · 미분류 0. `eslint --fix`가 건드린 무관 파일 11개는 되돌렸다. |
+| 설계 대비 차이 | 해당 없음 — plan §11 그대로 구현했다. |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열·상태 없음. 5.6 모델 선택 시 `defaultEffortForModel` → `medium`, 별칭 `opus`·`sonnet` → `5.6`, 창 `1,000,000`. 승인 창 확대(D-004)와 게이트웨이에 5.6이 없을 때의 서버 오류(§5 표)는 설계 범위대로 수용했다. |
+| 발견 | 해당 없음 — PLAN_GAP 0, 범위 밖 발견 0. |
 
 ---
 

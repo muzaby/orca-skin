@@ -1100,6 +1100,11 @@ export const ALLOWED = {
           '실제 번들 Claude CLI 통합 — SDK·잠금 파일·플랫폼 바이너리 판과 CLI --version 대조(0342 AT-01)'
       },
       {
+        file: 'scripts/e2e/claude-opus-sonnet-5-6.cli.integration.test.ts',
+        reason:
+          '실제 번들 Claude CLI 통합 — Opus 5.6·Sonnet 5.6 기본 effort·1M 창·별칭 해석 대조(0368 AT-01)'
+      },
+      {
         file: 'scripts/e2e/managed-mcp.cli.integration.test.ts',
         reason: '실제 OpenCode CLI 가 데이터 쪽 관리 MCP 문서를 읽는 통합'
       },

@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "handoff": "0368",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "c605402b170a9b459a390b3b89ca192c2ba0c920",
+  "dirty": true,
+  "roundBase": "52085701c198246f30ab88f69abf7bd720a1232a",
+  "previous": null,
+  "startedAt": "2026-12-30T02:40:02.071Z",
+  "finishedAt": "2026-12-30T02:40:33.452Z",
+  "elapsedSeconds": 31,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0368-sdk-update-0-3-358/tests/claude-opus-sonnet-5-6.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-opus-sonnet-5-6.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-sdk-version.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-sdk-version.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-model-defaults.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-model-defaults.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-context-window.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-context-window.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-live-channel.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-live-channel.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/claude-acp-content.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-content.cli.integration.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-02",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1538,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m54 passed\u001b[39m\u001b[22m\u001b[90m (54)\u001b[39m"
+    },
+    {
+      "id": "VP-05",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-live-channel.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3400,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-opus-sonnet-5-6.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3871,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-sdk-version.cli.integration.test.ts scripts/e2e/claude-model-defaults.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 6406,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m"
+    },
+    {
+      "id": "VP-04",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-context-window.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4549,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    },
+    {
+      "id": "VP-06",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-acp-content.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4552,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "lines": "1-62",
+      "cite": "AC2·AC3 · D-002·D-003 — Claude 모델의 기본 effort 표와 별칭 버전은 번들 CLI 2.1.358 기본값과 같다: Opus 5.6 · Sonnet 5.6 = medium, 별칭 opus = Opus 5.6, 별칭 sonnet = Sonnet 5.6",
+      "terms": 12,
+      "inRound": 0
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+      "result": "pass",
+      "ms": 1351,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m54 passed\u001b[39m\u001b[22m\u001b[90m (54)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1365,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m8 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m46 passed\u001b[39m\u001b[22m\u001b[90m (54)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+        "old": "{ family: 'opus', major: 5, minor: 6, effort: 'medium' }",
+        "new": "{ family: 'opus', major: 5, minor: 6, effort: 'high' }",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+        "reason": "D-002 · AC2 — Opus 5.6 행을 표에 없는 모델의 폴백 값(high)으로 바꾸면 번들 CLI 기본값(medium)과 달라진다"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1364,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m6 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m48 passed\u001b[39m\u001b[22m\u001b[90m (54)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+        "old": "{ family: 'sonnet', major: 5, minor: 6, effort: 'medium' }",
+        "new": "{ family: 'sonnet', major: 5, minor: 6, effort: 'high' }",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+        "reason": "D-002 · AC2 — Sonnet 5.6 행을 표에 없는 모델의 폴백 값(high)으로 바꾸면 번들 CLI 기본값(medium)과 달라진다"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1261,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m53 passed\u001b[39m\u001b[22m\u001b[90m (54)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+        "old": "opus: { major: 5, minor: 6 }",
+        "new": "opus: { major: 5, minor: 5 }",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+        "reason": "D-003 · AC3 — 별칭 opus를 이전 판(5.5)으로 되돌린다. 5.5와 5.6의 effort가 둘 다 medium이라 effort만 보는 시험은 이 고장을 놓친다"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1274,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m53 passed\u001b[39m\u001b[22m\u001b[90m (54)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+        "old": "sonnet: { major: 5, minor: 6 }",
+        "new": "sonnet: { major: 5, minor: 5 }",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/renderer/src/shared/harnesses/claude/model-effort.test.ts",
+        "reason": "D-003 · AC3 — 별칭 sonnet을 이전 판(5.5)으로 되돌린다. M3과 같은 이유로 버전을 직접 보는 단언이 필요하다"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}
