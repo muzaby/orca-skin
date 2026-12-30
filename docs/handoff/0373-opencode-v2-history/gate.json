@@ -188,7 +188,7 @@
     {
       "id": "C1",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "38-51",
+      "lines": "37-50",
       "cite": "AC14 \"폴더가 다르면 까닭을 알린다\" · AC12 \"답변 중이거나 읽는 사이에 바뀌었으면 보관한 대화를 그대로 둔다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.contract.test.ts",
       "task": "T1"
@@ -196,7 +196,7 @@
     {
       "id": "C2",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "57-61",
+      "lines": "56-60",
       "cite": "AC1 \"1.x 앱이 보관한 대화는 열어도 그대로 보이고\" · AC7 \"바뀌지 않은 대화는 목록을 읽지 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.contract.test.ts",
       "task": "T1"
@@ -204,7 +204,7 @@
     {
       "id": "C3",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "64-64",
+      "lines": "63-63",
       "cite": "AC12 \"답변 중이거나 읽는 사이에 바뀌었으면 보관한 대화를 그대로 둔다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.contract.test.ts",
       "task": "T1"
@@ -212,7 +212,7 @@
     {
       "id": "C4",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "70-72",
+      "lines": "69-71",
       "cite": "AC9 \"터미널에서 되돌린 것은 보이지 않고, 취소하면 다시 보인다\" · AC15 \"1.x가 보관한 글은 원본에 없는 것까지 그대로 둔다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.contract.test.ts",
       "task": "T1"
@@ -220,7 +220,7 @@
     {
       "id": "C5",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "102-124",
+      "lines": "101-123",
       "cite": "AC13 \"다 옮긴 뒤에도 없어야 지워진 것이다\" · AC4 \"옮길 때까지 30초를 기다렸다가 잇는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.contract.test.ts",
       "task": "T1"
@@ -228,7 +228,7 @@
     {
       "id": "C6",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "135-139",
+      "lines": "134-138",
       "cite": "AC11 \"200개를 넘어도 오래된 것부터 하나도 빠짐없이 읽는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.contract.test.ts",
       "task": "T1"
@@ -236,7 +236,7 @@
     {
       "id": "C7",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "152-160",
+      "lines": "151-159",
       "cite": "AC15 \"1.x가 보관한 글은 원본에 없는 것까지 그대로 둔다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.contract.test.ts",
       "task": "T1"
@@ -244,7 +244,7 @@
     {
       "id": "C8",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "171-190",
+      "lines": "170-189",
       "cite": "AC6 \"다시 열면 보이던 것과 같다\" · AC3 \"보관하지 않은 1.x 대화도 글 · 도구 · 시각 · 오류가 같다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.test.ts",
       "task": "T2"
@@ -252,7 +252,7 @@
     {
       "id": "C9",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "205-205",
+      "lines": "204-204",
       "cite": "AC8 \"터미널에서 더한 질문 · 명령 · 스킬 · 요약 · 셸 실행은 뒤에 붙는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.test.ts",
       "task": "T2"
@@ -260,7 +260,7 @@
     {
       "id": "C10",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "217-225",
+      "lines": "216-224",
       "cite": "AC3 \"보관하지 않은 1.x 대화도 글 · 도구 · 시각 · 오류가 같다\" · AC6 \"다시 열면 보이던 것과 같다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.test.ts",
       "task": "T2"
@@ -268,7 +268,7 @@
     {
       "id": "C11",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "231-250",
+      "lines": "230-249",
       "cite": "AC6 \"다시 열면 보이던 것과 같다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.test.ts",
       "task": "T2"
@@ -276,7 +276,7 @@
     {
       "id": "C12",
       "file": "src/agent/adapters/opencode/v2/history.ts",
-      "lines": "258-259",
+      "lines": "257-258",
       "cite": "AC8 \"터미널에서 더한 질문 · 명령 · 스킬 · 요약 · 셸 실행은 뒤에 붙는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.test.ts",
       "task": "T2"
