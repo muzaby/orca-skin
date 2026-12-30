@@ -11,11 +11,11 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-30 |
 | 매핑 | [0369](../0369-opencode-v2-replacement/plan.md) §11의 순서 2 "채널과 권한". 앞은 [0370 서버](../0370-opencode-v2-server/plan.md), 다음은 '목록과 MCP' · '이력과 저장소' · '화면'이다 |
-| 상태 | READY — **0370이 PASS한 뒤에 구현을 시작한다** |
-| V mode | `Baseline V` |
-| 기준 V | `none` — 0370의 V1은 아직 구현 전이라 상속하지 않는다. 그 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
-| 이번 V revision | `V1` |
-| 유효 V | `V1` |
+| 상태 | READY(V1 + ΔV1) — **0370이 PASS한 뒤에 구현을 시작한다** |
+| V mode | `Baseline V + ΔV1` |
+| 기준 V | V1은 `none` — 0370의 V1은 아직 구현 전이라 상속하지 않는다. 그 보호 시험을 `REGRESSION` pair로 다시 돌린다<br>ΔV1은 `0371:V1 @02382a7a`(구현 전) |
+| 이번 V revision | `ΔV1` — 하위 작업 하나만 멈추기(사용자 턴 9 · D-212). 더한 노드와 pair는 §7-B에 있다 |
+| 유효 V | `V1 + ΔV1` |
 | gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 9파일 + 0370의 5파일 + 0340의 1파일 · 시간 예산 600초(사용자 PC) |
 | 구현 주체 | **Claude** — 의존성 교체(비기능). 사용자가 바꿀 수 있다 |
 
@@ -34,6 +34,7 @@
 | 명시 요구 | "opencode: 2.x 대체" · "첨부 md의 1단계까지만 적용이 목표" | 사용자 턴 1(2026-12-29) |
 | 명시 요구 | "opencode 결함은 2.x업데이트 하면서 고칠 것이다." — 금지한 명령이 실행되는 결함 | 사용자 턴 4 |
 | 명시 요구 | "채널과 권한 plan 이어서 작성해줘" | 사용자 턴 6 |
+| 명시 요구 | "둘 다 권장대로 진행하고" — 0369에서 물은 O-7은 (가) 하위 작업마다 멈춤 버튼, O-6은 (가) 코드 실행을 지원하는 하위 handoff 추가 | 사용자 턴 9 |
 | 명시 요구 | 새로 생긴 도구는 끈다 · 할 일 패널을 유지한다 · 설정을 바꾸면 답변 중에도 바로 적용한다 · 권한 규칙과 지시문이 터미널에 영향을 주지 않는다 | 첨부 설계의 요구 19 · 20 · 21 · 22 |
 | 추론 의도 | 지금 되는 것은 전환 뒤에도 같게 한다. 달라지는 것은 §5에 모두 적는다 — 추론 | "2.x 대체"는 기능을 바꾸라는 말이 아니다 |
 
@@ -63,14 +64,15 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 | D-208 | Windows에서 로그아웃하거나 PC를 끌 때(`session-end`) 앱 종료를 시작한다. OS의 종료를 막지는 않는다 | 그때는 `before-quit`이 오지 않는다(Electron 문서). 종료를 늦추는 방법(`query-session-end`)은 데이터를 잃을 때만 쓰라고 되어 있고, 정리하지 못한 대화는 다음 질문 때 정리한다(AC19) | 설계 | ACTIVE | — |
 | D-209 | 켜는 내장 도구는 이름 13개로 고정하고 코드 실행(`execute`)은 금지한다 | 요구 19. 서버에 새로 생기는 도구는 저절로 꺼진다 | 첨부 설계 · 실측 | ACTIVE | — |
 | D-210 | 끊겼다 이어지면 서버에 저장된 대화를 다시 읽어 잇는다 | 지난 이벤트를 다시 보내 주는 API가 없다(`experimental.session.log`도 지난 것은 보내지 않는다) | 실측 | ACTIVE | — |
-| D-211 | 답변을 멈춰도 하위 작업은 계속 돈다. 대화를 끝낼 때 모두 멈춘다 | 첨부 설계가 정한 동작이다. 1.x는 함께 멈춘다. 하위 작업을 멈추는 방법을 더할지는 0369 O-7로 물었고, 더하면 여기에 ΔV를 더한다 | 첨부 설계 | ACTIVE | — |
+| D-211 | 답변을 멈춰도 하위 작업은 계속 돈다. 대화를 끝낼 때 모두 멈춘다 | 첨부 설계가 정한 동작이다. 1.x는 함께 멈춘다. 하위 작업은 D-212로 따로 멈춘다 | 첨부 설계 · 사용자 턴 9 | ACTIVE | — |
+| D-212 | 하위 작업은 하나씩 멈춘다. 멈추면 그것이 시작한 명령까지 멈추고, 답변과 다른 하위 작업은 그대로 둔다. 백그라운드 명령에는 멈춤을 두지 않는다 | 0369 O-7의 (가). Claude 대화와 같은 길을 쓴다 — 멈출 수 있다고 알리고, 그 하위 세션을 취소한다. 버튼은 '화면'이 둔다. 백그라운드 명령은 읽기 전용이다(0263 D-03) | 사용자 턴 9 · 0369 D-015 | ACTIVE | ADR-025의 "OpenCode는 개별 중단을 지원하지 않는다" |
 
 ### 갱신 메모
 
-- 추가: D-201 ~ D-211.
+- 추가: D-201 ~ D-211. **ΔV1(사용자 턴 9): D-212.** SUPERSEDED는 없다 — 입력란의 멈춤이 답변만 멈추는 D-211은 고른 안에 그대로 들어 있다.
 - 변경: 0370 D-102의 값 하나를 D-207이 바꾼다. 서버 시작 · 폴더 · 침묵 · 되살리기의 값은 그대로다.
 - 유지: D-001 · D-004 · D-008 ~ D-013 · D-101.
-- `ACTIVE 결정 ↔ AC` 대조: D-001·D-012 ↔ 실제 CLI 시험 전부 · D-004 ↔ AC18 · D-008 ↔ AC16 · D-010 ↔ AC10 · D-011 ↔ §19 · D-013·D-206 ↔ AC16·AC25 · D-101 ↔ AC25 · D-102 ↔ AC25 · D-201 ↔ AC1 · D-202 ↔ AC17·AC22 · D-203 ↔ AC14 · D-204 ↔ AC11·AC13 · D-205 ↔ AC12 · D-207 ↔ AC18·AC24 · D-208 ↔ AC24 · D-209 ↔ AC15 · D-210 ↔ AC21 · D-211 ↔ AC18(끝내기) · VP-07(멈춤). D-009는 비범위(§6)다. **충돌 0**.
+- `ACTIVE 결정 ↔ AC` 대조: D-001·D-012 ↔ 실제 CLI 시험 전부 · D-004 ↔ AC18 · D-008 ↔ AC16 · D-010 ↔ AC10 · D-011 ↔ §19 · D-013·D-206 ↔ AC16·AC25 · D-101 ↔ AC25 · D-102 ↔ AC25 · D-201 ↔ AC1 · D-202 ↔ AC17·AC22 · D-203 ↔ AC14 · D-204 ↔ AC11·AC13 · D-205 ↔ AC12 · D-207 ↔ AC18·AC24 · D-208 ↔ AC24 · D-209 ↔ AC15 · D-210 ↔ AC21 · D-211 ↔ AC18(끝내기) · VP-07(멈춤) · D-212 ↔ AC26. D-009는 비범위(§6)다. **충돌 0**.
 
 ## 4. 요구 비판적 검토
 
@@ -82,7 +84,7 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 | 요구/첨부 자료가 코드와 맞는가 | 대체로 맞다. 다른 점은 §8 표 C | 실측 |
 | 기존 결정·규칙과 충돌하는가 | §16의 결정을 바꾼다. 바뀌는 것은 '전환'이 ADR로 적는다 | §16 |
 
-- 사용자에게 올릴 결정: 여기에는 없다. 하위 작업을 멈추는 방법(O-7)과 2.7.0에서 사라진 웹 가져오기(O-6)는 0369 §3에서 묻는다. O-7로 방법을 더하면 이 계약에 ΔV를 더하고(D-211), O-6은 이 계약을 바꾸지 않는다.
+- 사용자에게 올릴 결정: 없다. 0369에서 물은 둘은 사용자 턴 9가 정했다. 하위 작업을 멈추는 방법(O-7)은 D-212가 됐고, 2.7.0의 웹 가져오기(O-6)는 '코드 실행'이 맡아 이 계약을 바꾸지 않는다.
 - 측정으로 닫은 사실: 넘긴 입력을 빼는 방법 · 하위 작업을 멈추는 방법 · 정책이 풀렸을 때의 순서 · 끊긴 뒤 이어 읽는 방법 · 지시문이 남는 조건(§8 표 B).
 
 ## 5. 동작 / 사용자 흐름
@@ -103,6 +105,7 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
   │                       ─ 나머지는 자동 수락이면 바로 허용하고, 아니면 사용자에게 묻는다
   ├─ 정책이 풀림 ─────────▶ 하위 작업까지 멈추고 어느 파일인지 알린다
   └─ 끝 ── 하위 작업 · 백그라운드 명령이 남음 ─▶ 결과가 오면 서버가 스스로 이어서 답한다
+        │     └─ 하위 작업 하나를 멈춤 ─▶ "취소됨"이 그 결과로 온다
         └─ 모두 끝남 ─▶ 대화에서 앱의 지시문을 뺀다
 ```
 
@@ -118,8 +121,9 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 | 승인을 기다림 | 허용 · 이 세션 동안 허용 | 서버에는 이번 한 번만 허용한다. "이 세션 동안"은 앱이 기억한다 | **달라짐** — 다른 대화에서는 다시 묻는다 |
 | 승인을 기다림 | 거부 | 명령을 실행하지 않고 그 답변을 끝낸다. 한 번에 부른 다른 도구의 요청도 함께 거절된다 | 답변이 멈춘다. 기다리던 질문은 이어서 답한다 |
 | 답변 중 | 멈춤 | 이 대화의 답변과 넘긴 입력을 없앤다 | 받은 데까지 보인다. 답하지 않은 질문은 입력란으로 돌아온다 |
-| 답변 중이고 하위 작업도 도는 중 | 멈춤 | 답변만 멈춘다. 하위 작업은 끝까지 돌고, 서버가 그 결과에 스스로 답한다 | **달라짐** — 1.x는 하위 작업도 함께 멈춘다(0369 O-7) |
-| 답변은 끝나고 하위 작업만 도는 중 | 질문을 보냄 | 바로 답한다. 하위 작업은 계속 돈다 | **달라짐** — 1.x는 하위 작업이 끝나야 답변이 끝난다. 2.x에서는 이때 멈춤 버튼이 보이지 않아, 하위 작업을 멈추려면 그 대화를 지우거나 앱을 꺼야 한다(0369 O-7) |
+| 답변 중이고 하위 작업도 도는 중 | 멈춤 | 답변만 멈춘다. 하위 작업은 끝까지 돌고, 서버가 그 결과에 스스로 답한다 | **달라짐** — 1.x는 하위 작업도 함께 멈춘다. 하위 작업은 다음 줄처럼 따로 멈춘다 |
+| 하위 작업이 도는 중(ΔV1) | 그 작업만 멈춤 | 그 작업이 시작한 명령부터 멈추고 그 작업을 멈춘다. 서버가 "취소됨"을 결과로 대화에 넣는다 | **새 동작(D-212)** — 답변과 다른 하위 작업은 계속 돈다. 승인을 기다리고 있었으면 그 창이 닫힌다. 모델이 취소된 것을 알고 한 번 답한다 |
+| 답변은 끝나고 하위 작업만 도는 중 | 질문을 보냄 | 바로 답한다. 하위 작업은 계속 돈다 | **달라짐** — 1.x는 하위 작업이 끝나야 답변이 끝난다. 이때 입력란의 멈춤은 보이지 않고, 하위 작업을 하나씩 멈춘다 |
 | 답변 중 | 정책이 풀림(모델이 프로젝트 설정을 고치는 등) | 앱의 정책 파일이 있으면 아무 일도 없다 — 앱의 정책이 이긴다 | 다음 명령도 묻는다 |
 | 답변 중 | 앱의 정책 파일까지 지워짐 | 하위 작업까지 멈춘다 | "OpenCode 설정이 명령을 묻지 않고 실행하도록 바뀌어 멈췄습니다"와 파일 이름. 다음 질문은 파일을 되돌린 뒤 답한다 |
 | 답변 중 | 이벤트 연결이 끊김 | 대화를 다시 읽어 잇는다 | **달라짐** — 1.x는 그 대화가 실패한다. 2.x는 글 · 승인 요청 · 끝이 온 순서대로 한 번씩 이어진다 |
@@ -146,11 +150,12 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 - 이미지를 받지 못하는 게이트웨이에 이미지를 보내면 400으로 실패하고, **그 이미지가 대화에 남아 다음 글 질문도 실패한다**(실측). 모델 설정에 `modalities.input: ['text']`가 있으면 서버가 이미지를 뺀다. 설정이 없는 모델에 넣는 일은 `limit`을 넣는 자리(0369 C-04)와 같아 '목록과 MCP'가 한다.
 - 첫 질문을 대화를 만든 직후에 멈추면 빈 대화가 하나 남을 수 있다. 지금과 같다.
 - 답변의 끝을 알린 뒤에도 하위 작업이 돌고 있으면 앱은 그 대화를 닫지 않고 기다린다(지금과 같다).
+- 하위 작업이 백그라운드 명령을 남기고 끝나면 그 명령은 하나씩 멈출 수 없다(D-212). 명령이 끝나면 하위 작업이 다시 돌아 결과를 한 번 더 넣는다(실측). 대화를 끝내면 함께 멈춘다(AC18).
 
 ## 6. 범위 / 비범위
 
-- **범위**: 2.x의 대화 만들기 · 이어 쓰기 · 복구, 질문 · 명령 · 스킬 · 첨부, 승인 · 질문 창, 멈춤 · 끝내기, 이벤트 → 앱의 내용, 하위 작업 · 백그라운드 명령, 끊긴 뒤 잇기, 정책 확인, 지시문, 한 번 쓰는 요청(제목), 앱 종료의 순서.
-- **비범위**: 앱에 연결하기('전환') · 2.x CLI와의 동시 운영(D-009) · 대화 분기(지금 OpenCode에 없다) · 하위 작업을 멈추는 방법 더하기(0369 O-7) · 2.7.0의 `execute` 지원(0369 O-6).
+- **범위**: 2.x의 대화 만들기 · 이어 쓰기 · 복구, 질문 · 명령 · 스킬 · 첨부, 승인 · 질문 창, 멈춤 · 끝내기, 하위 작업 하나만 멈추기(ΔV1), 이벤트 → 앱의 내용, 하위 작업 · 백그라운드 명령, 끊긴 뒤 잇기, 정책 확인, 지시문, 한 번 쓰는 요청(제목), 앱 종료의 순서.
+- **비범위**: 앱에 연결하기('전환') · 2.x CLI와의 동시 운영(D-009) · 대화 분기(지금 OpenCode에 없다) · 백그라운드 명령을 하나씩 멈추기(0263 D-03).
 
 | 미룬 항목 | 맡는 곳 | 이 handoff가 남긴 자리 |
 |---|---|---|
@@ -158,6 +163,8 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 | `limit` · `modalities`를 적지 않은 모델의 설정 넣기 | 목록과 MCP | `server-profile.ts`의 `serverConfig` |
 | 대화 이력 읽기 · 앱의 사본과 맞추기 | 이력과 저장소 | 채널은 `recovery`를 받아 쓰기만 한다 |
 | 편집 · 질문 · 할 일 결과의 카드 | 화면 | 도구의 이름과 내용을 1.x와 같은 이름으로 낸다(`tools.ts`) |
+| 하위 작업마다 멈춤 버튼(ΔV1) | 화면 | 채널이 멈출 수 있는 작업을 알린다. 누른 뒤의 길(`chat:stopBackgroundTask` → `SessionRuntime.stopTask`)은 앱에 이미 있다 |
+| `execute` 켜기 — 2.7.0의 웹 가져오기 | 코드 실행 | `server-profile.ts`의 켜는 도구 목록과 `execute` 금지 한 줄 |
 | 1.x 코드 삭제 · `index.ts` 교체 · Windows 실기 · 릴리스 노트 | 전환 | `staged` 등록 |
 
 ## 7. Requirements / Acceptance — `R ↔ AT`
@@ -187,6 +194,7 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 | R-03 | AC19 | 앱이나 서버가 비정상 종료한 대화에 질문하면 그 질문에만 답하고 끊긴 명령을 다시 실행하지 않는다 | AT-03 | `prepare` → `resume` |
 | R-03 | AC20 | 하위 작업 · 백그라운드 명령의 결과가 오면 스스로 답한다. 실패한 작업의 원문은 내보내지 않는다 | AT-03 · IT-01 | `session.synthetic` → `enter` |
 | R-03 | AC21 | 이벤트 연결이 끊겼다 이어지면 **끊긴 사이의 글 · 승인 요청 · 끝을 온 순서대로 한 번씩 잇는다** | AT-03 · ST-01 | `resync` → `recover` |
+| R-03 | AC26(ΔV1) | **도는 하위 작업 하나를 멈추면 그것이 시작한 명령까지 없어지고, 답변과 다른 하위 작업은 계속 돈다.** 승인을 기다리고 있었으면 그 창을 닫는다. 모델은 취소됐다는 결과를 한 번 받아 답한다. **멈출 수 있다고 알리는 것은 도는 하위 작업뿐이다.** 멈추지 못하면 그 요청만 실패한다 | AT-03 · ST-01 · IT-01 · UT | `subagent_update`(능력 · 작업 번호) → `SessionRuntime.stopTask` → 하위 세션의 `session/cancel` → `stopChild` |
 | SD-01 | AC22 | **넘긴 입력은 답하거나, 돌려주거나, 실패로 알리는 것 가운데 하나로 끝난다**(§5의 표). **앞 답변의 늦은 끝이 새 답변을 닫지 않는다**(0364 §10의 ①~③) | ST-01 | `hand` → `giveBack` · `resend` · `finish` |
 | AR-01 | AC23 | 앱의 세션 처리기에 이어도 같다 — 첫 질문에서 대화를 만들고, 서버가 끝난 뒤의 질문은 새 서버에서 같은 대화로 한 번만 답한다 | IT-01 | `openAcpChannel` → 세션 처리기 |
 | AR-02 | AC24 | 앱 종료는 도는 답변을 멈추고 서버를 닫은 뒤에 끝난다. Windows에서 로그아웃하거나 끌 때도 같은 종료를 시작한다 | IT-02 · UT | `prepareShutdown` → `registry.close` · `session-end` |
@@ -196,7 +204,7 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 |---|---|---|
 | AT-01 | `opencode-v2-port.cli.integration.test.ts` | `scripts/e2e/` |
 | AT-02 | `opencode-v2-permission.cli.integration.test.ts` | `scripts/e2e/` |
-| AT-03 | `opencode-v2-lifecycle.cli.integration.test.ts` | `scripts/e2e/` |
+| AT-03 | `opencode-v2-lifecycle.cli.integration.test.ts` · `opencode-v2-subtask.cli.integration.test.ts` | `scripts/e2e/` |
 | ST-01 | `channel.contract.test.ts` | `src/agent/adapters/opencode/v2/` |
 | IT-01 | `opencode-v2-runtime.contract.test.ts` | `src/agent/app/chat-turn/` |
 | IT-02 | `opencode-v2-wiring.contract.test.ts` | `src/agent/app/agent-host/` |
@@ -204,13 +212,16 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 | fixture | `fake-server.testfixture.ts` · `conversation.testfixture.ts` | `src/agent/adapters/opencode/v2/` |
 | ST-02 · IT-03 | 0370의 5파일 · 0340의 `execution-layout.test.mjs` | 0370 · 0340 그대로 |
 
-0369 §7의 조건 열한 개는 1 → AC1~AC9, 2 → AC1, 3 → AC10, 4·5 → AC14, 6 → AC13, 7 → AC15, 8 → AC18·AC24, 9 → AC16, 10 → AC22, 11 → AC19로 옮겼다. 1.x에서 옮겨 온 대화의 금지와 그때의 최신 CLI가 보여 주는 도구 목록은 '전환'의 조건 5로 옮겼다.
+0369 §7의 조건 열두 개는 1 → AC1~AC9, 2 → AC1, 3 → AC10, 4·5 → AC14, 6 → AC13, 7 → AC15, 8 → AC18·AC24, 9 → AC16, 10 → AC22, 11 → AC19, 12 → AC26으로 옮겼다. 1.x에서 옮겨 온 대화의 금지와 그때의 최신 CLI가 보여 주는 도구 목록은 '전환'의 조건 5로 옮겼다.
+
+AC가 26건이라 나눌 수 있는지 보았다. 나누지 않는다 — 하위 작업 하나를 멈추는 것은 대화를 끝낼 때의 되풀이를 함께 쓰고, 고치는 파일이 AC17 · AC18과 같은 둘이다. 게이트 시간도 예산 안이다(§19).
 
 ### AC 검증 주의사항
 
 - "실행하지 않는다"는 시험이 만든 파일이 생기지 않은 것과 모델이 거절을 받은 것으로 함께 본다. 알림이 없는 것만으로 통과시키지 않는다.
 - AC17은 보낸 뒤 0~46 ms의 24시점에 멈춘다. 절반은 멈추기를 기다리지 않고 바로 다음 질문을 보낸다. 서버에 도는 답변과 남은 입력이 없는 것은 앱이 아니라 서버의 API로 읽는다.
 - AC18의 "다음에 켠 OpenCode"는 같은 홈 폴더에서 새로 띄운 서버다. 그 폴더를 열고 0.5초 동안 도는 답변도 모델 호출도 없는지 본다.
+- AC26의 "없어진다"와 "계속 돈다"는 시험이 띄운 명령의 프로세스가 이 PC에 있는지로 본다. 결과가 한 번뿐인 것은 이어진 답변이 끝나고 0.3초 뒤에 본다.
 - AC21은 서버와 앱 사이의 연결을 시험이 끊고, 끊긴 사이에 글 · 승인 요청 · 끝이 지나가게 한다.
 - AC13의 뺀 MCP, AC10의 MCP 금지, 문맥 압축은 실제 CLI가 아니라 ST · UT로 본다. MCP를 붙이는 코드가 '목록과 MCP'에 있다. 금지한 MCP 도구가 모델에 보이지 않고 불러도 실행되지 않는 것은 설계 때 쟀다(§8 표 B).
 
@@ -241,7 +252,7 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 
 | Pair | left ↔ right | requiredness | production path `start → edges → end` | 시험 (보호 원본 / UT) | 핵심 자리(§10) | 작업 |
 |---|---|---|---|---|---|---|
-| VP-01 | R-01 · R-02 · R-03 ↔ AT-01 · AT-02 · AT-03 | REQUIRED | 질문 → 서버 → 모델 · 승인 → 끝 → 대화 끝내기 → 앱 종료 | `tests/opencode-v2-{port,permission,lifecycle}.cli.integration.test.ts` — 한 명령으로 함께 돈다 | C1 ~ C15 | T6 |
+| VP-01 | R-01 · R-02 · R-03 ↔ AT-01 · AT-02 · AT-03 | REQUIRED | 질문 → 서버 → 모델 · 승인 → 끝 → 대화 끝내기 → 앱 종료 | `tests/opencode-v2-{port,permission,lifecycle,subtask}.cli.integration.test.ts` — 한 명령으로 함께 돈다 | C1 ~ C15 | T6 |
 | VP-02 | SD-01 ↔ ST-01 | REQUIRED | `hand` → 서버의 알림 → 결말 → 답변의 끝 | `tests/channel.contract.test.ts` | C7 ~ C11 · C15 · M5 ~ M7 | T4 |
 | VP-03 | AR-01 ↔ IT-01 | REQUIRED | 세션 처리기 → 채널 → 새 채널로 다시 보냄 | `tests/opencode-v2-runtime.contract.test.ts` | M7 | T4 |
 | VP-04 | AR-02 ↔ IT-02 | REQUIRED | `prepareShutdown` → `registry.close` → 대화 → 서버 | `tests/opencode-v2-wiring.contract.test.ts` | M8 ~ M11 | T5 |
@@ -254,6 +265,32 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 | VP-11 | 0370 SD-01 · SD-02 · AR-01 · MD-02 ↔ 0370 ST · IT · UT | REGRESSION | 0370의 production path 그대로 | 0370 `server.lifecycle` · `folders.lifecycle` · `event-stream.contract` · `cli.contract` · UT `server` | M9 | T6 |
 
 `NOT_REQUIRED` 없음. pair의 시험 · 핵심 자리 · 작업은 `gate.json`과 같다(§19). M의 작업은 자리의 것이다.
+
+## 7-B. ΔV1 — 하위 작업 하나만 멈추기
+
+사용자 턴 9가 D-212를 정했다. 기준은 `0371:V1 @02382a7a`(구현 전)이고 적용 순서는 V1 → ΔV1이다. V1에서 빼는 것은 없고 아래 행만 더한다.
+
+### Node registry
+
+| Node | 레벨 | 더한 계약 | provenance | 기준선 |
+|---|---|---|---|---|
+| R-03 | R | 하위 작업 하나만 멈추기(AC26) | CHANGED | V1 R-03 |
+| SD-01 | SD | 멈춘 하위 작업의 끝 · 그 결과에 이어지는 답변 · 기다리던 승인 | CHANGED | V1 SD-01 |
+| AR-01 | AR | 멈출 수 있는 작업을 세션 처리기에 알리고, 작업 번호로 받은 요청을 그 하위 세션의 취소로 바꾼다 | CHANGED | V1 AR-01 |
+| MD-02 | MD | `stopChild` · 끝난 답변의 승인 요청 닫기 | CHANGED | V1 MD-02 |
+| MD-04 | MD | `stoppable` · 하위 세션의 취소와 답변의 취소 가르기 | CHANGED | V1 MD-04 |
+
+### Pair registry
+
+| Pair | left ↔ right | requiredness | 더한 path `start → edges → end` | 더한 시험 | 더한 핵심 자리(§10) | 작업 |
+|---|---|---|---|---|---|---|
+| VP-01 | R-03 ↔ AT-03 | REQUIRED | 하위 세션의 취소 → 서버 → 명령의 프로세스 · 모델이 받는 결과 | 경우 하나 × 두 버전 | C16 ~ C18 | T6 |
+| VP-02 | SD-01 ↔ ST-01 | REQUIRED | 취소 → 명령 → 하위 작업의 끝 → 결과 → 이어지는 답변 | 경우 셋 | C16 · C17 | T4 |
+| VP-03 | AR-01 ↔ IT-01 | REQUIRED | 채널의 알림 → 작업 번호 → `cancelTarget` → 하위 세션의 `session/cancel` | 경우 하나 | C17 · C18 | T4 |
+| VP-07 | MD-02 ↔ UT | REQUIRED | 도는 세션 · 작업 목록 → 명령 → 하위 작업 | 구현자 — `session` | C16 · M12 · M13 | T3 |
+| VP-09 | MD-04 ↔ UT | REQUIRED | 작업의 시작 · 끝 → 알림 · 취소의 대상 | 구현자 — `channel` | C17 · C18 · M14 | T4 |
+
+나머지 pair 여섯은 V1 그대로 다시 돈다. `gate.json`은 V1과 ΔV1을 합친 것이다.
 
 ---
 
@@ -300,12 +337,20 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 | 정책 파일이 지워지고 프로젝트가 풀었을 때 모델이 부른 명령 | 되돌리며 이어 가면 24번에 6번 묻지 않고 실행된다. 먼저 멈추면 질문 앞에서 지워졌을 때 53번에 0번, 답변 중에 지워졌을 때 111번에 1번 | D-203 · §10 선언 경계 |
 | **하위 작업** — 부모가 세션 번호를 아는 때 | `subagent` 호출의 `session.tool.progress`가 그 세션의 첫 이벤트와 승인 요청보다 먼저 온다(2.7.0도 같다) | D-205 |
 | `experimental.job.cancel` | 0.03초. 취소됐다는 결과가 대화에 들어가 답변이 다시 시작된다. `quiet`는 2.6.7의 백그라운드 명령에만 듣는다 | 멈춘 뒤에도 다시 확인한다 |
-| 답변이 끝나고 하위 작업만 도는 중에 질문을 보냄 | 바로 답하고 하위 작업은 계속 돈다. 이때 그 작업만 `job.cancel`로 멈추면 명령이 0.02초 안에 없어진다 | D-211 · 0369 O-7 |
+| 답변이 끝나고 하위 작업만 도는 중에 질문을 보냄 | 바로 답하고 하위 작업은 계속 돈다. 이때 그 작업만 `job.cancel`로 멈추면 명령이 0.02초 안에 없어진다 | D-211 · D-212 |
+| **하위 작업 하나만 멈춤(ΔV1)** — 둘 가운데 하나를 취소함 | 그 작업의 명령이 0.05초 안에 없어지고 다른 작업은 계속 돈다. 도는 답변은 끊기지 않는다. 취소됐다는 결과에 모델이 한 번 답한다 | D-212 |
+| 백그라운드 명령을 시작한 하위 작업을 그대로 취소함 | 명령은 계속 돈다. 끝나면 하위 작업이 다시 시작해 결과를 한 번 더 넣는다 | 그 작업이 시작한 명령까지 멈춘다 |
+| 명령을 멈춘 뒤 하위 작업을 멈춤 · 둘을 함께 멈춤 | 차례로 하면 16번 모두 다시 시작하지 않고 결과가 하나다(0.2~0.7초). 함께 하면 2.4.6은 8번 모두 다시 시작하고, 2.6.7은 8번 가운데 5번 "명령이 아직 돈다"는 결과가 남는다 | 명령이 멈춘 뒤에 하위 작업을 멈춘다 |
+| 하위 작업이 시작하자마자 한 번만 멈춤 | 2.6.7은 12번 가운데 3번, 2.4.6은 10번만 멈춘다. 없어질 때까지 되풀이하면 48번 모두 멈춘다(0.08~1.2초) | 대화를 끝낼 때와 같은 되풀이를 쓴다 |
+| 승인을 기다리던 답변 · 하위 작업을 멈춤 | 서버가 요청을 없애지만 알리지 않는다. 질문 창은 `form.cancelled`로 알린다 | 답변이 끝나면 남은 승인 창을 닫는다 |
+| 하위 작업이 백그라운드 명령을 남기고 끝남 | 바로 끝난 것으로 알린다. 그 뒤의 취소는 성공이라고 답하지만 아무 일이 없다 | §5 · §10 선언 경계 |
+| 멈춘 하위 작업의 대기 목록(2.4.6) | 취소한 명령의 결과가 하나 남는다. 다음 질문 · 서버를 다시 켬 · 그 뒤의 질문에서 하위 작업의 모델 호출은 0번이다. 2.6.7에는 남지 않는다 | 치우지 않는다 |
 | 하위 작업이 띄운 백그라운드 명령이 끝남 | 작업 목록에 없는 채로 그 하위 작업이 다시 돈다 | 작업 목록과 도는 세션을 함께 본다 |
+| 하위 작업이 다시 하위 작업을 만듦(ΔV1) | 만들지 못한다 — `subagent` 도구가 없다. 앱이 넣는 `subagent_depth: 1`은 프로젝트 설정이나 에이전트 권한으로 풀리지 않는다. 앱의 값을 3으로 바꾼 대조에서는 2.6.7이 손자까지 만든다 | 하나만 멈출 때 그 작업의 명령만 본다 |
 | 실패한 하위 작업의 결과 | 제공자의 원문이 그대로 들어 있다 | 정해진 문구로 바꾼다 |
 | **지시문** — 대화에 넣기 · 빼기 | 0.012초 · 0.005초. 하위 작업에는 적용되지 않는다 | 답변마다 넣고 뺀다 |
 | 서버 설정의 `instructions` | 하위 작업에도 적용된다. 사용자의 전역 · 프로젝트 지시문과 합쳐진다 | D-206 |
-| **도구** — 모델에 보이는 내장 도구 | 목록이 없으면 27개(2.4.6은 25개), 목록을 넣으면 11개다. `gpt-5` 계열 모델은 `patch`가 `edit`과 `write`를 대신해 10개다. 2.7.0에는 `webfetch`가 없어 하나씩 적다 | D-209 · 0369 O-6 |
+| **도구** — 모델에 보이는 내장 도구 | 목록이 없으면 27개(2.4.6은 25개), 목록을 넣으면 11개다. `gpt-5` 계열 모델은 `patch`가 `edit`과 `write`를 대신해 10개다. 2.7.0에는 `webfetch`가 없어 하나씩 적다 | D-209 · 0369 D-014 |
 | **끊김** — 지난 이벤트를 다시 받기 | `experimental.session.log`는 연결한 뒤의 것만 보낸다 | D-210 |
 | 답변의 경계 | 대화에 남는 `idle` 메시지의 때가 끝 이벤트의 때와 같다 | 앞 답변과 새 답변을 같은 기준으로 가른다 |
 | **비정상 종료** — 서버를 강제로 끝낸 대화에 다음 질문 | 끊긴 명령은 `aborted`로 적히고 다시 실행하지 않는다. 남은 입력에 먼저 답한다 | 대화를 열 때 남은 입력을 없앤다 |
@@ -321,7 +366,7 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 | C-19 | 항상 `queue`로 넣는다 | 앞 입력까지 `queue`면 입력마다 모델을 따로 부른다 | 묶음은 `steer`, 하나는 `queue`(D-201) |
 | C-20 | 중단하고 `inbox.cancel`로 돌려준다 | 이 API는 언제나 성공이라고 답해, 답한 질문까지 입력란에 돌아온다 | 서버의 취소 알림이 온 것만 돌려준다(D-202) |
 | C-21 | 거부하면 "실행이 멈춤" | 기다리던 입력은 서버에 남고 아무도 답하지 않는다 | 뺐다가 같은 번호로 다시 넣는다 |
-| C-22 | 답변을 중단해도 하위 작업은 계속 돈다. 지금과 다르다는 말은 없다 | 1.x는 하위 작업이 끝나야 답변이 끝나고, 멈추면 0.16초 안에 하위 작업의 명령까지 없어진다. 2.x는 답변이 먼저 끝나 멈춤 버튼이 사라진다 | 첨부 설계대로 두고 달라짐을 §5에 적었다. 멈추는 방법을 더할지는 0369 O-7로 묻는다 |
+| C-22 | 답변을 중단해도 하위 작업은 계속 돈다. 지금과 다르다는 말은 없다 | 1.x는 하위 작업이 끝나야 답변이 끝나고, 멈추면 0.16초 안에 하위 작업의 명령까지 없어진다. 2.x는 답변이 먼저 끝나 멈춤 버튼이 사라진다 | 답변을 멈추는 것은 첨부 설계대로 두고, 하위 작업은 하나씩 멈춘다(D-212) |
 | C-23 | 앱의 시스템 지시를 대화에 넣는다. 공통인 것을 옮길지는 정할 것으로 남겼다 | 대화에 넣은 것은 하위 작업에 적용되지 않는다 | 모든 대화에 같은 것은 서버 설정으로 넘긴다(D-013 · D-206) |
 | C-24 | 정책 세 줄이 남았는지만 본다 | 프로젝트의 문서가 앞이면 줄이 남아 있어도 풀린다. 앱의 파일을 지울 수도 있다 | 문서의 순서대로 따지고, 답변 중에 풀리면 멈춘다(D-203) |
 | C-25 | 하위 작업의 승인 요청이 어느 대화의 것인지 아는 방법을 적지 않았다 | 요청에는 하위 작업의 세션 번호만 있다. 그 번호를 알려 주는 도구 이벤트에는 플러그인 도구도 번호를 적을 수 있다 | `subagent`가 띄운 것만 따라간다(D-205) |
@@ -342,7 +387,7 @@ D-001 ~ D-013은 0369 §3, D-101 ~ D-105는 0370 §3의 번호 그대로다. 이
 
 ### 수치 / 전칭 표현 검산
 
-- "이 대화의 하위 작업은 `subagent`가 띄운 세션뿐이다": 켜는 내장 도구 13개 가운데 세션을 만드는 것은 `subagent` 하나다. `own`에 넣는 자리는 둘이고(`session.ts:295 · 670`), 이 대화 자신이거나 그 도구 · 서버의 작업 목록에서 온 것이다.
+- "이 대화의 하위 작업은 `subagent`가 띄운 세션뿐이다": 켜는 내장 도구 13개 가운데 세션을 만드는 것은 `subagent` 하나다. `own`에 넣는 자리는 둘이고(`session.ts:315 · 699`), 이 대화 자신이거나 그 도구 · 서버의 작업 목록에서 온 것이다.
 - "모두 2.8초": `END_MS` 1.0 + `CLOSE_MS` 0.8 + `KILL_MS` 1.0. 셸의 3초보다 0.2초 짧다.
 
 ## 9. Architecture / Data & Control Flow — AS-IS → TO-BE
@@ -405,10 +450,12 @@ adapters/opencode/index.ts → v1/                          ← 그대로(전환
 | 무엇을 허용했는가 | 앱의 목록과 서버의 `always` | 앱의 목록 하나 | D-204 |
 | 어느 세션이 이 대화의 것인가 | 부모 · 자식 관계 전부 | `subagent`가 띄운 세션 | D-205 |
 | 답변 중에 온 질문을 언제 보내는가 | 세션 처리기(0250 D-001) | 같다. `queue`는 두 번째 방어선이다 | 0250 |
+| 하위 작업 하나를 멈추기(ΔV1) | 없음 | 채널이 멈출 수 있는 작업을 알리고, 세션 처리기가 작업 번호로 그 하위 세션을 찾아 취소한다. Claude와 같은 길이다(ADR-025) | D-212 |
 
 **다음 handoff와의 계약**
 
 - '목록과 MCP'는 `OpenCodeConnection.mcp`에 `knownServers` · `references` · `submit`을 채운다. `submit`은 제외한 서버의 이름을 `dispatch`에 넘긴다. 없으면 채널은 MCP 없이 넘긴다.
+- '화면'은 도는 하위 작업에 멈춤 버튼을 둔다(ΔV1). 누르면 `chat:stopBackgroundTask`를 부르고, 언제 보일지는 Claude의 패널과 같은 규칙(`canStopBackgroundTask`)을 쓴다. OpenCode의 패널은 하위 작업의 상태를 도구의 결과로 정하는데(`shared/history-panels/tool.ts:200`), 2.x의 `subagent`는 바로 결과를 돌려주므로 도는 작업이 끝난 것으로 보인다. 이것부터 고쳐야 버튼을 둘 수 있다.
 - '이력과 저장소'는 서버의 `idle` 메시지를 답변의 경계로 쓴다. 채널은 이력을 읽지 않는다.
 - '전환'은 `index.ts`가 `OpenCodeAdapter`(`v2/adapter.ts`)를 만들게 하고, `staged` 등록과 `v1/`을 지운다.
 
@@ -419,21 +466,24 @@ adapters/opencode/index.ts → v1/                          ← 그대로(전환
 | V node / pair | 계약/필드 | SSOT | 누가 | 언제 강제 — 자리 목록 | 자리 검색 · 제외 | 핵심 | 규칙 칸 → UT 입력 칸 | 실패 의미 |
 |---|---|---|---|---|---|---|---|---|
 | MD-01 / VP-06 | 정책이 풀렸는지 | `releasedOpenCodePolicy` | 채널 | `policy.ts:25-41` | census B | `C1` — AC14 | 문서: 앱의 것이 앞 · 뒤 · 없음 · 빔 · 정책 없음 · 문서가 아님<br>문장: 뒤의 것이 이김 · 한 도구만 풂 · 일부만 막음 · 다른 종류<br>사용자의 `OPENCODE_CONFIG` 있음 / 없음 | 묻지 않고 실행되는 줄 모른다 |
-| 〃 | 앱의 파일을 되돌리는 때 | `openCodePolicyGuard` | 세션 | `policy.ts:54-84` · `channel.ts:240` · `session.ts:175-178 · 202-219 · 675-690` | 〃 | `C1` · `C11` · M2 — AC14 · D-203 | 답변 앞: 막힘 · 풀림 → 되돌림 · 되돌려도 풀림(5초) · 사용자의 파일<br>답변 중: 알리기만 함. 쉬는 중: 둠 | 되돌리는 사이의 명령이 묻지 않고 실행된다 |
+| 〃 | 앱의 파일을 되돌리는 때 | `openCodePolicyGuard` | 세션 | `policy.ts:54-84` · `channel.ts:246` · `session.ts:175-178 · 202-219 · 704-719` | 〃 | `C1` · `C11` · M2 — AC14 · D-203 | 답변 앞: 막힘 · 풀림 → 되돌림 · 되돌려도 풀림(5초) · 사용자의 파일<br>답변 중: 알리기만 함. 쉬는 중: 둠 | 되돌리는 사이의 명령이 묻지 않고 실행된다 |
 | 〃 | 승인의 답 | `OpenCodeApprovals.permission` | 승인 | `approval.ts:52-104 · 125-143` · `session.ts:166-171 · 238-248` · `adapter.ts:74` | census A | `C2` · `C3` · M1 — AC11 · AC13 · D-204 | 허용 · 거부 · 자동 수락 켬 / 끔 · 뺀 MCP · 같은 요청 두 번<br>멈춤 뒤의 요청 · 기다리는 중에 멈춤 · 서버가 먼저 끝냄 · 답을 넘기지 못함(없는 요청 / 그 밖) | 금지한 것이 실행되거나, 다른 대화에서 묻지 않는다 |
 | 〃 | 놓친 승인 요청 | `OpenCodeApprovals.sync` | 〃 | `approval.ts:107-123` | 자리 하나 | `C3` — AC21 | 끊긴 사이에 끝남 · 생김 · 다른 세션의 것 | 답변이 승인을 기다린 채 멈춘다 |
-| 〃 | 뺀 MCP의 도구 | `openCodeMcpServerOf` | 〃 | `mcp-exclusion.ts:9-32` · `channel.ts:237-239 · 299-301` | census A | `C4` — AC13 | 이름이 겹치는 서버 둘(긴 것이 이김) · 바뀐 글자 · 모르는 서버 · 뺀 것이 없음 | 연결을 확인하지 못한 MCP를 실행하거나 다른 도구를 거절한다 |
+| 〃 | 뺀 MCP의 도구 | `openCodeMcpServerOf` | 〃 | `mcp-exclusion.ts:9-32` · `channel.ts:243-245 · 305-307` | census A | `C4` — AC13 | 이름이 겹치는 서버 둘(긴 것이 이김) · 바뀐 글자 · 모르는 서버 · 뺀 것이 없음 | 연결을 확인하지 못한 MCP를 실행하거나 다른 도구를 거절한다 |
 | 〃 | 켜는 내장 도구 | `TOOLS` · `PLUGINS` | 서버 프로필 | `server-profile.ts:16-36 · 91-94` | 자리 하나 | `C5` · M3 — AC15 · D-209 | 엔진 설정에 목록이 있음 / 없음 / 목록이 아님 | 새 도구가 저절로 켜지거나 코드 실행이 열린다 |
-| MD-02 / VP-07 | 이 대화의 하위 작업 | `own` · `children` | 세션 | `session.ts:290-299 · 312 · 330-339 · 380-385 · 666-672` · `background.ts:55-61 · 73-83` | census E | `C6` · M4 — AC12 · D-205 | 자기 세션 · 하위 작업 · 다른 대화 · 플러그인 도구가 적은 번호 · 이어서 지시한 호출(도는 중 / 끝남) | 다른 대화의 승인에 답하거나 그 대화를 멈춘다 |
-| 〃 | 넘기는 차례와 거절 | `hand` | 〃 | `session.ts:196-235 · 278-288` · `channel.ts:268-331` | census C | `C7` · M7 — AC22 | 넘기는 사이에 멈춤 · 정책이 풀림 · 끝냄<br>서버가 거절함 · 연결을 잃음 · 서버가 끝남 · 이미 취소됨 | 질문이 사라지거나 두 번 나간다 |
-| 〃 | 입력이 답변에 들어감 | `claim` | 〃 | `session.ts:301-327 · 421-474` | 〃 | `C8` — AC1 · AC22 | 앱의 입력 · 서버가 만든 번호의 명령 · 이미 들어간 것 · 서버가 스스로 넣은 것<br>이벤트로 앎 · 다시 읽어서 앎 | 질문이 두 번 보이거나 남의 답을 받는다 |
-| 〃 | 답변의 끝 | `finish` | 〃 | `session.ts:398-419 · 526-543 · 554-602` | census D | `C9` — AC22 | 앞 답변의 늦은 끝 · 같은 때 · 지금 답변 · 하위 작업의 끝 | 앞 답변의 끝이 새 답변을 닫는다 |
-| 〃 | 기다리던 입력 | `leftover` | 〃 | `session.ts:508-522 · 546-552 · 606-633` | census C · D | `C10` — AC11 · AC17 | 거부로 끝남 · 실패 · 성공 · 시작하지 못함 · 멈춤 · 정책이 풀림 | 거부한 뒤의 질문에 아무도 답하지 않는다 |
-| 〃 | 멈추기와 끝내기 | `settle` | 〃 | `session.ts:186-188 · 238-264 · 641-672` · `channel.ts:361-374` | census D | `C11` · M5 — AC17 · AC18 · D-202 | 도는 답변 · 넘기는 중인 입력 · 하위 작업 · 손자 작업 · 백그라운드 명령 · 남은 입력 · 없음<br>멈추지 않음(5초) · 멈추는 중에 온 질문 | 멈춘 뒤에 답변이 다시 시작되거나 명령이 계속 돈다 |
-| 〃 | 대화에 두는 지시문 | `place` · `clear` | 〃 | `session.ts:695-724` · `channel.ts:303-306` | census F | `C12` — AC16 · D-206 | 도는 답변 · 넘긴 입력 · 하위 작업이 남음 / 모두 끝남 · 넣을 것이 없음 · 넣다가 실패 | 앱의 지시문이 터미널에 남거나, 하위 작업의 결과에 답할 때 빠진다 |
-| 〃 | 끊긴 뒤 다시 읽기 | `recover` · `read` | 〃 | `session.ts:729-798` | census D | `C13` · `C14` — AC21 · D-210 | 끊긴 사이에 들어감 · 끝남 · 여러 답변이 끝남 · 요약함 · 하위 작업이 시작함<br>앞 답변의 끝과 같은 때 · 여러 쪽 · 비정상 종료한 답변 | 글이 빠지거나 겹치고, 끝난 답변을 계속 기다린다 |
-| MD-04 / VP-09 | 언제 답하게 하는가 | `openCodeInputs` | 채널 | `channel.ts:432-478` | 자리 하나 | `C15` · M6 — AC1 · D-201 | 입력 하나 · 앞 입력이 있음 · 명령 · 스킬 · 복구한 대화 | 입력마다 모델을 부르거나 도는 답변에 섞인다 |
-| 〃 | 고른 모델 · 변형 · 에이전트 | `openCodeChanges` | 〃 | `choice.ts:21-74` · `channel.ts:165-171 · 192-262` | 자리 하나 | — | 그대로 · 바뀜 · 없는 이름 · 목록을 받지 못함 · 명령이 바꿔 놓음 | 다른 모델이 답한다 |
+| MD-02 / VP-07 | 이 대화의 하위 작업 | `own` · `children` | 세션 | `session.ts:257 · 310-319 · 332 · 350-359 · 400-405 · 695-701` · `background.ts:55-61 · 73-83` | census E | `C6` · M4 — AC12 · D-205 | 자기 세션 · 하위 작업 · 다른 대화 · 플러그인 도구가 적은 번호 · 이어서 지시한 호출(도는 중 / 끝남) | 다른 대화의 승인에 답하거나 그 대화를 멈춘다 |
+| 〃 | 넘기는 차례와 거절 | `hand` | 〃 | `session.ts:196-235 · 298-308` · `channel.ts:274-337` | census C | `C7` · M7 — AC22 | 넘기는 사이에 멈춤 · 정책이 풀림 · 끝냄<br>서버가 거절함 · 연결을 잃음 · 서버가 끝남 · 이미 취소됨 | 질문이 사라지거나 두 번 나간다 |
+| 〃 | 입력이 답변에 들어감 | `claim` | 〃 | `session.ts:321-347 · 441-494` | 〃 | `C8` — AC1 · AC22 | 앱의 입력 · 서버가 만든 번호의 명령 · 이미 들어간 것 · 서버가 스스로 넣은 것<br>이벤트로 앎 · 다시 읽어서 앎 | 질문이 두 번 보이거나 남의 답을 받는다 |
+| 〃 | 답변의 끝 | `finish` | 〃 | `session.ts:418-439 · 546-565 · 576-624` | census D | `C9` — AC22 | 앞 답변의 늦은 끝 · 같은 때 · 지금 답변 · 하위 작업의 끝 | 앞 답변의 끝이 새 답변을 닫는다 |
+| 〃 | 기다리던 입력 | `leftover` | 〃 | `session.ts:528-542 · 568-574 · 628-655` | census C · D | `C10` — AC11 · AC17 | 거부로 끝남 · 실패 · 성공 · 시작하지 못함 · 멈춤 · 정책이 풀림 | 거부한 뒤의 질문에 아무도 답하지 않는다 |
+| 〃 | 멈추기와 끝내기 | `settle` | 〃 | `session.ts:186-188 · 238-253 · 276-284 · 663-701` · `channel.ts:373-385` | census D | `C11` · M5 — AC17 · AC18 · D-202 | 도는 답변 · 넘기는 중인 입력 · 하위 작업 · 손자 작업 · 백그라운드 명령 · 남은 입력 · 없음<br>멈추지 않음(5초) · 멈추는 중에 온 질문 | 멈춘 뒤에 답변이 다시 시작되거나 명령이 계속 돈다 |
+| 〃 | 하위 작업 하나만 멈추기(ΔV1) | `stopChild` | 〃 | `session.ts:256-273 · 686-701` · `channel.ts:367-372` | census H | `C16` · `C17` · M12 · M13 — AC26 · D-212 | 명령이 도는 중 · 명령이 늦게 멈춤 · 답변이 늦게 끝남 · 명령이 멈추지 않음 · 서버가 거절함<br>모르는 작업 · 대화를 열기 전의 취소 | 멈춘 작업이 다시 시작하거나, 다른 작업까지 멈춘다 |
+| 〃 | 끝난 답변의 승인 창(ΔV1) | `finish` | 〃 | `session.ts:553-554` · `approval.ts:107-123` | census D | — AC26 | 승인을 기다리던 답변이 멈춤 · 다른 세션의 요청 | 답할 수 없는 승인 창이 남는다 |
+| 〃 | 대화에 두는 지시문 | `place` · `clear` | 〃 | `session.ts:724-753` · `channel.ts:309-312` | census F | `C12` — AC16 · D-206 | 도는 답변 · 넘긴 입력 · 하위 작업이 남음 / 모두 끝남 · 넣을 것이 없음 · 넣다가 실패 | 앱의 지시문이 터미널에 남거나, 하위 작업의 결과에 답할 때 빠진다 |
+| 〃 | 끊긴 뒤 다시 읽기 | `recover` · `read` | 〃 | `session.ts:758-827` | census D | `C13` · `C14` — AC21 · D-210 | 끊긴 사이에 들어감 · 끝남 · 여러 답변이 끝남 · 요약함 · 하위 작업이 시작함<br>앞 답변의 끝과 같은 때 · 여러 쪽 · 비정상 종료한 답변 | 글이 빠지거나 겹치고, 끝난 답변을 계속 기다린다 |
+| MD-04 / VP-09 | 언제 답하게 하는가 | `openCodeInputs` | 채널 | `channel.ts:457-503` | 자리 하나 | `C15` · M6 — AC1 · D-201 | 입력 하나 · 앞 입력이 있음 · 명령 · 스킬 · 복구한 대화 | 입력마다 모델을 부르거나 도는 답변에 섞인다 |
+| 〃 | 고른 모델 · 변형 · 에이전트 | `openCodeChanges` | 〃 | `choice.ts:21-74` · `channel.ts:167-173 · 194-268` | 자리 하나 | — | 그대로 · 바뀜 · 없는 이름 · 목록을 받지 못함 · 명령이 바꿔 놓음 | 다른 모델이 답한다 |
+| 〃 | 멈출 수 있는 작업 알리기(ΔV1) | `stoppable` | 〃 | `channel.ts:229-234 · 423-434` | census H | `C18` · M14 — AC26 · D-212 | 하위 작업이 시작함 · 끝남 · 백그라운드 명령 | 버튼이 나오지 않거나, 끝난 작업과 명령에도 나온다 |
 | MD-03 / VP-08 | 이벤트 → 앱의 내용 | `OpenCodeAnswer` | 〃 | `events.ts:88-302` · `tools.ts` · `background.ts` · `errors.ts` | 자리 하나 | — | 도구마다의 이름과 입력 · 실패 · 하위 작업 · 다시 읽기 · 오류 분류마다 하나 | 카드의 이름이 다르거나 제공자의 원문이 보인다 |
 | AR-02 / VP-04 · VP-10 | 앱 종료의 차례 | `registry.close` | 호스트 · 어댑터 | `registry.ts:108-112` · `bootstrap.ts:855-879` · `tray-residency.ts:99-102` · `adapter.ts:111-115` · `server.ts:265 · 307` | census G | M8 ~ M11 — AC18 · AC24 · D-207 · D-208 | 닫히는 대화 · 닫히지 않는 대화(1초) · 끝나지 않는 서버(0.8초) · 로그아웃 | 셸이 에이전트 호스트를 먼저 끝내 하위 작업이 남는다 |
 | MD-05 / VP-10 | 지시문을 둘로 나눔 | `systemHeaderSections` | 확장 | `system-header.ts:60-102` · `builder.ts:71-93` · `send.ts:218-243` · `server-profile.ts:94 · 132-148` | census F | M10 — AC16 · AC25 · D-013 | 조각 일곱 × 모든 대화 / 이 대화 · 합친 글은 그대로 | 한 대화의 지시문이 모든 대화에 들어간다 |
@@ -448,59 +498,66 @@ adapters/opencode/index.ts → v1/                          ← 그대로(전환
 | `v2/approval.ts` | `return reply(behavior === 'allow' ? 'once' : 'reject')` |
 | `v2/policy.ts` · `v2/session.ts` | `RELOAD_MS = 5_000` · `SETTLE_MS = 5_000` |
 | `v2/server-profile.ts` | `[...own('plugins'), ...PLUGINS]` |
-| `v2/session.ts` | `if (name !== 'subagent' \|\| typeof sessionID !== 'string') return` |
-| `v2/channel.ts` | `? 'steer' : 'queue'` · `acpPromptUnsentError(retired ? 'restart' : 'retry',` |
+| `v2/session.ts` | `if (name !== 'subagent' \|\| typeof sessionID !== 'string') return` · `await Promise.allSettled(stops)`<br>`const commands = jobs.filter((job) => job.sessionID === sessionID)` |
+| `v2/channel.ts` | `? 'steer' : 'queue'` · `acpPromptUnsentError(retired ? 'restart' : 'retry',` · `'com.orcinus-orca/task': { taskId }` |
 | `v2/adapter.ts` · `v2/server.ts` | `END_MS = 1_000` · `CLOSE_MS = 800` |
 | `extensions/common/builder.ts` | `shared: joinSections(sections.filter(({ shared }) => shared))` |
 | `src/main/app/tray-residency.ts` | 마지막 `deps.app.quit()` |
 
-**census 일곱 벌**(저장소 루트, 참조 구현을 붙인 트리 — 모두 종료 0 · 미분류 0 · 목록만 0). 검색 · 운반 후보 · 목록 · 제외는 A 36 · 24 · 21 · 5, B 27 · 19 · 19 · 3, C 70 · 59 · 62 · 3, D 68 · 56 · 59 · 4, E 33 · 31 · 24 · 9, F 79 · 65 · 59 · 11, G 32 · 23 · 16 · 7이다.
+**census 여덟 벌**(저장소 루트, 참조 구현을 붙인 트리 — 모두 종료 0 · 미분류 0 · 목록만 0). 검색 · 운반 후보 · 목록 · 제외는 A 36 · 24 · 21 · 5, B 27 · 19 · 19 · 3, C 70 · 59 · 62 · 3, D 71 · 59 · 62 · 4, E 35 · 33 · 25 · 10, F 79 · 65 · 59 · 11, G 32 · 23 · 16 · 7, H 16 · 12 · 12 · 2다.
 
 ```bash
 T=.agents/skills/handoff-verify/scripts/site_census.mjs; G="-g '!*.test.*' -g '!*.testfixture.*'"
 V=app/src/agent/adapters/opencode/v2; A=app/src/agent
 # A — 승인의 답 · 뺀 MCP
 node $T --search "rg -n \"'once'|'reject'|EXCLUDED|UNSUPPORTED|SETTLED|autoApprove|\bexcluded\b|approvalSignal|approving|McpServerOf|isExcluded\" $V $G" \
-  --sites $V/approval.ts:52-71,$V/approval.ts:73-104,$V/approval.ts:125-143,$V/mcp-exclusion.ts:26-32,$V/adapter.ts:74,$V/channel.ts:237-239,$V/channel.ts:299-301,$V/session.ts:166-171,$V/session.ts:238-248 \
-  --excluded $V/approval.ts:12,$V/approval.ts:18,$V/approval.ts:20,$V/channel.ts:100,$V/session.ts:140
+  --sites $V/approval.ts:52-71,$V/approval.ts:73-104,$V/approval.ts:125-143,$V/mcp-exclusion.ts:26-32,$V/adapter.ts:74,$V/channel.ts:243-245,$V/channel.ts:305-307,$V/session.ts:166-171,$V/session.ts:238-248 \
+  --excluded $V/approval.ts:12,$V/approval.ts:18,$V/approval.ts:20,$V/channel.ts:102,$V/session.ts:140
 # B — 정책
 node $T --search "rg -n 'releasedOpenCodePolicy|olicyGuard|policy\.(check|restore)|RELOAD_MS|halted|checking|config\.updated|recheck' $V $G" \
-  --sites $V/policy.ts:54-84,$V/channel.ts:240,$V/session.ts:175-178,$V/session.ts:202-219,$V/session.ts:380-385,$V/session.ts:546-558,$V/session.ts:609-613,$V/session.ts:675-690 \
+  --sites $V/policy.ts:54-84,$V/channel.ts:246,$V/session.ts:175-178,$V/session.ts:202-219,$V/session.ts:400-405,$V/session.ts:568-580,$V/session.ts:631-635,$V/session.ts:704-719 \
   --excluded $V/policy.ts:19,$V/session.ts:138-139
 # C — 넘긴 입력
 node $T --search "rg -n '\bhanded\b|\bunsent\b|giveBack|withdraw|\bresend\b|\bmoving\b|\bwaiting\b|\bclaim\(|\bdelivered\b|\bretired\b|acpPromptUnsent' $V/session.ts $V/channel.ts" \
-  --sites $V/session.ts:196-235,$V/session.ts:238-248,$V/session.ts:278-288,$V/session.ts:301-327,$V/session.ts:370-378,$V/session.ts:421-458,$V/session.ts:461-474,$V/session.ts:508-522,$V/session.ts:526-552,$V/session.ts:606-633,$V/session.ts:641-664,$V/session.ts:707-710,$V/session.ts:729-745,$V/session.ts:807-808,$V/channel.ts:175-189,$V/channel.ts:245,$V/channel.ts:268-331,$V/channel.ts:370-374 \
-  --excluded $V/session.ts:125,$V/session.ts:129,$V/channel.ts:99
+  --sites $V/session.ts:196-235,$V/session.ts:238-248,$V/session.ts:298-308,$V/session.ts:321-347,$V/session.ts:390-398,$V/session.ts:441-478,$V/session.ts:481-494,$V/session.ts:528-542,$V/session.ts:546-574,$V/session.ts:628-655,$V/session.ts:663-693,$V/session.ts:736-739,$V/session.ts:758-774,$V/session.ts:836-837,$V/channel.ts:177-191,$V/channel.ts:251,$V/channel.ts:274-337,$V/channel.ts:381-385 \
+  --excluded $V/session.ts:125,$V/session.ts:129,$V/channel.ts:101
 # D — 답변의 끝 · 멈추기 · 다시 읽기
 node $T --search "rg -nH 'stopping|settle\(|SETTLE_MS|finish\(|conclude|leftover|\bsince\b|\brunning\b|answering|\bended\b|\bended\(|\brecover\(|reread|\bidle\b' $V/session.ts" \
-  --sites $V/session.ts:186-188,$V/session.ts:196-219,$V/session.ts:238-253,$V/session.ts:256-272,$V/session.ts:294-299,$V/session.ts:330-339,$V/session.ts:343-353,$V/session.ts:398-419,$V/session.ts:499-506,$V/session.ts:526-602,$V/session.ts:641-690,$V/session.ts:707-710,$V/session.ts:729-798 \
-  --excluded $V/session.ts:103,$V/session.ts:134,$V/session.ts:136,$V/session.ts:437
+  --sites $V/session.ts:186-188,$V/session.ts:196-219,$V/session.ts:238-253,$V/session.ts:256-273,$V/session.ts:276-292,$V/session.ts:314-319,$V/session.ts:350-359,$V/session.ts:363-373,$V/session.ts:418-439,$V/session.ts:519-526,$V/session.ts:546-624,$V/session.ts:663-719,$V/session.ts:736-739,$V/session.ts:758-827 \
+  --excluded $V/session.ts:103,$V/session.ts:134,$V/session.ts:136,$V/session.ts:457
 # E — 이 대화의 하위 작업
 node $T --search "rg -n '\bown\b[^(]|children|adopt|sessionOf|tracks\(|childSessionID|subagent' $V $G" \
-  --sites $V/session.ts:157-161,$V/session.ts:281,$V/session.ts:290-299,$V/session.ts:312,$V/session.ts:330-339,$V/session.ts:346,$V/session.ts:380-385,$V/session.ts:641-664,$V/session.ts:666-672,$V/session.ts:684,$V/session.ts:709,$V/session.ts:741,$V/session.ts:755,$V/session.ts:760-763,$V/session.ts:802-806,$V/background.ts:55-61,$V/background.ts:73-83 \
-  --excluded $V/session.ts:118,$V/session.ts:120,$V/server-profile.ts:25,$V/server-profile.ts:78,$V/server-profile.ts:89,$V/descriptor.ts:12,$V/tools.ts:11,$V/tools.ts:27,$V/channel.ts:133
+  --sites $V/session.ts:157-161,$V/session.ts:257,$V/session.ts:301,$V/session.ts:310-319,$V/session.ts:332,$V/session.ts:350-359,$V/session.ts:366,$V/session.ts:400-405,$V/session.ts:663-693,$V/session.ts:695-701,$V/session.ts:713,$V/session.ts:738,$V/session.ts:770,$V/session.ts:784,$V/session.ts:789-792,$V/session.ts:831-835,$V/background.ts:55-61,$V/background.ts:73-83 \
+  --excluded $V/session.ts:118,$V/session.ts:120,$V/server-profile.ts:25,$V/server-profile.ts:78,$V/server-profile.ts:89,$V/descriptor.ts:12,$V/tools.ts:11,$V/tools.ts:27,$V/channel.ts:135,$V/channel.ts:427
 # F — 지시문
 node $T --search "rg -n 'systemPromptParts|systemHeaderSections|joinSections|\bshared:|INSTRUCTIONS|\binstructions\b|\bplaced\b|clearing|tidy|\bclear\(' $V $A/app/chat-turn/send.ts $A/features/extensions/common $G" \
-  --sites $A/features/extensions/common/system-header.ts:60-61,$A/features/extensions/common/system-header.ts:65-102,$A/features/extensions/common/builder.ts:71-93,$A/app/chat-turn/send.ts:218-243,$V/adapter.ts:61-81,$V/adapter.ts:117-128,$V/server-profile.ts:94,$V/server-profile.ts:132-148,$V/server.ts:128,$V/server.ts:211,$V/channel.ts:303-306,$V/session.ts:196-211,$V/session.ts:260,$V/session.ts:398,$V/session.ts:542,$V/session.ts:695-724,$V/session.ts:756 \
-  --excluded $V/session.ts:101,$V/session.ts:141-142,$V/session.ts:536,$V/server.ts:152-153,$V/server-profile.ts:75,$A/app/chat-turn/send.ts:300,$A/features/extensions/common/builder.ts:52-63
+  --sites $A/features/extensions/common/system-header.ts:60-61,$A/features/extensions/common/system-header.ts:65-102,$A/features/extensions/common/builder.ts:71-93,$A/app/chat-turn/send.ts:218-243,$V/adapter.ts:61-81,$V/adapter.ts:117-128,$V/server-profile.ts:94,$V/server-profile.ts:132-148,$V/server.ts:128,$V/server.ts:211,$V/channel.ts:309-312,$V/session.ts:196-211,$V/session.ts:280,$V/session.ts:418,$V/session.ts:564,$V/session.ts:724-753,$V/session.ts:785 \
+  --excluded $V/session.ts:101,$V/session.ts:141-142,$V/session.ts:558,$V/server.ts:152-153,$V/server-profile.ts:75,$A/app/chat-turn/send.ts:300,$A/features/extensions/common/builder.ts:52-63
 # G — 종료
 node $T --search "rg -n 'END_MS|CLOSE_MS|KILL_MS|HOST_SHUTDOWN_TIMEOUT_MS|session-end|registry\.close|handlers\.close|handlers\.delivered|adapter\.close|servers\.close|channel\.close|\bquitting\b|\bharnesses\b' app/src/main/app/tray-residency.ts app/src/main/app/shell/host-supervisor.ts $A/app/agent-host/bootstrap.ts $A/adapters/common/acp-agent-app.ts $A/adapters/common/registry.ts $V $G" \
   --sites app/src/main/app/tray-residency.ts:90-104,$A/app/agent-host/bootstrap.ts:855-879,$A/adapters/common/registry.ts:108-112,$A/adapters/common/acp-agent-app.ts:236-248,$V/adapter.ts:79,$V/adapter.ts:111-115,$V/server.ts:265,$V/server.ts:307,app/src/main/app/shell/host-supervisor.ts:225 \
   --excluded app/src/main/app/shell/host-supervisor.ts:12,app/src/main/app/tray-residency.ts:68,$V/adapter.ts:17,$V/server.ts:27-28,$A/app/agent-host/bootstrap.ts:271,$A/app/agent-host/bootstrap.ts:448
+# H — 하위 작업 하나만 멈추기(ΔV1)
+node $T --search "rg -n 'stopChild|stoppable|acpChild(Session|ToolRun)|capabilities|orcinus-orca/task|\brepeat\(|SETTLE_MS' $V $G" \
+  --sites $V/session.ts:256-273,$V/session.ts:663-665,$V/session.ts:686-693,$V/channel.ts:229-234,$V/channel.ts:367-372,$V/channel.ts:423-434 \
+  --excluded $V/session.ts:103,$V/channel.ts:240
 ```
 
-제외 사유: A · B · C · D — 상수와 필드의 선언, 그리고 이름만 같은 요약의 끝 이벤트(`session.ts:437`). E — 필드 선언과 이름만 같은 것(`own`은 엔진 설정을 읽는 함수, `subagent`는 도구의 이름표). F — 상수 · 필드 선언과 이름만 같은 `clear()`, 제목을 만들 때의 엔진 지시문(`send.ts:300`), 나누기 전의 프로젝트 지시문. G — 상수 · 필드 선언과 엔진 설정을 읽는 두 줄.
+제외 사유: A · B · C · D — 상수와 필드의 선언, 그리고 이름만 같은 요약의 끝 이벤트(`session.ts:457`). E — 필드 선언과 이름만 같은 것(`own`은 엔진 설정을 읽는 함수, `subagent`는 도구와 ACP 갱신의 이름표). F — 상수 · 필드 선언과 이름만 같은 `clear()`, 제목을 만들 때의 엔진 지시문(`send.ts:300`), 나누기 전의 프로젝트 지시문. G — 상수 · 필드 선언과 엔진 설정을 읽는 두 줄. H — 상수의 선언과 승인 요청의 세션 이름(AC12).
 
 - **선언 경계**
   - 답변 중에 앱의 정책 파일이 지워지고 프로젝트가 정책을 풀었을 때, 멈추기까지 수십 ms 사이에 부른 명령은 묻지 않고 실행될 수 있다(111번에 1번 · §8 표 B).
   - 사용자가 자기 `OPENCODE_CONFIG`를 쓰면 되돌릴 앱의 파일이 없다. 풀리면 알리고 멈추기만 한다.
   - 사용자의 전역 설정이 앱의 파일보다 앞에서 풀었으면 사용자의 뜻으로 보고 따른다.
   - 멈춘 뒤에도 서버가 스스로 넣은 결과(하위 작업 · 백그라운드 명령)는 대기 목록에 남는다. 다음 질문과 함께 답한다.
+  - 하위 작업이 백그라운드 명령을 남기고 끝나면 그 명령은 하나씩 멈출 수 없다(ΔV1). 서버에는 그 명령만 멈추는 API가 있어, 백그라운드 명령에도 버튼을 두기로 하면(0263 D-03 변경) 같은 길에 더할 수 있다.
+  - 2.4.6에서 멈춘 하위 작업의 대기 목록에 결과가 하나 남는 것은 치우지 않는다(ΔV1). 시작되지 않는 것을 쟀다(§8 표 B).
+  - 하위 작업 하나만 멈출 때 손자 작업의 명령은 보지 않는다(ΔV1). 앱의 서버 설정에서는 손자가 생기지 않는다(§8 표 B). `subagent_depth`를 올리면 `stopChild`도 함께 고친다.
   - 도는 답변에 앞 입력이 먼저 들어간 뒤 본 질문이 거절되면, 앞 입력은 답을 받고도 묶음과 함께 돌아온다.
   - Windows의 로그아웃 · 종료에서 끝까지 정리하는 것은 보장하지 못한다. OS가 앱을 먼저 끝낼 수 있다. 다음 질문 때 정리한다(AC19).
   - 실제 CLI로 보지 않은 것: 뺀 MCP의 거절 · 오류 분류의 표 · 문맥 압축의 표시 · 2.7.0. MCP의 `deny`는 설계 때 쟀고 시험은 '목록과 MCP'가 쓴다.
 - 열린 입력 집합을 판정하는 산출물: `releasedOpenCodePolicy`. 모르는 형태는 막은 것으로 치지 않는다 — `experimental.tool.auto`를 `*`에 `deny`한 문장이 있는 문서만 막은 문서로 세고, 하나도 없으면 풀린 것으로 본다.
-- 같은 규칙이 여러 자리에 있는 것: 끝내는 시간 셋(`adapter.ts` · `server.ts` 둘)의 합이 셸의 3초보다 짧아야 한다. AT-03이 실제 CLI로 2.8초 안을 보고, M8 · M9가 값마다 본다.
+- 같은 규칙이 여러 자리에 있는 것: 하위 세션의 이름은 `shared/acp-child-session.ts`의 한 쌍이 만들고 푼다(ΔV1). 끝내는 시간 셋(`adapter.ts` · `server.ts` 둘)의 합이 셸의 3초보다 짧아야 한다. AT-03이 실제 CLI로 2.8초 안을 보고, M8 · M9가 값마다 본다.
 - 선택적 필드의 뜻: `OpenCodeConnection.mcp`가 없으면 MCP 없이 넘긴다. `OpenCodePolicySource.content`가 없으면 사용자의 `OPENCODE_CONFIG`다. `systemPromptParts`가 없으면 지시문 전부를 대화에 둔다. 어댑터의 `close`가 아무것도 돌려주지 않으면 이미 닫힌 것으로 본다.
 - 시간·부하에 기대는 시험: 실제 CLI 시험 셋을 네 번 돌려 모두 통과했다 — 그대로 46초 · 46초, 네 코어를 모두 바쁘게 하고 83초 · 75초다. 가짜 서버가 0~25 ms 늦게 답하게 한 시험 묶음 셋도 다섯 번 모두 통과했다.
 
@@ -517,8 +574,8 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 | 변경/신규 파일 | 책임 | 변경 내용 | 테스트 seam |
 |---|---|---|---|
 | `v2/adapter.ts` | 어댑터 | 새 파일. 서버 · 폴더를 빌려 채널을 열고, 앱이 끝날 때 대화를 먼저 끝낸다. 한 번 쓰는 요청 | 가짜 서버 관리자 |
-| `v2/channel.ts` | 질문 → 서버의 입력 | 새 파일. 대화 만들기 · 이어 쓰기 · 묶음 · 명령 · 스킬 · 첨부 · 설정 옵션 | 가짜 서버 |
-| `v2/session.ts` | 대화 하나의 소유자 | 새 파일. 넘긴 입력 · 도는 답변 · 하위 작업 · 멈추기 · 다시 읽기 · 지시문 · 정책 확인 | 가짜 서버 · 시각을 정한 이벤트 |
+| `v2/channel.ts` | 질문 → 서버의 입력 | 새 파일. 대화 만들기 · 이어 쓰기 · 묶음 · 명령 · 스킬 · 첨부 · 설정 옵션. 멈출 수 있는 하위 작업 알리기(ΔV1) | 가짜 서버 |
+| `v2/session.ts` | 대화 하나의 소유자 | 새 파일. 넘긴 입력 · 도는 답변 · 하위 작업 · 멈추기 · 하위 작업 하나만 멈추기(ΔV1) · 다시 읽기 · 지시문 · 정책 확인 | 가짜 서버 · 시각을 정한 이벤트 |
 | `v2/events.ts` · `v2/tools.ts` | 이벤트 → 앱의 내용 | 새 파일. 도구의 이름과 입력을 1.x와 같게 맞춘다 | 순수 |
 | `v2/background.ts` | 하위 작업 · 백그라운드 명령 | 새 파일. 목록과 출력. 출력은 0.5초마다 64 KB씩 읽는다 | 출력 읽기를 인자로 받는다 |
 | `v2/approval.ts` · `v2/mcp-exclusion.ts` | 승인과 질문 창 | 새 파일. 답은 `once`와 `reject`뿐이다 | 묻는 함수를 인자로 받는다 |
@@ -548,10 +605,12 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 ```text
 서버의 이벤트 → OpenCodeEventHub(0370) → OpenCodeSession(온 순서대로) → 채널 → ACP 갱신 → 세션 처리기 → 화면 · DB
 질문 → 세션 처리기 → 채널 → OpenCodeSession.hand → 서버의 대기 목록
+하위 작업의 멈춤(ΔV1) → BackgroundController → SessionRuntime.stopTask → 하위 세션의 취소 → 채널 → OpenCodeSession.stopChild → 서버
 ```
 
 - producer 기준: 끝 이벤트의 때(`created`)와 `idle` 메시지의 때가 같다. 마지막으로 다룬 끝보다 늦지 않은 끝은 앞 답변의 것이다.
 - consumer 파생 규칙: 세션 처리기는 `running`과 `ended`로 턴을 가른다. 채널은 입력이 답변에 들어가거나 모델 호출이 시작될 때만 `running`을 낸다 — 그 전에 끝난 실행은 화면에 보이지 않는다.
+- 멈출 수 있다는 것(ΔV1): 채널이 하위 작업의 시작에 알리고 끝에 거둔다. 세션 처리기는 알린 것이 살아 있는 작업만 취소하고, 없으면 `This task cannot be stopped`로 거절한다(`session-runtime.ts:1536` · `acp-session-state.ts`).
 - 파생 가능한 합성값이 정본을 우회하지 않는가: 하위 작업의 목록은 도구 호출이 만들고 서버의 작업 목록이 고친다. 끊긴 뒤에는 서버의 목록이 정본이다.
 
 ### 부팅/등록/초기화 변경 시 기존 소비처
@@ -568,6 +627,7 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 
 - 생성/시작: 서버 → 폴더 → 대화 → `OpenCodeSession` → 이벤트 듣기의 순서다. 듣기 시작한 뒤에 입력을 넘기므로 첫 이벤트를 놓치지 않는다. 쓰던 대화는 남은 입력을 먼저 없앤다.
 - 취소/중단: 서버나 폴더를 기다리는 중에 멈추면 채널을 닫는다. 넘긴 뒤에 멈추면 답변만 멈추고 채널은 남는다. 멈추는 동안 온 질문은 다 멈춘 뒤에 넘긴다.
+- 하위 작업 하나의 중단(ΔV1): 그 작업이 시작한 명령을 멈추고, 멈춘 것을 기다린 뒤에 그 작업을 멈춘다. 남은 것이 세 번 연달아 없을 때까지 되풀이한다. 서버가 거절하거나 5초를 넘기면 그 요청만 실패하고 채널은 남는다. 화면에는 "중단 요청에 실패했습니다."로 보인다(`BackgroundController`).
 - 종료/quit/crash: 대화를 끝내면 답변 · 하위 작업 · 남은 입력을 함께 멈추고, 남은 것이 없을 때까지 되풀이한 뒤 지시문을 뺀다. 앱을 끌 때는 모든 대화에 동시에 하고 1초를 넘기면 서버를 닫는다. 비정상 종료는 다음 질문 때 `resume`이 치운다.
 - retry/timeout/partial failure: 멈추기 5초 · 정책을 되돌린 뒤 5초 · 설정 옵션의 목록 조회 10초까지만 기다린다. 멈추기의 시간을 넘기면 실패로 알리고 채널을 닫는다.
 - cleanup/rollback: 넘긴 묶음의 하나가 거절되면 나머지를 서버에서 뺀 뒤에 알린다. 지시문을 넣다가 실패하면 넘기지 않고 뺀다.
@@ -577,7 +637,7 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 
 | 대상 | 상한 |
 |---|---|
-| 멈출 때 묻는 요청 | 0.01초 간격으로 도는 답변을 묻는다. 대화를 끝낼 때는 작업 목록과 대기 목록도 함께 묻는다(0.16~0.20초 · §8 표 B). 최대 5초 |
+| 멈출 때 묻는 요청 | 0.01초 간격으로 도는 답변을 묻는다. 대화를 끝낼 때는 작업 목록과 대기 목록도 함께 묻는다(0.16~0.20초 · §8 표 B). 하위 작업 하나를 멈출 때는 작업 목록을 함께 묻는다(0.08~1.2초). 최대 5초 |
 | 넘길 때 더하는 요청 | 대화 읽기 1 · 정책 확인 1 · 지시문 넣기 1. 고른 것이 대화와 다르거나 `/`로 시작할 때만 목록을 읽는다. 모두 이 PC의 서버에 묻는다 |
 | 끊긴 뒤 다시 읽기 | 마지막으로 끝난 답변 뒤의 메시지만, 200개씩 |
 | 백그라운드 명령의 출력 | 0.5초마다 64 KB(서버의 상한은 한 번에 65,536바이트) |
@@ -604,14 +664,16 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 | 연결을 확인하지 못한 MCP의 도구는 자동 수락이어도 허용하지 않는다 | 0337 D-003 | AC13 | 유지 |
 | 사용자의 OpenCode 설정 파일을 고치지 않는다 | 0282 D-030 | D-203 | 유지 — 되돌리는 것은 앱 데이터 폴더의 파일뿐이다 |
 | 미도달 파일의 종류 `staged` | 0370 D-101 | D-101 | 유지 |
+| OpenCode는 하위 작업 하나만 멈추는 것을 지원하지 않는다 | ADR-025 결정 2 · "포기한 것" | D-212 | 변경(ΔV1) — 2.x의 서버에는 그 API가 있다. 알리고 거두는 규칙과 거절하는 규칙은 ADR-025를 그대로 따른다 |
+| 백그라운드 명령은 읽기 전용으로 보인다 | 0263 D-03 | D-212 | 유지 — 하위 작업에만 멈춤을 둔다 |
 
-바뀌는 네 줄은 '전환'이 ADR-032에 적는다.
+바뀌는 다섯 줄은 '전환'이 ADR-032에 적는다.
 
 ## 17. 리스크 / 트레이드오프
 
 | 리스크 | 완화/결정 |
 |---|---|
-| 하위 작업만 멈출 방법이 없다(1.x와 다름) | 패널의 목록에 보이고, 그 대화를 지우거나 앱을 끄면 멈춘다. 방법을 더할지는 0369 O-7에서 정한다 |
+| 끝난 하위 작업이 남긴 백그라운드 명령은 하나씩 멈출 수 없다 | 패널의 목록에 보이고, 그 대화를 지우거나 앱을 끄면 멈춘다. 명령에도 버튼을 둘지는 0263 D-03을 바꾸는 일이라 사용자가 정한다 |
 | 앱의 정책 파일을 지우고 프로젝트가 푼 뒤 멈추기까지 수십 ms가 있다 | §10 선언 경계. 두 가지를 함께 해야 생기고, 앱의 파일은 프로젝트 폴더 밖에 있다 |
 | `experimental` API를 쓴다 — 하위 작업 · 지시문 · 정책 | 버전을 고정하고, 실제 CLI 시험이 가장 낮은 버전과 고정 버전에서 이것을 쓴다. 버전을 올릴 때 이 시험이 먼저 알려 준다 |
 | 끊긴 뒤 다시 읽기가 메시지의 때에 기댄다 | 끝 이벤트의 때와 같은 값임을 두 버전에서 쟀다. AT-03이 계속 본다 |
@@ -623,9 +685,9 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 
 ## 18. 영향 받는 파일 / 문서
 
-- 생산 25 — 새 파일 13(`v2/{adapter,approval,background,channel,choice,descriptor,errors,events,mcp-exclusion,policy,session,tools,wait-phase}.ts` · 2,467줄) · 0370의 파일 셋(`server` · `server-profile` · `text-feed`) · 공통 코드 아홉(§11).
+- 생산 25 — 새 파일 13(`v2/{adapter,approval,background,channel,choice,descriptor,errors,events,mcp-exclusion,policy,session,tools,wait-phase}.ts` · 2,521줄) · 0370의 파일 셋(`server` · `server-profile` · `text-feed`) · 공통 코드 아홉(§11).
 - UT 18 — 새 파일 12(`v2/*.test.ts`), 고친 파일 6(`server-profile` · `acp-agent-app` · `registry` · `builder` · `send.agent-profile` · `tray-residency`). 구현자가 다시 쓸 수 있다.
-- 보호 사본 9(새) — 구현 턴이 원본에서 복사한다.
+- 보호 사본 10(새) — 구현 턴이 원본에서 복사한다.
 - 배치 규칙 1 — `app/scripts/ui-thread-rules.mjs`. workflow 2 · 문서 3(§11).
 
 ## 19. 게이트와 시간 분배
@@ -634,27 +696,28 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 
 | 작업 | pair 시험(실행 시간) | 핵심 자리 × 항 변이 수 × oracle 시간 · 등록 변이 | 합 | 예산 |
 |---|---|---|---|---|
-| T1 — 정책 · 승인 · 뺀 MCP · 도구 목록 | VP-06 1.1 s | C1: 22 = 21.2 s · C2: 8 = 6.0 s · C3: 10 = 7.6 s · C4: 5 = 3.5 s · C5: 5 = 3.7 s · M1 ~ M3 3.6 s | 47 s | 110 s |
-| T2 — 이벤트 → 앱의 내용 · 백그라운드 · 오류 | VP-08 1.0 s | — | 1 s | 10 s |
-| T3 — 세션: 넘긴 입력 · 답변의 끝 · 멈추기 · 다시 읽기 | VP-07 2.6 s | C6: 4 = 5.3 s · C7: 6 = 10.6 s · C8: 8 = 11.9 s · C9: 3 = 5.5 s · C10: 9 = 13.4 s<br>C11: 25 = 43.8 s · C12: 6 = 8.3 s · C13: 1 = 2.3 s · C14: 5 = 5.9 s · M4 · M5 2.6 s | 112 s | 260 s |
-| T4 — 채널 · 어댑터 · 세션 처리기 | VP-09 2.5 s · VP-03 2.0 s · VP-02 5.0 s | C15: 6 = 8.4 s · M6 ~ M8 5.2 s | 23 s | 65 s |
-| T5 — 공통 코드: 지시문 나누기 · 종료 | VP-10 3.6 s · VP-04 3.2 s | M10 · M11 1.6 s | 8 s | 25 s |
-| T6 — 실제 CLI 시험 · 배치 등록 · 0370 회귀 · 문서 | VP-05 7.3 s · VP-11 1.5 s · VP-01 43.9 s | M9 1.0 s | 54 s | 130 s |
-| 전체 | 〃 | 변이 없는 oracle 20 = 24.9 s 포함 | **274 s** | **600 s** |
+| T1 — 정책 · 승인 · 뺀 MCP · 도구 목록 | VP-06 1.2 s | C1: 22 = 20.6 s · C2: 8 = 6.0 s · C3: 10 = 7.6 s · C4: 5 = 3.6 s · C5: 5 = 3.8 s · M1 · M2 · M3 3.5 s | 46 s | 103 s |
+| T2 — 이벤트 → 앱의 내용 · 백그라운드 · 오류 | VP-08 1.0 s | — | 1 s | 5 s |
+| T3 — 세션: 넘긴 입력 · 답변의 끝 · 멈추기 · 다시 읽기 | VP-07 3.2 s | C6: 4 = 5.4 s · C7: 6 = 11.1 s · C8: 8 = 11.9 s · C9: 3 = 5.7 s · C10: 9 = 13.4 s<br>C11: 25 = 43.2 s · C12: 6 = 7.9 s · C13: 1 = 2.2 s · C14: 5 = 5.6 s · C16: 5 = 7.4 s · M4 · M5 · M12 · M13 4.9 s | 122 s | 265 s |
+| T4 — 채널 · 어댑터 · 세션 처리기 | VP-09 2.7 s · VP-03 2.1 s · VP-02 5.6 s | C15: 6 = 9.2 s · C17: 1 = 1.3 s · C18: 8 = 10.7 s · M6 · M7 · M8 · M14 6.4 s | 38 s | 92 s |
+| T5 — 공통 코드: 지시문 나누기 · 종료 | VP-10 3.7 s · VP-04 3.3 s | M10 · M11 1.4 s | 8 s | 22 s |
+| T6 — 실제 CLI 시험 · 배치 등록 · 0370 회귀 · 문서 | VP-05 7.2 s · VP-11 1.5 s · VP-01 43.3 s | M9 0.9 s | 53 s | 113 s |
+| 전체 | 〃 | 변이 없는 oracle 22 = 28.4 s 포함 | **302 s** | **600 s** |
 
-- 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 15/15 · pair 11/11 · red 134 · green 0 · SKIP 0.
-- GitHub의 Windows 러너에서도 같은 게이트를 돌렸다 — PASS, 471초. 보호 15/15 · pair 11/11 · red 134 · green 0 · SKIP 0([실행 52643180581](https://github.com/muzaby/orca-skin/actions/runs/52643180581)). 작업별로도 예산 안이고, 가장 빠듯한 T3과 T6이 예산의 약 80%를 썼다. 러너마다 속도가 달라 제한 시간을 줄이기 전의 실행은 324초였다.
-- 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0367은 1.6배). 시험 제한 시간을 다 쓰는 변이 27개(27초)는 PC가 느려도 그대로다. 나머지가 2.1배면 약 546초, 1.6배면 약 422초다.
+- 측정 방법: 참조 구현을 붙인 트리에서 V1과 ΔV1을 합친 전체 게이트를 돌렸다 — PASS, 보호 16/16 · pair 11/11 · red 151 · green 0 · SKIP 0.
+- GitHub의 Windows 러너에서도 같은 게이트를 돌렸다 — PASS, 328초. 보호 16/16 · pair 11/11 · red 151 · green 0 · SKIP 0([실행 52657152376](https://github.com/muzaby/orca-skin/actions/runs/52657152376)). 러너마다 속도가 달라 V1은 324초와 471초였고, 느린 쪽이면 이번 것은 약 520초다.
+- 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0367은 1.6배). 시험 제한 시간을 다 쓰는 변이 32개(32초)는 PC가 느려도 그대로다. 나머지가 1.6배면 약 464초, 2.1배면 약 599초로 예산에 거의 닿는다.
+- 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 2.1배가 돼도 넘지 않게 나눴다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.
-- 줄인 방법: 핵심 자리의 oracle을 `describe` 이름으로 좁히고, 시험 하나의 제한 시간을 1초로 줄였다(가장 긴 시험이 0.2초다). 0370의 실제 CLI 시험(54초)은 게이트에서 빼고 라운드마다 한 번 돌린다(아래).
-- 넘칠 때 줄일 순서: C11(43.8초)을 멈추기와 정책의 두 자리로 나눠 각자의 시험만 돌린다 → 실제 CLI 시험의 2.4.6을 CI의 Windows workflow로 옮긴다(약 20초). 시험이나 핵심 자리를 없애지 않는다.
+- 줄인 방법: 핵심 자리의 oracle을 `describe` 이름으로 좁히고, 시험 하나의 제한 시간을 1초로 줄였다(가장 긴 시험이 0.2초다). 실제 CLI 시험은 파일 넷으로 나눠 함께 돌린다. 0370의 실제 CLI 시험(54초)은 게이트에서 빼고 라운드마다 한 번 돌린다(아래).
+- 넘치면: 실제 CLI 시험의 2.4.6을 CI의 Windows workflow로 옮긴다(이 PC에서 약 20초). C11을 두 자리로 나눠 줄어드는 것은 많아야 7초다. 시험이나 핵심 자리를 없애지 않는다.
 - 결과 파일은 설계 커밋에 넣지 않는다 — 구현 게이트가 정본이다.
 
 ### gate.json
 
-[`gate.json`](gate.json)이 정본이다 — `base` `5872c8353c138dccdb107dcdfd806db2b843573c` · 보호 15(새 9 + 0370 5 + 0340 1) · pair 11 · 핵심 자리 15 · 등록 변이 11 · 동치 0 · 작업 6.
+[`gate.json`](gate.json)이 정본이다 — `base` `5872c8353c138dccdb107dcdfd806db2b843573c` · 보호 16(새 10 + 0370 5 + 0340 1) · pair 11 · 핵심 자리 18 · 등록 변이 14 · 동치 0 · 작업 6. V1과 ΔV1을 합친 것이다.
 
-- 현재 코드에는 `v2/`가 없어 `--dry-run`이 핵심 자리의 파일을 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 11 · 핵심 자리 15 · 변이 134.
+- 현재 코드에는 `v2/`가 없어 `--dry-run`이 핵심 자리의 파일을 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 11 · 핵심 자리 18 · 변이 151.
 - 항 변이는 `base` 뒤에 바뀐 줄에만 생긴다. 0370이 먼저 합쳐져도 `v2/`는 모두 새 파일이라 수가 같다.
 - 작업마다 `--task T1`처럼 따로 돌릴 수 있다. T1 → T6의 순서면 앞의 작업이 뒤의 작업을 기다리지 않는다.
 
@@ -667,15 +730,15 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 
 ## READY self-review
 
-- [x] Decision Ledger가 0369 · 0370의 결정(번호 그대로)과 이번 결정 D-201 ~ D-211을 담았고, 조건절을 다르게 풀지 않았다.
+- [x] Decision Ledger가 0369 · 0370의 결정(번호 그대로)과 이번 결정 D-201 ~ D-212를 담았고, 조건절을 다르게 풀지 않았다.
 - [x] Part I만 읽어도 완료 상태가 이해되고, 각 핵심 동작이 AC와 Technical Design에 연결된다.
 - [x] AS-IS와 TO-BE가 같은 축으로 있고, Delta의 각 변경이 파일과 V에 추적된다.
 - [x] 수치 · 전칭 표현 · 외부 규약 · 문서 앵커 · 기존 시험 인용을 실측했다. 재지 않은 것은 §10 선언 경계에 적었다.
-- [x] AC 25건이 실행 가능한 동작 기준 · 시험 · 도달 경로를 가진다.
-- [x] Baseline V의 노드 12개에 같은 레벨 pair가 있다. INHERITED 노드는 없다.
-- [x] **보호 시험 원본 9개가 `tests/`에 있고 현재 코드에서 실패한다**(설계 커밋에 사본 없음). 0370의 참조 구현만 붙인 트리에서도 실패한다.
-- [x] §10 census 일곱이 미분류 0이고, 핵심 자리 15곳에 원문 인용과 좁은 oracle이 있고, 규칙 칸의 분기마다 UT 입력이 있다.
-- [x] **시간 분배 합 274초 ≤ 600초**이고 `gate.mjs 0371 --dry-run`이 참조 구현을 붙인 트리에서 형식 오류 없이 읽는다.
+- [x] AC 26건이 실행 가능한 동작 기준 · 시험 · 도달 경로를 가진다.
+- [x] Baseline V의 노드 12개에 같은 레벨 pair가 있고, ΔV1이 바꾼 노드 5개의 pair도 `REQUIRED`다(§7-B). INHERITED 노드는 없다.
+- [x] **보호 시험 원본 10개가 `tests/`에 있고 현재 코드에서 실패한다**(설계 커밋에 사본 없음). 0370의 참조 구현만 붙인 트리에서도 실패한다. ΔV1이 더한 시험은 V1의 참조 구현에서도 실패한다(AT-03 2 · ST-01 3 · IT-01 1).
+- [x] §10 census 여덟이 미분류 0이고, 핵심 자리 18곳에 원문 인용과 좁은 oracle이 있고, 규칙 칸의 분기마다 UT 입력이 있다.
+- [x] **시간 분배 합 302초 ≤ 600초**이고 `gate.mjs 0371 --dry-run`이 참조 구현을 붙인 트리에서 형식 오류 없이 읽는다.
 - [x] 선언 경계는 잰 것과 재지 않은 것을 갈라 적었다. 열린 입력을 판정하는 것은 하나이고 모르는 형태를 막지 않은 것으로 센다.
 - [x] 어댑터 계약을 바꾸는 기존 소비처(`close` 1 · `delivered` 3 · 지시문 2 · `session-end` 1)를 확인했다. 되돌리기 어려운 결정은 없다.
 - [x] INDEX `## 새 handoff 후보`에서 겹치는 행은 하나다 — 0364 plan §10의 ①~③은 AC22가 맡고 ④는 세션 처리기의 것이라 후보에 남긴다. 사람 실기로 미룬 순수 로직이 없다.
