@@ -803,9 +803,13 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 | N1 | 메타의 구현 주체(Claude)와 실제 구현자(`gemini`)가 다르다 | [verify 1](verify.md) | 불필요 — 사용자가 바꿀 수 있는 값이다 | 닫힘 |
 | N2 | `gate.json`의 `base`가 리베이스 전 해시다 | [verify 1](verify.md) | 불필요 — 해시로 받으면 돌고, 다음 라운드의 기준은 verify 1의 head다 | 닫힘 |
 | N3 | 구현자 PC의 게이트가 573 s / 600 s다 | [verify 1](verify.md) | 불필요 — 예산 안이다. 새 UT는 가짜 시계로 쓴다 | 닫힘 |
-| D4 | 쓰던 대화의 정리가 5초를 넘기면 채널이 닫히지 않아, 다음 질문 때 지난 질문에 먼저 답한다(`session.ts:187` · `channel.ts:211`) | [verify 2](verify.md) · D-202 · AC19 | 고침(구현자) | 열림 |
-| D5 | 거부 뒤 다시 넣기를 취소 알림이 아니라 응답으로 정해, 명령이 두 번 실행되거나 답한 질문이 돌아올 수 있다(`session.ts:656-660 · 859-865`) | [verify 2](verify.md) · D-202 · AC22 | 고침(구현자) | 열림 |
-| D6 | 넘기는 요청에 서버가 답하지 않을 때 멈추면 채널은 닫히는데 질문이 끝나지 않는다(`session.ts:229`) | [verify 2](verify.md) · AC22 | 고침(구현자) | 열림 |
+| D4 | 쓰던 대화의 정리가 5초를 넘기면 채널이 닫히지 않아, 다음 질문 때 지난 질문에 먼저 답한다(`session.ts:187` · `channel.ts:211`) | [verify 2](verify.md) · D-202 · AC19 | 고침(구현자) | 닫힘 — [verify 3](verify.md) |
+| D5 | 거부 뒤 다시 넣기를 취소 알림이 아니라 응답으로 정해, 명령이 두 번 실행되거나 답한 질문이 돌아올 수 있다(`session.ts:656-660 · 859-865`) | [verify 2](verify.md) · D-202 · AC22 | 고침(구현자) | 닫힘 — [verify 3](verify.md) |
+| D6 | 넘기는 요청에 서버가 답하지 않을 때 멈추면 채널은 닫히는데 질문이 끝나지 않는다(`session.ts:229`) | [verify 2](verify.md) · AC22 | 고침(구현자) | 닫힘 — [verify 3](verify.md) |
 | N4 | 서버 전체가 멈췄을 때 다음 질문이 5초보다 오래 기다린다 | [verify 2](verify.md) | 불필요 — 0370 D-102의 상한 안이다(74.7초) | 닫힘 |
 | N5 | 새 줄의 손 변이 5가 살아남는다 | [verify 2](verify.md) | 불필요 — 핵심 자리 밖이고, 둘은 D5가 바꾸는 줄이다 | 닫힘 |
 | N6 | 구현자 PC의 게이트가 569 s / 600 s다 | [verify 2](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
+| D7 | 승인을 거부할 때 이벤트 연결이 끊기면 기다리던 질문을 이어서 답하지 않고 돌려준다(`session.ts:776-779`) | [verify 3](verify.md) · AC11 · AC21 · §5 | 고침(구현자) | 열림 |
+| N7 | 넘기는 중에 대화를 끝내면 서버가 받았는지 기다리지 않는다 | [verify 3](verify.md) | 불필요 — 실제 서버가 끊긴 요청을 스스로 취소한다(60번에 0번 남음) | 닫힘 |
+| N8 | 새 줄의 손 변이 3이 살아남는다 | [verify 3](verify.md) | 불필요 — 핵심 자리 밖이다. `requeue`의 실패는 D7의 UT에 함께 넣기를 권한다 | 닫힘 |
+| N9 | 구현자 PC의 게이트가 559 s / 600 s다 | [verify 3](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
