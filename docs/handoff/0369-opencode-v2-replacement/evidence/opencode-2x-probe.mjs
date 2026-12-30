@@ -2,7 +2,7 @@
 //
 //   npm i --prefix <폴더> @opencode/client@2.6.7 @opencode/cli@2.6.7
 //   node opencode-2x-probe.mjs <폴더> [경우 …]   (생략하면 전부 — 두 개씩 함께 돈다)
-//   경우: deny policy filter compaction instructions corrected double-run crash
+//   경우: deny policy filter compaction instructions corrected execute double-run crash
 //
 // 다른 CLI 버전은 OPENCODE_BIN=<실행 파일>로 넘긴다. 판정하지 않고 측정한 값만 한 줄씩 낸다.
 import { spawn } from 'node:child_process'
@@ -39,6 +39,28 @@ const POLICIES = [
   { action: AUTO, resource: 'todowrite:*', effect: 'allow' }
 ]
 const LIFTED = { policies: [{ action: AUTO, resource: '*', effect: 'allow' }] }
+// 앱이 켜는 내장 도구
+const TOOLS = [
+  ...['-opencode.tool.*', '-opencode.tools', '-opencode.tools.*'],
+  ...['shell', 'read', 'edit', 'write', 'patch', 'glob', 'grep', 'skill', 'subagent']
+    .concat('webfetch', 'question', 'todo', 'input.repair')
+    .map((name) => `opencode.tool.${name}`)
+]
+// 도구가 `ping` 하나인 MCP 서버
+const MCP = `import { createInterface } from 'node:readline'
+const inputSchema = { type: 'object', properties: {} }
+const answers = {
+  initialize: ({ protocolVersion }) => ({
+    protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'docs', version: '1' }
+  }),
+  'tools/list': () => ({ tools: [{ name: 'ping', description: 'ping', inputSchema }] }),
+  'tools/call': () => ({ content: [{ type: 'text', text: 'pong' }] })
+}
+createInterface({ input: process.stdin }).on('line', (line) => {
+  const { id, method, params } = JSON.parse(line)
+  if (id === undefined) return
+  console.log(JSON.stringify({ jsonrpc: '2.0', id, result: answers[method]?.(params) ?? {} }))
+})`
 // PowerShell·cmd·sh에서 같은 뜻인 명령
 const append = (file) => ({
   name: 'shell',
@@ -377,7 +399,6 @@ const cases = {
     const file = join(at.home, 'orca-policy.json')
     write(file, { enabled_providers, policies: POLICIES })
     write(join(at.project, 'opencode.json'), { enabled_providers: ['anthropic'], ...LIFTED })
-    const tool = (name) => `opencode.tool.${name}`
     const server = await serve(
       at,
       {
@@ -385,11 +406,7 @@ const cases = {
         policies: POLICIES,
         experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },
         permissions: [{ action: 'execute', resource: '*', effect: 'deny' }],
-        plugins: [
-          ...['-opencode.tool.*', '-opencode.tools', '-opencode.tools.*'],
-          ...['shell', 'read', 'edit', 'write', 'patch', 'glob', 'grep', 'skill'].map(tool),
-          ...['subagent', 'webfetch', 'question', 'todo', 'input.repair'].map(tool)
-        ]
+        plugins: TOOLS
       },
       file
     )
@@ -402,6 +419,90 @@ const cases = {
     )
     await server.close()
     model.close()
+  },
+
+  // §6 '코드 실행': execute 안의 웹 요청과 MCP 호출을 묻는가 · 금지하면 막히는가 · 답변을 멈추면 그치는가
+  // · 서버가 모델에 execute를 뭐라고 안내하는가
+  async execute() {
+    let hits = 0
+    const site = createServer(async (_, res) => {
+      hits += 1
+      await sleep(100)
+      res.end('page')
+    })
+    await new Promise((done) => site.listen(0, '127.0.0.1', done))
+    const url = `http://127.0.0.1:${site.address().port}/`
+    const code = {
+      '웹 요청': `return await (await fetch('${url}')).text()`,
+      'MCP 호출': 'return await tools.docs.ping({})',
+      '도는 중에 멈춤': `for (let i = 0; i < 50; i++) await fetch('${url}' + i)`
+    }
+    for (const kind of ['MCP 있음', '금지함', 'MCP 없음']) {
+      const at = world()
+      write(join(at.home, 'mcp.mjs'), MCP)
+      const docs = { type: 'local', command: [process.execPath, join(at.home, 'mcp.mjs')] }
+      write(at.global, {
+        ...(kind === '금지함' ? { permission: { webfetch: 'deny', docs_ping: 'deny' } } : {}),
+        ...(kind === 'MCP 없음' ? {} : { mcp: { docs } })
+      })
+      const model = await mockModel(({ messages }) => {
+        const said = JSON.stringify(messages.at(-1).content)
+        const name = Object.keys(code).find((key) => said.includes(key))
+        return messages.at(-1).role === 'tool'
+          ? { text: 'done' }
+          : { tool: { name: 'execute', args: { code: code[name] } } }
+      })
+      const server = await serve(at, {
+        ...engine(model.url),
+        policies: POLICIES,
+        plugins: TOOLS
+      })
+      for (const name of Object.keys(code)) {
+        if (kind !== 'MCP 있음' && name === '도는 중에 멈춤') continue
+        if (kind === 'MCP 없음' && name === 'MCP 호출') continue
+        const id = await server.newSession()
+        const from = hits
+        const asked = []
+        await server.send(id, name)
+        await until(async () => {
+          const request = await server.pending(id)
+          if (request) {
+            asked.push(request.action)
+            await server.allow(id, request)
+          }
+          return (
+            (name === '도는 중에 멈춤' && hits - from >= 3) ||
+            (model.requests.length && !(await server.client.session.active())[id])
+          )
+        })
+        const questions = `승인 요청 ${asked.length}회(${[...new Set(asked)].join(' ') || '없음'})`
+        if (name === '도는 중에 멈춤') {
+          await server.client.session.interrupt({ sessionID: id })
+          await server.idle(id)
+          const stopped = hits
+          await sleep(1000)
+          console.log(
+            `execute | ${kind} | ${name} | ${questions} | 멈춘 뒤 접속 ${hits - stopped}회`
+          )
+          continue
+        }
+        const result = JSON.stringify(model.requests.at(-1).messages.at(-1).content)
+        console.log(
+          `execute | ${kind} | ${name} | ${questions} | 접속 ${hits - from}회 | 결과 ${result.slice(0, 80)}`
+        )
+      }
+      const { tools, messages } = model.requests[0]
+      const direct = tools.filter((item) => item.function.name.startsWith('docs'))
+      const [, guide] =
+        JSON.stringify(messages).match(/(?:\\n|\. )([^.\\]*`execute`[^.\\]*\.)/) ?? []
+      console.log(
+        `execute | ${kind} | 모델에 바로 보이는 MCP 도구 ${direct.length}개 | 안내 ${guide ?? '없음'}`
+      )
+      await server.close()
+      model.close()
+    }
+    site.closeAllConnections()
+    site.close()
   },
 
   // C-01: Orca가 승인을 기다리는 동안 CLI의 백그라운드 서버가 켜지면
