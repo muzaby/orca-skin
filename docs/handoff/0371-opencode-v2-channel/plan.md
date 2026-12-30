@@ -769,3 +769,9 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
+| D1 | 거부 뒤 기다리던 슬래시 명령의 질문이 끝나지 않고 앱의 지시문이 대화에 남는다(`session.ts:481-485 · 528-542 · 646-651`) | [verify 1](verify.md) · AC22 · AC11 · AC16 | 고침(구현자) | 열림 |
+| D2 | 멈출 때 서버가 답하지 않으면 5초가 지나도 끝나지 않는다(`session.ts:686-693`) | [verify 1](verify.md) · D-202 · AC17 · AC26 | 고침(구현자) | 열림 |
+| D3 | 정책을 되돌린 뒤 서버가 답하지 않으면 5초가 지나도 질문을 돌려주지 않고, 확인 중에 멈추면 다음 질문도 기다린다(`policy.ts:77-80` · `session.ts:205`) | [verify 1](verify.md) · D-203 · AC17 | 고침(구현자) | 열림 |
+| N1 | 메타의 구현 주체(Claude)와 실제 구현자(`gemini`)가 다르다 | [verify 1](verify.md) | 불필요 — 사용자가 바꿀 수 있는 값이다 | 닫힘 |
+| N2 | `gate.json`의 `base`가 리베이스 전 해시다 | [verify 1](verify.md) | 불필요 — 해시로 받으면 돌고, 다음 라운드의 기준은 verify 1의 head다 | 닫힘 |
+| N3 | 구현자 PC의 게이트가 573 s / 600 s다 | [verify 1](verify.md) | 불필요 — 예산 안이다. 새 UT는 가짜 시계로 쓴다 | 닫힘 |
