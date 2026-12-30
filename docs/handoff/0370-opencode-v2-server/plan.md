@@ -608,6 +608,9 @@ git apply docs/handoff/0370-opencode-v2-server/prototype.patch   # 설계 커밋
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
-| D1 | 다시 잇는 요청에 서버가 답하지 않으면 30초가 아니라 45~74초 뒤에 알린다(`event-hub.ts:58 · 71`) | [verify 1](verify.md) · AC14 · D-102 | 고침(구현자) | 열림 |
-| D2 | 닫는 중인 폴더를 다시 열 때 서버가 답하지 않으면 30초가 지나도 까닭을 알리지 않는다(`folders.ts:85-88 · 152-154`) | [verify 1](verify.md) · AC6 · D-102 | 고침(구현자) | 열림 |
+| D1 | 다시 잇는 요청에 서버가 답하지 않으면 30초가 아니라 45~74초 뒤에 알린다(`event-hub.ts:58 · 71`) | [verify 1](verify.md) · AC14 · D-102 | 고침(구현자) | 닫힘 — r2 `1f1e2e77`, [verify 2](verify.md) |
+| D2 | 닫는 중인 폴더를 다시 열 때 서버가 답하지 않으면 30초가 지나도 까닭을 알리지 않는다(`folders.ts:85-88 · 152-154`) | [verify 1](verify.md) · AC6 · D-102 | 고침(구현자) | 닫힘 — r2 `1f1e2e77`, [verify 2](verify.md) |
 | N1 | 메타의 구현 주체(Claude)와 실제 구현자(`gemini`)가 다르다 | [verify 1](verify.md) | 불필요 — 사용자가 바꿀 수 있는 값이다 | 닫힘 |
+| D3 | 닫는 중인 폴더를 다시 열면 닫기 대기와 준비 대기가 30초를 따로 세어 34~59초 뒤에 까닭을 알린다(`folders.ts:98-100 · 126-130`) | [verify 2](verify.md) · AC6 · D-102 | 고침(구현자) | 열림 |
+| N2 | 닫기를 기다리다 그만두는 입력을 보는 시험이 없다(`folders.ts:91`) | [verify 2](verify.md) | 불필요 — 동작은 맞고 핵심 자리의 변이가 아니다. D3과 함께 잠그기를 권한다 | 닫힘 |
+| N3 | 직전 변이 하나가 SKIP(`event-hub.ts:54`) | [verify 2](verify.md) | 불필요 — 원문이 바뀌었고 새 변이가 red다 | 닫힘 |

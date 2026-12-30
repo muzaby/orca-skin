@@ -62,3 +62,71 @@
 - plan `[검증자 기입] 파생 이슈`: D1 · D2(고침) · N1(불필요).
 - INDEX: `verify/FAIL` · 다음 주체 Gemini · 라운드 2 · 대상 커밋 `dd55910e` — `git cat-file -t` = commit, `origin/main`의 조상이 아니다(PR #719 브랜치 해시, `main` 미병합).
 - 후보 표: 없음.
+
+---
+
+## 판정 — verify 2회째: **FAIL**
+
+게이트 PASS · head CI green이고 D1 · D2는 닫혔지만, 막는 발견 1(고침 구현자 1 · 설계자 0) — 닫는 중인 폴더를 다시 열면 30초를 두 번 세어 34~59초 뒤에야 까닭을 알린다. 다음 주체는 구현자(Gemini)다.
+
+| 항목 | 값 |
+|---|---|
+| 검증 세션 | 새 세션 · 에이전트 `claude` · 구현 턴(`gemini`)과 다른 에이전트 |
+| 대상 | 구현 커밋 `1f1e2e77`(r2) · 설계는 verify 1과 같음 · 검증한 head `1f1e2e77` |
+| 확장 창 | verify 2회째 — 창 안(마지막) · 사용자 요구 변경 ΔV로 다시 열린 노드: 없음 |
+| 기준선 | 구현 커밋이 바꾼 plan 규범 행: 없음(`[구현자 기입]` r2만) · 보호 시험 · `gate.json` 변경: 없음 · `Hook-Override` 0.<br>코드 변경은 `event-hub.ts` · `folders.ts`와 새 UT 2파일뿐이다 |
+| 게이트 | [`evidence/gate/verify2.md`](evidence/gate/verify2.md) — **PASS** · 182 s / 600 s · 보호 시험 8/8 · pair 9/9 · 변이 159(red 158 · green 0 · SKIP 1) · 찾은 것 없음 |
+| CI | head의 GitHub Actions(PR #719): `ci.yml`(run 52706773084) · `handoff.yml`(52706773114) · `opencode-2x-windows.yml`(52706773093) 모두 success.<br>로그 관측(Windows): vitest 1,442파일 passed · 6 skipped(15,260 시험 passed) · `node --test` 1,580 pass · 0 fail · eslint 0 errors · 20 warnings.<br>실제 CLI 시험 13/13 · 2.x 어댑터 시험 9파일 120 passed · 커밋 186개 위반 0 |
+| review 필요 | 불필요 — 회귀 0 · 새어 나간 결함 보고 없음 · 2회째 |
+
+### 체크리스트
+
+r2 diff와 그것이 닿는 경로를 봤다. 바뀌지 않은 파일은 verify 1의 관측에 게이트 재실행을 더한 것이다.
+
+| # | 확인 | 결과 · 근거(파일:줄 · 시험 이름 · 명령) |
+|---|---|---|
+| 1 | 각 pair의 시험이 그 레벨의 설계 문장을 검사한다 | ⚠️ 새 UT 6케이스가 D1 · D2의 입력을 30초 경계(29,999 / 30,000 ms)로 본다. 닫기가 끝난 뒤 준비가 늦는 경우는 아무 시험도 보지 않는다 → D3 |
+| 2 | 시험이 production 경로에 들어간다 | ✅ 새 UT는 실제 `OpenCodeEventHub` · `OpenCodeFolders`를 부르고 연결과 클라이언트만 가짜다. D1 · D2는 실제 CLI 두 버전으로 따로 봤다(아래 재현 1) |
+| 3 | AC마다 핵심 자리가 있고 인용이 맞다 · 동치 근거 | ✅ `gate.json`은 verify 1과 같다. `equivalents` 0 |
+| 4 | ACTIVE Decision · Product/UX end-to-end | ⚠️ AC14 · D-102의 되살리기 30초는 지켜진다. AC6의 폴더 30초는 D3의 입력에서 어긋난다 |
+| 5 | diff 실패 모드 | ❌ 부분 지연에서 D3. 그 밖은 결함을 찾지 못했다 — 연결된 뒤 마감 해제(`event-hub.ts:82`) · 기다리는 중 서버 종료 · 타이머 정리(`folders.ts:98-100` · `event-hub.ts:90-93`) |
+| 6 | 역방향 탐색(`scan-surface.sh 943eb13..1f1e2e7`) | ✅ 값 export 미사용 0 · 형제 비대칭 0. 후보 둘(`OpenCodeFolderLease` · `OpenCodeHubItem`)은 타입이고 앱에 잇지 않는 것이 D-101이다 |
+| 7 | 사람 실기 경계 | ✅ 없음 |
+| 8 | 운영 산출물 | ✅ INDEX IMPL_DONE · 다음 주체 하나 · r2 다섯 필드 · trailer 5키 파싱 · `check-handoff.mjs --range HEAD~3..HEAD` 위반 0. 바뀐 `AGENTS.md` 없음 |
+
+### 발견
+
+| ID | 발견 | 출처 | 처리 | 근거 |
+|---|---|---|---|---|
+| D1 | 답 없는 재연결을 45~74초 뒤에 알리던 것 | verify 1 · AC14 | 닫힘 | 실제 CLI에서 30.0초(두 버전). 마감을 상수로 바꾼 변이와 해제를 뺀 변이가 새 UT에서 red |
+| D2 | 닫기가 끝나지 않으면 상한 없이 기다리던 것 | verify 1 · AC6 | 닫힘 | 실제 CLI에서 30.0초에 '제한 시간'으로 실패(두 버전). 남은 겹침은 D3 |
+| D3 | 닫는 중인 폴더를 다시 열 때 닫기 대기와 준비 대기가 30초를 따로 세어, 합쳐서 60초 가까이 까닭을 알리지 않는다 | AC6 · D-102 / VP-03 | 고침(구현자) | AC6 "폴더가 30초 안에 열리지 않으면 까닭을 알린다". `folders.ts:98-100`이 닫기가 끝나면 타이머를 지우고, `prepare()`(`:126-130`)가 30초를 새로 센다.<br>실제 CLI: 34.0초(두 버전). 가짜 서버: 닫기 5 · 20 · 29초 → 35 · 50 · 59초 |
+| N2 | `folders.ts:91`에서 부른 쪽의 `signal`을 빼도 시험이 모두 통과한다 — 닫기를 기다리다 그만두는 입력이 없다 | 검증자 변이 | 불필요 | 지금 동작은 맞고, 게이트가 심는 핵심 자리의 변이가 아니다. D3을 고칠 때 UT 하나로 함께 잠그기를 권한다 |
+| N3 | `TM-event-hub.ts:54-if1@verify1`이 SKIP | `verify2.json` | 불필요 | 54줄 원문이 D1 수정으로 바뀌었다. 같은 자리의 새 변이 `TM-event-hub.ts:54-if1`이 red다 |
+
+**D3은 verify 1의 제안에서 이어진 것이다.** verify 1은 "`closing`을 기다리는 데 `READY_MS`를 걸어 봤다"고 적었고 r2가 그대로 옮겼다. 그때의 재현은 닫기가 끝나지 않는 경우만 봐서 두 대기의 합을 놓쳤다.
+
+**재현** — 임시 worktree의 시험이고 저장소에는 넣지 않았다.
+
+1. D1 · D2(실제 CLI): verify 1의 재현 1과 같다 — `SIGSTOP` 뒤 중계를 끊었다 잇고 같은 폴더를 `acquire`한다. `signal` abort 30,006 / 30,009 ms · `acquire` 실패 30,003 / 30,001 ms(2.4.6 / 2.6.7).
+2. D3(실제 CLI): SIGTERM을 무시하는 MCP 하나를 두고 `folderIdleMs: 100`으로 폴더를 열었다 놓는다. 닫는 중에 다시 `acquire`하고, 닫기가 끝나 `plugin` 요청이 나가는 순간 서버에 `SIGSTOP`을 보낸다. 닫기 3,954 / 3,959 ms → 실패 33,954 / 33,960 ms.
+3. D3(가짜 시계): `evict`가 N초 뒤에 끝나고 그 뒤 `plugin.list`가 답하지 않는다 — N = 0 · 5 · 20 · 29초에 30.0 · 35.0 · 50.0 · 59.0초.
+
+**구현자가 고칠 수 있는 근거**: `acquire()`의 타이머를 `lease.ready()`까지 살려 두고 `waitSignal`을 넘겨 봤다. 재현 3이 네 경우 모두 30.0초로 바뀌고 `v2/` 시험(보호 사본 포함)은 10파일 123 passed · 1 skipped다. 보호 시험 · AC · `gate.json`은 바꾸지 않아도 된다.
+
+- 다음 턴에 할 일: D3을 고치고, 닫기가 늦게 끝난 뒤 준비가 답하지 않는 경우를 가짜 시계의 UT로 더한다. 함께 기다리는 다른 대화의 준비는 끊지 않는다(plan §5 cancel).
+
+### 못 본 것
+
+- D1 ~ D3의 실제 CLI 재현은 Linux에서만 했다. Windows에는 `SIGSTOP`이 없다 — 코드는 OS로 갈라지지 않는다.
+- D3을 고쳐 본 코드로 전체 게이트와 실제 CLI 재현은 돌리지 않았다. 다음 구현 턴의 게이트가 본다.
+
+### 사람 vs 에이전트
+
+- 사람 실기로 남긴 것: 없음.
+
+### 갱신한 곳
+
+- plan `[검증자 기입] 파생 이슈`: D1 · D2 닫힘 · D3(고침) · N2 · N3(불필요).
+- INDEX: `verify/FAIL` · 다음 주체 Gemini · 라운드 3 · 대상 커밋 `1f1e2e77` — `git cat-file -t` = commit, `origin/main`의 조상이 아니다(PR #719 브랜치 해시, `main` 미병합).
+- 후보 표: 없음.
