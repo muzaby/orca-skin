@@ -438,4 +438,5 @@ CLI 모델 정보 → usage_update.size → 도넛 분모
 
 | # | 이슈 | 출처 | 처리 | 상태 |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| N1 | 구현 주체가 plan 메타(Claude)와 다르다(`gemini`) | [verify 1](verify.md) | 불필요 — 제품 계약이 아니다 | 닫힘 |
+| N2 | 잠금 파일 linux 네 항목의 `libc` 필드 추가 | [verify 1](verify.md) | 불필요 — 레지스트리 메타데이터 | 닫힘 |
