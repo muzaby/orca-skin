@@ -93,7 +93,7 @@ export const RULE_IDS = Object.keys(RULES)
 
 // ── 실행 주체 구역·결합·배치 순수 판정 (TS·fs 없음, handoff 0340 D-014) ────────────────
 export const NODE_SIDE = ['main', 'agent', 'data', 'node']
-const KIND_SUBJECT = { 'fork-extension': 'data', tooling: 'node' }
+const KIND_SUBJECT = { 'fork-extension': 'data', staged: 'agent', tooling: 'node' }
 const mixedSubject = (a, b) => (NODE_SIDE.includes(a) && NODE_SIDE.includes(b) ? 'node' : 'shared')
 export const joinSubject = (a, b) => (!a ? b : !b ? a : a === b ? a : mixedSubject(a, b))
 
@@ -449,6 +449,12 @@ export const SYNC_REGISTRY = [
     reason: '실행 파일·설정 경로의 존재 확인'
   },
   {
+    file: `${AGENT}adapters/opencode/v2/cli.ts`,
+    count: 5,
+    class: 'single-file',
+    reason: '실행 파일 경로 하나의 존재 확인·stat'
+  },
+  {
     file: `${NODE}adapters/opencode/v1/settings.ts`,
     count: 3,
     class: 'single-file',
@@ -534,6 +540,8 @@ export const SYNC_REGISTRY = [
   }
 ]
 
+const STAGED_REASON =
+  'OpenCode 2.x 교체를 나누어 넣는 중 — 전환 handoff(0369)가 진입점에 잇고 이 등록을 지운다'
 const FORK_EXTENSION_REASON =
   '포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다'
 const TOOLING_REASON = '시험 전용 헬퍼(파일 머리 주석) — 런타임 경로에서 부르지 않는다'
@@ -608,7 +616,8 @@ export const ALLOWED = {
           'child_process',
           'node:child_process',
           '@anthropic-ai/claude-agent-sdk',
-          '@opencode-ai/sdk'
+          '@opencode-ai/sdk',
+          '@opencode/client'
         ],
         hosts: ['data']
       }
@@ -639,7 +648,8 @@ export const ALLOWED = {
     childProcess: [
       `${AGENT}infra/git/runner.ts`,
       `${NODE}infra/shell/shell-runner.ts`,
-      `${AGENT}adapters/opencode/v1/server.ts`
+      `${AGENT}adapters/opencode/v1/server.ts`,
+      `${AGENT}adapters/opencode/v2/server.ts`
     ],
     utilityProcess: [`${MAIN}app/shell/host-supervisor.ts`, `${MAIN}app/shell/electron-hosts.ts`]
   },
@@ -659,6 +669,41 @@ export const ALLOWED = {
   // (m) 진입점에서 닿지 않는 프로덕션 파일의 등록 표 (0340 D-007).
   m: {
     unreached: [
+      {
+        file: 'src/agent/adapters/opencode/v2/cli.ts',
+        kind: 'staged',
+        reason: STAGED_REASON
+      },
+      {
+        file: 'src/agent/adapters/opencode/v2/client.ts',
+        kind: 'staged',
+        reason: STAGED_REASON
+      },
+      {
+        file: 'src/agent/adapters/opencode/v2/event-hub.ts',
+        kind: 'staged',
+        reason: STAGED_REASON
+      },
+      {
+        file: 'src/agent/adapters/opencode/v2/folders.ts',
+        kind: 'staged',
+        reason: STAGED_REASON
+      },
+      {
+        file: 'src/agent/adapters/opencode/v2/server-profile.ts',
+        kind: 'staged',
+        reason: STAGED_REASON
+      },
+      {
+        file: 'src/agent/adapters/opencode/v2/server.ts',
+        kind: 'staged',
+        reason: STAGED_REASON
+      },
+      {
+        file: 'src/agent/adapters/opencode/v2/text-feed.ts',
+        kind: 'staged',
+        reason: STAGED_REASON
+      },
       {
         file: 'src/data/features/auth/specs/credential.ts',
         kind: 'fork-extension',
@@ -1078,6 +1123,11 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/opencode-acp-content.cli.integration.test.ts',
         reason: '실제 OpenCode CLI 통합 — ACP v2 내용 갱신·완료·유휴 상태 실측(0351 AT-02)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-server.cli.integration.test.ts',
+        reason:
+          '실제 OpenCode 2.x CLI 통합 — 서버 시작·종료·정책·이벤트 연결·폴더·MCP 대기 실측(0370 AT-01)'
       },
       {
         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',

@@ -79,7 +79,7 @@ export class AdapterRegistry {
     if (this.closed) return
     for (const [id, adapter] of this.adapters) {
       const reason = this.availability(id).unavailableReason
-      if (reason !== 'missing' && reason !== 'failed') continue
+      if (reason !== 'missing' && reason !== 'incomplete' && reason !== 'failed') continue
       let identity: string | undefined
       try {
         identity = adapter.executableIdentity?.()

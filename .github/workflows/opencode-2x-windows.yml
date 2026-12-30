@@ -1,17 +1,26 @@
-# OpenCode 2.x를 배포 타깃과 같은 Windows 러너에서 확인한다(0369 D-011) — 하위 handoff의 plan을 쓰기 위한 시험용이다.
-# - reference: 0370의 참조 구현과 보호 시험을 러너에서만 붙여 돌린다. 저장소의 앱 코드는 바뀌지 않는다.
+# 실제 OpenCode 2.x CLI로 도는 시험을 배포 타깃과 같은 Windows 러너에서 돌린다(0369 D-011 · 0370).
+# CLI가 버전마다 약 270 MB라 ci.yml에 넣지 않고, 2.x 어댑터가 바뀔 때만 따로 돈다.
+# - tests: 지원하는 가장 낮은 버전과 고정 버전으로 도는 시험. 실패하면 막는다.
 # - probe: 측정값만 job 로그에 남긴다. 버전을 올릴 때 수동으로 돌린다.
 # 저장소에 쓰지 않으며 비밀값도 쓰지 않는다.
-name: OpenCode 2.x Windows probe
+name: OpenCode 2.x on Windows
 
 on:
   push:
-    branches: [claude/fervent-allen-7tqsxp]
+    branches: [main]
     paths:
       - '.github/workflows/opencode-2x-windows.yml'
-      - 'docs/handoff/0370-opencode-v2-server/gate.json'
-      - 'docs/handoff/0370-opencode-v2-server/prototype.patch'
-      - 'docs/handoff/0370-opencode-v2-server/tests/**'
+      - 'app/package.json'
+      - 'app/scripts/opencode-cli.mjs'
+      - 'app/scripts/e2e/opencode-v2-*'
+      - 'app/src/agent/adapters/opencode/v2/**'
+  pull_request:
+    paths:
+      - '.github/workflows/opencode-2x-windows.yml'
+      - 'app/package.json'
+      - 'app/scripts/opencode-cli.mjs'
+      - 'app/scripts/e2e/opencode-v2-*'
+      - 'app/src/agent/adapters/opencode/v2/**'
   workflow_dispatch:
 
 permissions:
@@ -22,19 +31,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  reference:
-    name: 0370 reference ${{ matrix.part }}
+  tests:
     runs-on: windows-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [tests, gate]
+    defaults:
+      run:
+        working-directory: app
     steps:
       - uses: actions/checkout@v4
-        with:
-          # 게이트가 gate.json의 기준 커밋과 대조한다
-          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -42,51 +46,16 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
 
-      - name: Apply the reference implementation and copy the protected tests
-        shell: bash
-        run: |
-          git apply docs/handoff/0370-opencode-v2-server/prototype.patch
-          node -e '
-            const fs = require("node:fs")
-            const gate = JSON.parse(fs.readFileSync("docs/handoff/0370-opencode-v2-server/gate.json", "utf8"))
-            for (const { source, target } of gate.protectedTests) fs.copyFileSync(source, target)
-          '
-
-      - name: Install app dependencies (scripts off)
-        working-directory: app
+      # 시험이 electron을 부르지 않으므로 설치 스크립트(electron 다운로드)는 돌리지 않는다
+      - name: Install dependencies (scripts off)
         run: npm ci --ignore-scripts
 
-      - name: Download both CLI versions
-        working-directory: app
-        run: node scripts/opencode-cli.mjs
-
       - name: Real CLI tests
-        if: matrix.part == 'tests'
-        working-directory: app
         run: node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-server.cli.integration.test.ts
 
       - name: Adapter tests
-        if: always() && matrix.part == 'tests'
-        working-directory: app
-        run: node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2 src/agent/adapters/common src/renderer/src/features/chat/components
-
-      - name: Rule tests
-        if: always() && matrix.part == 'tests'
-        working-directory: app
-        run: node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs scripts/harness-boundary.test.mjs
-
-      - name: Process boundary guard
-        if: always() && matrix.part == 'tests'
-        working-directory: app
-        run: node scripts/check-ui-thread.mjs
-
-      - name: Gate
-        if: matrix.part == 'gate'
-        run: node .agents/skills/handoff-verify/scripts/gate.mjs 0370 --label windows
-
-      - name: Gate report
-        if: always() && matrix.part == 'gate'
-        run: node -e "console.log(require('node:fs').readFileSync('docs/handoff/0370-opencode-v2-server/evidence/gate/windows.md', 'utf8'))"
+        if: always()
+        run: node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2
 
   probe:
     if: github.event_name == 'workflow_dispatch'

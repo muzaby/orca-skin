@@ -60,6 +60,12 @@ function owner(file) {
 }
 
 // SDK 소스 종류를 구분하고 동적 import/require/re-export도 같은 경계로 검사한다.
+/** OpenCode 패키지 → 그것을 import해도 되는 버전 폴더 */
+const OPENCODE_SDKS = [
+  ['@opencode-ai/sdk', 'v1'],
+  ['@opencode/client', 'v2']
+]
+
 export const harnessBoundary = {
   rules: {
     ownership: {
@@ -131,13 +137,17 @@ export const harnessBoundary = {
       meta: {
         type: 'problem',
         schema: [],
-        messages: { version: 'OpenCode SDK imports belong in adapters/opencode/v1.' }
+        messages: { version: 'OpenCode SDK imports belong in adapters/opencode/{{version}}.' }
       },
       create(context) {
+        const own = /\/adapters\/opencode\/(v\d+)\//.exec(
+          context.filename.replaceAll('\\', '/')
+        )?.[1]
         const check = (node) => {
-          if (typeof node?.value === 'string' && /^@opencode-ai\/sdk(?:\/|$)/.test(node.value)) {
-            context.report({ node, messageId: 'version' })
-          }
+          if (typeof node?.value !== 'string') return
+          for (const [sdk, version] of OPENCODE_SDKS)
+            if (own !== version && (node.value === sdk || node.value.startsWith(`${sdk}/`)))
+              context.report({ node, messageId: 'version', data: { version } })
         }
         return importVisitors(check)
       }

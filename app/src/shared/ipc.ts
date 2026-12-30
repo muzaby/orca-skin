@@ -824,7 +824,7 @@ export interface ProviderDescriptor {
   cancellation: CancellationCapability
 }
 
-export type HarnessUnavailableReason = 'missing' | 'unsupported' | 'failed'
+export type HarnessUnavailableReason = 'missing' | 'unsupported' | 'incomplete' | 'failed'
 export interface HarnessAvailability {
   id: Backend
   installed: boolean

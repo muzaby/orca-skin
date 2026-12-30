@@ -9,6 +9,7 @@ export const en: typeof ko = {
   harnessUnavailable: {
     missing: 'OpenCode is not installed',
     unsupported: 'This OpenCode version is unsupported',
+    incomplete: 'The OpenCode installation did not finish. Allow install scripts and reinstall it',
     failed: 'Could not verify the OpenCode installation',
     recheck: 'Check again'
   },

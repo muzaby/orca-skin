@@ -1,0 +1,115 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { harnessEnvFingerprint } from '../../common/harness-config'
+
+const AUTO = 'experimental.tool.auto'
+/** 묻지 않고 실행되는 도구를 없앤다. 질문과 할 일은 승인이 필요 없다(0369 §9). */
+export const OPENCODE_POLICIES = [
+  { action: AUTO, resource: '*', effect: 'deny' },
+  { action: AUTO, resource: 'question:*', effect: 'allow' },
+  { action: AUTO, resource: 'todowrite:*', effect: 'allow' }
+] as const
+
+export interface OpenCodePolicyFile {
+  path: string
+  content: string
+}
+
+export interface OpenCodeServerProfile {
+  key: string
+  cwd: string
+  environment: NodeJS.ProcessEnv
+  policy?: OpenCodePolicyFile
+}
+
+/** Windows의 환경 변수 이름은 대소문자를 가리지 않는다. */
+const canonical = (name: string): string =>
+  process.platform === 'win32' ? name.toUpperCase() : name
+
+const CREDENTIALS = ['OPENCODE_PASSWORD', 'OPENCODE_SERVER_PASSWORD', 'OPENCODE_SERVER_USERNAME']
+const PATHS = [
+  'OPENCODE_CONFIG',
+  'OPENCODE_CONFIG_DIR',
+  'OPENCODE_MODELS_PATH',
+  'OPENCODE_DB',
+  'NPM_CONFIG_USERCONFIG',
+  'NODE_EXTRA_CA_CERTS'
+]
+
+/** 폴더와 서버를 가르는 경로 비교 값. */
+export function openCodePathKey(path: string, platform = process.platform): string {
+  const value = resolve(path)
+  return platform === 'win32' ? value.toLowerCase() : value
+}
+
+function serverConfig(config: Record<string, unknown> | undefined): string {
+  return JSON.stringify({
+    ...config,
+    // 예전에 저장한 제공자 설정에 남은 1.x 플러그인 선언
+    plugin: undefined,
+    share: 'disabled',
+    snapshots: false,
+    automations: false,
+    experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },
+    policies: OPENCODE_POLICIES
+  })
+}
+
+function policyFile(directory: string): OpenCodePolicyFile {
+  const content = `${JSON.stringify({ policies: OPENCODE_POLICIES }, null, 2)}\n`
+  const digest = createHash('sha256').update(content).digest('hex').slice(0, 16)
+  return { path: join(directory, `policy-${digest}.json`), content }
+}
+
+export function openCodeServerProfile(options: {
+  /** 실행 파일의 식별 값(`openCodeExecutableIdentity`) */
+  executable: string
+  dataDirectory: string
+  config?: Record<string, unknown>
+  env?: Readonly<Record<string, string>>
+  cwd?: string
+}): OpenCodeServerProfile {
+  const environment: NodeJS.ProcessEnv = { ...process.env, ...options.env }
+  const source = resolve(options.cwd || homedir())
+  let relativeXdg = false
+  let userConfig = false
+  for (const [key, value] of Object.entries(environment)) {
+    const name = canonical(key)
+    if (CREDENTIALS.includes(name)) delete environment[key]
+    if (!value) continue
+    if (name === 'OPENCODE_CONFIG') userConfig = true
+    if (isAbsolute(value) || value === ':memory:') continue
+    // 주소. 한 글자는 Windows의 드라이브다
+    if (/^[a-z][a-z\d+.-]+:/i.test(value)) continue
+    if (/^XDG_(?:DATA|CONFIG|STATE|CACHE)_HOME$/.test(name)) relativeXdg = true
+    else if (PATHS.includes(name)) environment[key] = resolve(source, value)
+  }
+  // 프로젝트 설정보다 먼저 읽히는 자리다. 사용자가 이미 쓰고 있으면 그대로 둔다.
+  const policy = userConfig ? undefined : policyFile(options.dataDirectory)
+  if (policy) environment.OPENCODE_CONFIG = policy.path
+  environment.OPENCODE_CONFIG_CONTENT = serverConfig(options.config)
+  const cwd = relativeXdg ? source : homedir()
+  return {
+    key: harnessEnvFingerprint({
+      executable: options.executable,
+      environment: JSON.stringify(
+        Object.entries(environment).sort(([a], [b]) => a.localeCompare(b))
+      ),
+      cwd
+    }),
+    cwd,
+    environment,
+    policy
+  }
+}
+
+/** 이름이 내용으로 정해지므로 떠 있는 서버가 쓰는 파일은 바뀌지 않는다. 고쳐진 파일은 되돌린다. */
+export async function writeOpenCodePolicy({ path, content }: OpenCodePolicyFile): Promise<void> {
+  if ((await readFile(path, 'utf8').catch(() => undefined)) === content) return
+  await mkdir(dirname(path), { recursive: true })
+  const temporary = `${path}.${randomUUID()}.tmp`
+  await writeFile(temporary, content)
+  await rename(temporary, path)
+}

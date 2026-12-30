@@ -15,6 +15,11 @@ Electron **에이전트 호스트(`agent-host` utilityProcess)** 전용 코드�
 - **데이터 접근**: 실행 쪽 코드는 DB·설정 파일·비밀 저장소를 직접 열지 않는다. 턴 저장 입력은 `TurnPersistence`(`src/agent/app/chat-turn/deps.ts`)로, 조회·쓰기는 `ctx.data`(`DataPort`)로, 설정은 사본(`ctx.settings`)으로 간다.
 - **시험 경계**: 이 주체의 시험은 `src/agent` + `src/node` + `src/shared` 만 참조한다 — 데이터 호스트와의 계약은 `src/node/shared/contract-*.testfixture.ts` 표본으로 맞춘다(규칙 (n), [실행 모델](../../../docs/arch/execution-model.md)).
 
+## 미도달 등록 (`staged`)
+
+- 여러 handoff에 나누어 넣는 교체 어댑터는 전환 전까지 진입점에서 닿지 않는다. 그런 파일은 `app/scripts/ui-thread-rules.mjs` 의 `ALLOWED.m.unreached` 에 `kind: 'staged'` 로 등록하고, `reason` 에 등록을 지울 handoff를 적는다.
+- 진입점에 이은 뒤에도 등록이 남아 있으면 `(m)` 가드가 실패한다.
+
 ## `app/chat-turn/` 분해
 
 `chat:send` 한 요청이 지나는 길(검증·lease·continuity·turn 조립·respawn·큐 적재·승인 배선·요청 조립·턴-후 루프·정리 2단)은 `src/agent/app/chat-turn/` 아래 단계별 모듈로 나뉘어 있다:

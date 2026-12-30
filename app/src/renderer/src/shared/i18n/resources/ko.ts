@@ -9,6 +9,7 @@ export const ko = {
   harnessUnavailable: {
     missing: 'OpenCode가 설치되어 있지 않습니다',
     unsupported: '지원하지 않는 OpenCode 버전입니다',
+    incomplete: 'OpenCode 설치가 끝나지 않았습니다. 설치 스크립트를 허용하고 다시 설치해 주세요',
     failed: 'OpenCode 설치 상태를 확인하지 못했습니다',
     recheck: '다시 확인'
   },

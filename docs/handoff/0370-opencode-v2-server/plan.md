@@ -578,14 +578,14 @@ git apply docs/handoff/0370-opencode-v2-server/prototype.patch   # 설계 커밋
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | `prototype.patch` 적용(28파일) + 보호 시험 사본 7파일 복사(0340 1파일 포함 8/8 `cmp` 바이트 동일). 새 생산 모듈 `app/src/agent/adapters/opencode/v2/{cli,server-profile,client,server,event-hub,text-feed,folders}.ts`, UT `v2/{server-profile,server,text-feed}.test.ts`, `incomplete` 사유·문구(`ipc.ts` · `registry.ts` · `i18n/resources/{ko,en}.ts`), 의존성(`@opencode/client` 2.6.7 `devDependencies`), 경계·배치 규칙(`eslint.config.mjs` · `harness-boundary.mjs` · `ui-thread-rules.mjs`), CLI 준비 도구(`app/scripts/opencode-cli.mjs`), Windows workflow, 문서 7건을 반영했다. |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** · 249s / 600s · 보호 8/8 동일 · pair 9/9 통과(VP-01 48.4s · VP-02 1.1s · VP-03 0.9s · VP-04 1.5s · VP-05 1.1s · VP-06 8.0s · VP-07 1.0s · VP-08 0.9s · VP-09 0.8s) · 변이 158개(red 158 · green 0 · SKIP 0) · 찾은 것 없음. |
+| 설계 대비 차이 | 없음 — `prototype.patch` 그대로 적용했고 핵심 자리 좌표·등록 변이 문자열이 모두 일치했다. |
+| Product/UX 파생 검토 | 전환 전까지 앱에 연결하지 않는다(`staged` 등록). 새 `incomplete` 사유는 `registry.ts` 포커스 재확인 및 `ko.ts`/`en.ts` 문구에 소비자가 있다. 할 일 안내 글의 화면 노출은 plan §6대로 전환에서 다룬다. |
+| 발견 | `gate.mjs` 실행 전 shallow clone에 기준 커밋 `fd126d78`이 없어 `git fetch origin fd126d78bf348c8e3064c02198ac53ef879e3ef0`으로 받았다. `npm run lint`(`--fix`)가 무관한 기존 테스트 11파일을 건드려 `git checkout --`로 원복했다. |
 
-- 테스트 파일 규칙:
-- CI:
+- 테스트 파일 규칙: `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled). 보호 사본 8/8 원본과 바이트 동일.
+- CI: 로컬 대응 실행 완료 — `npm run lint` 0 errors(기존 warning 20건), `npm run typecheck`(node/web/test) OK, `check-ui-thread.mjs` OK, `check-doc-inventory.mjs --check` OK(9 items, 126 channels), `check-product-naming.mjs` OK(3286파일 · 허용 7항목), `check-test-budgets.mjs` OK. 전체 `ci.yml`과 Windows workflow는 push 후 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
 ---

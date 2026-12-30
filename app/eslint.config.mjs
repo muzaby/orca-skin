@@ -252,6 +252,7 @@ export default defineConfig(
       'src/agent/infra/git/gateway.ts',
       'src/agent/infra/git/runner.ts',
       'src/agent/adapters/opencode/v1/server.ts',
+      'src/agent/adapters/opencode/v2/server.ts',
       'src/*/features/plugins/**',
       // 예약 shell 명령 — 사용자가 적은 명령을 셸로 실행하는 것이 기능 자체다.
       // 경계는 docs/arch/backend/security.md §1.10.
@@ -301,7 +302,7 @@ export default defineConfig(
       ]
     }
   },
-  // OpenCode SDK와 CLI 프로토콜은 v1 구현에만 둔다. 제품 공통 UI/포트는 SDK를 import하지 않는다.
+  // OpenCode SDK와 CLI 프로토콜은 버전마다 그 구현(v1 · v2)에만 둔다. 제품 공통 UI/포트는 SDK를 import하지 않는다.
   {
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.ts', '**/*.test.tsx', '**/*.testfixture.ts'],
@@ -310,7 +311,6 @@ export default defineConfig(
   },
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/*/adapters/opencode/v1/**'],
     plugins: { harness: harnessBoundary },
     rules: {
       'harness/sdk-version': 'error'
