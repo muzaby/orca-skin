@@ -315,11 +315,11 @@ index e4d5b8f..6ba5139 100644
            folder.release()
 diff --git a/app/src/agent/adapters/opencode/v2/catalog.test.ts b/app/src/agent/adapters/opencode/v2/catalog.test.ts
 new file mode 100644
-index 0000000..da3b37a
+index 0000000..2b43f6b
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/catalog.test.ts
-@@ -0,0 +1,138 @@
-+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+@@ -0,0 +1,141 @@
++import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 +import { homedir, tmpdir } from 'node:os'
 +import { join } from 'node:path'
 +import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -396,7 +396,10 @@ index 0000000..da3b37a
 +
 +describe('슬래시로 부르는 것', () => {
 +  let root = ''
-+  beforeEach(async () => void (root = await mkdtemp(join(tmpdir(), 'oo-catalog-'))))
++  // Windows의 임시 폴더는 짧은 이름(`RUNNER~1`)일 수 있다. 사라진 파일은 긴 이름으로 바꿀 수 없다.
++  beforeEach(async () => {
++    root = await realpath(await mkdtemp(join(tmpdir(), 'oo-catalog-')))
++  })
 +  afterEach(() => rm(root, { recursive: true, force: true }))
 +
 +  it('OpenCode의 스킬 폴더에 있는 것만 스킬이다', async () => {
