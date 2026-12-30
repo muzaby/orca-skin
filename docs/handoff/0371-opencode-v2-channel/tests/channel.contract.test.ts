@@ -381,6 +381,85 @@ describe('멈추기와 끝내기', () => {
     await c.close()
   })
 
+  it.each([
+    ['남기지 않아도', true],
+    ['남겨도', false]
+  ])(
+    '하위 작업 하나만 그것이 시작한 명령까지 멈춘다 — 취소한 명령이 결과를 %s',
+    async (_name, quiet) => {
+      server.quiet = quiet
+      const c = open({}, () => new Promise(() => undefined))
+      const more = Promise.withResolvers<void>()
+      const children: string[] = []
+      server.reply = async (run) => {
+        const { sessionID, texts } = run
+        if (sessionID !== c.sessionId) {
+          if (!children.includes(sessionID)) run.background(`${sessionID}의 명령`)
+          children.push(sessionID)
+          if (sessionID === '하나') await run.ask('shell')
+          return run.until(new Promise(() => undefined))
+        }
+        if (texts[0] !== '질문') return run.text(texts.join())
+        run.text('answering')
+        run.delegate('하나')
+        run.delegate('둘')
+        await run.until(more.promise)
+      }
+      await c.send('질문')
+      await until(() => c.asked.length && server.jobs.length === 4)
+      expect(c.child('하나').capabilities).toEqual({ cancel: {} })
+      // 명령은 늦게 멈춘다
+      server.before = (name) => (name === 'job.cancel' ? pause(20) : undefined)
+      await c.live.acp.cancel({ sessionId: c.child('하나').sessionId })
+      expect(server.jobs.map(({ id }) => id).sort()).toEqual(['둘', '둘의 명령'])
+      expect(server.session('하나').running).toBeUndefined()
+      await until(() => c.withdrawn.length)
+      expect(c.withdrawn).toEqual(c.asked)
+      // 답변과 다른 하위 작업은 그대로 돈다
+      expect(called('session.interrupt').every((call) => call.endsWith(' 하나'))).toBe(true)
+      more.resolve()
+      await c.idles(1)
+      const result = '<background-result state="cancelled">x</background-result>'
+      expect(c.lines.filter((line) => /^(user|message|idle) /.test(line))).toEqual([
+        'user 질문',
+        'message answering',
+        `user ${result}`,
+        `message ${result}`,
+        'idle end_turn'
+      ])
+      expect(children).toEqual(['하나', '둘'])
+      expect(c.child('하나').capabilities).toBeNull()
+      expect(c.child('둘').capabilities).toEqual({ cancel: {} })
+      await c.close()
+      expect(server.jobs).toEqual([])
+    }
+  )
+
+  it('모르거나 끝난 하위 작업을 멈춰도 아무 일이 없고, 멈추지 못하면 그 요청만 실패한다', async () => {
+    const c = open()
+    server.reply = async (run) => {
+      if (run.sessionID === '도는') return run.until(new Promise(() => undefined))
+      if (run.texts[0] === '질문') for (const child of ['끝난', '도는']) run.delegate(child)
+      run.text('ok')
+    }
+    await c.send('질문')
+    await until(() => server.jobs.length === 1 && c.child('끝난').capabilities === null)
+    await until(() => c.lines.at(-1) === 'idle end_turn')
+    await c.live.acp.cancel({ sessionId: c.child('끝난').sessionId })
+    await c.live.acp.cancel({ sessionId: 'subagent:모르는' })
+    expect([...called('session.interrupt'), ...called('job.cancel')]).toEqual([])
+    server.before = (name) => {
+      if (name === 'session.interrupt') throw transport()
+    }
+    await expect(c.live.acp.cancel({ sessionId: c.child('도는').sessionId })).rejects.toBeDefined()
+    server.before = undefined
+    expect(server.jobs).toHaveLength(1)
+    await c.send('다음')
+    await c.seen('user 다음')
+    await until(() => c.lines.at(-1) === 'idle end_turn')
+    await c.close()
+  })
+
   it('끝낼 때 하위 작업과 백그라운드 명령까지 모두 멈춘 뒤에 답하고 서버를 놓는다', async () => {
     const c = open()
     await c.send('질문')

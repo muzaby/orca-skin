@@ -112,7 +112,7 @@ index aa88f799737cfeed5ff37e85738d1b2f9d2d1b80..adf2b1140ced8bcd950cc82dd9b135ba
        - name: Adapter tests
          if: always()
 diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
-index e1f0ec20a5422b2094226ca67283310308d5039c..62acd1531b59663f819004abe3543440a932d328 100644
+index e1f0ec20a5422b2094226ca67283310308d5039c..21c0d3eabc2a160c524bc4765a5c2634db6abc18 100644
 --- a/app/scripts/ui-thread-rules.mjs
 +++ b/app/scripts/ui-thread-rules.mjs
 @@ -542,6 +542,28 @@ export const SYNC_REGISTRY = [
@@ -189,7 +189,7 @@ index e1f0ec20a5422b2094226ca67283310308d5039c..62acd1531b59663f819004abe3543440
        {
          file: 'src/data/features/auth/specs/credential.ts',
          kind: 'fork-extension',
-@@ -1129,6 +1121,24 @@ export const ALLOWED = {
+@@ -1129,6 +1121,28 @@ export const ALLOWED = {
          reason:
            '실제 OpenCode 2.x CLI 통합 — 서버 시작·종료·정책·이벤트 연결·폴더·MCP 대기 실측(0370 AT-01)'
        },
@@ -204,12 +204,16 @@ index e1f0ec20a5422b2094226ca67283310308d5039c..62acd1531b59663f819004abe3543440
 +      },
 +      {
 +        file: 'scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts',
++        reason: '실제 OpenCode 2.x CLI 통합 — 멈추기·비정상 종료·연결 끊김 실측(0371 AT-03)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-subtask.cli.integration.test.ts',
 +        reason:
-+          '실제 OpenCode 2.x CLI 통합 — 끝내기·비정상 종료·연결 끊김·백그라운드 실측(0371 AT-03)'
++          '실제 OpenCode 2.x CLI 통합 — 하위 작업 멈추기·끝내기·백그라운드 결과 실측(0371 AT-03)'
 +      },
 +      {
 +        file: 'scripts/e2e/opencode-v2-channel.testfixture.ts',
-+        reason: '위 세 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
++        reason: '위 네 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
 +      },
        {
          file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
@@ -1616,10 +1620,10 @@ index 0000000000000000000000000000000000000000..c70254bc4c297206d503218f24cf925c
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/channel.test.ts b/app/src/agent/adapters/opencode/v2/channel.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f9c7e4a1792e4a80286f89ba5888ac93453d48be
+index 0000000000000000000000000000000000000000..143c702b3cb8172b79e7a9afd137e00010ce80d1
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/channel.test.ts
-@@ -0,0 +1,502 @@
+@@ -0,0 +1,539 @@
 +import { pathToFileURL } from 'node:url'
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 +import { reportError } from '../../../../node/infra/error-report'
@@ -2116,23 +2120,62 @@ index 0000000000000000000000000000000000000000..f9c7e4a1792e4a80286f89ba5888ac93
 +  expect(server.released).toBe(1)
 +})
 +
-+it('작업 하나만 멈추기와 권한 모드는 지원하지 않는다', async () => {
++describe('작업 하나만 멈추기', () => {
++  it('하위 작업만 멈출 수 있다고 작업 번호와 함께 알리고, 멈추면 거둔다', async () => {
++    const c = open()
++    server.reply = async (run) => {
++      if (run.sessionID !== c.sessionId) return run.until(new Promise(() => undefined))
++      if (run.texts[0] !== '질문') return
++      run.delegate('하나')
++      run.background('명령')
++    }
++    await c.send('질문')
++    await c.idles(1)
++    const told = (): object[] =>
++      c.updates.map(({ update }) => update).filter((update) => 'capabilities' in update)
++    const { sessionId } = c.child('하나')
++    const cancellable = {
++      sessionUpdate: 'subagent_update',
++      sessionId,
++      capabilities: { cancel: {} }
++    }
++    const { taskId } = (told()[0] as { _meta: Record<string, { taskId: string }> })._meta[
++      'com.orcinus-orca/task'
++    ]
++    expect(taskId).toContain('하나')
++    expect(told()).toMatchObject([cancellable])
++    await c.live.acp.cancel({ sessionId })
++    expect(server.jobs.map(({ id }) => id)).toEqual(['명령'])
++    expect(told()).toMatchObject([cancellable, { sessionId, capabilities: null }])
++  })
++
++  it('대화를 열기 전에 온 하위 작업의 취소는 채널을 닫지 않는다', async () => {
++    const c = open()
++    await c.live.acp.cancel({ sessionId: 'subagent:x' })
++    await c.send('질문')
++    await c.idles(1)
++  })
++})
++
++it('어댑터 함수로는 작업을 멈추거나 권한 모드를 바꾸지 않는다', async () => {
 +  const { live } = open()
-+  await expect(live.stopTask('t')).rejects.toThrow('지원하지 않습니다')
++  await expect(live.stopTask('t')).rejects.toThrow('하위 세션을 취소')
 +  await expect(live.setPermissionMode('plan')).rejects.toThrow()
 +  expect(await live.backgroundTask('t')).toBe(false)
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/channel.ts b/app/src/agent/adapters/opencode/v2/channel.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ff8c721faf61eada2f3fbeb3800ad194d424d919
+index 0000000000000000000000000000000000000000..c9a1b1d353079ae06af2f923982ea40e5e205626
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/channel.ts
-@@ -0,0 +1,478 @@
+@@ -0,0 +1,503 @@
 +import { randomBytes, randomUUID } from 'node:crypto'
 +import { pathToFileURL } from 'node:url'
 +import { recoveredPrompt } from '../../../../node/adapters/common/recovery'
 +import type { LiveTurn } from '../../../../node/adapters/common/types'
 +import { reportError } from '../../../../node/infra/error-report'
++import { acpChildToolRun } from '../../../../shared/acp-child-session'
++import type { BackgroundFact } from '../../../../shared/background-task'
 +import { pluginMentionIds } from '../../../../shared/plugin-mention'
 +import { acpAgentApp, createAcpAgentOutput } from '../../common/acp-agent-app'
 +import { sendProviderValues } from '../../common/acp-background-facts'
@@ -2354,7 +2397,11 @@ index 0000000000000000000000000000000000000000..ff8c721faf61eada2f3fbeb3800ad194
 +      generation: providerGeneration,
 +      signal,
 +      send: ({ facts = [], events = [], signals = [] }) => {
-+        const shown = [...content.background(facts), ...content.map(events)]
++        const shown = [
++          ...content.background(facts),
++          ...facts.flatMap(stoppable),
++          ...content.map(events)
++        ]
 +        applyAcpSignals(lifecycle, withAcpContent(signals, shown))
 +        sendProviderValues(output, facts)
 +        waitPhase.observe(events)
@@ -2488,7 +2535,12 @@ index 0000000000000000000000000000000000000000..ff8c721faf61eada2f3fbeb3800ad194
 +    agent: acpAgentApp(output, {
 +      prompt: (request) => prompts.prompt(request),
 +      classifyError: classifyOpenCodeError,
-+      cancel: async () => {
++      cancel: async ({ sessionId }) => {
++        const child = acpChildToolRun(sessionId)
++        if (child !== undefined) {
++          await session?.stopChild(child)
++          return undefined
++        }
 +        prompts.cancelUnsent()
 +        lifecycle.cancelRequested()
 +        // 세션이 아직 없으면 멈출 답변도 없다. 다음 질문이 새 채널을 연다.
@@ -2532,10 +2584,24 @@ index 0000000000000000000000000000000000000000..ff8c721faf61eada2f3fbeb3800ad194
 +    },
 +    setModel: async (model) => config.report('model', model ?? ACP_CONFIG_DEFAULT),
 +    stopTask: async () => {
-+      throw new Error('OpenCode 개별 하위 작업 중단은 지원하지 않습니다.')
++      throw new Error('OpenCode 하위 작업은 그 하위 세션을 취소해 멈춥니다.')
 +    },
 +    backgroundTask: async () => false
 +  }
++}
++
++/** 도는 하위 작업은 하나씩 멈출 수 있다고 알리고, 끝나면 거둔다. 명령에는 알리지 않는다. */
++const stoppable = (fact: BackgroundFact): AcpLifecycleSignal[] => {
++  if (fact.type !== 'background.task' || !fact.patch.agentId) return []
++  const { taskId, toolUseId, phase } = fact
++  const update = {
++    sessionUpdate: 'subagent_update' as const,
++    sessionId: acpChildSession(toolUseId!),
++    ...(phase === 'started'
++      ? { capabilities: { cancel: {} }, _meta: { 'com.orcinus-orca/task': { taskId } } }
++      : { capabilities: null })
++  }
++  return [{ kind: 'update', update }]
 +}
 +
 +/** 제목을 비우면 서버가 제목을 만드느라 모델을 한 번 더 부른다. */
@@ -4346,10 +4412,10 @@ index be1b74003bb6abc2ef6e3f2502ff4841aec37205..44a84e7c15249887682896ff4c66652e
    private stop(entry: Entry): Promise<void> {
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..5eed2806e642d245313b1ca8403d19ef593ae1d4
+index 0000000000000000000000000000000000000000..b8b893b79ec6656ebf1b7baa5e93085321b06f9d
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -0,0 +1,1166 @@
+@@ -0,0 +1,1250 @@
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 +import type { ApprovalResolution } from '../../../../shared/ipc'
 +import { acpPromptUnsent } from '../../common/acp-port'
@@ -4662,6 +4728,16 @@ index 0000000000000000000000000000000000000000..5eed2806e642d245313b1ca8403d19ef
 +    expect(closed()).toEqual([true, true, false])
 +    server.emit('form.cancelled', { sessionID: 'child', id: 'f1' })
 +    expect(closed()).toEqual([true, true, true])
++  })
++
++  it('답변이 끝나면 답하지 않은 요청을 닫는다', () => {
++    spawn()
++    emit('permission.asked', permission('child', 'p1'))
++    emit('permission.asked', permission(S, 'p2'))
++    server.emit('session.execution.interrupted', { sessionID: 'child', reason: 'user' })
++    expect(ask.mock.calls.map(([, , signal]) => signal.aborted)).toEqual([true, false])
++    emit('session.execution.interrupted', { reason: 'user' })
++    expect(ask.mock.calls.map(([, , signal]) => signal.aborted)).toEqual([true, true])
 +  })
 +
 +  it('앱이 기다리지 않는 답변의 요청도 묻는다', () => {
@@ -5294,6 +5370,80 @@ index 0000000000000000000000000000000000000000..5eed2806e642d245313b1ca8403d19ef
 +  })
 +})
 +
++describe('작업 하나만 멈추기', () => {
++  /** 명령을 백그라운드에서 돌리며 멈출 때까지 도는 하위 작업 둘 */
++  const launch = async (ending = async (): Promise<void> => undefined): Promise<string> => {
++    let one = ''
++    server.reply = async (run) => {
++      if (run.sessionID === S) {
++        // 멈춘 작업의 결과를 받고 또 띄우지는 않는다
++        if (run.texts[0] !== '질문') return
++        one = run.delegate('하나')
++        return void run.delegate('둘')
++      }
++      run.background(`${run.sessionID}의 명령`)
++      await run.until(new Promise(() => undefined)).finally(ending)
++    }
++    await (
++      await hand([prompt('질문')])
++    ).delivered
++    await until(() => server.jobs.length === 4 && ended.mock.calls.length)
++    server.calls.length = 0
++    return one
++  }
++  const stops = (): string[] =>
++    server.calls.filter((call) => /^(job.cancel|session.interrupt)/.test(call))
++  const left = (): string[] => server.jobs.map(({ id }) => id).sort()
++
++  it('시작한 명령이 늦게 멈춰도 그 뒤에 멈추고, 다른 하위 작업은 둔다', async () => {
++    const child = await launch()
++    const running: string[][] = []
++    server.before = async (name) => {
++      if (name === 'job.cancel') await pause(20)
++      if (name === 'session.interrupt') running.push(left())
++    }
++    await session.stopChild(child)
++    expect(running).toEqual([['둘', '둘의 명령', '하나']])
++    expect(stops()).toEqual(['job.cancel 하나의 명령', 'session.interrupt 하나'])
++    expect(left()).toEqual(['둘', '둘의 명령'])
++    expect(server.inputs.findLast(({ name }) => name === 'job.cancel')).toMatchObject({
++      quiet: true
++    })
++  })
++
++  it('답변이 늦게 끝나면 끝날 때까지 기다린다', async () => {
++    const child = await launch(() => pause(150))
++    await session.stopChild(child)
++    expect(server.session('하나').running).toBeUndefined()
++  })
++
++  it('명령이 멈추지 않으면 다시 멈춘다', async () => {
++    const child = await launch()
++    let refused = 5
++    server.before = (name) => {
++      if (name === 'job.cancel' && refused-- > 0) throw refusal('Busy')
++    }
++    await session.stopChild(child)
++    expect(left()).toEqual(['둘', '둘의 명령'])
++  })
++
++  it('서버가 거절하면 그 요청만 실패한다', async () => {
++    const child = await launch()
++    server.before = (name) => {
++      if (name === 'session.interrupt') throw refusal('Busy')
++    }
++    await expect(session.stopChild(child)).rejects.toBeDefined()
++    expect(failed).not.toHaveBeenCalled()
++    server.before = undefined
++  })
++
++  it('모르는 하위 작업이면 서버에 묻지 않는다', async () => {
++    await launch()
++    await session.stopChild('없는')
++    expect(server.calls).toEqual([])
++  })
++})
++
 +describe('정책이 풀렸다', () => {
 +  it('쉬는 중이면 두고, 답변 중이면 멈춘 뒤 이유를 알리고, 다음 질문은 받는다', async () => {
 +    check.mockRejectedValue(new Error('정책이 풀렸습니다.'))
@@ -5518,10 +5668,10 @@ index 0000000000000000000000000000000000000000..5eed2806e642d245313b1ca8403d19ef
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4f9d59c570ebc7a5553eb62088bd7e96b9a4afeb
+index 0000000000000000000000000000000000000000..18af0ceef40ea45ecc4a671c7d98679f66cd56e6
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
-@@ -0,0 +1,814 @@
+@@ -0,0 +1,843 @@
 +import type { AcpContentBlock, AcpStopReason } from '../../../../shared/acp/v2'
 +import type { BackgroundFact } from '../../../../shared/background-task'
 +import type { ApprovalResolution, ClassifiedError, PermissionAction } from '../../../../shared/ipc'
@@ -5774,6 +5924,26 @@ index 0000000000000000000000000000000000000000..4f9d59c570ebc7a5553eb62088bd7e96
 +  /** 멈추는 중이면 다 멈출 때까지 기다린다. */
 +  async stopped(): Promise<void> {
 +    await this.stopping
++  }
++
++  /** 하위 작업 하나를 그것이 시작한 명령까지 멈춘다. 답변과 다른 하위 작업은 그대로 둔다. */
++  async stopChild(runId: string): Promise<void> {
++    const child = [...this.children.values()].find((track) => track.runId === runId)
++    if (!child) return
++    const { sessionID } = child
++    const { client, signal } = this.deps
++    await this.repeat(async () => {
++      const [active, jobs] = await Promise.all([client.session.active({ signal }), this.jobs()])
++      const commands = jobs.filter((job) => job.sessionID === sessionID)
++      const running = sessionID in active
++      const stops = commands.map(({ id }) =>
++        client.experimental.job.cancel({ id, quiet: true }, { signal })
++      )
++      // 명령이 나중에 끝나면 그 결과로 하위 작업이 다시 시작한다
++      await Promise.allSettled(stops)
++      if (running) await client.session.interrupt({ sessionID }, { signal })
++      return running || commands.length > 0
++    })
 +  }
 +
 +  /** 하위 작업까지 멈추고 서버에 남은 것이 없는지 확인한 뒤 끝낸다. */
@@ -6054,6 +6224,8 @@ index 0000000000000000000000000000000000000000..4f9d59c570ebc7a5553eb62088bd7e96
 +    track.since = end.at
 +    track.running = false
 +    track.answer = this.answer(track)
++    // 멈춘 답변이 기다리던 승인 요청은 서버가 알리지 않고 버린다
++    this.approvals.sync(track.sessionID, [], [])
 +    if (track === this.root) {
 +      this.leftover(end)
 +      if (this.answering) this.conclude(answer, end)
@@ -6164,9 +6336,7 @@ index 0000000000000000000000000000000000000000..4f9d59c570ebc7a5553eb62088bd7e96
 +   */
 +  private async settle(everything: boolean): Promise<void> {
 +    const { client, sessionID, signal } = this.deps
-+    const end = Date.now() + SETTLE_MS
-+    for (let quiet = 0; quiet < 3 && !signal.aborted;) {
-+      if (Date.now() > end) throw new OpenCodeChannelError('OpenCode가 답변을 멈추지 않았습니다.')
++    await this.repeat(async () => {
 +      const [active, jobs, inbox] = await Promise.all([
 +        client.session.active({ signal }),
 +        everything ? this.jobs() : [],
@@ -6176,13 +6346,22 @@ index 0000000000000000000000000000000000000000..4f9d59c570ebc7a5553eb62088bd7e96
 +        everything ? this.own.has(id) : id === sessionID
 +      )
 +      const inputs = [...new Set([...this.handed, ...inbox].map(({ id }) => id))]
-+      const left = running.length + jobs.length + inputs.length
-+      quiet = left || (this.root.running && !this.closed) ? 0 : quiet + 1
 +      await Promise.allSettled([
 +        ...inputs.map((id) => this.remove(id)),
 +        ...jobs.map(({ id }) => client.experimental.job.cancel({ id, quiet: true }, { signal })),
 +        ...running.map((sessionID) => client.session.interrupt({ sessionID }, { signal }))
 +      ])
++      const left = running.length + jobs.length + inputs.length > 0
++      return left || (this.root.running && !this.closed)
++    })
++  }
++
++  /** `stop`이 남은 것이 없다고 세 번 이어서 답할 때까지 되풀이한다. */
++  private async repeat(stop: () => Promise<boolean>): Promise<void> {
++    const end = Date.now() + SETTLE_MS
++    for (let quiet = 0; quiet < 3 && !this.deps.signal.aborted;) {
++      if (Date.now() > end) throw new OpenCodeChannelError('OpenCode가 답변을 멈추지 않았습니다.')
++      quiet = (await stop()) ? 0 : quiet + 1
 +      await new Promise((resolve) => setTimeout(resolve, 10))
 +    }
 +  }

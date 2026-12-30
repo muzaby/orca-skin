@@ -17,6 +17,10 @@
       "target": "app/scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts"
     },
     {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-subtask.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-subtask.cli.integration.test.ts"
+    },
+    {
       "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-channel.testfixture.ts",
       "target": "app/scripts/e2e/opencode-v2-channel.testfixture.ts"
     },
@@ -176,9 +180,10 @@
         "scripts/e2e/opencode-v2-port.cli.integration.test.ts",
         "scripts/e2e/opencode-v2-permission.cli.integration.test.ts",
         "scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts",
+        "scripts/e2e/opencode-v2-subtask.cli.integration.test.ts",
         "scripts/e2e/opencode-v2-channel.testfixture.ts"
       ],
-      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-port.cli.integration.test.ts scripts/e2e/opencode-v2-permission.cli.integration.test.ts scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts",
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-port.cli.integration.test.ts scripts/e2e/opencode-v2-permission.cli.integration.test.ts scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts scripts/e2e/opencode-v2-subtask.cli.integration.test.ts",
       "task": "T6"
     }
   ],
@@ -226,7 +231,7 @@
     {
       "id": "C6",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "380-385",
+      "lines": "400-405",
       "cite": "AC12 \"다른 대화의 요청에는 답하지 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|하위 작업\"",
       "task": "T3"
@@ -242,7 +247,7 @@
     {
       "id": "C8",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "461-474",
+      "lines": "481-494",
       "cite": "AC1 \"같은 질문을 두 번 보내도 한 번만 묻는다\" · AC22 \"넘긴 입력은 답하거나, 돌려주거나, 실패로 알리는 것 가운데 하나로 끝난다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
       "task": "T3"
@@ -250,7 +255,7 @@
     {
       "id": "C9",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "526-535",
+      "lines": "546-557",
       "cite": "AC22 \"앞 답변의 늦은 끝이 새 답변을 닫지 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|답변의 끝\"",
       "task": "T3"
@@ -258,7 +263,7 @@
     {
       "id": "C10",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "546-552",
+      "lines": "568-574",
       "cite": "AC11 \"기다리던 질문은 이어서 답한다\" · AC17 \"언제 멈춰도 남는 답변이 없고, 답하지 않은 질문은 돌려준다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
       "task": "T3"
@@ -266,7 +271,7 @@
     {
       "id": "C11",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "641-690",
+      "lines": "663-719",
       "cite": "AC17 \"언제 멈춰도 남는 답변이 없고, 답하지 않은 질문은 돌려준다\" · AC18 \"대화를 끝내면 하위 작업과 백그라운드 명령까지 모두 없어진다\" · AC14 \"정책이 실제로 풀렸으면 질문을 보내지 않고, 답변 중이면 멈춘다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
       "task": "T3"
@@ -274,7 +279,7 @@
     {
       "id": "C12",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "707-713",
+      "lines": "736-742",
       "cite": "AC16 \"답변이 모두 끝나면 대화에 권한 규칙도 지시문도 남지 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"지시문\"",
       "task": "T3"
@@ -282,7 +287,7 @@
     {
       "id": "C13",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "765-772",
+      "lines": "794-801",
       "cite": "AC21 \"끊긴 사이의 글 · 승인 요청 · 끝을 온 순서대로 한 번씩 잇는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
       "task": "T3"
@@ -290,7 +295,7 @@
     {
       "id": "C14",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "784-789",
+      "lines": "813-818",
       "cite": "AC21 \"끊긴 사이의 글 · 승인 요청 · 끝을 온 순서대로 한 번씩 잇는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
       "task": "T3"
@@ -298,9 +303,33 @@
     {
       "id": "C15",
       "file": "src/agent/adapters/opencode/v2/channel.ts",
-      "lines": "449-450",
+      "lines": "474-475",
       "cite": "AC1 \"앞 입력과 본 질문은 한 번에 답한다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+      "task": "T4"
+    },
+    {
+      "id": "C16",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "256-273",
+      "cite": "AC26 \"도는 하위 작업 하나를 멈추면 그것이 시작한 명령까지 없어지고, 답변과 다른 하위 작업은 계속 돈다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+      "task": "T3"
+    },
+    {
+      "id": "C17",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "367-372",
+      "cite": "AC26 \"도는 하위 작업 하나를 멈추면 그것이 시작한 명령까지 없어지고, 답변과 다른 하위 작업은 계속 돈다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+      "task": "T4"
+    },
+    {
+      "id": "C18",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "423-434",
+      "cite": "AC26 \"멈출 수 있다고 알리는 것은 도는 하위 작업뿐이다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
       "task": "T4"
     }
   ],
@@ -404,6 +433,33 @@
       "reason": "AC24 · D-208 — Windows에서 로그아웃하면 대화를 끝내지 않은 채 꺼진다",
       "task": "T5",
       "mode": "replace_last"
+    },
+    {
+      "id": "M12",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "await Promise.allSettled(stops)",
+      "new": "void Promise.allSettled(stops)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+      "reason": "AC26 · D-212 — 명령보다 하위 작업이 먼저 멈춰, 명령의 결과로 하위 작업이 다시 시작한다",
+      "task": "T3"
+    },
+    {
+      "id": "M13",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "const commands = jobs.filter((job) => job.sessionID === sessionID)",
+      "new": "const commands = jobs",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+      "reason": "AC26 · D-212 — 다른 하위 작업과 그 명령까지 멈춘다",
+      "task": "T3"
+    },
+    {
+      "id": "M14",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "old": "'com.orcinus-orca/task': { taskId }",
+      "new": "'com.orcinus-orca/task': { taskId: toolUseId }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+      "reason": "자리 맞바꿈 — 작업 번호가 아니라 도구 호출의 번호를 알려 앱이 멈출 작업을 찾지 못한다(AC26)",
+      "task": "T4"
     }
   ],
   "equivalents": [],
@@ -411,32 +467,32 @@
     {
       "id": "T1",
       "title": "정책 · 승인 · 뺀 MCP · 도구 목록",
-      "budgetSeconds": 110
+      "budgetSeconds": 103
     },
     {
       "id": "T2",
       "title": "이벤트 → 앱의 내용 · 백그라운드 · 오류",
-      "budgetSeconds": 10
+      "budgetSeconds": 5
     },
     {
       "id": "T3",
       "title": "세션 — 넘긴 입력 · 답변의 끝 · 멈추기 · 다시 읽기",
-      "budgetSeconds": 260
+      "budgetSeconds": 265
     },
     {
       "id": "T4",
       "title": "채널 · 어댑터 · 세션 처리기",
-      "budgetSeconds": 65
+      "budgetSeconds": 92
     },
     {
       "id": "T5",
       "title": "공통 코드 — 지시문 나누기 · 종료",
-      "budgetSeconds": 25
+      "budgetSeconds": 22
     },
     {
       "id": "T6",
       "title": "실제 CLI 시험 · 배치 등록 · 0370 회귀 · 문서",
-      "budgetSeconds": 130
+      "budgetSeconds": 113
     }
   ]
 }

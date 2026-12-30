@@ -11,7 +11,11 @@ export interface Conversation {
   /** 받은 알림 원본 */
   updates: { sessionId: string; update: { sessionUpdate: string } }[]
   asked: Asked[]
+  /** 답하기 전에 앱이 거둔 승인 요청 */
+  withdrawn: Asked[]
   readonly sessionId: string
+  /** 그 이름의 하위 작업에 마지막으로 알린 능력 */
+  child(title: string): { sessionId: string; capabilities?: unknown }
   send(text: string, extra?: object): Promise<{ messageId: string }>
   /** 구간이 n번 끝날 때까지 */
   idles(count: number): Promise<void>
@@ -41,6 +45,7 @@ export function converse(turn: Parameters<typeof connectAcp>[0], decide: Decide)
   const lines: string[] = []
   const updates: Conversation['updates'] = []
   const asked: Conversation['asked'] = []
+  const withdrawn: Conversation['withdrawn'] = []
   let root = ''
   const text = (content: unknown): string => {
     const blocks = Array.isArray(content) ? content : [content]
@@ -71,7 +76,7 @@ export function converse(turn: Parameters<typeof connectAcp>[0], decide: Decide)
       const shown = line(update)
       if (shown) lines.push(sessionId === root ? shown : `(하위) ${shown}`)
     },
-    requestPermission: async (request) => {
+    requestPermission: async (request, signal) => {
       const { sessionId, title, subject, options } = request as unknown as {
         sessionId: string
         title: string
@@ -80,6 +85,7 @@ export function converse(turn: Parameters<typeof connectAcp>[0], decide: Decide)
       }
       const question = { sessionId, title, toolCallId: subject.toolCall.toolCallId }
       asked.push(question)
+      signal?.addEventListener('abort', () => withdrawn.push(question))
       const kind = await decide(question)
       const option = options.find((item) => item.kind === kind)
       return option
@@ -106,8 +112,20 @@ export function converse(turn: Parameters<typeof connectAcp>[0], decide: Decide)
     lines,
     updates,
     asked,
+    withdrawn,
     get sessionId() {
       return root
+    },
+    child: (title) => {
+      type Child = { title?: string; sessionId: string; capabilities?: unknown }
+      const told = updates.flatMap(({ update }) =>
+        update.sessionUpdate === 'subagent_update' ? [update as unknown as Child] : []
+      )
+      const { sessionId } = told.find((it) => it.title === title)!
+      const last = told.findLast(
+        (it) => it.sessionId === sessionId && it.capabilities !== undefined
+      )
+      return { sessionId, capabilities: last?.capabilities }
     },
     send: (text, extra = {}) =>
       live.acp.prompt({
