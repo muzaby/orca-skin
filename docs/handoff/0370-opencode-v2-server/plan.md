@@ -602,6 +602,20 @@ git apply docs/handoff/0370-opencode-v2-server/prototype.patch   # 설계 커밋
 - CI: 로컬 대응 실행 완료 — 새 UT 2파일 6/6 passed, `npm run lint` 0 errors(기존 warning 20건, `event-hub.test.ts` 단독 eslint 통과), `npm run typecheck`(node/web/test) OK, `check-ui-thread.mjs` OK, `check-doc-inventory.mjs --check` OK(9 items, 126 channels), `check-product-naming.mjs` OK(3304파일 · 허용 7항목), `check-test-budgets.mjs` OK. 전체 `ci.yml`과 Windows workflow는 push 후 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r2 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r3)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 2의 D3(과 권고 N2)를 고쳤다.<br>- D3([`folders.ts`](../../../app/src/agent/adapters/opencode/v2/folders.ts)): `acquire()`에서 `deadline = Date.now() + READY_MS`를 잡고 `while (folder?.closing)`에 진입할 때만 마감 타이머와 결합 `waitSignal`을 만들어 `lease.ready(waitSignal)`까지 유지한다. 닫기 중이 아닌 빠른 경로에서는 `signal`을 그대로 넘겨 `prepare()`의 30초 오류 경로가 가려지지 않는다(`TM-folders.ts:130-ternary2@verify2` 회귀 없음). 먼저 온 호출자가 마감에 걸려도 `waitFor`가 공유 `owned.ready`를 취소하지 않는다.<br>- 새 가짜 시계 UT([`folders.test.ts`](../../../app/src/agent/adapters/opencode/v2/folders.test.ts), 6케이스 추가 → 파일 총 8케이스): 닫기 0/5/20/29초 후 준비 무한 대기 모두 30초 실패 · 닫기 후 먼저 온 호출자 타임아웃이 공유 준비를 끊지 않음 · 닫기 대기 중 호출자 abort 즉시 실패(N2). `check-test-budgets` 회피를 위해 수동 `resolveEvict`를 썼다. 보호 시험 사본은 건드리지 않았다. |
+| 게이트 결과 | [`evidence/gate/r3.md`](evidence/gate/r3.md) — **PASS** · 235s / 600s · 보호 8/8 동일 · pair 9/9 통과 · 변이 161개(red 160 · green 0 · SKIP 1) · 찾은 것 없음. 첫 실행에서 `TM-folders.ts:130-ternary2@verify2`가 살아남아 `while (folder?.closing)` 안에서만 타이머를 켜도록 고쳐 재실행에서 red로 닫았다. SKIP 1건(`TM-folders.ts:90-if1@verify2`)은 `try` 경계와 `waitSignal` 생성 위치가 바뀐 결과다. |
+| 설계 대비 차이 | 없음 — `verify.md`가 제시한 수정 방향과 일치하며 AC6 · D-102 · 등록 변이 문자열을 그대로 유지했다. |
+| Product/UX 파생 검토 | 닫기 대기와 준비 대기를 합쳐 30초 안에 `'제한 시간'` 오류로 실패한다. 함께 기다리는 다른 대화의 준비는 취소되지 않으며, 닫기 대기 중 호출자 취소도 즉시 반영된다. |
+| 발견 | 없음. |
+
+- 테스트 파일 규칙: `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled). 보호 사본 8/8 원본과 바이트 동일.
+- CI: 로컬 대응 실행 완료 — `event-hub.test.ts` · `folders.test.ts` 12/12 passed, `eslint`(`folders.ts` · `folders.test.ts`) 0 errors · 0 warnings, `typecheck:node` · `typecheck:test` OK, `check-test-budgets.mjs` · `check-ui-thread.mjs` · `check-doc-inventory.mjs --check` · `check-product-naming.mjs` OK. 전체 `ci.yml`과 Windows workflow는 push 후 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r3 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈

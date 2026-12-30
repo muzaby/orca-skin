@@ -82,43 +82,47 @@ export class OpenCodeFolders {
   async acquire(directory: string, signal?: AbortSignal): Promise<OpenCodeFolderLease> {
     const key = openCodePathKey(directory)
     let folder = this.folders.get(key)
+    const deadline = Date.now() + READY_MS
+    let waitSignal = signal
     const limit = new AbortController()
-    const timer = setTimeout(
-      () => limit.abort(new Error('OpenCode가 폴더를 제한 시간 안에 열지 못했습니다.')),
-      READY_MS
-    )
-    const waitSignal = AbortSignal.any(
-      [this.deps.signal, limit.signal, signal].filter((item): item is AbortSignal => !!item)
-    )
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let lease: OpenCodeFolderLease | undefined
     try {
       while (folder?.closing) {
+        clearTimeout(timer)
+        timer = setTimeout(
+          () => limit.abort(new Error('OpenCode가 폴더를 제한 시간 안에 열지 못했습니다.')),
+          Math.max(0, deadline - Date.now())
+        )
+        waitSignal = AbortSignal.any(
+          [this.deps.signal, limit.signal, signal].filter((item): item is AbortSignal => !!item)
+        )
         await waitFor(folder.closing, waitSignal)
         folder = this.folders.get(key)
       }
-    } finally {
-      clearTimeout(timer)
-    }
-    this.deps.signal.throwIfAborted()
-    if (!folder) this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))
-    const owned = folder
-    this.wake(owned)
-    owned.owners++
-    let released = false
-    const lease: OpenCodeFolderLease = {
-      directory: owned.directory,
-      ready: (signal) => waitFor((owned.ready ??= this.prepare(owned)), signal),
-      release: () => {
-        if (released) return
-        released = true
-        if (--owned.owners === 0) this.rest(owned)
+      this.deps.signal.throwIfAborted()
+      if (!folder)
+        this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))
+      const owned = folder
+      this.wake(owned)
+      owned.owners++
+      let released = false
+      lease = {
+        directory: owned.directory,
+        ready: (signal) => waitFor((owned.ready ??= this.prepare(owned)), signal),
+        release: () => {
+          if (released) return
+          released = true
+          if (--owned.owners === 0) this.rest(owned)
+        }
       }
-    }
-    try {
-      await lease.ready(signal)
+      await lease.ready(waitSignal)
       return lease
     } catch (error) {
-      lease.release()
+      lease?.release()
       throw error
+    } finally {
+      clearTimeout(timer)
     }
   }
 
