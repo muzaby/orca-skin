@@ -4346,10 +4346,10 @@ index be1b74003bb6abc2ef6e3f2502ff4841aec37205..44a84e7c15249887682896ff4c66652e
    private stop(entry: Entry): Promise<void> {
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..551ea0e11d76d690813e6c2f1cfeebbe2dbec045
+index 0000000000000000000000000000000000000000..5eed2806e642d245313b1ca8403d19ef593ae1d4
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -0,0 +1,1162 @@
+@@ -0,0 +1,1166 @@
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 +import type { ApprovalResolution } from '../../../../shared/ipc'
 +import { acpPromptUnsent } from '../../common/acp-port'
@@ -4609,7 +4609,11 @@ index 0000000000000000000000000000000000000000..551ea0e11d76d690813e6c2f1cfeebbe
 +    emit('session.step.started', { ...M, model: MODEL })
 +    const content = [{ type: 'text', text: '앞이 빠진 글' }]
 +    server.session(S).messages.push({ ...message('m1', server.now()), content })
++    // 앞이 빠진 조각은 0.5초 뒤에 다시 읽는다 — 그 시간만 앞당긴다
++    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 +    emit('session.text.delta', { ...M, ordinal: 0, delta: '빠진 글' })
++    await vi.advanceTimersByTimeAsync(510)
++    vi.useRealTimers()
 +    await until(() => called('message.list').length)
 +    emit('session.execution.succeeded')
 +    await pause(0)
