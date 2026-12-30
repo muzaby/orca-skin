@@ -14,7 +14,7 @@ import {
   OPENCODE_POLICIES,
   openCodePathKey,
   openCodeServerProfile,
-  writeOpenCodePolicy,
+  writeOpenCodeFile,
   type OpenCodeServerProfile
 } from './server-profile'
 
@@ -71,7 +71,7 @@ describe('주입 설정', () => {
         policies: []
       }
     })
-    expect(content(made)).toEqual({
+    expect(content(made)).toMatchObject({
       model: 'a/b',
       provider: { a: {} },
       share: 'disabled',
@@ -80,6 +80,54 @@ describe('주입 설정', () => {
       experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },
       policies: OPENCODE_POLICIES
     })
+    expect(content(made)).not.toHaveProperty('plugin')
+  })
+
+  const DENY_EXECUTE = { action: 'execute', resource: '*', effect: 'deny' }
+  it('모델에는 켠 내장 도구만 보인다', () => {
+    const { plugins, permissions, instructions } = content(profile())
+    expect(plugins).toEqual([
+      '-opencode.tool.*',
+      '-opencode.tools',
+      '-opencode.tools.*',
+      ...[
+        ...['shell', 'read', 'edit', 'write', 'patch', 'glob', 'grep', 'skill', 'subagent'],
+        ...['webfetch', 'question', 'todo', 'input.repair']
+      ].map((name) => `opencode.tool.${name}`)
+    ])
+    expect(permissions).toEqual([DENY_EXECUTE])
+    expect(instructions).toEqual([])
+  })
+
+  it('엔진 설정에 적은 목록은 앞에 남기고 앱의 것을 뒤에 둔다', () => {
+    const rule = { action: 'bash', resource: 'rm *', effect: 'deny' }
+    const config = { permissions: [rule], plugins: ['./mine.ts'], instructions: ['./RULES.md'] }
+    const made = profile({ config, instructions: 'SHARED' })
+    const { permissions, plugins, instructions } = content(made) as Record<string, unknown[]>
+    expect(permissions).toEqual([rule, DENY_EXECUTE])
+    expect(plugins.slice(0, 2)).toEqual(['./mine.ts', '-opencode.tool.*'])
+    expect(instructions).toEqual(['./RULES.md', made.instructions!.path])
+  })
+
+  it('목록이 아닌 값은 버린다', () => {
+    const config = { permissions: 'allow', plugins: {}, instructions: 'a.md' }
+    expect(content(profile({ config }))).toMatchObject({
+      permissions: [DENY_EXECUTE],
+      instructions: []
+    })
+  })
+})
+
+describe('공통 지시문', () => {
+  it('파일로 두고 그 경로를 넘긴다. 내용이 다르면 다른 서버다', () => {
+    const none = profile()
+    const one = profile({ instructions: 'ONE' })
+    const two = profile({ instructions: 'TWO' })
+    expect(none.instructions).toBeUndefined()
+    expect(one.instructions?.content).toBe('ONE')
+    expect(one.instructions?.path).toMatch(/instructions-[0-9a-f]{16}\.md$/)
+    expect(new Set([none.key, one.key, two.key]).size).toBe(3)
+    expect(profile({ instructions: 'ONE' })).toEqual(one)
   })
 })
 
@@ -160,18 +208,18 @@ describe('서버를 가르는 값', () => {
 describe('정책 파일', () => {
   it('없으면 만들고, 같으면 건드리지 않고, 다르면 되돌린다', async () => {
     const { policy } = profile()
-    await writeOpenCodePolicy(policy!)
+    await writeOpenCodeFile(policy!)
     expect(readFileSync(policy!.path, 'utf8')).toBe(policy!.content)
     utimesSync(policy!.path, 1, 1)
-    await writeOpenCodePolicy(policy!)
+    await writeOpenCodeFile(policy!)
     expect(statSync(policy!.path).mtimeMs).toBe(1_000)
     writeFileSync(policy!.path, '{}')
-    await writeOpenCodePolicy(policy!)
+    await writeOpenCodeFile(policy!)
     expect(readFileSync(policy!.path, 'utf8')).toBe(policy!.content)
     expect(readdirSync(join(root, 'data'))).toHaveLength(1)
   })
   it('쓰지 못하면 실패한다', async () => {
     writeFileSync(join(root, 'data'), '')
-    await expect(writeOpenCodePolicy(profile().policy!)).rejects.toThrow()
+    await expect(writeOpenCodeFile(profile().policy!)).rejects.toThrow()
   })
 })

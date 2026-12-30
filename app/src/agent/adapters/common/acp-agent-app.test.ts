@@ -12,6 +12,7 @@ import {
   AcpPortError,
   acpPromptUnsentError
 } from './acp-port'
+import { OO_DELIVERED } from './acp-extensions'
 import { client, methods, PROTOCOL_VERSION } from './acp-sdk'
 
 const log = vi.hoisted(() => ({ error: vi.fn() }))
@@ -117,6 +118,29 @@ describe('acpAgentApp — 거부', () => {
     expect(rejection).toMatchObject({ code: -32603, message: '닫힘' })
     expect((rejection as { data?: unknown }).data).toBeUndefined()
     expect(log.error).not.toHaveBeenCalled()
+  })
+})
+
+describe('acpAgentApp — 기다렸다 답하기', () => {
+  it.each([
+    ['close', methods.agent.session.close, { sessionId: 's1' }],
+    ['delivered', OO_DELIVERED, {}]
+  ])('%s — 어댑터가 돌려준 약속이 끝난 뒤에 답한다', async (handler, method, params) => {
+    const done = Promise.withResolvers<void>()
+    const { agent } = open({ [handler]: () => done.promise }).connect()
+    const order: string[] = []
+    const answer = agent.request(method, params).then(() => order.push('답'))
+    // 같은 연결의 다른 요청은 먼저 답한다
+    await agent.request('_com.orcinus-orca/session/cancel_result', { sessionId: 's1' })
+    order.push('어댑터')
+    done.resolve()
+    await answer
+    expect(order).toEqual(['어댑터', '답'])
+  })
+
+  it('delivered 를 두지 않은 어댑터는 바로 답한다', async () => {
+    const { agent } = open().connect()
+    expect(await agent.request(OO_DELIVERED, {})).toEqual({})
   })
 })
 

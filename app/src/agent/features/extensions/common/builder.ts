@@ -11,7 +11,7 @@
 import type { Settings, SkillInfo } from '../../../../shared/ipc'
 import type { TurnExtensions } from '../../../adapters/common/turn'
 import type { RuntimeToolSource } from '../../../../data/adapters/common/runtime-tools'
-import { buildSystemHeader } from './system-header'
+import { joinSections, systemHeaderSections } from './system-header'
 
 export interface ExtensionProfile {
   agentInstructions?: string
@@ -68,7 +68,7 @@ export class ExtensionBuilder {
     // 헤더의 '# Project' 섹션 안에 name 과 함께 포맷화되어 편입된다(라운드 2). 헤더는 '# Orcinus orca' 상시라
     // 빈 문자열이 될 수 없으므로 append = 헤더 단일 문자열이다.
     const s = this.settings()
-    const systemPromptAppend = buildSystemHeader({
+    const sections = systemHeaderSections({
       ooVersion: this.ooVersion,
       agentInstructions: profile?.agentInstructions,
       language: s.language,
@@ -87,7 +87,11 @@ export class ExtensionBuilder {
       ...(pluginRoots.length > 0 ? { pluginRoots } : {}),
       // 가시화 메타 (어댑트는 어댑터의 항상-on skills 경로가 구동).
       skills: this.skills(),
-      systemPromptAppend
+      systemPromptAppend: joinSections(sections),
+      systemPromptParts: {
+        shared: joinSections(sections.filter(({ shared }) => shared)),
+        session: joinSections(sections.filter(({ shared }) => !shared))
+      }
     }
   }
 }

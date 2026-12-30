@@ -1,0 +1,1250 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ApprovalResolution } from '../../../../shared/ipc'
+import { acpPromptUnsent } from '../../common/acp-port'
+import type { OpenCodeClient } from './client'
+import {
+  FakeOpenCode,
+  pause,
+  refusal,
+  transport,
+  until,
+  type FakeRun
+} from './fake-server.testfixture'
+import { OpenCodeSession, type OpenCodeInput, type OpenCodeSessionDeps } from './session'
+
+const S = 'ses'
+type Output = Parameters<OpenCodeSessionDeps['send']>[0]
+
+let server: FakeOpenCode
+/** 위치를 적지 않은 이벤트를 채널에 바로 보낸다. */
+let listen: (event: object) => void
+let session: OpenCodeSession
+let outputs: Output[]
+let outer: AbortController | undefined
+const ask = vi.fn<OpenCodeSessionDeps['ask']>()
+const check = vi.fn<() => Promise<void>>()
+const restore = vi.fn<() => Promise<void>>()
+const retrying = vi.fn()
+const ended = vi.fn()
+const failed = vi.fn()
+
+const open = async (client: Partial<OpenCodeClient> = {}): Promise<OpenCodeSession> => {
+  const { events } = await server.servers.acquire({ engine: '' })
+  server.calls.length = 0
+  return (session = new OpenCodeSession({
+    client: { ...server.client, ...client },
+    events: {
+      subscribe: (select, receive) => {
+        listen = (event) =>
+          select(event as never) && receive({ type: 'event', event: event as never })
+        return events.subscribe(select, receive)
+      }
+    },
+    directory: '/work',
+    sessionID: S,
+    generation: 'g',
+    signal: server.end.signal,
+    send: (output) => outputs.push(output),
+    ask,
+    autoApprove: () => false,
+    excluded: () => false,
+    approvalSignal: () => outer?.signal,
+    policy: { check, restore },
+    contextWindow: () => 1_000,
+    retrying,
+    ended,
+    failed
+  }))
+}
+beforeEach(async () => {
+  vi.resetAllMocks()
+  check.mockResolvedValue()
+  restore.mockResolvedValue()
+  ask.mockReturnValue(new Promise(() => undefined))
+  server = new FakeOpenCode()
+  outputs = []
+  outer = new AbortController()
+  await open()
+})
+afterEach(async () => {
+  // 서버가 끝났으면 멈출 것도 없다
+  server.end.abort(new Error('시험이 끝났다'))
+  await session.end()
+})
+
+/** 앱에 알린 것을 온 순서대로 짧게 */
+const log = (): string[] =>
+  outputs.flatMap(({ facts = [], events = [], signals = [] }) => [
+    ...facts.map((fact) =>
+      fact.type === 'background.task'
+        ? `task ${fact.phase} ${fact.patch?.status}`
+        : `${fact.type} ${(fact as { phase?: string }).phase}`
+    ),
+    ...events.map((event) => {
+      const at = 'parentToolRunId' in event && event.parentToolRunId ? '(하위) ' : ''
+      if (event.type === 'message.delta') return `${at}text ${event.delta.text}`
+      if (event.type === 'tool.call.started') return `${at}tool ${event.toolRunId}`
+      return at + event.type
+    }),
+    ...signals.map((signal) =>
+      signal.kind === 'inserted'
+        ? `inserted ${signal.messageId}`
+        : signal.kind === 'ended'
+          ? `ended ${signal.stopReason}`
+          : signal.kind
+    )
+  ])
+const errors = (): { message: string; responseInputIds?: string[]; nativeMessageId?: string }[] =>
+  outputs
+    .flatMap(({ events = [] }) => events)
+    .flatMap((event) =>
+      event.type === 'error' ? [{ ...event, message: event.error.message }] : []
+    )
+const prompt = (id: string, extra: Partial<OpenCodeInput> = {}): OpenCodeInput => ({
+  id,
+  content: [{ type: 'text', text: id }],
+  send: (signal) =>
+    server.client.session.prompt({ sessionID: S, id, text: id, delivery: 'queue' }, { signal }),
+  ...extra
+})
+const hand = (
+  inputs: OpenCodeInput[],
+  instructions = '',
+  handing = (): boolean => true
+): ReturnType<OpenCodeSession['hand']> =>
+  session.hand(inputs, instructions, { signal: new AbortController().signal, handing })
+const outcome = (work: Promise<unknown>): Promise<unknown> =>
+  work.then(
+    () => '답변',
+    (error) => acpPromptUnsent(error) ?? String(error)
+  )
+const called = (name: string): string[] => server.calls.filter((call) => call.startsWith(name))
+/** 서버가 받았다고 답했다. 그 뒤의 일은 이벤트로 알린다. */
+const accepted = (id: string): OpenCodeInput => prompt(id, { send: async () => undefined })
+const enqueue = (id: string, type = 'user', payload: object = { text: id }): void =>
+  emit('session.inbox.enqueued', { inboxID: id, item: { type, payload, delivery: 'queue' } })
+const deliver = (id: string): void => emit('session.inbox.delivered', { inboxID: id })
+/** 멈출 때까지 끝나지 않는 답변 */
+const busy = (run: FakeRun): Promise<void> => {
+  run.text('partial')
+  return run.until(new Promise(() => undefined))
+}
+const emit = (type: string, data: object = {}, created?: number): void =>
+  server.emit(type, { sessionID: S, ...data }, created)
+const M = { assistantMessageID: 'm1' }
+const MODEL = { providerID: 'mock', id: 'm1' }
+/** 끝난 모델 호출의 메시지 */
+const message = (
+  id: string,
+  created: number
+): { id: string; type: string; time: { created: number } } => ({
+  id,
+  type: 'assistant',
+  time: { created },
+  ...{ model: MODEL, finish: 'stop', content: [] }
+})
+/** 하위 작업을 띄운다. */
+const spawn = (id = 'c1', child = 'child'): void => {
+  emit('session.tool.input.started', { ...M, id, name: 'subagent' })
+  emit('session.tool.called', { ...M, id, input: {} })
+  emit('session.tool.progress', { ...M, id, metadata: { sessionID: child } })
+}
+/** 서버에서 답변이 도는 세션. 멈추면 끝난다. */
+const running = (id: string): AbortSignal => {
+  const at = (server.session(id).running = new AbortController())
+  at.signal.addEventListener('abort', () => (server.session(id).running = undefined))
+  return at.signal
+}
+/** 백그라운드로 넘어간 명령 */
+const JOB = { id: 'sh1', kind: 'shell', shellID: 'sh1', command: 'npm test', sessionID: S } as const
+const background = (id = 'b1'): void => {
+  emit('session.tool.input.started', { ...M, id, name: 'shell' })
+  emit('session.tool.called', { ...M, id, input: {} })
+  emit('session.tool.progress', { ...M, id, metadata: { shellID: 'sh1' } })
+  server.job({ ...JOB, status: 'running' })
+}
+/** 하위 작업이 쓴 글 */
+const say = (text: string, message = 'cm1', sessionID = 'child'): void => {
+  const about = { sessionID, assistantMessageID: message, ordinal: 0 }
+  server.emit('session.text.started', about)
+  server.emit('session.text.delta', { ...about, delta: text })
+  server.emit('session.text.ended', { ...about, text })
+}
+
+describe('받는 이벤트', () => {
+  it('자기 세션의 요청과 자기 폴더의 설정 변경만 다룬다', async () => {
+    const ids = (): unknown[] => ask.mock.calls.map(([, target]) => target.toolCallId)
+    const permission = (sessionID: string, call: string): object => ({
+      id: `p-${sessionID}`,
+      sessionID,
+      action: 'shell',
+      resources: [],
+      source: { type: 'tool', id: call }
+    })
+    const form = (sessionID: string, call: string): object => ({
+      form: {
+        id: `f-${sessionID}`,
+        sessionID,
+        fields: [],
+        metadata: { kind: 'question', tool: { id: call } }
+      },
+      sessionID: undefined
+    })
+    emit('permission.asked', permission('other', 'x'))
+    emit('form.created', form('other', 'x'))
+    emit('permission.asked', permission(S, 'c1'))
+    emit('form.created', form(S, 'c2'))
+    expect(ids()).toEqual(['c1', 'c2'])
+    Object.assign(server, { directory: '/other' })
+    emit('config.updated')
+    await pause(0)
+    expect(check).not.toHaveBeenCalled()
+    Object.assign(server, { directory: '/work' })
+    emit('config.updated')
+    await until(() => check.mock.calls.length === 1)
+    listen({ type: 'config.updated', data: {} })
+    await until(() => check.mock.calls.length === 2)
+  })
+
+  it('도구가 알린 다른 대화는 건드리지 않는다', async () => {
+    const other = running('other')
+    emit('session.tool.input.started', { ...M, id: 'c1', name: 'plugin_tool' })
+    emit('session.tool.called', { ...M, id: 'c1', input: {} })
+    emit('session.tool.progress', { ...M, id: 'c1', metadata: { sessionID: 'other' } })
+    const source = { type: 'tool', id: 'x' }
+    const request = { id: 'p1', sessionID: 'other', action: 'shell', resources: [], source }
+    server.emit('permission.asked', request)
+    say('다른 대화의 글', 'om1', 'other')
+    await session.end()
+    expect(ask).not.toHaveBeenCalled()
+    expect(log()).toEqual(['tool c1'])
+    expect(failed).not.toHaveBeenCalled()
+    expect(other.aborted).toBe(false)
+  })
+
+  it('다시 읽는 동안 온 이벤트는 읽은 것 뒤에 다루고, 읽어서 안 끝은 두 번 알리지 않는다', async () => {
+    emit('session.step.started', { ...M, model: MODEL })
+    server.disconnect()
+    const at = server.now() + 5
+    const content = [{ type: 'text', text: '놓친 글' }]
+    server
+      .session(S)
+      .messages.push(
+        { ...message('m1', at - 1), content },
+        { id: 'i1', type: 'idle', outcome: 'succeeded', time: { created: at } }
+      )
+    const read = Promise.withResolvers<void>()
+    server.before = (name) => (name === 'session.inbox.list' ? read.promise : undefined)
+    server.reconnect()
+    emit('session.execution.succeeded', {}, at)
+    emit('session.step.started', { assistantMessageID: 'm2', model: MODEL })
+    await pause(0)
+    read.resolve()
+    await until(() => log().length === 5)
+    expect(log()).toEqual([
+      'running',
+      'text 놓친 글',
+      'message.completed',
+      'ended end_turn',
+      'running'
+    ])
+    expect(ended).toHaveBeenCalledOnce()
+  })
+
+  it('빠진 글을 읽는 동안 온 끝은 그 뒤에 다룬다', async () => {
+    const read = Promise.withResolvers<void>()
+    server.before = (name) => (name === 'message.list' ? read.promise : undefined)
+    emit('session.step.started', { ...M, model: MODEL })
+    const content = [{ type: 'text', text: '앞이 빠진 글' }]
+    server.session(S).messages.push({ ...message('m1', server.now()), content })
+    // 앞이 빠진 조각은 0.5초 뒤에 다시 읽는다 — 그 시간만 앞당긴다
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    emit('session.text.delta', { ...M, ordinal: 0, delta: '빠진 글' })
+    await vi.advanceTimersByTimeAsync(510)
+    vi.useRealTimers()
+    await until(() => called('message.list').length)
+    emit('session.execution.succeeded')
+    await pause(0)
+    read.resolve()
+    await until(() => ended.mock.calls.length)
+    expect(log()).toEqual(['running', 'text 앞이 빠진 글', 'message.completed', 'ended end_turn'])
+  })
+
+  it('다시 읽는 동안 시작한 하위 작업의 글도 빠뜨리지 않는다', async () => {
+    const read = Promise.withResolvers<void>()
+    server.before = (name) => (name === 'session.inbox.list' ? read.promise : undefined)
+    server.reconnect()
+    spawn()
+    say('하위의 글')
+    read.resolve()
+    await until(() => log().includes('(하위) text 하위의 글'))
+  })
+})
+
+describe('승인', () => {
+  const permission = (sessionID: string, id: string): object => ({
+    id,
+    sessionID,
+    action: 'shell',
+    resources: [],
+    source: { type: 'tool', id: `call-${id}` }
+  })
+
+  it('하위 작업의 요청은 그 작업의 것으로 묻고, 답변이 끝나도 닫지 않는다', async () => {
+    spawn()
+    emit('permission.asked', permission('child', 'p1'))
+    emit('permission.asked', permission(S, 'p2'))
+    server.emit('form.created', {
+      form: { id: 'f1', sessionID: 'child', fields: [], metadata: { kind: 'question' } }
+    })
+    const targets = ask.mock.calls.map(([, target]) => target)
+    expect(targets).toEqual([
+      { child: 'c1', toolCallId: 'child:call-p1' },
+      { toolCallId: 'call-p2' },
+      { child: 'c1', toolCallId: undefined }
+    ])
+    const closed = (): boolean[] => ask.mock.calls.map(([, , signal]) => signal.aborted)
+    outer!.abort()
+    expect(closed()).toEqual([false, true, false])
+    emit('permission.replied', { sessionID: 'child', requestID: 'p1' })
+    expect(closed()).toEqual([true, true, false])
+    server.emit('form.cancelled', { sessionID: 'child', id: 'f1' })
+    expect(closed()).toEqual([true, true, true])
+  })
+
+  it('답변이 끝나면 답하지 않은 요청을 닫는다', () => {
+    spawn()
+    emit('permission.asked', permission('child', 'p1'))
+    emit('permission.asked', permission(S, 'p2'))
+    server.emit('session.execution.interrupted', { sessionID: 'child', reason: 'user' })
+    expect(ask.mock.calls.map(([, , signal]) => signal.aborted)).toEqual([true, false])
+    emit('session.execution.interrupted', { reason: 'user' })
+    expect(ask.mock.calls.map(([, , signal]) => signal.aborted)).toEqual([true, true])
+  })
+
+  it('앱이 기다리지 않는 답변의 요청도 묻는다', () => {
+    outer = undefined
+    emit('permission.asked', permission(S, 'p1'))
+    expect(ask.mock.calls[0][2].aborted).toBe(false)
+  })
+
+  it('답변을 멈추면 그 답변의 요청을 닫고, 다음 답변의 요청은 묻는다', async () => {
+    server.reply = async (run) => void (await run.ask('shell'))
+    await hand([prompt('첫째')])
+    await until(() => ask.mock.calls.length === 1)
+    await session.stop()
+    expect(ask.mock.calls[0][2].aborted).toBe(true)
+    ask.mockResolvedValue({ behavior: 'allow' } as ApprovalResolution)
+    await (
+      await hand([prompt('둘째')])
+    ).delivered
+    await until(() => called('permission.reply once').length)
+    expect(ask.mock.calls[1][2].aborted).toBe(false)
+  })
+
+  it('답을 넘기지 못하면 세션을 더 쓰지 않는다', async () => {
+    ask.mockResolvedValue({ behavior: 'allow' } as ApprovalResolution)
+    server.before = (name) => {
+      if (name === 'permission.reply') throw transport()
+    }
+    emit('permission.asked', permission(S, 'p1'))
+    await until(() => failed.mock.calls.length)
+    expect(failed).toHaveBeenCalledOnce()
+    // 답변 중이 아니었으므로 실패한 답변도 없다
+    expect(log()).toEqual([])
+  })
+})
+
+describe('입력을 넘긴다', () => {
+  it.each<[string, () => void]>([
+    ['멈췄다', () => void session.stop()],
+    [
+      '정책이 풀렸다',
+      () => {
+        check.mockRejectedValueOnce(new Error('정책이 풀렸습니다.'))
+        emit('config.updated')
+      }
+    ],
+    ['끝냈다', () => void session.end().catch(() => undefined)]
+  ])('넘기는 사이에 %s — 남은 입력은 보내지 않고 돌려준다', async (_name, act) => {
+    const accepted = Promise.withResolvers<void>()
+    const second = vi.fn()
+    const handing = hand([
+      prompt('앞', { send: () => accepted.promise }),
+      prompt('뒤', { send: second })
+    ])
+    await until(() => restore.mock.calls.length)
+    await pause(0)
+    act()
+    await pause(0)
+    accepted.resolve()
+    const { delivered } = await handing
+    // 앞 입력은 뺐다는 알림이 와야 끝난다
+    emit('session.inbox.cancelled', { inboxID: '앞' })
+    expect(await outcome(delivered)).toMatch(/retry|failed/)
+    expect(second).not.toHaveBeenCalled()
+  })
+
+  it('이미 취소된 입력은 보내지 않고, 두었던 지시문을 뺀다', async () => {
+    expect(await outcome(hand([prompt('질문')], 'SESSION', () => false))).toBe('retry')
+    expect(called('session.prompt')).toEqual([])
+    await until(() => called('instructions.remove').length && !server.session(S).entries.size)
+  })
+
+  it('정책 파일을 되돌리지 못하면 이유를 붙여 돌려준다', async () => {
+    restore.mockRejectedValue(new Error('정책이 풀렸습니다.'))
+    const error = await hand([prompt('질문')]).catch((error) => error)
+    expect(acpPromptUnsent(error)).toBe('retry')
+    expect(error.message).toBe('정책이 풀렸습니다.')
+  })
+
+  it('서버가 끝났으면 새 채널에서 다시 보내게 한다', async () => {
+    server.end.abort(new Error('끝났다'))
+    expect(await outcome(hand([prompt('질문')], 'SESSION'))).toBe('restart')
+  })
+
+  it('서버가 거절한 입력은 돌려주고, 연결을 잃은 입력은 다시 보내지 않는다', async () => {
+    const refused = await hand([
+      prompt('질문', { send: () => Promise.reject(refusal('InvalidRequestError', { field: 'f' })) })
+    ])
+    const error = await refused.delivered.catch((error) => error)
+    expect(acpPromptUnsent(error)).toBe('retry')
+    expect(error.message).toContain('첨부')
+    expect(failed).not.toHaveBeenCalled()
+    const lost = await hand([prompt('질문', { send: () => Promise.reject(transport()) })])
+    expect(await outcome(lost.delivered)).toBe('failed')
+    expect(failed).toHaveBeenCalledOnce()
+  })
+
+  it('보일 내용이 없는 입력은 답변에 들어가도 알리지 않는다', async () => {
+    const { delivered } = await hand([prompt('앞', { content: undefined })])
+    expect(await delivered).toEqual(['앞'])
+    await until(() => ended.mock.calls.length)
+    expect(log()).not.toContain('inserted 앞')
+    expect(log()).toContain('ended end_turn')
+  })
+
+  it('명령은 서버가 만든 번호로 알고, 앱의 다른 입력과 섞지 않는다', async () => {
+    const command: OpenCodeInput = {
+      content: [{ type: 'text', text: '/hey' }],
+      send: (signal) =>
+        server.client.session.command({ sessionID: S, name: 'hey', text: '' }, { signal })
+    }
+    const { delivered } = await hand([prompt('앞'), command])
+    const ids = await delivered
+    expect(ids[0]).toBe('앞')
+    expect(ids[1]).toMatch(/^msg_/)
+    expect(log().filter((line) => line.startsWith('inserted'))).toEqual(
+      ids.map((id) => `inserted ${id}`)
+    )
+  })
+})
+
+describe('기다리던 입력', () => {
+  it('승인을 거부해 멈춘 답변 뒤의 것은 빼고 다시 넣어 답하게 한다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      if (run.texts[0] === '첫째') await run.ask('shell')
+      run.text('ok')
+    }
+    await (
+      await hand([prompt('첫째')])
+    ).delivered
+    const { delivered } = await hand([prompt('둘째')])
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    expect(await outcome(delivered)).toBe('답변')
+    await until(() => ended.mock.calls.length === 2)
+    expect(called('session.inbox.cancel')).toEqual(['session.inbox.cancel 둘째'])
+    expect(called('session.prompt')).toEqual(
+      ['첫째', '둘째', '둘째'].map((id) => `session.prompt ${id}`)
+    )
+    expect(log().filter((line) => /^(inserted|ended)/.test(line))).toEqual([
+      'inserted 첫째',
+      'ended end_turn',
+      'inserted 둘째',
+      'ended end_turn'
+    ])
+  })
+
+  it.each([
+    ['답변이 실패하면', true, 'session.execution.failed', { error: { type: 'provider.auth' } }],
+    ['다른 실행이 성공하면', false, 'session.execution.succeeded', {}]
+  ])('%s 서버가 이어서 답하므로 그대로 둔다', async (_name, answering, type, data) => {
+    if (answering) emit('session.step.started', { ...M, model: MODEL })
+    const { delivered } = await hand([accepted('질문')])
+    enqueue('질문')
+    emit(type, data)
+    await pause(10)
+    expect(called('session.inbox.cancel')).toEqual([])
+    deliver('질문')
+    expect(await outcome(delivered)).toBe('답변')
+  })
+
+  it('답변이 시작하지도 못했으면 돌려주고, 원문은 내보내지 않는다', async () => {
+    server.session(S).agent = '없는 에이전트'
+    const { delivered } = await hand([prompt('질문')])
+    const error = await delivered.catch((error) => error)
+    expect(acpPromptUnsent(error)).toBe('retry')
+    expect(error.message).not.toContain('secret')
+    expect(error.message).not.toContain('멈췄습니다')
+    expect(called('session.inbox.cancel')).toEqual(['session.inbox.cancel 질문'])
+    expect(log()).toEqual([])
+  })
+
+  it.each<[string, string, () => void]>([
+    ['멈추면', '답변이 시작되기 전에 멈췄습니다.', () => void session.stop()],
+    [
+      '정책이 풀리면',
+      '정책이 풀렸습니다.',
+      () => {
+        check.mockRejectedValueOnce(new Error('정책이 풀렸습니다.'))
+        emit('config.updated')
+      }
+    ]
+  ])('%s 이유를 붙여 돌려주고 다시 보내지 않는다', async (_name, reason, act) => {
+    server.reply = busy
+    await (
+      await hand([prompt('첫째')])
+    ).delivered
+    const { delivered } = await hand([prompt('둘째')])
+    // 답변이 멈췄다는 이벤트가 먼저 온다
+    server.before = async (name) => {
+      if (name === 'session.inbox.cancel') await until(() => ended.mock.calls.length)
+    }
+    act()
+    const error = await delivered.catch((error) => error)
+    expect(acpPromptUnsent(error)).toBe('retry')
+    expect(error.message).toBe(reason)
+    await pause(20)
+    expect(called('session.prompt')).toHaveLength(2)
+  })
+
+  it('명령은 앱의 다른 입력이나 이미 답한 입력의 번호를 쓰지 않는다', async () => {
+    await hand([accepted('먼저')])
+    deliver('먼저')
+    const command = { ...accepted('/hey'), id: undefined }
+    const { delivered } = await hand([accepted('앞'), command])
+    // 넘겼다는 답이 이벤트보다 먼저 올 수 있다
+    enqueue('앞')
+    for (const id of ['먼저', '앞', 'msg_1'])
+      server
+        .session(S)
+        .messages.push({ id, type: 'user', text: id, time: { created: server.now() } })
+    server.reconnect()
+    expect(await outcome(delivered)).toBe('답변')
+    expect(await delivered).toEqual(['앞', 'msg_1'])
+  })
+})
+
+describe('답변의 끝', () => {
+  const start = (): void => {
+    emit('session.execution.started')
+    emit('session.step.started', { ...M, model: MODEL })
+  }
+
+  it.each([
+    ['stop', 'end_turn'],
+    ['length', 'max_tokens'],
+    ['content-filter', 'refusal']
+  ])('모델이 %s(으)로 끝냈으면 %s이다', (finish, reason) => {
+    start()
+    const tokens = { input: 1, output: 1, cache: { read: 0, write: 0 } }
+    emit('session.step.ended', { ...M, finish, tokens, cost: 0 })
+    emit('session.execution.succeeded')
+    expect(log()).toEqual(['running', 'telemetry', `ended ${reason}`])
+    expect(ended).toHaveBeenCalledOnce()
+  })
+
+  it('쓴 토큰을 모르면 사용량을 알리지 않는다', () => {
+    start()
+    emit('session.execution.succeeded')
+    expect(log()).toEqual(['running', 'ended end_turn'])
+  })
+
+  it('사용자가 멈춘 것이 아닌 중단은 실패다', () => {
+    start()
+    emit('session.execution.interrupted', { reason: 'shutdown' })
+    expect(log()).toEqual(['running', 'error', 'ended error'])
+    expect(errors()[0].message).toContain('답변을 끝내지 못했습니다')
+    // 승인 거부로 멈춘 것은 실패가 아니다
+    start()
+    emit('session.execution.interrupted', { reason: 'user' })
+    expect(log().slice(3)).toEqual(['running', 'ended end_turn'])
+  })
+
+  it('실패는 물었던 입력과 마지막 메시지의 것으로 알리고, 원문은 내보내지 않는다', async () => {
+    server.reply = (run) => {
+      run.text('partial')
+      throw { type: 'provider.auth', status: 401, message: 'secret' }
+    }
+    await (
+      await hand([prompt('질문')])
+    ).delivered
+    await until(() => ended.mock.calls.length)
+    const last = server.session(S).messages.findLast(({ type }) => type === 'assistant')!
+    expect(errors()).toMatchObject([
+      { responseInputIds: ['질문'], nativeMessageId: last.id, message: /인증/ }
+    ])
+    expect(outputs.at(-1)!.signals).toMatchObject([
+      { kind: 'ended', stopReason: 'error', error: { message: expect.stringMatching(/인증/) } }
+    ])
+    expect(JSON.stringify(outputs)).not.toContain('secret')
+  })
+
+  it.each([
+    ['session.execution.failed', { error: { type: 'provider.auth' } }],
+    ['session.execution.interrupted', { reason: 'shutdown' }]
+  ])('멈추는 중에 온 %s는 사용자가 멈춘 것이다', async (type, data) => {
+    start()
+    const stopping = session.stop()
+    emit(type, data)
+    await stopping
+    expect(log()).toEqual(['running', 'turn.aborted', 'ended cancelled'])
+  })
+
+  it('들어간 입력도 모델 호출도 모르면 실패에 붙이지 않는다', async () => {
+    await hand([accepted('질문')])
+    deliver('질문')
+    emit('session.execution.failed', { error: { type: 'provider.auth' } })
+    expect(errors()[0]).toMatchObject({ responseInputIds: ['질문'] })
+    expect(errors()[0]).not.toHaveProperty('nativeMessageId')
+    outputs.length = 0
+    emit('session.compaction.ended', { reason: 'manual' })
+    emit('session.execution.failed', { error: { type: 'unknown' } })
+    expect(log()).toEqual(['session.compacted'])
+    emit('session.step.started', { ...M, model: MODEL })
+    emit('session.execution.failed', { error: { type: 'provider.content-filter' } })
+    expect(log().slice(1)).toEqual(['running', 'error', 'ended refusal'])
+    expect(errors()[0]).not.toHaveProperty('responseInputIds')
+    const ends = outputs
+      .flatMap(({ signals = [] }) => signals)
+      .filter(({ kind }) => kind === 'ended')
+    expect(ends[0]).not.toHaveProperty('error')
+  })
+
+  it('자동 요약이 실패한 답변만 문맥 한도를 넘은 것이다', () => {
+    const invalid = { error: { type: 'provider.invalid-request' } }
+    for (const reason of ['auto', 'manual', undefined]) {
+      start()
+      if (reason) emit('session.compaction.failed', { reason })
+      emit('session.execution.failed', invalid)
+    }
+    expect(errors().map(({ message }) => message.includes('컨텍스트 한도'))).toEqual([
+      true,
+      false,
+      false
+    ])
+  })
+
+  it('요약과 재시도를 알린다', () => {
+    start()
+    emit('session.retry.scheduled', { attempt: 2, error: { status: 429, message: 'secret' } })
+    emit('session.compaction.ended', { reason: 'auto' })
+    expect(retrying).toHaveBeenCalledExactlyOnceWith(2)
+    expect(log()).toEqual(['running', 'update', 'session.compacted'])
+    expect(JSON.stringify(outputs)).toContain('재시도 2')
+    expect(JSON.stringify(outputs)).toContain('429')
+    expect(JSON.stringify(outputs)).not.toContain('secret')
+  })
+})
+
+describe('서버가 스스로 넣은 입력', () => {
+  it('결과를 그대로 보이고, 실패한 작업의 원문은 감춘다', async () => {
+    const result = (state: string, body: string): string =>
+      `<background-result kind="subagent" state="${state}">\n${body}\n</background-result>`
+    server.synthetic(S, result('completed', 'done'), { childID: 'child', state: 'completed' })
+    await until(() => ended.mock.calls.length === 1)
+    server.synthetic(S, result('error', 'secret\nsecret'), { childID: 'child', state: 'error' })
+    await until(() => ended.mock.calls.length === 2)
+    const inserted = outputs
+      .flatMap(({ signals = [] }) => signals)
+      .flatMap((signal) => (signal.kind === 'inserted' ? [signal] : []))
+    expect(inserted.map(({ content }) => (content![0] as { text: string }).text)).toEqual([
+      result('completed', 'done'),
+      result('error', '하위 작업이 실패했습니다.')
+    ])
+    expect(inserted[0]).toMatchObject({
+      nativeMessageId: inserted[0].messageId,
+      origin: { kind: 'automatic' }
+    })
+    expect(log().slice(0, 2)).toEqual([`inserted ${inserted[0].messageId}`, 'running'])
+  })
+})
+
+describe('하위 작업', () => {
+  it('결과가 오면 앱의 작업 목록에서 내린다', async () => {
+    background()
+    spawn()
+    const child = { id: 'child', kind: 'subagent', sessionID: S, childSessionID: 'child' } as const
+    server.job({ ...child, status: 'running' })
+    server.synthetic(S, '<결과>', { shellID: 'sh1', state: 'completed' })
+    server.synthetic(S, '<결과>', { childID: 'child', state: 'error' })
+    await until(() => ended.mock.calls.length)
+    expect(log().filter((line) => line.startsWith('task'))).toEqual([
+      'task started running',
+      'task started running',
+      'task notification completed',
+      'task notification failed'
+    ])
+  })
+
+  it('글과 도구를 그 작업의 것으로 알리고, 그 끝은 답변의 끝이 아니다', () => {
+    spawn()
+    server.emit('session.execution.started', { sessionID: 'child' })
+    say('하위의 글')
+    server.emit('session.execution.succeeded', { sessionID: 'child' })
+    expect(log()).toEqual([
+      'background.call progress',
+      'tool c1',
+      'background.call progress',
+      '(하위) text 하위의 글',
+      '(하위) message.completed'
+    ])
+    expect(ended).not.toHaveBeenCalled()
+  })
+
+  it('도는 작업에 이어서 지시한 호출은 그 작업을 가져가지 않고, 끝난 작업이면 가져간다', () => {
+    const owner = (): unknown =>
+      outputs
+        .flatMap(({ events = [] }) => events)
+        .findLast((event) => event.type === 'message.completed')?.['parentToolRunId' as never]
+    spawn('c1')
+    server.emit('session.execution.started', { sessionID: 'child' })
+    spawn('c2')
+    say('하나', 'cm1')
+    expect(owner()).toBe('c1')
+    server.emit('session.execution.succeeded', { sessionID: 'child' })
+    spawn('c3')
+    say('둘', 'cm2')
+    expect(owner()).toBe('c3')
+  })
+})
+
+describe('지시문', () => {
+  it('하위 작업이 도는 동안 두고, 모두 끝나면 뺀다', async () => {
+    const entries = server.session(S).entries
+    server.reply = () => {
+      spawn()
+      server.emit('session.execution.started', { sessionID: 'child' })
+    }
+    await (
+      await hand([prompt('질문')], 'SESSION')
+    ).delivered
+    await until(() => ended.mock.calls.length)
+    await pause(20)
+    expect([...entries]).toEqual([['orcinus-orca', 'SESSION']])
+    server.emit('session.execution.succeeded', { sessionID: 'child' })
+    await until(() => !entries.size)
+    expect(called('instructions.remove')).toHaveLength(1)
+  })
+
+  it.each<[string, () => void, () => void]>([
+    ['명령이 백그라운드에서 도는', background, () => server.job({ ...JOB, status: 'completed' })],
+    [
+      '서버가 넣은 결과가 기다리는',
+      () => enqueue('auto', 'synthetic'),
+      () => {
+        deliver('auto')
+        emit('session.execution.succeeded')
+      }
+    ]
+  ])('%s 동안 둔다', async (_name, begin, finish) => {
+    const { entries } = server.session(S)
+    server.reply = begin
+    await (
+      await hand([prompt('질문')], 'SESSION')
+    ).delivered
+    await until(() => ended.mock.calls.length)
+    await pause(20)
+    expect(entries.size).toBe(1)
+    finish()
+    await until(() => !entries.size)
+  })
+
+  it('앞 답변이 끝나도 넘긴 입력이 기다리면 둔다', async () => {
+    const { entries } = server.session(S)
+    const { delivered } = await hand([accepted('다음')], 'SESSION')
+    emit('session.execution.succeeded')
+    await pause(20)
+    expect(ended).toHaveBeenCalledTimes(1)
+    expect(entries.size).toBe(1)
+    deliver('다음')
+    await delivered
+    emit('session.execution.succeeded')
+    await until(() => !entries.size)
+  })
+
+  it('넣을 것이 없으면 서버에 묻지 않는다', async () => {
+    await (
+      await hand([prompt('질문')])
+    ).delivered
+    await until(() => ended.mock.calls.length)
+    await session.end()
+    expect(called('instructions')).toEqual([])
+  })
+})
+
+describe('멈추기와 끝내기', () => {
+  it('도는 답변도 넘긴 입력도 없으면 할 일이 없다', async () => {
+    await session.stop()
+    expect(server.calls).toEqual([])
+  })
+
+  it('끝났다는 이벤트를 받을 때까지 기다린다', async () => {
+    emit('session.step.started', { ...M, model: MODEL })
+    emit('session.execution.started')
+    const done = vi.fn()
+    const stopping = session.stop().then(done)
+    await pause(80)
+    expect(done).not.toHaveBeenCalled()
+    emit('session.execution.interrupted', { reason: 'user' })
+    await stopping
+    expect(log()).toEqual(['running', 'turn.aborted', 'ended cancelled'])
+  })
+
+  it('서버가 받는 중인 입력은 받은 뒤에 뺀다', async () => {
+    const receiving = Promise.withResolvers<void>()
+    const handing = hand([prompt('질문', { send: () => receiving.promise })])
+    await until(() => restore.mock.calls.length)
+    await pause(0)
+    const done = vi.fn()
+    const stopping = session.stop().then(done)
+    await pause(80)
+    expect(done).not.toHaveBeenCalled()
+    const item = { type: 'user' as const, payload: { text: '질문' }, delivery: 'queue' as const }
+    server.session(S).inbox.push({ id: '질문', ...item })
+    receiving.resolve()
+    expect(await outcome((await handing).delivered)).toBe('retry')
+    await stopping
+    expect(server.session(S).inbox).toEqual([])
+  })
+
+  it('5초 안에 멈추지 않으면 세션을 더 쓰지 않는다', async () => {
+    vi.useFakeTimers()
+    try {
+      server.session(S).running = new AbortController()
+      emit('session.execution.started')
+      emit('session.step.started', { ...M, model: MODEL })
+      void session.stop()
+      await vi.advanceTimersByTimeAsync(4_900)
+      expect(failed).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(200)
+      expect(failed).toHaveBeenCalledOnce()
+      expect(errors()).toMatchObject([{ message: 'OpenCode가 답변을 멈추지 않았습니다.' }])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('멈추는 중에 온 질문은 다 멈춘 뒤에 넘긴다', async () => {
+    server.reply = busy
+    await (
+      await hand([prompt('첫째')])
+    ).delivered
+    const stopping = session.stop()
+    server.reply = (run) => run.text('second')
+    const { delivered } = await hand([prompt('둘째')])
+    await delivered
+    await stopping
+    await until(() => ended.mock.calls.length === 2)
+    const calls = server.calls.map((call) => call.split(' ')[0])
+    expect(calls.lastIndexOf('session.interrupt')).toBeLessThan(calls.lastIndexOf('session.prompt'))
+    expect(log().filter((line) => /^(inserted|ended)/.test(line))).toEqual([
+      'inserted 첫째',
+      'ended cancelled',
+      'inserted 둘째',
+      'ended end_turn'
+    ])
+  })
+
+  it('멈출 때 하위 작업은 두고, 끝낼 때는 손자 작업까지 모두 멈춘다', async () => {
+    server.reply = busy
+    await (
+      await hand([prompt('질문')])
+    ).delivered
+    const child = running('child')
+    const grandchild = running('grandchild')
+    const unrelated = running('unrelated')
+    const job = { kind: 'subagent' as const, sessionID: S, status: 'running' }
+    server.jobs.push({ ...job, id: 'child', childSessionID: 'child' })
+    server.jobs.push({ ...job, id: 'grandchild', sessionID: 'child', childSessionID: 'grandchild' })
+    // 서버가 넣은 결과도 두고 온다. 다음 답변이 읽는다.
+    const item = {
+      type: 'synthetic' as const,
+      payload: { text: '결과' },
+      delivery: 'queue' as const
+    }
+    server.session(S).inbox.push({ id: 'auto', ...item })
+    spawn()
+    await session.stop()
+    expect([child.aborted, grandchild.aborted]).toEqual([false, false])
+    expect([...called('job'), ...called('session.inbox')]).toEqual([])
+    // 멈춘 작업이 남긴 결과로 다시 돌 수 있다
+    let again: AbortSignal | undefined
+    grandchild.addEventListener('abort', () => (again = running('grandchild')))
+    // 하위 작업의 답변은 작업 없이도 다시 돌 수 있다
+    server.jobs.length = 0
+    server.jobs.push({ ...job, id: 'grandchild', sessionID: 'child', childSessionID: 'grandchild' })
+    await session.end()
+    expect([child.aborted, grandchild.aborted, again?.aborted]).toEqual([true, true, true])
+    expect(unrelated.aborted).toBe(false)
+    expect(server.jobs).toEqual([])
+    expect(server.inputs.find(({ name }) => name === 'job.list')).toMatchObject({
+      sessionID: S,
+      descendants: true,
+      status: 'running'
+    })
+  })
+
+  it('쓰던 대화를 열면 남은 답변과 입력을 버린다', async () => {
+    server.session(S).inbox.push({
+      id: 'left',
+      type: 'user',
+      payload: { text: '남은 입력' },
+      delivery: 'queue'
+    })
+    await session.resume()
+    expect(server.session(S).inbox).toEqual([])
+    expect(called('session.inbox.cancel')).toEqual(['session.inbox.cancel left'])
+    expect(log()).toEqual([])
+    expect(failed).not.toHaveBeenCalled()
+  })
+
+  it('끝낸 뒤에는 알리지 않고, 넘긴 입력은 다시 보내지 않게 한다', async () => {
+    server.reply = busy
+    await (
+      await hand([prompt('첫째')])
+    ).delivered
+    const { delivered } = await hand([prompt('둘째')])
+    const count = outputs.length
+    const ending = session.end()
+    expect(await outcome(delivered)).toBe('failed')
+    await ending
+    emit('session.step.started', { ...M, model: MODEL })
+    expect(outputs).toHaveLength(count)
+    // 끝낸 세션의 실패는 다시 알리지 않는다
+    session.fail(new Error('늦은 실패'))
+    expect(failed).not.toHaveBeenCalled()
+  })
+
+  it('끝내는 동안 답변에 들어간 입력은 더 기다리지 않고, 다시 읽지도 않는다', async () => {
+    const { delivered } = await hand([accepted('질문')])
+    const ending = session.end()
+    expect(await outcome(delivered)).toBe('failed')
+    server.reconnect()
+    await until(() => called('session.inbox.cancel').length)
+    deliver('질문')
+    await ending
+    expect(called('message.list')).toEqual([])
+  })
+
+  it('서버가 끝나면 답변의 실패로 한 번 알린다', async () => {
+    server.reply = busy
+    await (
+      await hand([prompt('질문')])
+    ).delivered
+    session.fail(new Error('서버가 끝났습니다.'))
+    session.fail(new Error('또'))
+    expect(errors()).toMatchObject([{ message: '서버가 끝났습니다.' }])
+    expect(log().at(-1)).toBe('ended error')
+    expect(failed).toHaveBeenCalledOnce()
+  })
+})
+
+describe('작업 하나만 멈추기', () => {
+  /** 명령을 백그라운드에서 돌리며 멈출 때까지 도는 하위 작업 둘 */
+  const launch = async (ending = async (): Promise<void> => undefined): Promise<string> => {
+    let one = ''
+    server.reply = async (run) => {
+      if (run.sessionID === S) {
+        // 멈춘 작업의 결과를 받고 또 띄우지는 않는다
+        if (run.texts[0] !== '질문') return
+        one = run.delegate('하나')
+        return void run.delegate('둘')
+      }
+      run.background(`${run.sessionID}의 명령`)
+      await run.until(new Promise(() => undefined)).finally(ending)
+    }
+    await (
+      await hand([prompt('질문')])
+    ).delivered
+    await until(() => server.jobs.length === 4 && ended.mock.calls.length)
+    server.calls.length = 0
+    return one
+  }
+  const stops = (): string[] =>
+    server.calls.filter((call) => /^(job.cancel|session.interrupt)/.test(call))
+  const left = (): string[] => server.jobs.map(({ id }) => id).sort()
+
+  it('시작한 명령이 늦게 멈춰도 그 뒤에 멈추고, 다른 하위 작업은 둔다', async () => {
+    const child = await launch()
+    const running: string[][] = []
+    server.before = async (name) => {
+      if (name === 'job.cancel') await pause(20)
+      if (name === 'session.interrupt') running.push(left())
+    }
+    await session.stopChild(child)
+    expect(running).toEqual([['둘', '둘의 명령', '하나']])
+    expect(stops()).toEqual(['job.cancel 하나의 명령', 'session.interrupt 하나'])
+    expect(left()).toEqual(['둘', '둘의 명령'])
+    expect(server.inputs.findLast(({ name }) => name === 'job.cancel')).toMatchObject({
+      quiet: true
+    })
+  })
+
+  it('답변이 늦게 끝나면 끝날 때까지 기다린다', async () => {
+    const child = await launch(() => pause(150))
+    await session.stopChild(child)
+    expect(server.session('하나').running).toBeUndefined()
+  })
+
+  it('명령이 멈추지 않으면 다시 멈춘다', async () => {
+    const child = await launch()
+    let refused = 5
+    server.before = (name) => {
+      if (name === 'job.cancel' && refused-- > 0) throw refusal('Busy')
+    }
+    await session.stopChild(child)
+    expect(left()).toEqual(['둘', '둘의 명령'])
+  })
+
+  it('서버가 거절하면 그 요청만 실패한다', async () => {
+    const child = await launch()
+    server.before = (name) => {
+      if (name === 'session.interrupt') throw refusal('Busy')
+    }
+    await expect(session.stopChild(child)).rejects.toBeDefined()
+    expect(failed).not.toHaveBeenCalled()
+    server.before = undefined
+  })
+
+  it('모르는 하위 작업이면 서버에 묻지 않는다', async () => {
+    await launch()
+    await session.stopChild('없는')
+    expect(server.calls).toEqual([])
+  })
+})
+
+describe('정책이 풀렸다', () => {
+  it('쉬는 중이면 두고, 답변 중이면 멈춘 뒤 이유를 알리고, 다음 질문은 받는다', async () => {
+    check.mockRejectedValue(new Error('정책이 풀렸습니다.'))
+    emit('config.updated')
+    await until(() => check.mock.calls.length)
+    await pause(20)
+    expect(called('session.interrupt')).toEqual([])
+    server.reply = busy
+    await (
+      await hand([prompt('첫째')])
+    ).delivered
+    spawn()
+    emit('config.updated')
+    await until(() => ended.mock.calls.length)
+    expect(errors()).toMatchObject([{ message: '정책이 풀렸습니다.' }])
+    // 남은 것을 세기 전에 하위 작업까지 먼저 멈춘다
+    const calls = server.calls.slice(server.calls.indexOf('session.prompt 첫째') + 1)
+    expect(calls.slice(0, 2)).toEqual(['session.interrupt ses', 'session.interrupt child'])
+    server.reply = (run) => run.text('second')
+    await (
+      await hand([prompt('둘째')])
+    ).delivered
+    await until(() => ended.mock.calls.length === 2)
+    expect(log().at(-1)).toBe('ended end_turn')
+  })
+})
+
+describe('정책을 확인한다', () => {
+  it('한 번에 하나씩 하고, 다 확인한 뒤에 질문을 넘긴다', async () => {
+    const first = Promise.withResolvers<void>()
+    check.mockReturnValueOnce(first.promise)
+    emit('config.updated')
+    emit('config.updated')
+    const handing = hand([prompt('질문')])
+    await pause(20)
+    expect(check).toHaveBeenCalledOnce()
+    expect(restore).not.toHaveBeenCalled()
+    first.resolve()
+    await (
+      await handing
+    ).delivered
+    expect(check).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('끊긴 뒤 다시 읽기', () => {
+  it('끊긴 사이에 들어간 입력과 요약을 한 번씩 잇는다', async () => {
+    const from = server.now() + 1
+    const at = (offset: number): { created: number } => ({ created: from + offset })
+    const sum = { type: 'compaction', status: 'completed', reason: 'auto' }
+    const { messages } = server.session(S)
+    // 끊기기 전에 알린 요약도 다시 읽힌다
+    emit('session.compaction.started', { reason: 'auto' }, from)
+    emit('session.compaction.ended', { reason: 'auto' })
+    server.disconnect()
+    messages.push(
+      { id: 'sum0', ...sum, time: at(0) },
+      { id: '질문', type: 'user', text: '질문', time: at(1) },
+      { id: 'sum1', ...sum, time: at(2) },
+      { id: 'auto', type: 'synthetic', text: '<결과>', time: at(3) },
+      { id: 'other', type: 'shell', status: 'completed', time: at(4) },
+      { id: 'sum2', ...sum, status: 'running', time: at(5) }
+    )
+    const { delivered } = await hand([accepted('질문')])
+    server.reconnect()
+    expect(await delivered).toEqual(['질문'])
+    await until(() => called('job.list').length)
+    const expected = [
+      'session.compacted',
+      'inserted 질문',
+      'running',
+      'session.compacted',
+      'inserted auto',
+      'running'
+    ]
+    expect(log()).toEqual(expected)
+    emit('session.compaction.ended', { reason: 'auto' })
+    Object.assign(messages.at(-1)!, { status: 'completed' })
+    server.reconnect()
+    await until(() => called('job.list').length === 2)
+    expect(log()).toEqual([...expected, 'session.compacted'])
+  })
+
+  it('끊긴 사이에 서버가 넣은 결과가 기다리고 있으면, 답변에 들어갈 때 보인다', async () => {
+    server.disconnect()
+    const payload = { text: '<결과>' }
+    server.session(S).inbox.push({ id: 'auto', type: 'synthetic', payload, delivery: 'queue' })
+    server.reconnect()
+    await until(() => called('job.list').length)
+    expect(log()).toEqual([])
+    deliver('auto')
+    await until(() => log().length)
+    expect(log()).toEqual(['inserted auto', 'running'])
+  })
+
+  it('비정상 종료로 끝이 적히지 않은 앞 답변은 읽지 않는다', async () => {
+    const time = { created: Date.now() - 1_000 }
+    server.session(S).messages.push({ id: 'old', type: 'synthetic', text: '옛것', time })
+    server.reconnect()
+    await until(() => called('job.list').length)
+    expect(log()).toEqual([])
+  })
+
+  it('대기 목록에 남은 입력은 그대로 기다리고, 어디에도 없는 입력은 돌려준다', async () => {
+    server.disconnect()
+    const lost = await hand([prompt('없음', { send: async () => undefined })])
+    const kept = await hand([prompt('남음', { send: async () => undefined })])
+    const item = { type: 'user' as const, payload: { text: '남음' }, delivery: 'queue' as const }
+    server.session(S).inbox.push({ id: '남음', ...item })
+    server.reconnect()
+    expect(await outcome(lost.delivered)).toBe('retry')
+    emit('session.inbox.delivered', { inboxID: '남음' })
+    expect(await outcome(kept.delivered)).toBe('답변')
+  })
+
+  it('앞 답변의 끝까지만, 여러 쪽이면 이어서 읽는다', async () => {
+    const list = vi.fn()
+    const time = 4_000_000_000_000
+    const message = (id: string, created: number, extra: object = {}): object => ({
+      id,
+      type: 'synthetic',
+      text: id,
+      time: { created },
+      ...extra
+    })
+    const idle = { type: 'idle', outcome: 'succeeded' }
+    list.mockResolvedValue({ data: [], cursor: {} })
+    list
+      .mockResolvedValueOnce({
+        data: [message('나', time + 3), message('가', time + 1)],
+        cursor: { next: 'more' }
+      })
+      .mockResolvedValueOnce({
+        data: [message('같은 때', time), message('앞의 끝', time, idle), message('옛것', time - 1)],
+        cursor: { next: 'never' }
+      })
+    await session.end()
+    outputs = []
+    await open({ message: { ...server.client.message, list } } as Partial<OpenCodeClient>)
+    // 앞 답변이 `time`에 끝났다
+    emit('session.execution.succeeded', {}, time)
+    server.reconnect()
+    await until(() => called('job.list').length)
+    expect(log()).toEqual(['같은 때', '가', '나'].flatMap((id) => [`inserted ${id}`, 'running']))
+    expect(list.mock.calls.map(([input]) => input)).toEqual([
+      { sessionID: S, limit: 200, order: 'desc' },
+      { sessionID: S, limit: 200, cursor: 'more' }
+    ])
+  })
+
+  it('끊긴 사이에 끝난 답변들을 차례로 끝낸다', async () => {
+    const created = (): { created: number } => ({ created: server.now() })
+    const turn = (id: string, outcome: string): never[] =>
+      [
+        { id, type: 'synthetic', text: id, time: created() },
+        { id: `${id}-끝`, type: 'idle', outcome, time: created() }
+      ] as never[]
+    server.disconnect()
+    server.session(S).messages.push(...turn('하나', 'succeeded'), ...turn('둘', 'interrupted'))
+    server.reconnect()
+    await until(() => ended.mock.calls.length === 2)
+    expect(log()).toEqual([
+      'inserted 하나',
+      'running',
+      'ended end_turn',
+      'inserted 둘',
+      'running',
+      'ended end_turn'
+    ])
+  })
+
+  it('끊긴 사이에 시작한 하위 작업도 찾아 글과 요청과 작업을 맞춘다', async () => {
+    server.disconnect()
+    const created = server.now()
+    const time = { created: created + 1, ran: created + 1 }
+    const state = { status: 'running', input: {}, metadata: { sessionID: 'child' } }
+    const call = { type: 'tool', id: 'c1', name: 'subagent', state, time }
+    server.session(S).messages.push({ ...message('m1', created), content: [call] })
+    const sum = { id: 'sum', type: 'compaction', status: 'completed', reason: 'auto' }
+    const text = { type: 'text', text: '하위의 글' }
+    server
+      .session('child')
+      .messages.push(
+        { ...sum, time: { created: created + 2 } },
+        { ...message('cm1', created + 3), content: [text] }
+      )
+    server.permissions.push({
+      id: 'p1',
+      sessionID: 'child',
+      action: 'shell',
+      resources: [],
+      source: { type: 'tool', id: 'x' }
+    })
+    server.jobs.push({
+      id: 'child',
+      kind: 'subagent',
+      sessionID: S,
+      childSessionID: 'child',
+      status: 'running',
+      description: '맡긴 일'
+    })
+    running('child')
+    server.reconnect()
+    await until(() => ask.mock.calls.length)
+    expect(ask.mock.calls[0][1]).toEqual({ child: 'c1', toolCallId: 'child:x' })
+    await until(() => log().includes('task started running'))
+    // 하위 작업의 요약은 대화의 것으로 보이지 않는다
+    expect(log().filter((line) => !line.startsWith('background'))).toEqual([
+      'tool c1',
+      '(하위) text 하위의 글',
+      '(하위) message.completed',
+      'task started running'
+    ])
+    // 도는 하위 작업이 있으므로 새로 넣은 지시문도 남아 있어야 한다
+    await until(() => called('session.active').length)
+    await hand([prompt('질문')], 'SESSION').then(({ delivered }) => delivered)
+    await until(() => ended.mock.calls.length)
+    server.job({ ...server.jobs[0], status: 'completed' })
+    await pause(20)
+    expect(server.session(S).entries.size).toBe(1)
+  })
+})

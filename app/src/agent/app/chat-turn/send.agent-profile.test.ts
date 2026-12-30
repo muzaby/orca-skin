@@ -278,6 +278,10 @@ describe('Work profile production send wiring', () => {
         expect(sendMessage.mock.calls[0]![0].extensions.systemPromptAppend).not.toContain(
           'Claude private instructions'
         )
+        expect(sendMessage.mock.calls[0]![0].extensions.systemPromptParts).toEqual({
+          shared: expect.stringMatching(/\n\nOpenCode isolated instructions$/),
+          session: ''
+        })
         expect(claudeSend).not.toHaveBeenCalled()
         if (recovery) {
           expect(sendMessage.mock.calls[0]![0]).toMatchObject({
@@ -345,9 +349,10 @@ describe('Work profile production send wiring', () => {
             expect(ext.systemPromptAppend?.includes('<work_instructions>')).toBe(kind === 'work')
             if (kind === 'work') {
               expect(ext.systemPromptAppend).toContain(resolveAgentProfile('work').instructions)
-              expect(ext.systemPromptAppend).toContain(
-                `Final ordinary output directory: ${join(cwd, 'outputs')}`
-              )
+              const output = `Final ordinary output directory: ${join(cwd, 'outputs')}`
+              expect(ext.systemPromptAppend).toContain(output)
+              expect(ext.systemPromptParts?.session).toContain(output)
+              expect(ext.systemPromptParts?.shared).not.toContain(output)
             }
           }
           expect(current.supervisor.releaseChain).toHaveBeenCalledWith('lease')

@@ -601,8 +601,8 @@ interface ConfigManager {
 
 - 연결: 어댑터 채널(`LiveTurn`)은 SDK `agent()` 앱을 `agent` 로 갖는다. 앱은 `app/src/agent/adapters/common/acp-agent-app.ts` 가 만들고, 세션 처리기는 `app/src/agent/features/sessions/acp-channel.ts` 의 `client()` 앱으로 채널마다 한 번 연결한다(같은 프로세스). 처리기의 요청(`session/prompt`·`session/cancel`·설정·작업 취소·`session/close`)과 채널의 갱신·사용자 응답 요청이 모두 이 연결로 오가고, 낸 차례가 받는 차례다.
 - 배달: SDK 는 메시지마다 이벤트 루프 작업 하나로 배달하고 `initialize` 전에는 다른 메시지를 받지 않는다. 채널은 그 전에 낸 것을 모았다가 초기화 뒤 보낸다. 연결은 값을 복사하고 모르는 칸을 지우며, 형식이 틀린 갱신을 버린다.
-- 내리기: 처리기는 `LiveTurn.close()` 로 하네스를 닫고 `session/close` 의 답을 받은 뒤 프레임을 끝내고 연결 종료를 기록한다 — 채널이 닫으며 낸 갱신·사실이 먼저다. 다음 채널과 앱 종료는 그 뒤다(`retired()`).
-- 중단: `session/cancel` 알림에 이어 확장 요청 `_com.orcinus-orca/session/cancel_result`(남은 입력·실패)와 `_com.orcinus-orca/delivered`(그때까지 낸 것이 닿음)를 보낸다. 멈춘 턴은 `delivered` 의 답으로 끝난다.
+- 내리기: 처리기는 `LiveTurn.close()` 로 하네스를 닫고 `session/close` 의 답을 받은 뒤 프레임을 끝내고 연결 종료를 기록한다 — 채널이 닫으며 낸 갱신·사실이 먼저다. 어댑터의 `close` 가 약속을 돌려주면 그것이 끝난 뒤에 답한다. 다음 채널과 앱 종료는 그 뒤다(`retired()`).
+- 중단: `session/cancel` 알림에 이어 확장 요청 `_com.orcinus-orca/session/cancel_result`(남은 입력·실패)와 `_com.orcinus-orca/delivered`(그때까지 낸 것이 닿음)를 보낸다. 어댑터가 `delivered` 를 주면 그 약속이 끝난 뒤, 곧 답변이 실제로 멈춘 뒤에 답한다. 멈춘 턴은 `delivered` 의 답으로 끝난다.
 - 오류: 연결은 코드·메시지·데이터만 옮긴다(`app/src/agent/adapters/common/acp-port.ts`). 넘기지 못한 입력은 어댑터의 분류를 `com.orcinus-orca/error` 로 싣고, 턴 조정자가 그 분류로 창 오류와 재시도를 정한다.
 - 수명 기계: `app/src/agent/adapters/common/acp-lifecycle.ts` — 삽입 1회(`user_message`)·foreground 상태(`state_update`)·cancel·닫기 규칙의 단일 자리.
 - 하네스 대응: Claude `app/src/agent/adapters/claude/acp-signals.ts` · OpenCode `app/src/agent/adapters/opencode/v1/acp-signals.ts`(하네스 신호 → 수명 신호). 두 대응은 같은 수명 기계를 쓴다.

@@ -8,7 +8,8 @@
 //
 // ── 종료 중 판정 ────────────────────────────────────────────────────────────────────────
 // 모든 종료 경로(트레이 '종료'·업데이트 설치·`window-all-closed`)는 `app.quit()` → `before-quit`
-// 을 지난다. 그 뒤의 닫기와 OS 세션 종료(`session-end`) 뒤의 닫기는 숨기지 않는다. 플래그는
+// 을 지난다. 그 뒤의 닫기와 OS 세션 종료(`session-end`) 뒤의 닫기는 숨기지 않는다. 세션이 끝날 때
+// Windows 는 `before-quit` 을 보내지 않으므로 여기서 종료를 시작한다. 플래그는
 // 되돌리지 않는다 — `before-quit` 을 취소하는 유일한 리스너(`registerNativeSettingsQuit`)가
 // 드레인 뒤 항상 `app.quit()` 을 다시 부른다.
 //
@@ -97,6 +98,7 @@ export function installTrayResidency<M>(deps: TrayResidencyDeps<M>): {
       if (!resident) return
       win.on('session-end', () => {
         quitting = true
+        deps.app.quit()
       })
       win.on('close', (event) => {
         if (quitting) return

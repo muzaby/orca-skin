@@ -176,8 +176,10 @@ export interface AcpAgentHandlers {
   cancelToolCall?(request: AcpCancelToolCallRequest): Promise<AcpCancelToolCallResponse>
   /** Orcinus orca 확장 `tool_call/background`(ADR-025). */
   backgroundToolCall?(request: OoBackgroundToolCallRequest): Promise<OoBackgroundToolCallResponse>
-  /** `session/close` — 채널을 닫는다(멱등). */
-  close(): void
+  /** `delivered` — 앞서 낸 갱신과 응답이 모두 나간 뒤에 답한다. 멈추는 중이면 멈춘 결과까지 나간 뒤다. 없으면 바로 답한다. */
+  delivered?(): Promise<void>
+  /** `session/close` — 채널을 닫는다(멱등). 약속을 돌려주면 다 닫힌 뒤에 답한다. */
+  close(): void | Promise<void>
 }
 
 const invalidParams = (): AcpPortError =>
@@ -235,10 +237,13 @@ export function acpAgentApp(output: AcpAgentChannelOutput, handlers: AcpAgentHan
     .onRequest(
       OO_DELIVERED,
       (params) => params,
-      () => ({})
+      async () => {
+        await handlers.delivered?.()
+        return {}
+      }
     )
-    .onRequest(methods.agent.session.close, () => {
-      handlers.close()
+    .onRequest(methods.agent.session.close, async () => {
+      await handlers.close()
       return {}
     })
     .onConnect((connection) => output.attach(connection))

@@ -90,7 +90,8 @@ export interface SessionAdapter {
     env?: Record<string, string>
     providerSettings?: ResolvedHarnessSettings
   }): Promise<import('../../../shared/composer-catalog').ComposerCatalogLease>
-  close?(): void
+  /** 앱이 꺼진다. 하네스가 멈출 때까지 기다려야 하면 약속을 돌려준다. */
+  close?(): void | Promise<void>
   recoverSession?(
     request: NativeHistoryRequest
   ): Promise<{ sessionId: string; freshStart: boolean }>

@@ -1,8 +1,12 @@
 import type { OpenCodeClient, OpenCodeEvent } from './client'
 import { getLogger } from '../../../../node/infra/log/registry'
 
-type Messages = Awaited<ReturnType<OpenCodeClient['message']['list']>>['data']
-export type OpenCodeAssistantMessage = Extract<Messages[number], { type: 'assistant' }>
+export type OpenCodeMessage = Awaited<ReturnType<OpenCodeClient['message']['list']>>['data'][number]
+export type OpenCodeAssistantMessage = Extract<OpenCodeMessage, { type: 'assistant' }>
+export type OpenCodeToolPart = Extract<
+  OpenCodeAssistantMessage['content'][number],
+  { type: 'tool' }
+>
 
 export interface OpenCodeTextPart {
   messageID: string
@@ -34,11 +38,20 @@ export class OpenCodeTextFeed {
 
   constructor(
     private readonly deps: {
-      /** 지금 답변의 assistant 메시지를 오래된 것부터 */
-      read(): Promise<readonly OpenCodeAssistantMessage[]>
+      /** 지금 답변의 메시지를 오래된 것부터 */
+      read(): Promise<readonly OpenCodeMessage[]>
       emit(part: OpenCodeTextPart, text: string): void
+      /** 본문 하나가 끝났다. 다시 읽을 때마다 같은 것이 또 온다. */
+      ended?(part: OpenCodeTextPart, text: string): void
+      /** 다시 읽은 것 중 본문이 아닌 것. 본문과 함께 적힌 차례로 온다. */
+      other?(message: OpenCodeMessage, tool?: OpenCodeToolPart): void
     }
   ) {}
+
+  /** 다시 읽는 중. 이때 온 다른 이벤트는 `settled()` 뒤에 다뤄야 차례가 맞는다. */
+  get busy(): boolean {
+    return this.reading !== undefined
+  }
 
   /** 본문 이벤트가 아니면 false. 다시 읽는 동안 온 것은 모아 두었다가 순서대로 처리한다. */
   apply(event: OpenCodeEvent): boolean {
@@ -95,14 +108,19 @@ export class OpenCodeTextFeed {
     for (const event of this.held.splice(0)) this.handle(event)
   }
 
-  private snapshot(message: OpenCodeAssistantMessage): void {
+  private snapshot(message: OpenCodeMessage): void {
+    if (this.closed) return
+    if (message.type !== 'assistant') return this.deps.other?.(message)
     const counts = { text: 0, reasoning: 0 }
-    for (const item of message.content) {
-      if (item.type !== 'text' && item.type !== 'reasoning') continue
+    const done = message.finish ?? message.error
+    message.content.forEach((item, index) => {
+      if (item.type === 'tool') return this.deps.other?.(message, item)
       const ordinal = counts[item.type]++
       const part = this.part({ messageID: message.id, kind: item.type, ordinal }, true)
       if (part.behind) this.complete(part, item.text)
-    }
+      if (done || index < message.content.length - 1) this.end(part, item.text)
+    })
+    this.deps.other?.(message)
   }
 
   private handle(event: OpenCodeEvent): void {
@@ -115,8 +133,11 @@ export class OpenCodeTextFeed {
       { messageID: data.assistantMessageID, kind, ordinal: data.ordinal },
       step === 'delta'
     )
-    if (step === 'ended') this.complete(part, (data as { text: string }).text)
-    else if (step === 'delta') {
+    if (step === 'ended') {
+      const { text } = data as { text: string }
+      this.complete(part, text)
+      this.end(part, text)
+    } else if (step === 'delta') {
       if (part.behind) this.timer ??= setTimeout(() => this.read(), REREAD_MS)
       else this.send(part, (data as { delta: string }).delta)
     }
@@ -139,5 +160,9 @@ export class OpenCodeTextFeed {
     if (!text || this.closed) return
     part.sent += text
     this.deps.emit({ messageID: part.messageID, kind: part.kind, ordinal: part.ordinal }, text)
+  }
+
+  private end({ messageID, kind, ordinal }: Part, text: string): void {
+    if (!this.closed) this.deps.ended?.({ messageID, kind, ordinal }, text)
   }
 }

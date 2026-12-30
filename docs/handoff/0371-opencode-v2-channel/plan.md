@@ -753,14 +753,14 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | `docs/handoff/0371-opencode-v2-channel/prototype.patch`를 현재 트리(0370 PASS 뒤)에 충돌 없이 적용(생산 25 · UT 18 · 배치 규칙 1 · workflow 2 · 문서 3). 보호 시험 원본 10개를 `gate.json` 사본 위치에 바이트 그대로 복사했고 기존 6개(0370 5 + 0340 1)도 원본과 바이트 동일함을 확인. `npm run lint --fix`가 건드린 무관 파일 11개는 복원했다. |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS** · 573 s / 600 s · 보호 시험 16/16 동일 · pair 11/11 통과(VP-06 64 · VP-07 70 · VP-08 71 · VP-09 78 · VP-10 64 · VP-03 8 · VP-04 1 · VP-05 fail 0 · VP-02 27 · VP-11 92 passed/1 skipped · VP-01 71) · 변이 151개(red 151 · green 0 · SKIP 0) · 찾은 것 없음. |
+| 설계 대비 차이 | 해당 없음 — `prototype.patch`가 0370 구현 트리 위에 충돌 없이 적용되었고 등록 변이·핵심 자리 18곳 모두 일치했다. |
+| Product/UX 파생 검토 | 앱에 아직 연결하지 않으므로(D-101) 현재 화면에서 달라지는 것은 Windows 로그아웃·종료 시 `session-end`가 앱 종료를 시작하는 것 하나뿐이다(D-208). 하위 작업 개별 중단 버튼(D-212)은 '화면' handoff 몫이다. 실패 문구·거부·정책 해제 경로는 Part I §5 상태표를 따른다. |
+| 발견 | `check-product-naming.mjs`가 unstaged 상태의 삭제 파일(`.github/workflows/opencode-2x-channel-reference.yml`)에 대해 `ENOENT`를 냈다 — `git rm`으로 스테이징한 뒤 3305파일 OK. 기존 환경의 `npm run lint --fix`가 범위 밖 테스트 11개에 포맷을 적용해 `git checkout`으로 복원했다. |
 
-- 테스트 파일 규칙:
-- CI:
+- 테스트 파일 규칙: 보호 사본 10개는 원본 그대로, UT 18개는 `prototype.patch` 기준 그대로 적용. `check-test-budgets.mjs`(18 real-git suites ok · all budget sites scaled) 통과.
+- CI: 로컬 확인 — `npm run lint`(0 errors · 20 existing warnings) · `npm run typecheck`(node · web · test 통과) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-product-naming.mjs` OK(3305파일 · 허용 7항목) · `check-migrations-appendonly.mjs` ok · 0370 실제 CLI 회귀 `node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-server.cli.integration.test.ts` 13/13 통과(67.6 s). `ci.yml`과 `opencode-2x-windows.yml`은 push 뒤 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
 ---

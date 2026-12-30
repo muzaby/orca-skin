@@ -116,6 +116,11 @@ export interface TurnExtensions {
   // SDK 기본 시스템 프롬프트 뒤에 append 할 중립 텍스트 (구조화 헤더 # orcinus-orca/# User/# Project;
   // 프로젝트 name·지침은 # Project 섹션 안에 포맷화 — ExtensionBuilder 가 system-header 로 조립).
   systemPromptAppend?: string
+  /**
+   * `systemPromptAppend`를 둘로 나눈 것. `shared`는 모든 대화에 같고 `session`은 대화마다 다르다. 대화에 넣은 지시문이
+   * 터미널에 남는 하네스가 나누어 쓴다.
+   */
+  systemPromptParts?: { shared: string; session: string }
 }
 
 // 장수명 채널에 이어붙이는 후속 턴 계약 — content 를 입력 채널로 push 한다. 모델·권한 모드·effort·

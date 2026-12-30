@@ -105,10 +105,10 @@ export class AdapterRegistry {
     return this.adapters.get(this.active) ?? null
   }
 
-  close(): void {
+  async close(): Promise<void> {
     this.closed = true
     this.listeners.clear()
-    for (const adapter of this.adapters.values()) adapter.close?.()
+    await Promise.all([...this.adapters.values()].map((adapter) => adapter.close?.()))
   }
 
   getActiveId(): Backend | null {

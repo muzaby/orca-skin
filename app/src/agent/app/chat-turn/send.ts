@@ -216,21 +216,30 @@ export async function handleChatSend(
   let outputFiles: TurnExtensions['outputFiles']
   const withOutputs = (baseExtensions: TurnExtensions): TurnExtensions => {
     const instructions = ctx.settings.getAll().harnesses?.[activeAdapter.id]?.instructions
+    const { systemPromptParts } = baseExtensions
     const extensions = instructions
       ? {
           ...baseExtensions,
           systemPromptAppend: [baseExtensions.systemPromptAppend, instructions]
             .filter(Boolean)
-            .join('\n\n')
+            .join('\n\n'),
+          ...(systemPromptParts && {
+            systemPromptParts: {
+              ...systemPromptParts,
+              shared: `${systemPromptParts.shared}\n\n${instructions}`
+            }
+          })
         }
       : baseExtensions
-    return outputFiles
-      ? {
-          ...extensions,
-          outputFiles,
-          systemPromptAppend: `${extensions.systemPromptAppend ?? ''}\nFinal ordinary output directory: ${outputFiles.directory} (the Orcinus orca-specific orcinus-orca folder under the OS user temporary directory). Use this exact absolute path in file operations and final Markdown links.`
-        }
-      : extensions
+    if (!outputFiles) return extensions
+    const output = `\nFinal ordinary output directory: ${outputFiles.directory} (the Orcinus orca-specific orcinus-orca folder under the OS user temporary directory). Use this exact absolute path in file operations and final Markdown links.`
+    const parts = extensions.systemPromptParts
+    return {
+      ...extensions,
+      outputFiles,
+      systemPromptAppend: `${extensions.systemPromptAppend ?? ''}${output}`,
+      ...(parts && { systemPromptParts: { ...parts, session: `${parts.session}${output}` } })
+    }
   }
   const acquired = supervisor.acquireChain({
     agentKind,

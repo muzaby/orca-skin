@@ -852,7 +852,7 @@ export class AgentBootstrap implements HostAssembly {
     this.closeComposerCatalog?.()
     this.preparedMcpResources?.close()
     this.projectResourceSync?.close()
-    this.registry.close()
+    const harnesses = this.registry.close()
     this.titles?.dispose()
     for (const controller of this.shellRuns.values()) controller.abort()
     const supervisor = this.supervisor
@@ -876,7 +876,7 @@ export class AgentBootstrap implements HostAssembly {
     }
     this.pendingMessages?.disposeAll()
     this.activity?.dispose()
-    await supervisor?.retired()
+    await Promise.all([harnesses, supervisor?.retired()])
   }
 
   // 앱 종료(AC32′) — 런타임 정지 → 저장 스트림 비움. 데이터 호스트는 이 뒤에 내려간다.

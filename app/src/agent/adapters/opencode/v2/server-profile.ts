@@ -12,7 +12,31 @@ export const OPENCODE_POLICIES = [
   { action: AUTO, resource: 'todowrite:*', effect: 'allow' }
 ] as const
 
-export interface OpenCodePolicyFile {
+/** 켤 내장 도구(0369 §9). 버전이 오르며 도구가 늘어도 모델에는 이 목록만 보인다. */
+const TOOLS = [
+  'shell',
+  'read',
+  'edit',
+  'write',
+  'patch',
+  'glob',
+  'grep',
+  'skill',
+  'subagent',
+  'webfetch',
+  'question',
+  'todo',
+  'input.repair'
+]
+const PLUGINS = [
+  '-opencode.tool.*',
+  '-opencode.tools',
+  '-opencode.tools.*',
+  ...TOOLS.map((name) => `opencode.tool.${name}`)
+]
+
+/** 앱이 만들어 서버에 경로로 넘기는 파일 */
+export interface OpenCodeFile {
   path: string
   content: string
 }
@@ -21,7 +45,9 @@ export interface OpenCodeServerProfile {
   key: string
   cwd: string
   environment: NodeJS.ProcessEnv
-  policy?: OpenCodePolicyFile
+  policy?: OpenCodeFile
+  /** 모든 대화에 똑같이 넣는 지시문 */
+  instructions?: OpenCodeFile
 }
 
 /** Windows의 환경 변수 이름은 대소문자를 가리지 않는다. */
@@ -44,7 +70,15 @@ export function openCodePathKey(path: string, platform = process.platform): stri
   return platform === 'win32' ? value.toLowerCase() : value
 }
 
-function serverConfig(config: Record<string, unknown> | undefined): string {
+function serverConfig(
+  config: Record<string, unknown> | undefined,
+  instructions: OpenCodeFile | undefined
+): string {
+  /** 엔진 설정에 적힌 목록. 앱이 정한 것을 그 뒤에 둔다. 뒤에 적은 것이 이긴다. */
+  const own = (name: string): unknown[] => {
+    const value = config?.[name]
+    return Array.isArray(value) ? value : []
+  }
   return JSON.stringify({
     ...config,
     // 예전에 저장한 제공자 설정에 남은 1.x 플러그인 선언
@@ -53,14 +87,17 @@ function serverConfig(config: Record<string, unknown> | undefined): string {
     snapshots: false,
     automations: false,
     experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },
-    policies: OPENCODE_POLICIES
+    policies: OPENCODE_POLICIES,
+    // 다른 도구를 코드로 부르는 도구. 목록으로는 꺼지지 않는다.
+    permissions: [...own('permissions'), { action: 'execute', resource: '*', effect: 'deny' }],
+    plugins: [...own('plugins'), ...PLUGINS],
+    instructions: [...own('instructions'), ...(instructions ? [instructions.path] : [])]
   })
 }
 
-function policyFile(directory: string): OpenCodePolicyFile {
-  const content = `${JSON.stringify({ policies: OPENCODE_POLICIES }, null, 2)}\n`
+function appFile(directory: string, name: string, type: string, content: string): OpenCodeFile {
   const digest = createHash('sha256').update(content).digest('hex').slice(0, 16)
-  return { path: join(directory, `policy-${digest}.json`), content }
+  return { path: join(directory, `${name}-${digest}.${type}`), content }
 }
 
 export function openCodeServerProfile(options: {
@@ -70,7 +107,9 @@ export function openCodeServerProfile(options: {
   config?: Record<string, unknown>
   env?: Readonly<Record<string, string>>
   cwd?: string
+  instructions?: string
 }): OpenCodeServerProfile {
+  const { dataDirectory } = options
   const environment: NodeJS.ProcessEnv = { ...process.env, ...options.env }
   const source = resolve(options.cwd || homedir())
   let relativeXdg = false
@@ -87,9 +126,13 @@ export function openCodeServerProfile(options: {
     else if (PATHS.includes(name)) environment[key] = resolve(source, value)
   }
   // 프로젝트 설정보다 먼저 읽히는 자리다. 사용자가 이미 쓰고 있으면 그대로 둔다.
-  const policy = userConfig ? undefined : policyFile(options.dataDirectory)
+  const policies = `${JSON.stringify({ policies: OPENCODE_POLICIES }, null, 2)}\n`
+  const policy = userConfig ? undefined : appFile(dataDirectory, 'policy', 'json', policies)
   if (policy) environment.OPENCODE_CONFIG = policy.path
-  environment.OPENCODE_CONFIG_CONTENT = serverConfig(options.config)
+  const instructions = options.instructions
+    ? appFile(dataDirectory, 'instructions', 'md', options.instructions)
+    : undefined
+  environment.OPENCODE_CONFIG_CONTENT = serverConfig(options.config, instructions)
   const cwd = relativeXdg ? source : homedir()
   return {
     key: harnessEnvFingerprint({
@@ -101,12 +144,13 @@ export function openCodeServerProfile(options: {
     }),
     cwd,
     environment,
-    policy
+    policy,
+    instructions
   }
 }
 
 /** 이름이 내용으로 정해지므로 떠 있는 서버가 쓰는 파일은 바뀌지 않는다. 고쳐진 파일은 되돌린다. */
-export async function writeOpenCodePolicy({ path, content }: OpenCodePolicyFile): Promise<void> {
+export async function writeOpenCodeFile({ path, content }: OpenCodeFile): Promise<void> {
   if ((await readFile(path, 'utf8').catch(() => undefined)) === content) return
   await mkdir(dirname(path), { recursive: true })
   const temporary = `${path}.${randomUUID()}.tmp`

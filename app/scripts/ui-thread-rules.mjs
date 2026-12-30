@@ -542,6 +542,28 @@ export const SYNC_REGISTRY = [
 
 const STAGED_REASON =
   'OpenCode 2.x 교체를 나누어 넣는 중 — 전환 handoff(0369)가 진입점에 잇고 이 등록을 지운다'
+const OPENCODE_V2 = [
+  'adapter',
+  'approval',
+  'background',
+  'channel',
+  'choice',
+  'cli',
+  'client',
+  'descriptor',
+  'errors',
+  'event-hub',
+  'events',
+  'folders',
+  'mcp-exclusion',
+  'policy',
+  'server',
+  'server-profile',
+  'session',
+  'text-feed',
+  'tools',
+  'wait-phase'
+]
 const FORK_EXTENSION_REASON =
   '포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다'
 const TOOLING_REASON = '시험 전용 헬퍼(파일 머리 주석) — 런타임 경로에서 부르지 않는다'
@@ -669,41 +691,11 @@ export const ALLOWED = {
   // (m) 진입점에서 닿지 않는 프로덕션 파일의 등록 표 (0340 D-007).
   m: {
     unreached: [
-      {
-        file: 'src/agent/adapters/opencode/v2/cli.ts',
+      ...OPENCODE_V2.map((name) => ({
+        file: `src/agent/adapters/opencode/v2/${name}.ts`,
         kind: 'staged',
         reason: STAGED_REASON
-      },
-      {
-        file: 'src/agent/adapters/opencode/v2/client.ts',
-        kind: 'staged',
-        reason: STAGED_REASON
-      },
-      {
-        file: 'src/agent/adapters/opencode/v2/event-hub.ts',
-        kind: 'staged',
-        reason: STAGED_REASON
-      },
-      {
-        file: 'src/agent/adapters/opencode/v2/folders.ts',
-        kind: 'staged',
-        reason: STAGED_REASON
-      },
-      {
-        file: 'src/agent/adapters/opencode/v2/server-profile.ts',
-        kind: 'staged',
-        reason: STAGED_REASON
-      },
-      {
-        file: 'src/agent/adapters/opencode/v2/server.ts',
-        kind: 'staged',
-        reason: STAGED_REASON
-      },
-      {
-        file: 'src/agent/adapters/opencode/v2/text-feed.ts',
-        kind: 'staged',
-        reason: STAGED_REASON
-      },
+      })),
       {
         file: 'src/data/features/auth/specs/credential.ts',
         kind: 'fork-extension',
@@ -1128,6 +1120,28 @@ export const ALLOWED = {
         file: 'scripts/e2e/opencode-v2-server.cli.integration.test.ts',
         reason:
           '실제 OpenCode 2.x CLI 통합 — 서버 시작·종료·정책·이벤트 연결·폴더·MCP 대기 실측(0370 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-port.cli.integration.test.ts',
+        reason:
+          '실제 OpenCode 2.x CLI 통합 — 질문·답변 내용·멈추기·지시문·설정 옵션 실측(0371 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-permission.cli.integration.test.ts',
+        reason: '실제 OpenCode 2.x CLI 통합 — 금지·승인·정책 되돌리기 실측(0371 AT-02)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts',
+        reason: '실제 OpenCode 2.x CLI 통합 — 멈추기·비정상 종료·연결 끊김 실측(0371 AT-03)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-subtask.cli.integration.test.ts',
+        reason:
+          '실제 OpenCode 2.x CLI 통합 — 하위 작업 멈추기·끝내기·백그라운드 결과 실측(0371 AT-03)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-channel.testfixture.ts',
+        reason: '위 네 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
       },
       {
         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',

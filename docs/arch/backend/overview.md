@@ -61,7 +61,7 @@ Electron App
 │   │   ├── data-host/          # 데이터 호스트 조립 — DB·설정·비밀·인증 · 저장 스트림 수신 · 세션 이력 페이지·갱신
 │   │   ├── agent-host/         # 에이전트 호스트 조립 — 어댑터·턴·버스 구독 순서 SSOT · 저장 스트림 송신
 │   │   ├── host-process.ts     # 두 호스트 공용 시작 순서(환경 → 로그 → 멈춤 계측 → 전송 → 조립)
-│   │   ├── tray-residency.ts   # Windows 트레이 상주 — 창 닫기=숨김 판정 · 트레이 메뉴(열기·종료, uiLocale) · 종료 중 통과
+│   │   ├── tray-residency.ts   # Windows 트레이 상주 — 창 닫기=숨김 판정 · 트레이 메뉴(열기·종료, uiLocale) · 종료 중 통과 · 로그아웃과 Windows 종료 때 앱 종료 시작
 │   │   ├── chat-turn/          # 턴 셋업 (0179 분해, 목록은 디렉토리가 진실) — index(배럴·IPC 등록) ·
 │   │   │                       #   send(순서) · admission/turn-context/continuation(순수 판정·조립) ·
 │   │   │                       #   resolve-turn · runtime-entry · respawn-inputs(최초/연속 턴 공용 respawn 입력) ·

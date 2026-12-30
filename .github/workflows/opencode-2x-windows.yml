@@ -51,7 +51,7 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Real CLI tests
-        run: node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-server.cli.integration.test.ts
+        run: node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-
 
       - name: Adapter tests
         if: always()

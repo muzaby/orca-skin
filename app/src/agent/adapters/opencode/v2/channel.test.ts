@@ -1,0 +1,539 @@
+import { pathToFileURL } from 'node:url'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { reportError } from '../../../../node/infra/error-report'
+import { acpChildSession } from '../../common/acp-content'
+import { acpClassifiedError, acpPromptUnsent } from '../../common/acp-port'
+import type { TurnRequest } from '../../common/turn'
+import { openCodeChannel, type OpenCodeConnection, type OpenCodeMcp } from './channel'
+import { converse, pause, until, type Conversation } from './conversation.testfixture'
+import { FakeOpenCode, transport } from './fake-server.testfixture'
+
+vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
+
+let server: FakeOpenCode
+let conversations: Conversation[]
+beforeEach(() => {
+  server = new FakeOpenCode()
+  conversations = []
+})
+afterEach(async () => {
+  server.before = undefined
+  await Promise.all(conversations.map((conversation) => conversation.close()))
+  vi.clearAllMocks()
+})
+
+interface Options {
+  mcp?: OpenCodeMcp
+  instructions?: string
+  autoApprove?: boolean
+  connect?: () => Promise<OpenCodeConnection>
+}
+const connection = async (mcp?: OpenCodeMcp): Promise<OpenCodeConnection> => {
+  const lease = await server.servers.acquire({ engine: 'mock', cwd: '/work' })
+  const folder = await lease.folders.acquire('/work')
+  const { directory } = folder
+  return { ...lease, directory, mcp, ready: (signal) => folder.ready(signal) }
+}
+function open(extra: Partial<TurnRequest> = {}, options: Options = {}): Conversation {
+  const { mcp, instructions, autoApprove = false } = options
+  const channel = openCodeChannel(
+    { sessionId: null, text: '', cwd: '/work', extensions: { skills: [] }, ...extra },
+    {
+      connect: options.connect ?? (() => connection(mcp)),
+      instructions,
+      autoApprove: () => autoApprove
+    }
+  )
+  const conversation = converse(channel, () => 'allow_once')
+  conversations.push(conversation)
+  return conversation
+}
+const sent = (name: string): Record<string, unknown>[] =>
+  server.inputs.filter((input) => input.name === name || String(input.name) === name)
+const prompts = (): Record<string, unknown>[] => sent('session.prompt')
+const entry = (): unknown => sent('instructions.put').at(-1)?.value
+
+describe('대화를 연다', () => {
+  const answered = (...texts: string[]): string[] =>
+    texts.flatMap((text) => [`user ${text}`, 'running', 'text ok', 'message ok', 'idle end_turn'])
+
+  it('새 대화는 만든 뒤에 알리고, 다음 질문은 같은 대화에 넣는다', async () => {
+    for (const model of ['mock/m2', undefined]) {
+      const c = open({ model })
+      await c.send('하나')
+      await c.idles(1)
+      await c.send('둘')
+      await c.idles(2)
+      expect(c.lines).toEqual(answered('하나', '둘'))
+      const info = c.updates.find(({ update }) => update.sessionUpdate === 'session_info_update')
+      const patch = { backend: 'opencode', cwd: '/work', ...(model ? { model } : {}) }
+      expect(Object.values((info!.update as unknown as { _meta: object })._meta)).toEqual([patch])
+    }
+    expect(server.sessions.size).toBe(2)
+  })
+
+  it('쓰던 대화는 남은 입력을 버리고 고른 것에 맞춘 뒤 잇는다', async () => {
+    const old = server.session('old')
+    Object.assign(old, { agent: 'build', model: { providerID: 'mock', id: 'm1' } })
+    const left = { id: 'left', type: 'user' as const, payload: { text: '남은 입력' } }
+    old.inbox.push({ ...left, delivery: 'queue' })
+    const limit = { context: 1_000 }
+    const c = open({
+      sessionId: 'old',
+      model: 'mock/m2',
+      modelVariant: 'deep',
+      harnessAgent: 'plan',
+      providerSettings: {
+        settings: { provider: { mock: { models: { m2: { limit } } } } }
+      } as never
+    })
+    for (const [index, text] of ['하나', '둘'].entries()) {
+      await c.send(text, { sessionId: 'old' })
+      await c.idles(index + 1)
+    }
+    expect(c.lines).toEqual(answered('하나', '둘'))
+    expect([...server.sessions.keys()]).toEqual(['old'])
+    expect(old).toMatchObject({
+      agent: 'plan',
+      model: { providerID: 'mock', id: 'm2', variant: 'deep' }
+    })
+    // 이미 맞춘 것은 다시 바꾸지 않는다
+    expect(sent('session.switchAgent')).toHaveLength(1)
+    expect(sent('session.switchModel')).toHaveLength(1)
+    const usage = c.updates.filter(({ update }) => update.sessionUpdate === 'usage_update')
+    expect(usage.map(({ update }) => (update as unknown as { size: number }).size)).toEqual([
+      1_000, 1_000
+    ])
+  })
+})
+
+describe('질문을 서버의 입력으로 바꾼다', () => {
+  it('아는 명령은 명령으로, 스킬은 스킬로, 모르는 이름은 글로 보낸다', async () => {
+    const c = open()
+    const texts = ['/hey 하나 둘', ' /notes 해줘', '/none 해줘', '/tmp/a.txt 읽어줘']
+    for (const [index, text] of texts.entries()) {
+      await c.send(text)
+      await c.idles(index + 1)
+    }
+    expect(server.inputs.filter(({ text }) => text === '하나 둘')).toMatchObject([
+      { name: 'hey', delivery: 'queue', files: [] }
+    ])
+    expect(prompts()).toMatchObject([
+      { text: '해줘', skills: [{ id: 'skill-1' }] },
+      { text: '/none 해줘' },
+      { text: '/tmp/a.txt 읽어줘' }
+    ])
+    expect(prompts()[1]).not.toHaveProperty('skills')
+    // 명령을 찾았으면 스킬은 찾지 않는다
+    expect([sent('command.list').length, sent('skill.list').length]).toEqual([4, 3])
+    expect(c.lines.filter((line) => line.startsWith('user'))).toEqual(
+      texts.map((text) => `user ${text}`)
+    )
+  })
+
+  it('복구한 대화는 앞의 내용을 글에 붙이고, 명령이면 앞에 따로 넣는다', async () => {
+    for (const text of ['이어서', '/hey 이어서']) {
+      const onPrompt = vi.fn()
+      const c = open({ promptUuid: 'k1', recovery: { history: 'OLD', freshStart: true, onPrompt } })
+      const { messageId } = await c.send(text)
+      await c.idles(1)
+      await c.send('다음')
+      await c.idles(2)
+      expect(onPrompt).toHaveBeenCalledExactlyOnceWith(messageId)
+      expect(c.lines.filter((line) => line.startsWith('user'))).toEqual([
+        `user ${text}`,
+        'user 다음'
+      ])
+    }
+    expect(prompts().map(({ text }) => String(text).includes('OLD'))).toEqual([true, false, false])
+    expect(prompts()[0].text).toMatch(/\n\n이어서$/)
+    expect(sent('session.synthetic')).toMatchObject([
+      { text: expect.stringContaining('OLD'), delivery: 'steer', resume: false }
+    ])
+    expect(server.inputs.find(({ name }) => name === 'hey')).toMatchObject({ delivery: 'steer' })
+  })
+
+  it('앞 입력이 있으면 모두 한 답변에 넣고, 빗금 없는 글이면 이름을 찾지 않는다', async () => {
+    const c = open()
+    const first = c.send('앞', {
+      _meta: { 'com.orcinus-orca/prelude': true },
+      prompt: [
+        { type: 'text', text: '앞' },
+        { type: 'resource_link', uri: pathToFileURL('/work/a.txt').href, name: 'a.txt' }
+      ]
+    })
+    const answers = await Promise.all([first, c.send('본문')])
+    await c.idles(1)
+    expect(prompts()).toMatchObject([
+      {
+        text: '앞',
+        delivery: 'steer',
+        resume: false,
+        sessionID: c.sessionId,
+        files: [{ name: 'a.txt' }]
+      },
+      { text: '본문', delivery: 'steer', files: [] }
+    ])
+    expect(prompts()[1].resume).toBeUndefined()
+    expect(prompts().map(({ id }) => id)).toEqual(answers.map(({ messageId }) => messageId))
+    expect(c.lines).toEqual([
+      'user 앞',
+      'running',
+      'user 본문',
+      'text ok',
+      'message ok',
+      'idle end_turn'
+    ])
+    expect(server.calls.filter((call) => /^(command|skill)/.test(call))).toEqual([])
+  })
+
+  it('첨부는 파일로 넘긴다', async () => {
+    const c = open()
+    const memo = { uri: pathToFileURL('/work/메모.txt').href, name: '메모.txt' }
+    await c.send('', {
+      prompt: [
+        { type: 'text', text: '봐줘' },
+        { type: 'resource_link', ...memo },
+        { type: 'image', data: 'QUJD', mimeType: 'image/png' }
+      ]
+    })
+    expect(prompts()[0].files).toMatchObject([memo, { uri: 'data:image/png;base64,QUJD' }])
+  })
+
+  it.each([
+    ['  첫 줄  \n둘째 줄', '첫 줄'],
+    ['가'.repeat(80), '가'.repeat(60)],
+    [' ', 'Orcinus orca']
+  ])('제목은 비우지 않는다 — %j', async (text, title) => {
+    const c = open()
+    await c.send(text)
+    expect(server.session().title).toBe(title)
+  })
+})
+
+describe('대화에 넣는 지시문', () => {
+  it('앱의 지시문과 언급할 MCP와 더한 폴더를 함께 넣는다', async () => {
+    const mcp: OpenCodeMcp = {
+      submit: (_signal, dispatch) => dispatch([]),
+      references: () => ({ notes: 'oo-notes' }),
+      knownServers: () => ['oo-notes']
+    }
+    const c = open({ extraDirs: ['/more'] }, { mcp, instructions: 'SESSION' })
+    await c.send('질문')
+    const parts = String(entry()).split('\n\n')
+    expect(parts).toHaveLength(3)
+    expect(parts[0]).toBe('SESSION')
+    expect(parts[1]).toContain('{"notes":"oo-notes"}')
+    expect(parts[2]).toContain('["/more"]')
+  })
+
+  it('넣을 것이 없으면 넣지 않는다', async () => {
+    const c = open({ extraDirs: [] })
+    await c.send('질문')
+    await c.idles(1)
+    expect(server.calls.filter((call) => call.startsWith('instructions'))).toEqual([])
+  })
+})
+
+it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문에서 뺀다', async () => {
+  const mentions: (readonly string[])[] = []
+  const mcp: OpenCodeMcp = {
+    submit: (_signal, dispatch, mentioned) => {
+      mentions.push(mentioned)
+      return dispatch(['oo-docs'])
+    },
+    references: () => ({ docs: 'oo-docs', notes: 'oo-notes' }),
+    knownServers: () => ['oo-docs', 'oo-docs_v2', 'oo-notes']
+  }
+  const c = open({}, { mcp, autoApprove: true })
+  const decisions: string[] = []
+  server.reply = async (run) => {
+    for (const action of ['oo-notes_read', 'oo-docs_v2_search', 'oo-docs_search'])
+      decisions.push(await run.ask(action))
+  }
+  await c.send('@docs @other 찾아줘')
+  await c.idles(1)
+  expect(mentions).toEqual([['oo-docs', 'other']])
+  expect(entry()).toContain('{"notes":"oo-notes"}')
+  expect(decisions).toEqual(['once', 'once', 'reject'])
+  expect(sent('permission.reply').at(-1)).toMatchObject({
+    message: expect.stringContaining('MCP')
+  })
+})
+
+describe('답변이 시작한 작업', () => {
+  /** 도구 호출이 만든 작업의 번호를 알린다. */
+  const progress = (sessionID: string, id: string, metadata: object): void => {
+    const { id: assistantMessageID } = server.session(sessionID).messages.at(-1)!
+    server.emit('session.tool.progress', { sessionID, assistantMessageID, id, metadata })
+  }
+
+  it('하위 작업의 승인은 그 작업의 세션으로 묻는다', async () => {
+    const c = open()
+    let task = ''
+    server.reply = async (run) => {
+      task = run.tool('subagent', {}).id
+      progress(run.sessionID, task, { sessionID: 'child' })
+      const source = { type: 'tool', id: 'x' }
+      const request = { id: 'p1', sessionID: 'child', action: 'shell', resources: [], source }
+      server.emit('permission.asked', request)
+      await run.ask('shell', 'call')
+    }
+    await c.send('질문')
+    await c.idles(1)
+    expect(c.asked).toEqual([
+      { sessionId: acpChildSession(task), title: 'Bash', toolCallId: 'child:x' },
+      { sessionId: c.sessionId, title: 'Bash', toolCallId: 'call' }
+    ])
+  })
+
+  it('백그라운드로 넘어간 명령을 앱의 작업 목록에 올리고, 끝나면 내린다', async () => {
+    const c = open()
+    const job = { id: 'sh1', kind: 'shell', shellID: 'sh1', command: 'npm test' } as const
+    server.reply = (run) => {
+      const call = run.tool('shell', { command: 'npm test' })
+      progress(run.sessionID, call.id, { shellID: 'sh1' })
+      server.job({ ...job, sessionID: run.sessionID, status: 'running' })
+      call.end('넘어갔습니다', { shellID: 'sh1' })
+    }
+    await c.send('질문')
+    await c.idles(1)
+    const terminal = { terminalId: expect.stringContaining('sh1'), type: 'terminal' }
+    const last = (): unknown => c.updates.at(-1)!.update
+    expect(last()).toMatchObject({ stopReason: 'end_turn', background: [terminal] })
+    server.job({ ...job, sessionID: c.sessionId, status: 'completed' })
+    await until(() => !(last() as { background?: unknown[] }).background?.length)
+  })
+})
+
+describe('채널이 끝나거나 열리지 않을 때', () => {
+  it.each<[string, Partial<TurnRequest>, Options, string]>([
+    [
+      '서버를 쓸 수 없다',
+      {},
+      { connect: () => Promise.reject(new Error('CLI가 없습니다.')) },
+      'CLI'
+    ],
+    ['분기한 대화다', { forkFrom: 'x' } as object, {}, '분기']
+  ])('%s — 답변의 실패로 알리고 끝난다', async (_name, extra, options, message) => {
+    const c = open(extra, options)
+    await expect(c.send('질문')).rejects.toBeDefined()
+    // 아직 대화가 없어 실패를 알릴 곳이 없다. 세션 처리기가 받아서 알린다.
+    expect(await c.ended).toMatchObject({
+      unbound: [{ message: expect.stringContaining(message) }]
+    })
+    expect(server.sessions.size).toBe(0)
+  })
+
+  it('쓰던 대화를 열지 못하면 그 대화에 실패를 알린다', async () => {
+    const connect = (): never => {
+      throw new Error('CLI가 없습니다.')
+    }
+    const c = open({ sessionId: 'old' }, { connect })
+    await expect(c.send('질문', { sessionId: 'old' })).rejects.toBeDefined()
+    expect(await c.ended).toMatchObject({ unbound: [] })
+    expect(JSON.stringify(c.updates.at(-1))).toContain('CLI가 없습니다.')
+  })
+
+  it('연결하는 중에 멈추면 뒤늦게 받은 서버도 놓는다', async () => {
+    const connected = Promise.withResolvers<void>()
+    const c = open({}, { connect: () => connected.promise.then(() => connection()) })
+    const failure = c.send('질문').catch((error) => error)
+    await pause(10)
+    await c.live.interrupt()
+    connected.resolve()
+    expect(acpPromptUnsent(await failure)).toBeDefined()
+    await until(() => server.released === 1)
+    expect(server.sessions.size).toBe(0)
+  })
+
+  it('대화를 만드는 중에 서버가 끝나면 새 채널에서 다시 보내게 한다', async () => {
+    const creating = Promise.withResolvers<void>()
+    server.before = (name) => (name === 'session.create' ? creating.promise : undefined)
+    const c = open()
+    const failure = c.send('질문').catch((error) => error)
+    await until(() => sent('session.create').length)
+    server.crash()
+    creating.resolve()
+    expect(await c.ended).toMatchObject({ unbound: [{ message: 'OpenCode 서버가 끝났습니다.' }] })
+    expect(acpPromptUnsent(await failure)).toBe('restart')
+    expect(server.released).toBe(1)
+  })
+
+  it('답변을 멈춰도 채널은 남아 다음 질문에 답한다', async () => {
+    server.reply = (run) => run.until(new Promise(() => undefined))
+    const c = open()
+    await c.send('하나')
+    await c.live.interrupt()
+    await c.idles(1)
+    server.reply = (run) => run.text('ok')
+    await c.send('둘')
+    await c.idles(2)
+    expect(c.lines).toEqual([
+      'user 하나',
+      'running',
+      'idle cancelled',
+      'user 둘',
+      'running',
+      'text ok',
+      'message ok',
+      'idle end_turn'
+    ])
+    expect(server.sessions.size).toBe(1)
+  })
+
+  it('쉬는 중에 서버가 끝나면 채널도 끝나고, 그 뒤의 질문은 새 채널에서 보내게 한다', async () => {
+    const c = open()
+    await c.send('하나')
+    await c.idles(1)
+    server.crash()
+    expect(await c.ended).toMatchObject({ unbound: [] })
+    expect(acpPromptUnsent(await c.send('둘').catch((error) => error))).toBe('restart')
+    expect(c.lines.at(-1)).toBe('idle end_turn')
+  })
+
+  it('답했는지 알 수 없거나 닫힌 채널의 질문은 다시 보내지 않는다', async () => {
+    const c = open()
+    server.before = (name) => {
+      if (name === 'session.prompt') throw transport()
+    }
+    expect(acpPromptUnsent(await c.send('하나').catch((error) => error))).toBe('failed')
+    server.before = undefined
+    const closed = open()
+    await closed.close()
+    expect(acpPromptUnsent(await closed.send('둘').catch((error) => error))).toBe('failed')
+  })
+
+  it('준비하는 중에 멈추면 질문을 돌려주고 서버와 폴더를 놓는다', async () => {
+    server.before = (name) => (name === 'ready' ? new Promise(() => undefined) : undefined)
+    const c = open()
+    const failure = c.send('질문').catch((error) => error)
+    await until(() => server.acquired.length)
+    await c.live.interrupt()
+    expect(acpPromptUnsent(await failure)).toBeDefined()
+    await c.ended
+    expect(server.released).toBe(1)
+    expect(server.sessions.size).toBe(0)
+    expect(c.lines.filter((line) => line.startsWith('user'))).toEqual([])
+  })
+})
+
+describe('설정 옵션', () => {
+  const set = (c: Conversation, configId: string, value: string): Promise<unknown> =>
+    c.live.acp.setConfigOption({ sessionId: c.sessionId, configId, type: 'id', value })
+  const options = (c: Conversation, id: string): unknown => {
+    const update = c.updates.findLast(
+      ({ update }) => update.sessionUpdate === 'config_option_update'
+    )!.update as unknown as { configOptions: { configId: string; options: { value: string }[] }[] }
+    return update.configOptions
+      .find(({ configId }) => configId === id)
+      ?.options.map(({ value }) => value)
+  }
+
+  it('고를 수 있는 에이전트와 그 모델의 변형만 받는다', async () => {
+    server.agents.push({ id: 'title', mode: 'primary', hidden: true })
+    const modelOptions = [
+      { value: 'mock/m0', name: 'M0' },
+      { value: 'mock/m2', name: 'M2' }
+    ]
+    const c = open({ modelOptions } as object)
+    await expect(set(c, 'agent', 'plan')).rejects.toBeDefined()
+    await c.send('질문')
+    await c.idles(1)
+    await expect(set(c, 'model', 'mock/m1')).rejects.toBeDefined()
+    await expect(set(c, 'variant', 'deep')).rejects.toBeDefined()
+    await set(c, 'model', 'mock/m2')
+    await set(c, 'variant', 'deep')
+    await set(c, 'agent', 'plan')
+    for (const agent of ['title', 'general'])
+      await expect(set(c, 'agent', agent)).rejects.toBeDefined()
+    expect(options(c, 'agent')).toEqual(['default', 'build', 'plan'])
+    expect(options(c, 'variant')).toEqual(['default', 'deep'])
+    expect(options(c, 'model')).toEqual(['mock/m0', 'mock/m2'])
+    for (const id of ['agent', 'variant']) await set(c, id, 'default')
+  })
+
+  it('모델 목록을 받지 못했으면 어느 모델이든 받는다', async () => {
+    const c = open()
+    await set(c, 'model', 'mock/m2')
+    await c.send('질문')
+    expect(server.session().model).toMatchObject({ id: 'm2' })
+  })
+
+  it('앱이 모델을 바꾸면 다음 질문에 맞춘다', async () => {
+    const c = open()
+    await c.live.setModel('mock/m2')
+    await c.send('질문')
+    await c.idles(1)
+    expect(server.session().model).toMatchObject({ id: 'm2' })
+    await c.live.setModel(undefined)
+    await c.send('다음')
+    expect(server.session().model).toMatchObject({ id: 'm1' })
+  })
+})
+
+it('없는 에이전트를 골랐으면 대화를 만들지 않고 돌려준다', async () => {
+  const c = open({ harnessAgent: 'none' })
+  const error = await c.send('질문').catch((error) => error)
+  expect(acpPromptUnsent(error)).toBe('retry')
+  expect(acpClassifiedError(error)?.message).toContain('none')
+  expect(server.sessions.size).toBe(0)
+})
+
+it('서버에 남은 답변을 멈추지 못해도 채널은 닫히고 기록한다', async () => {
+  const c = open()
+  await c.send('질문')
+  await c.idles(1)
+  server.before = (name) => {
+    if (name === 'session.active') throw new Error('멈추지 못했다')
+  }
+  await c.close()
+  expect(reportError).toHaveBeenCalledWith(
+    expect.objectContaining({ event: 'opencode.channel.abort.failed' })
+  )
+  expect(server.released).toBe(1)
+})
+
+describe('작업 하나만 멈추기', () => {
+  it('하위 작업만 멈출 수 있다고 작업 번호와 함께 알리고, 멈추면 거둔다', async () => {
+    const c = open()
+    server.reply = async (run) => {
+      if (run.sessionID !== c.sessionId) return run.until(new Promise(() => undefined))
+      if (run.texts[0] !== '질문') return
+      run.delegate('하나')
+      run.background('명령')
+    }
+    await c.send('질문')
+    await c.idles(1)
+    const told = (): object[] =>
+      c.updates.map(({ update }) => update).filter((update) => 'capabilities' in update)
+    const { sessionId } = c.child('하나')
+    const cancellable = {
+      sessionUpdate: 'subagent_update',
+      sessionId,
+      capabilities: { cancel: {} }
+    }
+    const { taskId } = (told()[0] as { _meta: Record<string, { taskId: string }> })._meta[
+      'com.orcinus-orca/task'
+    ]
+    expect(taskId).toContain('하나')
+    expect(told()).toMatchObject([cancellable])
+    await c.live.acp.cancel({ sessionId })
+    expect(server.jobs.map(({ id }) => id)).toEqual(['명령'])
+    expect(told()).toMatchObject([cancellable, { sessionId, capabilities: null }])
+  })
+
+  it('대화를 열기 전에 온 하위 작업의 취소는 채널을 닫지 않는다', async () => {
+    const c = open()
+    await c.live.acp.cancel({ sessionId: 'subagent:x' })
+    await c.send('질문')
+    await c.idles(1)
+  })
+})
+
+it('어댑터 함수로는 작업을 멈추거나 권한 모드를 바꾸지 않는다', async () => {
+  const { live } = open()
+  await expect(live.stopTask('t')).rejects.toThrow('하위 세션을 취소')
+  await expect(live.setPermissionMode('plan')).rejects.toThrow()
+  expect(await live.backgroundTask('t')).toBe(false)
+})

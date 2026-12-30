@@ -29,6 +29,19 @@ describe('AdapterRegistry capability 서술', () => {
     reg.close()
     expect(close).toHaveBeenCalledOnce()
   })
+  it('waits for every adapter to close', async () => {
+    const adapters = [adapter('claude'), adapter('opencode')]
+    const stopped = Promise.withResolvers<void>()
+    adapters[0].close = () => stopped.promise
+    let closed = false
+    const closing = new AdapterRegistry(adapters, 'claude').close().then(() => (closed = true))
+    await Promise.resolve()
+    expect(adapters[1].close).toHaveBeenCalledOnce()
+    expect(closed).toBe(false)
+    stopped.resolve()
+    await closing
+    expect(closed).toBe(true)
+  })
   it('does not create any implicit adapter or choose an implicit default', () => {
     const reg = new AdapterRegistry([], null)
     expect(reg.list()).toEqual([])

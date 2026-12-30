@@ -16,15 +16,16 @@ import { OpenCodeEventHub } from './event-hub'
 import { OpenCodeFolders, OpenCodeIdleFolders } from './folders'
 import {
   openCodeServerProfile,
-  writeOpenCodePolicy,
+  writeOpenCodeFile,
   type OpenCodeServerProfile
 } from './server-profile'
+import type { OpenCodePolicySource } from './policy'
 
 const ARGUMENTS = ['serve', '--stdio', '--hostname', '127.0.0.1', '--port', '0']
 const START_MS = 15_000
-/** 셸은 에이전트 호스트를 3초 뒤에 강제로 끝낸다. 두 값의 합이 그보다 짧아야 한다. */
-const CLOSE_MS = 1_000
-const KILL_MS = 1_500
+/** 셸은 에이전트 호스트를 3초 뒤에 강제로 끝낸다. 대화를 끝내는 시간(`END_MS`)까지 합해 그보다 짧아야 한다. */
+const CLOSE_MS = 800
+const KILL_MS = 1_000
 
 export class OpenCodeUnavailableError extends Error {
   constructor(
@@ -41,6 +42,8 @@ export interface OpenCodeServerRequest {
   config?: Record<string, unknown>
   env?: Readonly<Record<string, string>>
   cwd?: string
+  /** 모든 대화에 똑같이 넣는 지시문 */
+  instructions?: string
   /** 서버를 새로 띄우거나 뜨는 중인 서버를 기다릴 때 */
   onStarting?: () => void
 }
@@ -50,6 +53,7 @@ export interface OpenCodeServer {
   readonly client: OpenCodeClient
   readonly events: OpenCodeEventHub
   readonly folders: OpenCodeFolders
+  readonly policy: OpenCodePolicySource
   /** 서버가 끝나면 abort된다. */
   readonly signal: AbortSignal
 }
@@ -120,7 +124,8 @@ export class OpenCodeServers {
       dataDirectory: this.deps.dataDirectory,
       config: request.config,
       env: request.env,
-      cwd: request.cwd
+      cwd: request.cwd,
+      instructions: request.instructions
     })
     const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)
     entry.owners++
@@ -203,7 +208,8 @@ export class OpenCodeServers {
       () => end('OpenCode 서버가 제한 시간 안에 준비되지 않았습니다.'),
       START_MS
     )
-    if (profile.policy) await writeOpenCodePolicy(profile.policy)
+    for (const file of [profile.policy, profile.instructions])
+      if (file) await writeOpenCodeFile(file)
     signal.throwIfAborted()
     const password = randomBytes(32).toString('base64url')
     const child = this.deps.spawnProcess(executable, ARGUMENTS, {
@@ -240,7 +246,8 @@ export class OpenCodeServers {
     getLogger()
       .child('opencode')
       .info('opencode.server.started', { version, ms: Date.now() - started })
-    return { version, client, events, folders, signal }
+    const policy = { path: profile.environment.OPENCODE_CONFIG!, content: profile.policy?.content }
+    return { version, client, events, folders, policy, signal }
   }
 
   private stop(entry: Entry): Promise<void> {

@@ -96,6 +96,37 @@ describe('ExtensionBuilder.systemPromptAppend', () => {
   })
 })
 
+describe('ExtensionBuilder.systemPromptParts', () => {
+  it('작업 종류와 프로젝트만 대화의 것이고 나머지는 모든 대화에 같다', async () => {
+    const db = seedDb()
+    db.insertProject({ id: 'p1', name: '센서 QA', instructions: '근거', createdAt: 1 })
+    const settings = makeSettings({ accountInstructions: '간결하게' })
+    const builder = new ExtensionBuilder(
+      db,
+      () => [],
+      () => settings,
+      '1.0.0'
+    )
+    const work = { agentInstructions: 'Work fixture' }
+    const { systemPromptAppend, systemPromptParts } = await builder.build(null, 'p1', work)
+    const headings = (text: string): string[] => text.match(/^# .+$/gm) ?? []
+    expect(headings(systemPromptParts!.shared)).toEqual(['# Orcinus orca', '# Tools', '# User'])
+    expect(systemPromptParts!.shared).toContain('Account instructions: 간결하게')
+    expect(systemPromptParts!.session).toBe(
+      '# Agent\nWork fixture\n\n# Project\nActive project: 센서 QA\nProject instructions:\n근거'
+    )
+    expect(headings(systemPromptAppend!)).toEqual([
+      '# Orcinus orca',
+      '# Agent',
+      '# Tools',
+      '# User',
+      '# Project'
+    ])
+    const { systemPromptParts: plain } = await builder.build(null, null)
+    expect(plain).toEqual({ shared: systemPromptParts!.shared, session: '' })
+  })
+})
+
 describe('ExtensionBuilder.runtimeTools', () => {
   it('adds only the profile header/key and preserves the exact tool snapshot, plugins and skills', async () => {
     const snapshot = { revision: 17, servers: new Map() }
