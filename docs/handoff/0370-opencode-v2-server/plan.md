@@ -588,6 +588,20 @@ git apply docs/handoff/0370-opencode-v2-server/prototype.patch   # 설계 커밋
 - CI: 로컬 대응 실행 완료 — `npm run lint` 0 errors(기존 warning 20건), `npm run typecheck`(node/web/test) OK, `check-ui-thread.mjs` OK, `check-doc-inventory.mjs --check` OK(9 items, 126 channels), `check-product-naming.mjs` OK(3286파일 · 허용 7항목), `check-test-budgets.mjs` OK. 전체 `ci.yml`과 Windows workflow는 push 후 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r2)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 1의 D1 · D2를 고쳤다.<br>- D1([`event-hub.ts`](../../../app/src/agent/adapters/opencode/v2/event-hub.ts)): `run()`이 `since + GIVE_UP_MS` 마감을 `connect(deadline)`에 넘기고, `server.connected`가 오기 전에는 `giveUp` 타이머가 마감에 `silent.abort()`를 호출한다. 연결되면 `clearTimeout(giveUp)`으로 해제해 정상 스트림은 `SILENCE_MS`(45초)만 적용된다.<br>- D2([`folders.ts`](../../../app/src/agent/adapters/opencode/v2/folders.ts)): `acquire()`에서 `folder.closing` 대기 루프를 `READY_MS`(30초)와 `this.deps.signal` · 호출자 `signal`로 묶어 `evict`가 끝나지 않아도 제한 시간에 실패하고 서버 종료 시 즉시 빠진다.<br>- 새 가짜 시계 UT: [`event-hub.test.ts`](../../../app/src/agent/adapters/opencode/v2/event-hub.test.ts)(처음부터 답 없음 · 10초/28초 거절 뒤 답 없음 · 연결 후 마감 해제 4케이스) · [`folders.test.ts`](../../../app/src/agent/adapters/opencode/v2/folders.test.ts)(`evict` 무한 대기 30초 실패 · 대기 중 서버 종료 즉시 실패 2케이스). 보호 시험 사본은 건드리지 않았다. |
+| 게이트 결과 | [`evidence/gate/r2.md`](evidence/gate/r2.md) — **PASS** · 250s / 600s · 보호 8/8 동일 · pair 9/9 통과 · 변이 159개(red 158 · green 0 · SKIP 1) · 찾은 것 없음. SKIP 1건(`TM-event-hub.ts:54-if1@verify1`)은 D1 수정으로 54줄 원문(`this.connect()` → `this.connect(since + GIVE_UP_MS)`)이 바뀌어 생긴 것이며, 새 항 변이 `TM-event-hub.ts:54-if1`은 red로 잡혔다. |
+| 설계 대비 차이 | 없음 — `verify.md`가 제시한 수정 방향과 일치하며 AC · D-102 · 등록 변이 문자열을 그대로 유지했다. |
+| Product/UX 파생 검토 | 답 없는 재연결은 이제 AC14 · D-102대로 30초에 `lost`를 알리고, `evict`가 멈춘 폴더 재열기는 AC6 · D-102대로 30초에 `'제한 시간'` 오류로 실패한다. 연결된 상태에서는 `giveUp`을 지우므로 정상 연결을 30초에 끊지 않는다. |
+| 발견 | `npm run lint`(`--fix`)가 무관한 기존 테스트 11파일을 건드려 `git checkout --`로 원복했다. |
+
+- 테스트 파일 규칙: `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled). 보호 사본 8/8 원본과 바이트 동일.
+- CI: 로컬 대응 실행 완료 — 새 UT 2파일 6/6 passed, `npm run lint` 0 errors(기존 warning 20건, `event-hub.test.ts` 단독 eslint 통과), `npm run typecheck`(node/web/test) OK, `check-ui-thread.mjs` OK, `check-doc-inventory.mjs --check` OK(9 items, 126 channels), `check-product-naming.mjs` OK(3304파일 · 허용 7항목), `check-test-budgets.mjs` OK. 전체 `ci.yml`과 Windows workflow는 push 후 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r2 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈

@@ -82,9 +82,21 @@ export class OpenCodeFolders {
   async acquire(directory: string, signal?: AbortSignal): Promise<OpenCodeFolderLease> {
     const key = openCodePathKey(directory)
     let folder = this.folders.get(key)
-    while (folder?.closing) {
-      await waitFor(folder.closing, signal)
-      folder = this.folders.get(key)
+    const limit = new AbortController()
+    const timer = setTimeout(
+      () => limit.abort(new Error('OpenCode가 폴더를 제한 시간 안에 열지 못했습니다.')),
+      READY_MS
+    )
+    const waitSignal = AbortSignal.any(
+      [this.deps.signal, limit.signal, signal].filter((item): item is AbortSignal => !!item)
+    )
+    try {
+      while (folder?.closing) {
+        await waitFor(folder.closing, waitSignal)
+        folder = this.folders.get(key)
+      }
+    } finally {
+      clearTimeout(timer)
     }
     this.deps.signal.throwIfAborted()
     if (!folder) this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))

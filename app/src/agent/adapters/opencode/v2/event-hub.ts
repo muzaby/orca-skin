@@ -51,7 +51,7 @@ export class OpenCodeEventHub {
     let since = Date.now()
     let failures = 0
     while (!signal.aborted) {
-      if (await this.connect()) {
+      if (await this.connect(since + GIVE_UP_MS)) {
         since = Date.now()
         failures = 0
       }
@@ -63,13 +63,14 @@ export class OpenCodeEventHub {
   }
 
   /** 끊길 때까지 돈다. 한 번이라도 이어졌으면 true. */
-  private async connect(): Promise<boolean> {
+  private async connect(deadline: number): Promise<boolean> {
     const silent = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     const alive = (): void => {
       clearTimeout(timer)
       timer = setTimeout(() => silent.abort(), SILENCE_MS)
     }
+    const giveUp = setTimeout(() => silent.abort(), Math.max(0, deadline - Date.now()))
     let opened = false
     alive()
     try {
@@ -78,6 +79,7 @@ export class OpenCodeEventHub {
         if (event.type !== 'server.connected') this.deliver({ type: 'event', event })
         else {
           opened = true
+          clearTimeout(giveUp)
           // 처음 이어질 때는 아직 듣는 쪽이 없다
           this.deliver({ type: 'resync' })
           this.first.resolve()
@@ -87,6 +89,7 @@ export class OpenCodeEventHub {
       /* 끊김 — run이 다시 잇는다 */
     } finally {
       clearTimeout(timer)
+      clearTimeout(giveUp)
     }
     return opened
   }
