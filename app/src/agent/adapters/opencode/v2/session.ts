@@ -456,7 +456,7 @@ export class OpenCodeSession {
   private input(event: OpenCodeEvent): void {
     switch (event.type) {
       case 'session.inbox.enqueued':
-        return this.enqueued(event.data.inboxID, event.data.item)
+        return this.enqueued(event.data.inboxID, event.data.item, event.created)
       case 'session.inbox.delivered':
         return this.enter(event.data.inboxID)
       case 'session.inbox.cancelled':
@@ -485,11 +485,11 @@ export class OpenCodeSession {
     }
   }
 
-  private enqueued(id: string, item: InboxItem): void {
+  private enqueued(id: string, item: InboxItem, created?: number): void {
     if (item.type === 'synthetic' && !this.delivered.has(id)) this.received.set(id, item.payload)
     else if (item.type === 'user') this.claim(id)
     const input = this.find(id)
-    if (input) input.waiting = true
+    if (input) this.markWaiting(input, created)
   }
 
   /** 앱이 만든 ID가 아니면 방금 넘긴 슬래시 명령이다. */
@@ -567,7 +567,7 @@ export class OpenCodeSession {
     if (track === this.root) {
       this.leftover(end)
       if (this.answering) this.conclude(answer, end)
-      this.delivered.clear()
+      this.lastOutcome = end.outcome
       this.prompted = undefined
       this.answering = false
       this.overflow = false
@@ -875,7 +875,10 @@ export class OpenCodeSession {
     if (this.closed) return
     if (this.stopping || this.halted) return void this.giveBack(input)
     // 서버가 붙인 번호는 다시 넣으면 새 번호로 온다
-    if (input.generated) input.id = undefined
+    if (input.generated) {
+      if (input.id) this.delivered.add(input.id)
+      input.id = undefined
+    }
     input.sent = this.transmit(input, resume)
     input.sent.catch((error) => this.fail(error))
   }
@@ -893,6 +896,21 @@ export class OpenCodeSession {
   }
 
   private syncing = false
+  private lastOutcome?: End['outcome']
+
+  private markWaiting(input: Handed, created?: number): void {
+    input.waiting = true
+    if (
+      created !== undefined &&
+      created <= this.root.since &&
+      this.lastOutcome === 'interrupted' &&
+      !this.stopping &&
+      !this.halted &&
+      !input.moving &&
+      !this.ready.has(input)
+    )
+      this.resend(input)
+  }
 
   private async beforeRecover(): Promise<Handed[]> {
     await this.resending
@@ -925,8 +943,8 @@ export class OpenCodeSession {
       this.received.delete(event.data.inboxID)
       return true
     }
-    if (event.type === 'session.inbox.enqueued') return event.data.item.type === 'synthetic'
-    if (event.type === 'session.inbox.cancelled') return false
+    if (event.type === 'session.inbox.enqueued' || event.type === 'session.inbox.cancelled')
+      return false
     return (
       event.type === 'session.execution.started' ||
       (event.type.startsWith('session.') && !event.type.startsWith('session.execution.'))

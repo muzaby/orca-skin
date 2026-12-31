@@ -2635,3 +2635,138 @@ describe('verify 6 회귀 (D12~D14)', () => {
     expect(server.session(S).entries.size).toBe(0)
   })
 })
+
+describe('verify 7 회귀 (D15~D17)', () => {
+  const commandInput = (text = '둘'): OpenCodeInput => ({
+    content: [{ type: 'text', text: `/hey ${text}` }],
+    send: (signal) => server.client.session.command({ sessionID: S, name: 'hey', text }, { signal })
+  })
+
+  it('D15: 다시 읽는 사이 끝난 질문의 enqueued 뒤에 슬래시 명령을 보내도 새 번호로 끝나고 지시문이 빠진다', async () => {
+    const holdList = Promise.withResolvers<void>()
+    let held = false
+    server.before = (name) => {
+      if (name === 'message.list' && !held) {
+        held = true
+        return holdList.promise
+      }
+      return undefined
+    }
+    server.reply = (run) => {
+      run.text('답')
+    }
+    server.disconnect()
+    server.reconnect()
+    await until(() => held)
+    const first = await hand([prompt('앞')], 'SESSION')
+    await until(() => !server.session(S).running && server.session(S).messages.length >= 2)
+    const userMsg = server.session(S).messages.find((m) => m.id === '앞')!
+    const created = (userMsg.time as { created: number }).created
+    emit(
+      'session.inbox.enqueued',
+      { inboxID: '앞', item: { type: 'user', payload: { text: '앞' }, delivery: 'queue' } },
+      created
+    )
+    holdList.resolve()
+    expect(await first.delivered).toEqual(['앞'])
+    const cmd = await hand([commandInput('둘')], 'SESSION')
+    const [cmdId] = await cmd.delivered
+    expect(cmdId).not.toBe('앞')
+    expect(cmdId).toMatch(/^msg_/)
+    await until(() => !server.session(S).running && server.session(S).entries.size === 0)
+    expect(server.session(S).entries.size).toBe(0)
+  })
+
+  it('D16: 다시 읽는 사이 들어가지 않은 백그라운드 결과의 enqueued는 버리지 않아 다음 답변에서 보인다', async () => {
+    const holdList = Promise.withResolvers<void>()
+    let held = false
+    server.before = (name) => {
+      if (name === 'message.list' && !held) {
+        held = true
+        return holdList.promise
+      }
+      return undefined
+    }
+    server.reply = async (run) => {
+      if (run.texts[0] === '첫째') {
+        await run.until(new Promise(() => undefined))
+      }
+      run.text('답')
+    }
+    await hand([prompt('첫째')], 'SESSION')
+    await until(() => server.session(S).running)
+    server.disconnect()
+    server.reconnect()
+    await until(() => held)
+    const at = server.now()
+    emit(
+      'session.inbox.enqueued',
+      {
+        inboxID: 'auto_pending',
+        item: { type: 'synthetic', payload: { text: '<결과>' }, delivery: 'steer' }
+      },
+      at
+    )
+    emit('session.execution.succeeded', {}, at + 1)
+    holdList.resolve()
+    await until(() => ended.mock.calls.length === 1)
+    emit('session.inbox.delivered', { inboxID: 'auto_pending' }, at + 2)
+    expect(log()).toContain('inserted auto_pending')
+  })
+
+  it('D17: 다시 읽기가 거부를 먼저 알고 기다리던 질문의 enqueued가 뒤에 와도 다시 넣어 답한다', async () => {
+    const holdList = Promise.withResolvers<void>()
+    let held = false
+    server.before = (name) => {
+      if (name === 'message.list' && !held) {
+        held = true
+        return holdList.promise
+      }
+      return undefined
+    }
+    const at = server.now()
+    server.session(S).messages.push({
+      id: 'idle_1',
+      type: 'idle',
+      outcome: 'interrupted',
+      time: { created: at + 5 }
+    })
+    server.reconnect()
+    await until(() => held)
+    const send = vi.fn(async () => undefined)
+    const waiting = await hand([prompt('둘째', { send })], 'SESSION')
+    server.session(S).inbox.push({
+      id: '둘째',
+      type: 'user',
+      payload: { text: '둘째' },
+      delivery: 'queue'
+    })
+    // 다시 읽기가 끝을 먼저 안 뒤 큐에 남아 있던 enqueued가 뒤늦게 도착한다
+    emit(
+      'session.inbox.enqueued',
+      { inboxID: '둘째', item: { type: 'user', payload: { text: '둘째' }, delivery: 'queue' } },
+      at + 4
+    )
+    holdList.resolve()
+    await until(() => called('session.inbox.cancel').length === 1)
+    expect(called('session.inbox.cancel')).toEqual(['session.inbox.cancel 둘째'])
+    await until(() => send.mock.calls.length === 2)
+    deliver('둘째')
+    expect(await waiting.delivered).toEqual(['둘째'])
+  })
+
+  it('D15: 다시 넣은 명령의 옛 번호 enqueued가 늦게 와도 새 번호를 잇는다', async () => {
+    const send = vi.fn(async () => undefined)
+    const cmd = await hand([{ content: [{ type: 'text', text: '/hey 둘' }], send }], 'SESSION')
+    enqueue('cmd_old')
+    emit('session.execution.interrupted', { reason: 'user' })
+    await until(() => called('session.inbox.cancel').length === 1)
+    emit('session.inbox.cancelled', { inboxID: 'cmd_old' })
+    await until(() => send.mock.calls.length === 2)
+    // 재전송 뒤 늦게 도착한 옛 번호 enqueued는 무시하고 새 번호에 연결해야 한다
+    enqueue('cmd_old')
+    enqueue('cmd_new')
+    deliver('cmd_new')
+    expect(await cmd.delivered).toEqual(['cmd_new'])
+  })
+})

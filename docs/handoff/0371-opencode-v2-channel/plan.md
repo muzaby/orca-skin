@@ -847,6 +847,20 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 - CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/session.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r7 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r8)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 7의 D15 · D16 · D17을 불변식("지나간 `enqueued`는 버리지 않고 이미 들어간 번호인지로 가른다")으로 고쳤다. 보호 시험 사본 16개와 `gate.json`은 바꾸지 않았다.<br>- D15 · D16([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `stale()`이 `session.inbox.enqueued`를 버리지 않도록 돌려놓아(D16), 다시 읽기 중 아직 답변에 들어가지 않은 백그라운드 결과의 `enqueued`가 보존된다. `finish()`에서 `this.delivered.clear()`를 제거해 끝난 질문·자동 결과의 번호를 유지하므로, 지나간 `enqueued`가 뒤늦게 도착해도 `enqueued()` · `claim()`이 이를 걸러 새 슬래시 명령에 앞 번호가 붙지 않고(D15), 이미 들인 결과도 `received`에 다시 들어가지 않는다(D14 유지). `requeue()`에서 서버가 붙인 명령 번호를 비울 때 옛 번호를 `this.delivered`에 등록해 재전송 중 옛 `enqueued`가 되붙는 경쟁도 막았다.<br>- D17([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `finish()`가 `this.lastOutcome = end.outcome`을 기록하고, `input()`이 `event.created`를 `enqueued()` → `markWaiting(input, created)`로 넘겨 `created <= this.root.since && this.lastOutcome === 'interrupted'`인 기다리던 입력(멈춤·정책 중단·`moving`·`ready` 제외)을 `resend()`로 다시 넣어 답하게 했다.<br>- UT([`session.test.ts`](../../../app/src/agent/adapters/opencode/v2/session.test.ts) +4 → 121케이스): 다시 읽기 중 끝난 질문의 `enqueued` 뒤 슬래시 명령 번호 분리 및 지시문 해제(D15) · 다시 읽기 중 들어가지 않은 백그라운드 결과 표시(D16) · 다시 읽기가 거부를 먼저 안 뒤 도착한 기다리던 질문의 `enqueued` 재전송(D17) · 재전송된 명령의 옛 번호 `enqueued` 무시(D15). |
+| 게이트 결과 | [`evidence/gate/r8.md`](evidence/gate/r8.md) — **PASS** · 558 s / 600 s · 보호 시험 16/16 동일 · pair 11/11 통과(VP-06 70 · VP-07 121 · VP-08 71 · VP-09 83 · VP-10 64 · VP-03 8 · VP-04 1 · VP-05 fail 0 · VP-02 27 · VP-11 92 passed/1 skipped · VP-01 71) · 변이 155개(red 155 · green 0 · SKIP 0) · 찾은 것 없음. |
+| 설계 대비 차이 | 해당 없음 — AC11 · AC16 · AC20 · AC21 · AC22 · §5 계약을 그대로 지켰고, 등록 변이 문자열과 핵심 자리 18곳도 모두 유지했다. |
+| Product/UX 파생 검토 | 다시 읽기와 답변 종료·거부·백그라운드 결과가 겹쳐도 슬래시 명령이 끝나지 않거나 백그라운드 결과가 누락되거나 기다리던 질문이 대기 목록에 남는 현상이 사라졌다. 앱 미연결(D-101)이라 기존 화면 변경은 없다. |
+| 발견 | 무작위 시험([`evidence/reconnect-fuzz.test.ts`](evidence/reconnect-fuzz.test.ts)): 멈춤 없음 **0/600** (r7 34/600) · 멈춤 섞음 **1/300** (r7 14/300, 유일한 1건은 기존 선언 경계 후보 N17인 묶음 넘기는 중 멈춤). |
+
+- 테스트 파일 규칙: 변경 테스트 1파일(`session.test.ts`) — `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled), 지연 리터럴 없음. 보호 사본 16/16 원본 동일.
+- CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/session.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r8 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈
