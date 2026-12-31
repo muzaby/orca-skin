@@ -877,8 +877,13 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 | D11 | 거부 뒤 빼는 사이 백그라운드 결과가 본 질문만 답변에 들이고 다시 넣기가 늦으면 앞 입력이 남아 묶음이 끝나지 않는다(`session.ts:950-956` · `channel.ts:476`) | [verify 5](verify.md) · AC22 · AC1 | 고침(구현자) | 닫힘 — [verify 6](verify.md) |
 | N12 | 다시 읽기의 `tidy`가 막 둔 지시문을 뺄 수 있고, 연달아 부른 `tidy`가 `clearing`을 덮어쓴다 | [verify 5](verify.md) | 불필요 — 가짜 서버에서만 나왔다. 실제 CLI 108번에 0번 | 닫힘 |
 | N13 | 구현자 PC의 게이트가 510 s / 600 s다 | [verify 5](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
-| D12 | 묶음을 넘기는 중에 이벤트 연결이 다시 이어지면, 돌려준 질문에 서버가 답하기도 한다(`session.ts:899-900`) | [verify 6](verify.md) · AC22 · §5 | 고침(구현자) | 열림 |
-| D13 | 다시 읽는 사이에 시작해 끝난 답변이 한 번 더 나오고 답변 중 표시가 끝나지 않는다(`session.ts:434 · 558`) | [verify 6](verify.md) · AC21 | 고침(구현자) | 열림 |
-| D14 | 다시 이어진 직후에 온 백그라운드 결과가 `received`에 남아, 답변이 끝나도 앱의 지시문이 대화에 남는다(`session.ts:488 · 503`) | [verify 6](verify.md) · AC16 · D-206 | 고침(구현자) | 열림 |
+| D12 | 묶음을 넘기는 중에 이벤트 연결이 다시 이어지면, 돌려준 질문에 서버가 답하기도 한다(`session.ts:899-900`) | [verify 6](verify.md) · AC22 · §5 | 고침(구현자) | 닫힘 — [verify 7](verify.md) |
+| D13 | 다시 읽는 사이에 시작해 끝난 답변이 한 번 더 나오고 답변 중 표시가 끝나지 않는다(`session.ts:434 · 558`) | [verify 6](verify.md) · AC21 | 고침(구현자) | 닫힘 — [verify 7](verify.md) |
+| D14 | 다시 이어진 직후에 온 백그라운드 결과가 `received`에 남아, 답변이 끝나도 앱의 지시문이 대화에 남는다(`session.ts:488 · 503`) | [verify 6](verify.md) · AC16 · D-206 | 고침(구현자) | 닫힘 — [verify 7](verify.md) |
 | N14 | r6이 바꾼 줄의 손 변이 5가 살아남는다 | [verify 6](verify.md) | 불필요 — 핵심 자리 밖이다 | 닫힘 |
 | N15 | 구현자 PC의 게이트가 533 s / 600 s다 | [verify 6](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
+| D15 | 다시 읽는 사이에 질문 하나가 끝난 직후 보낸 슬래시 명령이 앞 질문의 번호를 받아 끝나지 않는다(`session.ts:496 · 570 · 928`) | [verify 7](verify.md) · AC22 · AC16 | 고침(구현자) | 열림 |
+| D16 | 다시 읽는 사이에 온 백그라운드 결과가, 답변이 끝나면 화면에 나오지 않는다(`session.ts:928`) | [verify 7](verify.md) · AC21 · AC20 | 고침(구현자) | 열림 |
+| D17 | 다시 읽는 사이에 승인을 거부하면 기다리던 질문이 대기 목록에 남아 끝나지 않는다(`session.ts:492 · 585`) | [verify 7](verify.md) · AC11 · AC22 · §5 | 고침(구현자) | 열림 |
+| N16 | 구현자 PC의 게이트가 534 s / 600 s다 | [verify 7](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
+| N17 | 묶음을 넘기는 중에 멈추면 앞 입력은 빠지고 본 질문은 들어갔다가 멈춘 뒤, 묶음이 함께 돌아온다 | [verify 7](verify.md) · §10 | 불필요 — 창 밖의 설계 공백. INDEX 후보 표로 | 닫힘 |
