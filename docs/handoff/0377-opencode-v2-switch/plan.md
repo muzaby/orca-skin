@@ -11,12 +11,12 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-31 |
 | 매핑 | [0369](../0369-opencode-v2-replacement/plan.md) §11의 '전환'. 앞은 [0370 서버](../0370-opencode-v2-server/plan.md) · [0371 채널과 권한](../0371-opencode-v2-channel/plan.md) · [0372 목록과 MCP](../0372-opencode-v2-catalog/plan.md) · [0373 이력과 저장소](../0373-opencode-v2-history/plan.md) · [0374 화면](../0374-opencode-v2-screen/plan.md) · [0375 코드 실행](../0375-opencode-v2-code/plan.md)이다. 0376(Claude MCP 대기)과는 순서가 상관없다 |
-| 상태 | READY — **0372 ~ 0375가 PASS하고 0371의 D19를 고친 뒤에 구현을 시작한다**(0369 §11) |
+| 상태 | READY — **0375가 PASS한 뒤에 구현을 시작한다**(0369 §11) |
 | V mode | `Baseline V` |
 | 기준 V | `none` — 앞의 여섯이 모두 PASS하기 전에 쓴 plan이라 상속하지 않는다. 그 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
 | 이번 V revision | `V1` |
 | 유효 V | `V1` |
-| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 9파일 + 앞 handoff의 31파일 · 시간 예산 600초(사용자 PC) |
+| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 9파일 + 앞 handoff의 33파일 · 시간 예산 600초(사용자 PC) |
 | 구현 주체 | **Claude** — 의존성 교체(비기능). 사용자가 바꿀 수 있다 |
 
 # Part I — Product & UX Contract
@@ -196,7 +196,7 @@ AT-01과 ST-01은 **설치본에 들어가는 것과 같은 셸 · 에이전트 
 | VP-02 | SD-01 ↔ ST-01 | REQUIRED | 답변 → 지금 보내기 · 멈춤 · 앱의 MCP · 종료 → 다음 질문 | 보호 ST-01 | C1 · M1 | T3 |
 | VP-03 | AR-01 ↔ IT-01 | REQUIRED | `entry.ts` → 닿는 파일 · 규칙 등록 · 문서 | 보호 IT-01 · 앞의 경계 시험 넷 · 규칙 검사 셋 | — | T2 |
 | VP-04 | MD-01 ~ MD-03 ↔ UT | REQUIRED | CLI의 판정 → 안내 / 이벤트 → 창 / 폴더 → 목록 | UT 열셋 | C1 ~ C6 · M1 | T1 |
-| VP-05 | AR-02 ↔ 0365 ~ 0367 · 0370 ~ 0372의 IT | REGRESSION | 앞 plan들의 §9의 경로 | 앞의 보호 여덟 | — | T1 |
+| VP-05 | AR-02 ↔ 0365 ~ 0367 · 0370 ~ 0372 · 0378의 IT | REGRESSION | 앞 plan들의 §9의 경로 | 앞의 보호 열 | — | T1 |
 | VP-06 | R-06 ↔ 0371 · 0374 · 0375의 AT | REGRESSION | 실제 CLI → 채널 · 화면 · 코드 실행의 카드 | 앞의 보호 AT 셋 | — | T3 |
 
 # Part II — Technical Design
@@ -333,7 +333,7 @@ v2/cli.ts(까닭 + 할 일) → adapter.isInstalled() → registry.ts ─→ 창
 
 | V node / pair | 계약/필드 | SSOT | 누가 | 언제 강제 — 자리 목록 | 자리 검색 · 제외 | 핵심 | 규칙 칸 → UT 입력 칸 | 실패 의미 |
 |---|---|---|---|---|---|---|---|---|
-| MD-01 / VP-04 | 멈춘 답변의 조각 | `OpenCodeSession.answer` | 채널 | `v2/session.ts:361` | census A | `C1` — AC3 · D-805 | 멈추는 중 / 아님 × 조각 / 맺은 본문 × 질문한 대화 / 하위 작업 | 쓰던 답이 두 번 보인다 |
+| MD-01 / VP-04 | 멈춘 답변의 조각 | `OpenCodeSession.answer` | 채널 | `v2/session.ts:384` | census A | `C1` — AC3 · D-805 | 멈추는 중 / 아님 × 조각 / 맺은 본문 × 질문한 대화 / 하위 작업 | 쓰던 답이 두 번 보인다 |
 | 〃 | 앱의 MCP가 바뀌면 대화를 다시 여는가 | `restartRevision` | 어댑터 | `v2/adapter.ts:74-76` → `session-runtime.ts:510-517` → `respawn-inputs.ts:74` → `respawn-policy.ts:38` | 〃 | `M1` — AC4 · D-804 | 앱의 MCP를 더함 / 그대로 × 다음 질문 | 도는 백그라운드 명령이 끊긴다 |
 | MD-02 / VP-04 | 할 일을 싣기 | `HarnessAvailability.message` | 가용성 | `v2/cli.ts:86-124` → `v2/adapter.ts:54-59` → `common/registry.ts:28 · 45-48` | census B | `C2` — AC9 · D-802 | 쓸 수 있음 / 없음 × 까닭 있음 / 없음 × 할 일 있음 / 없음 | 1.x인 사람이 무엇을 해야 할지 모른다 |
 | 〃 | 언제 다시 확인하는가 | `focusRecheck` | 〃 | `registry.ts:78-88` ← `bootstrap.ts:478` | 〃 | `C3` — AC9 · D-803 | 쓸 수 있음 / `missing` · `unsupported` · `failed` × 실행 파일이 바뀜 / 그대로(`incomplete`는 AT-05) | 설치했는데 앱을 다시 켜야 한다 |
@@ -359,8 +359,8 @@ T=.agents/skills/handoff-verify/scripts/site_census.mjs
 A=app/src/agent; V=$A/adapters/opencode/v2; N=app/src/node/adapters/opencode; C=app/src/renderer/src/features/chat/components
 # A — 멈춘 답변의 조각을 버리고, 앱의 MCP가 바뀌어도 대화를 그대로 두는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts '\bstopping\b|restartRevision|spawnedManagedMcpRevision' $V/session.ts $V/adapter.ts $A/features/sessions $A/app/chat-turn" \
-  --sites $V/session.ts:361,$V/adapter.ts:74-76,$A/features/sessions/session-runtime.ts:510-517,$A/features/sessions/respawn-policy.ts:38,$A/app/chat-turn/respawn-inputs.ts:74 \
-  --excluded $V/session.ts:146,$V/session.ts:218,$V/session.ts:238,$V/session.ts:262-274,$V/session.ts:615-632,$V/session.ts:912,$V/session.ts:943,$V/session.ts:1023
+  --sites $V/session.ts:384,$V/adapter.ts:74-76,$A/features/sessions/session-runtime.ts:510-517,$A/features/sessions/respawn-policy.ts:38,$A/app/chat-turn/respawn-inputs.ts:74 \
+  --excluded $V/session.ts:150,$V/session.ts:242,$V/session.ts:261,$V/session.ts:285-297,$V/session.ts:638-655,$V/session.ts:957,$V/session.ts:988,$V/session.ts:1068
 # B — 할 일이 CLI의 판정에서 화면까지 가고, 실행 파일이 바뀌면 다시 확인하는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'message: (configured|INCOMPLETE|FAILED|info|.OpenCode)|return refuse\(|\bmessage\).*\}|cli\.message|availability\.message|withCommands|focusRecheck|executableIdentity|\bidentities\b|servers\.cli\(' $V/cli.ts $V/adapter.ts $A/adapters/common/registry.ts $A/app/agent-host/bootstrap.ts $C" \
   --sites $V/cli.ts:86-124,$V/adapter.ts:54-59,$A/adapters/common/registry.ts:28,$A/adapters/common/registry.ts:45-48,$A/adapters/common/registry.ts:78-88,$A/app/agent-host/bootstrap.ts:478,$C/HarnessUnavailableNotice.tsx:10-19,$C/HarnessUnavailableNotice.tsx:56-57 \
@@ -375,13 +375,13 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts '\bimplementation\b|
   --excluded ""
 ```
 
-- 제외한 줄: 멈춤을 시작하고 기다리는 자리(`session.ts:146 · 218 · 238 · 262-274 · 615-632`, 0371) · 멈추는 동안 입력을 다시 넣지 않는 자리(`session.ts:912 · 943 · 1023`, 0371) · 설치 흐름과 형 선언(`adapter.ts:64-65` · `registry.ts:9`) · 스킬이 아닌 설정을 읽는 자리(`configured-resources.ts:25-31` · `settings.ts:13`).
+- 제외한 줄: 멈춤을 시작하고 기다리는 자리(`session.ts:150 · 242 · 261 · 285-297 · 638-655`, 0371) · 멈추는 동안 입력을 다시 넣지 않는 자리(`session.ts:957 · 988 · 1068`, 0371) · 설치 흐름과 형 선언(`adapter.ts:64-65` · `registry.ts:9`) · 스킬이 아닌 설정을 읽는 자리(`configured-resources.ts:25-31` · `settings.ts:13`).
 
 - **선언 경계**
   - 할 일의 글은 한국어뿐이다. 영어 화면에서도 까닭은 영어, 할 일은 한국어다.
   - 설정 화면의 하네스 카드는 까닭만 보인다. 할 일은 대화 화면의 몫이다.
   - 확인하다 실패한 것은 실행 파일이 그대로면 저절로 다시 확인하지 않는다. 실행 중에 잠긴 파일처럼 잠깐의 실패도 같다. [다시 확인]은 언제나 다시 본다.
-  - 쓸 수 있던 CLI를 앱을 켠 채로 지우거나 1.x로 되돌린 것은 창에 돌아와도 알아채지 못한다. 지금과 같다. 서버를 새로 띄워야 하는 질문이 그 까닭으로 실패한다(`v2/server.ts:169`).
+  - 쓸 수 있던 CLI를 앱을 켠 채로 지우거나 1.x로 되돌린 것은 창에 돌아와도 알아채지 못한다. 지금과 같다. 서버를 새로 띄워야 하는 질문이 그 까닭으로 실패한다(`v2/server.ts:171`).
   - 배치 규칙에 1.x를 이름으로 적은 것이 둘 남는다 — 버전 폴더의 입구로 허용한 `config.ts`, 에이전트 호스트의 SQLite 예외(`infra/db/file-database.ts`)다. 0340의 보호 시험이 잠갔다. SQLite를 여는 파일은 규칙 (k)가 데이터 호스트의 하나로 막는다.
   - 1.x의 원문 사본(`docs/spec/opencode/`)은 지우지 않는다. 1.x의 것이라고 적었다.
   - 되돌리는 장치는 없다. 1.x로 도는 앱으로 되돌리는 방법과 잃는 것은 릴리스 가이드에 적었다.
@@ -395,7 +395,7 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts '\bimplementation\b|
 규범은 §3 · §5 · §7 · §10이다. [`prototype.patch`](prototype.patch)와 [`removed-files.txt`](removed-files.txt)는 그것을 지키는 한 벌이다. 지우는 파일 132개는 목록에만 있고, 보호 사본은 들어 있지 않다.
 
 ```bash
-# 0370 ~ 0375의 구현 위에서(저장소 루트)
+# 0370 ~ 0375 · 0378의 구현 위에서(저장소 루트)
 git apply docs/handoff/0377-opencode-v2-switch/prototype.patch
 xargs git rm -q < docs/handoff/0377-opencode-v2-switch/removed-files.txt
 ```
@@ -591,7 +591,7 @@ ADR-009는 고치지 않는다. 원본이 지워진 대화를 잇는 규칙은 �
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 131초(표의 합 129초 + oracle의 기준 실행 5번 5.6초는 T1에 넣었다).
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 237초. 보호 40/40 · pair 6/6 · red 19 · green 0 · SKIP 0([실행 52905630337](https://github.com/muzaby/orca-skin/actions/runs/52905630337)). 같은 실행에서 실제 CLI 시험 215건과 앱 전체 시험 15,409건도 통과했고, 두 호스트를 빌드해 띄웠다.
-- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 113초. 보호 40/40 · pair 6/6 · red 19 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 234초([실행 52956563210](https://github.com/muzaby/orca-skin/actions/runs/52956563210)).
+- 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 131초. 보호 42/42 · pair 6/6 · red 19 · green 0 · SKIP 0. GitHub Windows 러너는 이 위에서 아직 돌리지 않았다.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04 ~ 2.1배였다(0371 §19). 2.1배여도 약 275초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간의 2.1배보다 넉넉하게 잡았다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 두고 `node scripts/ensure-sqlite-abi.mjs node`를 돌린다.
@@ -601,7 +601,7 @@ ADR-009는 고치지 않는다. 원본이 지워진 대화를 잇는 규칙은 �
 
 ### gate.json
 
-[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 40(새 9 + 앞 handoff 31) · pair 6 · 핵심 자리 6 · 등록 변이 1 · 동치 0 · 작업 3.
+[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 42(새 9 + 앞 handoff 33) · pair 6 · 핵심 자리 6 · 등록 변이 1 · 동치 0 · 작업 3.
 
 - 현재 코드에는 `skill-sources.ts`가 아직 `v1/` 아래에 있어 `--dry-run`이 핵심 자리를 다 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 6 · 핵심 자리 6 · 변이 19.
 - 작업마다 `--task T1`처럼 따로 돌릴 수 있다. T1 → T2 → T3의 순서다.
@@ -610,7 +610,7 @@ ADR-009는 고치지 않는다. 원본이 지워진 대화를 잇는 규칙은 �
 
 - 적용할 하위 가이드: `app/AGENTS.md §better-sqlite3 ABI · 제약 환경 게이트 가이드`. 게이트는 `node node_modules/vitest/vitest.mjs run` · `node --test` · `node scripts/opencode-cli.mjs` · 검사 스크립트만 쓴다.
 - 구현 마지막에 한 번
-  - `node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-` — 0370 ~ 0375의 실제 CLI 시험까지 전부.
+  - `node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-` — 0370 ~ 0375 · 0378의 실제 CLI 시험까지 전부.
   - 전체 시험 — `node node_modules/vitest/vitest.mjs run`과 `npm test`의 규칙 시험.
   - `node node_modules/electron-vite/bin/electron-vite.js build` 뒤 `node scripts/smoke-hosts.mjs out/main` · `node scripts/smoke-preload.mjs out/preload`.
   - `npm run lint && npm run typecheck` · `node scripts/check-product-naming.mjs`.

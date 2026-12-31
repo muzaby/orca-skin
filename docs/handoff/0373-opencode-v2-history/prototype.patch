@@ -1,5 +1,5 @@
 diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
-index 7e05f32..357395d 100644
+index 0ee2c5e..a5a83a1 100644
 --- a/app/scripts/ui-thread-rules.mjs
 +++ b/app/scripts/ui-thread-rules.mjs
 @@ -558,6 +558,7 @@ const OPENCODE_V2 = [
@@ -10,7 +10,7 @@ index 7e05f32..357395d 100644
    'index',
    'managed-mcp',
    'mcp',
-@@ -1171,6 +1172,31 @@ export const ALLOWED = {
+@@ -1176,6 +1177,31 @@ export const ALLOWED = {
          file: 'scripts/e2e/opencode-v2-catalog.testfixture.ts',
          reason: '위 네 시험이 함께 쓰는 실제 어댑터와 가짜 MCP(0372)'
        },
@@ -1015,7 +1015,7 @@ index 739959f..eeefded 100644
 +  })
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
-index 48e4ee2..44f6780 100644
+index e16fdce..58efe9b 100644
 --- a/app/src/agent/adapters/opencode/v2/server.ts
 +++ b/app/src/agent/adapters/opencode/v2/server.ts
 @@ -1,6 +1,6 @@
@@ -1026,7 +1026,7 @@ index 48e4ee2..44f6780 100644
  import { createInterface } from 'node:readline'
  import type { Readable } from 'node:stream'
  import type { HarnessUnavailableReason } from '../../../../shared/ipc'
-@@ -59,6 +59,8 @@ export interface OpenCodeServer {
+@@ -61,6 +61,8 @@ export interface OpenCodeServer {
    readonly events: OpenCodeEventHub
    readonly folders: OpenCodeFolders
    readonly policy: OpenCodePolicySource
@@ -1035,7 +1035,7 @@ index 48e4ee2..44f6780 100644
    /** 서버가 끝나면 abort된다. */
    readonly signal: AbortSignal
  }
-@@ -88,7 +90,7 @@ interface Dependencies {
+@@ -90,7 +92,7 @@ interface Dependencies {
    /** 있으면 MCP를 앱이 등록하고 연결한다. */
    mcp?: OpenCodeMcpSettings
  }
@@ -1044,7 +1044,7 @@ index 48e4ee2..44f6780 100644
  
  /** 이 앱이 띄운 서버만 다룬다. 이미 떠 있는 서버나 터미널의 OpenCode에는 접속하지 않는다. */
  export class OpenCodeServers {
-@@ -153,6 +155,11 @@ export class OpenCodeServers {
+@@ -155,6 +157,11 @@ export class OpenCodeServers {
      return (await this.lease(request)).lease
    }
  
@@ -1056,7 +1056,7 @@ index 48e4ee2..44f6780 100644
    private async lease(
      request: OpenCodeServerRequest
    ): Promise<{ lease: OpenCodeServerLease; mistaken(): Promise<boolean> }> {
-@@ -315,10 +322,16 @@ export class OpenCodeServers {
+@@ -317,10 +324,16 @@ export class OpenCodeServers {
        { client, events, idle: this.idle, signal, mcp: mcp && own },
        this.deps.folderIdleMs
      )
@@ -1069,12 +1069,12 @@ index 48e4ee2..44f6780 100644
      getLogger()
        .child('opencode')
        .info('opencode.server.started', { version, ms: Date.now() - started })
--    return { version, client, events, folders, policy, signal }
-+    return { version, client, events, folders, policy, database, signal }
+-    return { version, started, client, events, folders, policy, signal }
++    return { version, started, client, events, folders, policy, database, signal }
    }
  
    /** 여러 MCP가 함께 이어지면 이벤트도 함께 온다. 모아서 한 번 알린다. */
-@@ -383,17 +396,40 @@ async function listeningAddress(output: Readable): Promise<string> {
+@@ -385,17 +398,40 @@ async function listeningAddress(output: Readable): Promise<string> {
    throw new Error('OpenCode 서버의 주소를 읽지 못했습니다.')
  }
  
@@ -1119,10 +1119,10 @@ index 48e4ee2..44f6780 100644
  function killTree(child: ChildProcess): Promise<void> {
    if (process.platform !== 'win32') {
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
-index 0b3c6b7..db46bb0 100644
+index 58b54a9..00d4f12 100644
 --- a/app/src/agent/adapters/opencode/v2/session.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -632,7 +632,11 @@ describe('답변의 끝', () => {
+@@ -633,7 +633,11 @@ describe('답변의 끝', () => {
      await until(() => ended.mock.calls.length)
      const last = server.session(S).messages.findLast(({ type }) => type === 'assistant')!
      expect(errors()).toMatchObject([
@@ -1136,7 +1136,7 @@ index 0b3c6b7..db46bb0 100644
      expect(outputs.at(-1)!.signals).toMatchObject([
        { kind: 'ended', stopReason: 'error', error: { message: expect.stringMatching(/인증/) } }
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index 22bb163..3852bb9 100644
+index 5aa672b..3cd8c9c 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
 @@ -1,7 +1,6 @@
@@ -1161,7 +1161,7 @@ index 22bb163..3852bb9 100644
  import type { OpenCodePolicyGuard } from './policy'
  import { openCodePathKey } from './server-profile'
  import type { OpenCodeMessage } from './text-feed'
-@@ -519,8 +523,8 @@ export class OpenCodeSession {
+@@ -542,8 +546,8 @@ export class OpenCodeSession {
        input.result.resolve(id)
        if (this.ready.size) void this.flushReady()
      } else if (payload) {
@@ -1172,7 +1172,7 @@ index 22bb163..3852bb9 100644
        const facts = this.background.end(
          String(metadata?.shellID ?? metadata?.childID),
          metadata?.state
-@@ -529,8 +533,8 @@ export class OpenCodeSession {
+@@ -552,8 +556,8 @@ export class OpenCodeSession {
        this.inserted({
          messageId: id,
          nativeMessageId: id,
@@ -1183,7 +1183,7 @@ index 22bb163..3852bb9 100644
        })
      }
    }
-@@ -1083,7 +1087,3 @@ async function settleStep(
+@@ -1128,7 +1132,3 @@ async function settleStep(
      if (onAbort) parent.removeEventListener('abort', onAbort)
    }
  }

@@ -1,8 +1,8 @@
 diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
-index 357395d..6ddc2f2 100644
+index a5a83a1..20da6fe 100644
 --- a/app/scripts/ui-thread-rules.mjs
 +++ b/app/scripts/ui-thread-rules.mjs
-@@ -1197,6 +1197,53 @@ export const ALLOWED = {
+@@ -1202,6 +1202,53 @@ export const ALLOWED = {
          file: 'scripts/e2e/opencode-1x.testfixture.ts',
          reason: '1.x가 남긴 저장소와 그때 앱이 보관한 대화를 되살린다(0373)'
        },
@@ -195,7 +195,7 @@ index 20caea4..fdbc71d 100644
    expect(emit).not.toHaveBeenCalled()
  })
 diff --git a/app/src/agent/adapters/opencode/v2/background.ts b/app/src/agent/adapters/opencode/v2/background.ts
-index c70254b..de4ccc9 100644
+index 81656c9..9c8bfcd 100644
 --- a/app/src/agent/adapters/opencode/v2/background.ts
 +++ b/app/src/agent/adapters/opencode/v2/background.ts
 @@ -15,9 +15,12 @@ interface Run {
@@ -238,7 +238,7 @@ index c70254b..de4ccc9 100644
 +    return this.report(run, 'progress')
 +  }
 +
-   /** 이벤트를 놓친 사이에 끝난 작업을 정리한다. `jobs`는 지금 도는 것이다. */
+   /** 이벤트를 놓친 사이에 끝난 작업을 정리한다. 서버가 모르는 작업도 끝난 것이다. */
    sync(jobs: readonly OpenCodeJob[]): BackgroundFact[] {
      const running = new Set(jobs.map((job) => job.id))
 @@ -106,11 +125,9 @@ export class OpenCodeBackground {
@@ -760,10 +760,10 @@ index 350b152..9162272 100644
    return { type: 'tool_call', toolRunId, toolName: name, args: input, providerTool }
  }
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
-index db46bb0..82e9a33 100644
+index 00d4f12..29e217e 100644
 --- a/app/src/agent/adapters/opencode/v2/session.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -744,7 +744,26 @@ describe('서버가 스스로 넣은 입력', () => {
+@@ -745,7 +745,26 @@ describe('서버가 스스로 넣은 입력', () => {
    })
  })
  
@@ -790,7 +790,7 @@ index db46bb0..82e9a33 100644
    it('결과가 오면 앱의 작업 목록에서 내린다', async () => {
      background()
      spawn()
-@@ -776,6 +795,18 @@ describe('하위 작업', () => {
+@@ -777,6 +796,18 @@ describe('하위 작업', () => {
      expect(ended).not.toHaveBeenCalled()
    })
  
@@ -809,7 +809,7 @@ index db46bb0..82e9a33 100644
    it('도는 작업에 이어서 지시한 호출은 그 작업을 가져가지 않고, 끝난 작업이면 가져간다', () => {
      const owner = (): unknown =>
        outputs
-@@ -1193,6 +1224,21 @@ describe('끊긴 뒤 다시 읽기', () => {
+@@ -1402,6 +1433,21 @@ describe('끊긴 뒤 다시 읽기', () => {
      expect(log()).toEqual(['inserted auto', 'running'])
    })
  
@@ -832,10 +832,10 @@ index db46bb0..82e9a33 100644
      const time = { created: Date.now() - 1_000 }
      server.session(S).messages.push({ id: 'old', type: 'synthetic', text: '옛것', time })
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index 3852bb9..bb79f43 100644
+index 3cd8c9c..9d0be1b 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
-@@ -343,6 +343,7 @@ export class OpenCodeSession {
+@@ -366,6 +366,7 @@ export class OpenCodeSession {
      const { deps } = this
      return new OpenCodeAnswer({
        sessionId: deps.sessionID,
@@ -843,7 +843,7 @@ index 3852bb9..bb79f43 100644
        child: runId ? { sessionID: track.sessionID, runId } : undefined,
        read: () => this.read(track),
        emit: (event, call) => {
-@@ -357,8 +358,10 @@ export class OpenCodeSession {
+@@ -380,8 +381,10 @@ export class OpenCodeSession {
          if (message.type === 'user') {
            this.claim(message.id)
            this.enter(message.id)
@@ -856,7 +856,7 @@ index 3852bb9..bb79f43 100644
            this.compacting = message.time.created
            if (message.status === 'completed') this.compacted(message.reason)
          }
-@@ -456,6 +459,8 @@ export class OpenCodeSession {
+@@ -479,6 +482,8 @@ export class OpenCodeSession {
          })
      }
      if (track === this.root) this.input(event)
@@ -865,7 +865,7 @@ index 3852bb9..bb79f43 100644
      track.answer.apply(event)
    }
  
-@@ -492,7 +497,7 @@ export class OpenCodeSession {
+@@ -515,7 +520,7 @@ export class OpenCodeSession {
    }
  
    private enqueued(id: string, item: InboxItem, created?: number): void {
@@ -874,7 +874,7 @@ index 3852bb9..bb79f43 100644
      else if (item.type === 'user') this.claim(id)
      const input = this.find(id)
      if (input) this.markWaiting(input, created)
-@@ -506,10 +511,19 @@ export class OpenCodeSession {
+@@ -529,10 +534,19 @@ export class OpenCodeSession {
      if (command) command.id = id
    }
  

@@ -41,6 +41,14 @@
       "target": "app/src/agent/adapters/opencode/v2/channel.contract.test.ts"
     },
     {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/instructions.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/instructions.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/previous-server.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts"
+    },
+    {
       "source": "docs/handoff/0371-opencode-v2-channel/tests/conversation.testfixture.ts",
       "target": "app/src/agent/adapters/opencode/v2/conversation.testfixture.ts"
     },
@@ -156,6 +164,8 @@
       "level": "ST",
       "tests": [
         "src/agent/adapters/opencode/v2/channel.contract.test.ts",
+        "src/agent/adapters/opencode/v2/instructions.contract.test.ts",
+        "src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
         "src/agent/adapters/opencode/v2/fake-server.testfixture.ts",
         "src/agent/adapters/opencode/v2/conversation.testfixture.ts",
         "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
@@ -209,7 +219,7 @@
     {
       "id": "C3",
       "file": "src/agent/adapters/opencode/v2/server.ts",
-      "lines": "191-193",
+      "lines": "193-195",
       "cite": "AC18 \"카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"적지 않은 값을 채운\"",
       "task": "T1"
@@ -217,7 +227,7 @@
     {
       "id": "C4",
       "file": "src/agent/adapters/opencode/v2/server.ts",
-      "lines": "358-366",
+      "lines": "360-368",
       "cite": "AC18 \"카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"적지 않은 값을 채운\"",
       "task": "T1"
@@ -361,7 +371,7 @@
     {
       "id": "C22",
       "file": "src/agent/adapters/opencode/v2/channel.ts",
-      "lines": "371-380",
+      "lines": "374-383",
       "cite": "AC13 \"목록 하나를 읽지 못하면 앞서 읽은 것을 보이고 일부만 읽었다고 알린다. 닫힌 대화는 서버에 묻지 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
       "task": "T4"
