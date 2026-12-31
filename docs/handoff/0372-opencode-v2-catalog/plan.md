@@ -11,7 +11,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-30 |
 | 매핑 | [0369](../0369-opencode-v2-replacement/plan.md) §11의 '목록과 MCP'. 앞은 [0370 서버](../0370-opencode-v2-server/plan.md) · [0371 채널과 권한](../0371-opencode-v2-channel/plan.md), 이것을 기다리는 것은 '코드 실행'과 '전환'이다 |
-| 상태 | READY — **0371이 PASS한 뒤에 구현을 시작한다** |
+| 상태 | READY — **지금 구현할 수 있다.** 0371은 CLOSED로 끝났고, 남은 고침 D19는 이 handoff가 기다리지 않는다(0369 §11) |
 | V mode | `Baseline V` |
 | 기준 V | `none` — 0371이 검증을 마치기 전에 쓴 plan이라 상속하지 않는다. 0370 · 0371의 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
 | 이번 V revision | `V1` |
@@ -499,7 +499,7 @@ node $T --search "rg -nH '\b(sharedInstructions|withHarnessInstructions|onResour
 git apply docs/handoff/0372-opencode-v2-catalog/prototype.patch   # 0370 · 0371을 구현한 26bacca0 위에 그대로 붙는다
 ```
 
-0371을 그 뒤에 더 고치면 `v2/{adapter,channel,choice,folders,server,server-profile}.ts` · `builder.ts` · `send.ts` · `ui-thread-rules.mjs`의 부분이 어긋날 수 있다. 그 부분은 앞의 구현을 기준으로 손으로 맞추고 구현 보고에 적는다.
+0371을 그 뒤에 더 고치면 `v2/{adapter,channel,choice,folders,server,server-profile}.ts` · `builder.ts` · `send.ts` · `ui-thread-rules.mjs`의 부분이 어긋날 수 있다. 그 부분은 앞의 구현을 기준으로 손으로 맞추고 구현 보고에 적는다. 0371의 D19를 먼저 고쳤으면 `git apply --3way`로 붙인다 — 이 패치가 고치는 `session.ts`의 `quiet`에서 가까운 줄을 고치기 때문이다.
 
 | 변경/신규 파일 | 책임 | 변경 내용 | 테스트 seam |
 |---|---|---|---|

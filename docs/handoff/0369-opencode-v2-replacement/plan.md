@@ -11,7 +11,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-29 |
 | 매핑 | 사용자가 첨부한 설계(2026-12-29 · 저장소에는 없음)의 1단계. 이하 "첨부 설계". Claude SDK 교체는 [0368](../0368-sdk-update-0-3-358/plan.md)로 나눴다 |
-| 상태 | **READY** — 하위 handoff 여덟 개(0370 ~ 0377)의 plan이 모두 있다(§11). 구현은 그 번호들이 맡고 진행은 [보드](../INDEX.md)에 있다. 이 문서는 결정 · 정정 · 나눈 까닭의 정본으로 남는다. 여덟이 PASS하고 배포 조건(§6)을 채우면 끝난다 |
+| 상태 | **READY** — 하위 handoff 여덟 개(0370 ~ 0377)의 plan이 모두 있다(§11). 구현은 그 번호들이 맡고 진행은 [보드](../INDEX.md)에 있다. 이 문서는 결정 · 정정 · 나눈 까닭의 정본으로 남는다. 배포 조건(§6)을 채우면 끝난다 |
 | 기준 트리 | `52085701`. 하위 plan의 기준은 각자의 `gate.json`에 있다 |
 | V mode | 이 문서는 결정·정정·분할만 갖는다. V·보호 시험·`gate.json`은 하위 handoff(§11)가 각자 갖는다 |
 | 구현 주체 | Claude(의존성 교체 — 비기능). 사용자가 바꿀 수 있다 |
@@ -22,7 +22,7 @@
 
 가장 무거운 것은 C-02다. 적힌 대로 만들면 받은 저장소의 설정 파일이나 답변 중인 모델이 승인을 끌 수 있다. 지금 1.x에서는 그렇지 않다(1.18.27 실측).
 
-**1단계만으로 배포한다(D-009).** 1단계의 하위 handoff가 모두 PASS하면 2단계를 기다리지 않는다. Orcinus orca와 OpenCode CLI의 동시 운영은 다루지 않으며, 배포 조건과 알려진 한계는 §6에 있다.
+**1단계만으로 배포한다(D-009).** 1단계가 끝나면 2단계를 기다리지 않는다. Orcinus orca와 OpenCode CLI의 동시 운영은 다루지 않으며, 배포 조건과 알려진 한계는 §6에 있다.
 
 # Part I — Product & UX Contract
 
@@ -155,7 +155,7 @@
 
 **아래 네 가지를 채우면 배포한다(D-009).** 2단계의 handoff는 조건이 아니다. 첨부 설계의 1단계에서 2단계를 전제한 곳은 동시 운영을 설명한 두 문장뿐이라, 2단계를 빼도 비는 기능은 없다.
 
-1. 1단계의 하위 handoff 여덟 개가 PASS다(OpenCode 일곱 · Claude MCP 대기). Claude MCP 대기와 0368은 먼저 배포해도 된다.
+1. 1단계의 하위 handoff 여덟 개가 PASS다(OpenCode 일곱 · Claude MCP 대기). 0371은 CLOSED로 끝났으므로, 남은 고침 D19를 맡는 handoff의 PASS가 대신한다(§11). Claude MCP 대기와 0368은 먼저 배포해도 된다.
 2. 전체 시험과 Windows 설치본 실기를 통과했다(§7 전환).
 3. 아직 재지 않은 것을 확인했다. 실제 제공자에서 스트리밍 · 오류 분류 · 문맥 사용량 · 압축이다. Windows에서 볼 것은 GitHub의 러너에서 쟀다(§8).
 4. 릴리스 노트(`docs/guides/release-operations.md`)에 아래 표와 C-05·C-06·C-07을 적었다. 노트와 2 · 3의 확인 목록 일곱은 [0377](../0377-opencode-v2-switch/plan.md)의 패치에 있다.
@@ -413,14 +413,16 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 | 순서 | 하위 handoff | 첨부 설계의 번호 | 새 코드(`adapters/opencode/v2/`) | 먼저 PASS할 것 |
 |---|---|---|---|---|
 | 1 | [0370 서버](../0370-opencode-v2-server/plan.md) | 0368 | `cli.ts` · `server-profile.ts` · `client.ts` · `server.ts` · `event-hub.ts` · `text-feed.ts` · `folders.ts` | 없음 |
-| 2 | [0371 채널과 권한](../0371-opencode-v2-channel/plan.md)(V1 + ΔV1) | 0369 | `adapter.ts` · `channel.ts` · `session.ts` · `events.ts` · `tools.ts` · `background.ts` · `approval.ts` · `mcp-exclusion.ts` · `policy.ts` · `choice.ts` · `errors.ts` · `wait-phase.ts` · `descriptor.ts` | 0370 |
-| 3 | [0372 목록과 MCP](../0372-opencode-v2-catalog/plan.md) | 0370 | `catalog.ts` · `configured-resources.ts` · `engine.ts` · `index.ts` · `managed-mcp.ts` · `mcp.ts` | 0371 |
+| 2 | [0371 채널과 권한](../0371-opencode-v2-channel/plan.md)(V1 + ΔV1) — 구현했고 CLOSED로 끝났다 | 0369 | `adapter.ts` · `channel.ts` · `session.ts` · `events.ts` · `tools.ts` · `background.ts` · `approval.ts` · `mcp-exclusion.ts` · `policy.ts` · `choice.ts` · `errors.ts` · `wait-phase.ts` · `descriptor.ts` | 0370 |
+| 3 | [0372 목록과 MCP](../0372-opencode-v2-catalog/plan.md) | 0370 | `catalog.ts` · `configured-resources.ts` · `engine.ts` · `index.ts` · `managed-mcp.ts` · `mcp.ts` | 0370(PASS) |
 | 4 | [0373 이력과 저장소](../0373-opencode-v2-history/plan.md) | 0371 | `history.ts` | 0372 |
 | 5 | [0374 화면](../0374-opencode-v2-screen/plan.md) | 0372 | 없음 — renderer의 도구 카드 · 하위 작업의 멈춤 버튼 | 0373 |
 | 6 | [0375 코드 실행](../0375-opencode-v2-code/plan.md) | 추후 과제 3 | 없음 — `server-profile.ts` · `approval.ts` · `session.ts` 등을 고친다 | 0374 |
-| 7 | [0377 전환](../0377-opencode-v2-switch/plan.md) — 끝나면 배포 조건(§6)을 확인하고 배포한다 | 0373 | 없음 — 조립점 교체 · `v1/` 삭제 · 공용 파일 셋의 자리 · 문서 · 릴리스 노트 | 0375 |
+| 7 | [0377 전환](../0377-opencode-v2-switch/plan.md) — 끝나면 배포 조건(§6)을 확인하고 배포한다 | 0373 | 없음 — 조립점 교체 · `v1/` 삭제 · 공용 파일 셋의 자리 · 문서 · 릴리스 노트 | 0375 · 0371의 D19를 맡는 handoff |
 | 언제든 | [0376 Claude MCP 대기](../0376-claude-mcp-wait/plan.md) | 0376 | 없음 — `adapters/claude/`(§6) | 없음 |
 
+- **0371은 verify 9회 상한으로 끝났고 고침 하나(D19)가 남았다.** 질문을 넘길 준비를 하는 몇 ms 사이에 앞 답변이나 백그라운드 명령이 끝나면, 그 질문에 앱의 지시문이 빠진다. 사용자가 요청하면 새 handoff로 고친다([보드](../INDEX.md)의 후보 표). 전환(0377) 전에 끝나야 하고, 0372 ~ 0376은 기다리지 않는다.
+- D19를 먼저 고쳐도 뒤의 참조 구현은 그대로 쓴다. verify 9가 시험한 한 줄 고침을 넣고 0372 ~ 0377의 패치를 차례로 붙였고, 0372 단계와 0377 단계에서 2.x의 어댑터 시험과 실제 CLI 시험이 통과했다(2026-12-31, Linux). 0372의 패치만 `git apply --3way`로 붙인다.
 - 0372부터의 이름이 첨부 설계의 번호와 겹친다. 이 저장소의 문서에서 번호는 왼쪽 칸의 것이다.
 - 하위 handoff마다 참조 구현(`prototype.patch`)이 있다. 규범은 그 plan과 보호 시험이고, 패치는 그것을 지키는 한 벌이다.
 

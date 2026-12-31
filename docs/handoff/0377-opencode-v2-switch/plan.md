@@ -11,7 +11,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-31 |
 | 매핑 | [0369](../0369-opencode-v2-replacement/plan.md) §11의 '전환'. 앞은 [0370 서버](../0370-opencode-v2-server/plan.md) · [0371 채널과 권한](../0371-opencode-v2-channel/plan.md) · [0372 목록과 MCP](../0372-opencode-v2-catalog/plan.md) · [0373 이력과 저장소](../0373-opencode-v2-history/plan.md) · [0374 화면](../0374-opencode-v2-screen/plan.md) · [0375 코드 실행](../0375-opencode-v2-code/plan.md)이다. 0376(Claude MCP 대기)과는 순서가 상관없다 |
-| 상태 | READY — **0372 ~ 0375가 PASS한 뒤에 구현을 시작한다** |
+| 상태 | READY — **0372 ~ 0375가 PASS하고 0371의 D19를 고친 뒤에 구현을 시작한다**(0369 §11) |
 | V mode | `Baseline V` |
 | 기준 V | `none` — 앞의 여섯이 모두 PASS하기 전에 쓴 plan이라 상속하지 않는다. 그 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
 | 이번 V revision | `V1` |
