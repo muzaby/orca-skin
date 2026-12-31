@@ -4412,10 +4412,10 @@ index be1b74003bb6abc2ef6e3f2502ff4841aec37205..44a84e7c15249887682896ff4c66652e
    private stop(entry: Entry): Promise<void> {
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..659af79e68f1280dbaaadd57951f7fbd14f4c8a9
+index 0000000000000000000000000000000000000000..b8b893b79ec6656ebf1b7baa5e93085321b06f9d
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -0,0 +1,1254 @@
+@@ -0,0 +1,1250 @@
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 +import type { ApprovalResolution } from '../../../../shared/ipc'
 +import { acpPromptUnsent } from '../../common/acp-port'
@@ -5002,11 +5002,7 @@ index 0000000000000000000000000000000000000000..659af79e68f1280dbaaadd57951f7fbd
 +    await until(() => ended.mock.calls.length)
 +    const last = server.session(S).messages.findLast(({ type }) => type === 'assistant')!
 +    expect(errors()).toMatchObject([
-+      {
-+        responseInputIds: ['질문'],
-+        nativeMessageId: last.id,
-+        message: expect.stringMatching(/인증/)
-+      }
++      { responseInputIds: ['질문'], nativeMessageId: last.id, message: /인증/ }
 +    ])
 +    expect(outputs.at(-1)!.signals).toMatchObject([
 +      { kind: 'ended', stopReason: 'error', error: { message: expect.stringMatching(/인증/) } }

@@ -271,7 +271,7 @@ index dc03206..62edc80 100644
    }
  
 diff --git a/app/src/agent/adapters/opencode/v2/channel.test.ts b/app/src/agent/adapters/opencode/v2/channel.test.ts
-index 19ec78b..1489781 100644
+index 58d14ec..6a553e9 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.test.ts
 @@ -291,6 +291,31 @@ it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문
@@ -307,7 +307,7 @@ index 19ec78b..1489781 100644
    /** 도구 호출이 만든 작업의 번호를 알린다. */
    const progress = (sessionID: string, id: string, metadata: object): void => {
 diff --git a/app/src/agent/adapters/opencode/v2/channel.ts b/app/src/agent/adapters/opencode/v2/channel.ts
-index c985aed..7b914d3 100644
+index 521c6d6..a6a20a5 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.ts
 @@ -32,7 +32,7 @@ import { openCodeChanges, openCodeContextWindow, type OpenCodeChoice } from './c
@@ -612,10 +612,10 @@ index 44f6780..e092152 100644
      const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)
      entry.owners++
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
-index 0840d12..341633b 100644
+index 82e9a33..7e3939e 100644
 --- a/app/src/agent/adapters/opencode/v2/session.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -48,6 +48,7 @@ const open = async (client: Partial<OpenCodeClient> = {}): Promise<OpenCodeSessi
+@@ -52,6 +52,7 @@ const open = async (client: Partial<OpenCodeClient> = {}): Promise<OpenCodeSessi
      ask,
      autoApprove: () => false,
      excluded: () => false,
@@ -623,7 +623,7 @@ index 0840d12..341633b 100644
      approvalSignal: () => outer?.signal,
      policy: { check, restore },
      contextWindow: () => 1_000,
-@@ -312,6 +313,31 @@ describe('승인', () => {
+@@ -316,6 +317,31 @@ describe('승인', () => {
      expect(closed()).toEqual([true, true, true])
    })
  
@@ -655,8 +655,24 @@ index 0840d12..341633b 100644
    it('답변이 끝나면 답하지 않은 요청을 닫는다', () => {
      spawn()
      emit('permission.asked', permission('child', 'p1'))
+@@ -1673,6 +1699,7 @@ describe('verify 1 회귀 (D1~D3)', () => {
+         ask,
+         autoApprove: () => false,
+         excluded: () => false,
++        mcpTool: () => false,
+         approvalSignal: () => outer?.signal,
+         policy,
+         contextWindow: () => 1_000,
+@@ -1741,6 +1768,7 @@ describe('verify 1 회귀 (D1~D3)', () => {
+         ask,
+         autoApprove: () => false,
+         excluded: () => false,
++        mcpTool: () => false,
+         approvalSignal: () => outer?.signal,
+         policy,
+         contextWindow: () => 1_000,
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index 461daa7..b693eb2 100644
+index bb79f43..d5fb679 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
 @@ -91,6 +91,7 @@ export interface OpenCodeSessionDeps {
@@ -667,7 +683,7 @@ index 461daa7..b693eb2 100644
    /** 답변이 도는 동안 승인 요청을 닫는 바깥 신호 */
    approvalSignal(): AbortSignal | undefined
    policy: OpenCodePolicyGuard
-@@ -173,6 +174,11 @@ export class OpenCodeSession {
+@@ -179,6 +180,11 @@ export class OpenCodeSession {
        },
        autoApprove: () => deps.autoApprove(),
        excluded: (action) => deps.excluded(action),
@@ -679,7 +695,7 @@ index 461daa7..b693eb2 100644
        failed: (error) => this.fail(error)
      })
      const folder = openCodePathKey(directory)
-@@ -315,6 +321,10 @@ export class OpenCodeSession {
+@@ -331,6 +337,10 @@ export class OpenCodeSession {
      return [this.root, ...this.children.values()]
    }
  
@@ -690,7 +706,7 @@ index 461daa7..b693eb2 100644
    private track(sessionID: string, since: number, runId?: string): Track {
      this.own.add(sessionID)
      const track = { sessionID, since, runId, running: false } as Track
-@@ -406,8 +416,7 @@ export class OpenCodeSession {
+@@ -422,8 +432,7 @@ export class OpenCodeSession {
  
    private handle(event: OpenCodeEvent): void {
      if (event.type === 'config.updated') return this.recheck()
@@ -699,7 +715,7 @@ index 461daa7..b693eb2 100644
 +    const track = this.trackOf(sessionOf(event))
      // 다른 대화의 것이다
      if (!track) return
-     switch (event.type) {
+     if ('created' in event && event.created <= track.since && this.stale(event)) return
 diff --git a/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts b/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts
 index 80ef61a..9eaaa6c 100644
 --- a/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts

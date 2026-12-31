@@ -580,7 +580,7 @@ index 0000000..950114c
 +  }
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/channel.test.ts b/app/src/agent/adapters/opencode/v2/channel.test.ts
-index 143c702..19ec78b 100644
+index 7d2c3dd..58d14ec 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.test.ts
 @@ -211,13 +211,43 @@ describe('질문을 서버의 입력으로 바꾼다', () => {
@@ -656,9 +656,9 @@ index 143c702..19ec78b 100644
    expect(entry()).toContain('{"notes":"oo-notes"}')
    expect(decisions).toEqual(['once', 'once', 'reject'])
    expect(sent('permission.reply').at(-1)).toMatchObject({
-@@ -537,3 +567,101 @@ it('어댑터 함수로는 작업을 멈추거나 권한 모드를 바꾸지 않
-   await expect(live.setPermissionMode('plan')).rejects.toThrow()
-   expect(await live.backgroundTask('t')).toBe(false)
+@@ -770,3 +800,101 @@ describe('verify 5 회귀 (D10 · D11)', () => {
+     await until(() => server.session(c.sessionId).entries.size === 0)
+   })
  })
 +
 +describe('화면의 목록', () => {
@@ -759,7 +759,7 @@ index 143c702..19ec78b 100644
 +  })
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/channel.ts b/app/src/agent/adapters/opencode/v2/channel.ts
-index c9a1b1d..c985aed 100644
+index aaf529f..521c6d6 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.ts
 @@ -5,6 +5,7 @@ import type { LiveTurn } from '../../../../node/adapters/common/types'
@@ -1799,15 +1799,20 @@ index 0000000..d4ff19a
 +  return at(at(at(model, 'variants'), variant), 'disabled') === true
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/folders.test.ts b/app/src/agent/adapters/opencode/v2/folders.test.ts
-new file mode 100644
-index 0000000..e674f6e
---- /dev/null
+index 17f277c..c6702e8 100644
+--- a/app/src/agent/adapters/opencode/v2/folders.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/folders.test.ts
-@@ -0,0 +1,43 @@
+@@ -1,4 +1,6 @@
 +import { basename, resolve } from 'node:path'
-+import { expect, it } from 'vitest'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
 +import { until } from './fake-server.testfixture'
-+import { OpenCodeFolders, OpenCodeIdleFolders } from './folders'
+ import { OpenCodeFolders, OpenCodeIdleFolders } from './folders'
+ 
+ describe('OpenCodeFolders closing wait timeout (0370 D2)', () => {
+@@ -206,3 +208,42 @@ describe('OpenCodeFolders closing wait timeout (0370 D2)', () => {
+     server.abort()
+   })
+ })
 +
 +// 폴더의 수명은 `folders.lifecycle.test.ts`(0370)가 본다. 여기서는 그 폴더의 MCP만 본다.
 +it('열린 폴더마다 MCP를 하나 두고, 폴더를 닫기 전에 놓는다', async () => {
@@ -1848,7 +1853,7 @@ index 0000000..e674f6e
 +  expect(calls).toEqual(['reconcile a'])
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/folders.ts b/app/src/agent/adapters/opencode/v2/folders.ts
-index ffd7abe..6ab1180 100644
+index e06fb0b..07c97d7 100644
 --- a/app/src/agent/adapters/opencode/v2/folders.ts
 +++ b/app/src/agent/adapters/opencode/v2/folders.ts
 @@ -1,6 +1,7 @@
@@ -1883,27 +1888,28 @@ index ffd7abe..6ab1180 100644
      },
      private readonly idleMs = IDLE_MS
    ) {
-@@ -87,13 +91,18 @@ export class OpenCodeFolders {
-       folder = this.folders.get(key)
-     }
-     this.deps.signal.throwIfAborted()
--    if (!folder) this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))
-+    if (!folder) {
-+      const path = resolve(directory)
-+      folder = { key, directory: path, owners: 0, mcp: this.deps.mcp?.(path) }
-+      this.folders.set(key, folder)
-+    }
-     const owned = folder
-     this.wake(owned)
-     owned.owners++
-     let released = false
-     const lease: OpenCodeFolderLease = {
-       directory: owned.directory,
-+      mcp: owned.mcp,
-       ready: (signal) => waitFor((owned.ready ??= this.prepare(owned)), signal),
-       release: () => {
-         if (released) return
-@@ -110,6 +119,11 @@ export class OpenCodeFolders {
+@@ -101,14 +105,18 @@ export class OpenCodeFolders {
+         folder = this.folders.get(key)
+       }
+       this.deps.signal.throwIfAborted()
+-      if (!folder)
+-        this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))
++      if (!folder) {
++        const path = resolve(directory)
++        folder = { key, directory: path, owners: 0, mcp: this.deps.mcp?.(path) }
++        this.folders.set(key, folder)
++      }
+       const owned = folder
+       this.wake(owned)
+       owned.owners++
+       let released = false
+       lease = {
+         directory: owned.directory,
++        mcp: owned.mcp,
+         ready: (signal) => waitFor((owned.ready ??= this.prepare(owned)), signal),
+         release: () => {
+           if (released) return
+@@ -126,6 +134,11 @@ export class OpenCodeFolders {
      }
    }
  
@@ -1915,7 +1921,7 @@ index ffd7abe..6ab1180 100644
    private async prepare(folder: Folder): Promise<void> {
      const limit = new AbortController()
      const timer = setTimeout(
-@@ -147,6 +161,7 @@ export class OpenCodeFolders {
+@@ -163,6 +176,7 @@ export class OpenCodeFolders {
  
    private async close(folder: Folder): Promise<void> {
      this.wake(folder)
@@ -3497,18 +3503,18 @@ index 44a84e7..48e4ee2 100644
  async function listeningAddress(output: Readable): Promise<string> {
    const line = await new Promise<string>((resolve) =>
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index 18af0ce..d8fee98 100644
+index 48f2ece..22bb163 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
-@@ -733,7 +733,7 @@ export class OpenCodeSession {
+@@ -753,7 +753,7 @@ export class OpenCodeSession {
    }
  
    /** 도는 답변도 이어질 답변도 없다. */
 -  private get quiet(): boolean {
 +  get quiet(): boolean {
-     const waiting = this.handed.size || this.received.size || this.background.active
+     const received = [...this.received.keys()].some((id) => !this.paused.has(id))
+     const waiting = this.handed.size || received || this.background.active
      return !waiting && !this.tracks().some((track) => track.running)
-   }
 diff --git a/app/src/agent/app/agent-host/bootstrap.ts b/app/src/agent/app/agent-host/bootstrap.ts
 index 17b480c..d66f568 100644
 --- a/app/src/agent/app/agent-host/bootstrap.ts

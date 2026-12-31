@@ -1,7 +1,7 @@
 {
   "version": 1,
   "budgetSeconds": 600,
-  "base": "9a36e8b42ddafd79daec9d4fdfe1f4a922b8906f",
+  "base": "26bacca0be0e49b4f8c3a7bcc58f9eb1344801bb",
   "cwd": "app",
   "protectedTests": [
     {
@@ -275,7 +275,7 @@
     {
       "id": "C1",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "345-345",
+      "lines": "361-361",
       "cite": "AC3 \"멈춘 답변은 한 번만 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
       "task": "T1"

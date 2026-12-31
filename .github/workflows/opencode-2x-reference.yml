@@ -1,5 +1,5 @@
 # 하위 handoff(0372부터)의 참조 구현을 배포 타깃과 같은 Windows 러너에서 확인한다(0369 D-011) — plan을 쓰기 위한 시험용이다.
-# 바뀐 handoff마다 0370부터 그 handoff까지의 참조 구현과 보호 시험을 러너에서만 차례로 붙여 돌린다.
+# 바뀐 handoff마다, 아직 구현하지 않은 것부터 그 handoff까지의 참조 구현과 보호 시험을 러너에서만 차례로 붙여 돌린다.
 # 저장소의 앱 코드는 바뀌지 않는다. 저장소에 쓰지 않으며 비밀값도 쓰지 않는다. '전환'을 구현하면 지운다.
 name: OpenCode 2.x reference
 
@@ -77,6 +77,12 @@ jobs:
           for folder in docs/handoff/037*/; do
             handoff=$(basename "$folder")
             if [ "${handoff:0:4}" -gt "${{ matrix.handoff }}" ] || [ ! -f "$folder/prototype.patch" ]; then continue; fi
+            # 구현한 handoff는 코드와 보호 시험의 사본이 이미 저장소에 있다
+            if node -e '
+              const fs = require("node:fs")
+              const gate = JSON.parse(fs.readFileSync(`docs/handoff/${process.argv[1]}/gate.json`, "utf8"))
+              process.exit(gate.protectedTests.every(({ target }) => fs.existsSync(target)) ? 0 : 1)
+            ' "$handoff"; then echo "$handoff is implemented"; continue; fi
             echo "$handoff"
             git apply "$folder/prototype.patch"
             if [ -f "$folder/removed-files.txt" ]; then xargs rm < "$folder/removed-files.txt"; fi
