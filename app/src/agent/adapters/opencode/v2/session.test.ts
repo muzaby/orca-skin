@@ -1336,7 +1336,22 @@ describe('verify 1 회귀 (D1~D3)', () => {
     await (
       await hand([prompt('첫째')], 'SESSION')
     ).delivered
-    const { delivered } = await hand([prompt('앞'), commandInput('둘')], 'SESSION')
+    const prelude = prompt('앞', {
+      send: (signal) =>
+        server.client.session.prompt(
+          { sessionID: S, id: '앞', text: '앞', delivery: 'steer', resume: false },
+          { signal }
+        )
+    })
+    const cmd: OpenCodeInput = {
+      content: [{ type: 'text', text: '/hey 둘' }],
+      send: (signal) =>
+        server.client.session.command(
+          { sessionID: S, name: 'hey', text: '둘', delivery: 'steer' },
+          { signal }
+        )
+    }
+    const { delivered } = await hand([prelude, cmd], 'SESSION')
     await until(() => called('session.command').length === 1)
     decision.resolve({ behavior: 'deny' } as ApprovalResolution)
     const [firstId, secondId] = await delivered
@@ -1852,5 +1867,317 @@ describe('verify 3 회귀 (D7)', () => {
     expect(acpPromptUnsent(error)).toBe('failed')
     expect(error.message).toBe('재전송 실패')
     expect(failed).toHaveBeenCalledOnce()
+  })
+})
+
+describe('verify 4 회귀 (D8 · D9)', () => {
+  const steer = (id: string, resume = true): OpenCodeInput => ({
+    id,
+    content: [{ type: 'text', text: id }],
+    send: (signal) =>
+      server.client.session.prompt(
+        { sessionID: S, id, text: id, delivery: 'steer', resume },
+        { signal }
+      )
+  })
+
+  it('D8: 서버가 질문을 거절해 돌려주면 대화에 둔 지시문을 뺀다', async () => {
+    const rejected = Object.assign(new Error('첨부 없음'), {
+      _tag: 'InvalidRequestError',
+      field: 'files'
+    })
+    const { delivered } = await hand(
+      [prompt('거절', { send: async () => Promise.reject(rejected) })],
+      'SESSION'
+    )
+    expect(await outcome(delivered)).toBe('retry')
+    await until(() => server.session(S).entries.size === 0)
+    expect(called('instructions.remove')).toHaveLength(1)
+  })
+
+  it('D8: 묶음의 뒤 입력이 거절돼 앞 입력까지 빼고 돌려주면 지시문도 뺀다', async () => {
+    const rejected = Object.assign(new Error('첨부 없음'), {
+      _tag: 'InvalidRequestError',
+      field: 'files'
+    })
+    const { delivered } = await hand(
+      [steer('앞', false), prompt('뒤', { send: async () => Promise.reject(rejected) })],
+      'SESSION'
+    )
+    expect(await outcome(delivered)).toBe('retry')
+    await until(() => server.session(S).entries.size === 0)
+    expect(called('instructions.remove')).toHaveLength(1)
+  })
+
+  it('D8: 거부 직후 멈춰 기다리던 질문을 돌려주면 지시문도 뺀다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand([prompt('둘째')], 'SESSION')
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 1)
+    const release = Promise.withResolvers<void>()
+    let held = false
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel' && !held) {
+        held = true
+        return release.promise
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => held)
+    const stopping = session.stop()
+    release.resolve()
+    expect(await outcome(delivered)).toBe('retry')
+    await stopping
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D8: 넘기는 사이 멈춰 돌려준 질문과 취소된 자동 입력 뒤에도 지시문을 뺀다', async () => {
+    const acceptedFirst = Promise.withResolvers<void>()
+    const handing = hand(
+      [prompt('앞', { send: () => acceptedFirst.promise }), prompt('뒤')],
+      'SESSION'
+    )
+    await until(() => server.session(S).entries.size === 1)
+    await pause(0)
+    const stopping = session.stop()
+    await pause(0)
+    acceptedFirst.resolve()
+    const { delivered } = await handing
+    emit('session.inbox.cancelled', { inboxID: '앞' })
+    expect(await outcome(delivered)).toBe('retry')
+    await stopping
+    await until(() => server.session(S).entries.size === 0)
+
+    // 자동 입력이 취소되어 쉬게 된 경우에도 지시문이 빠진다
+    server.reply = () => {
+      enqueue('auto', 'synthetic')
+    }
+    await (
+      await hand([prompt('질문')], 'SESSION')
+    ).delivered
+    await until(() => ended.mock.calls.length === 1)
+    await pause(15)
+    expect(server.session(S).entries.size).toBe(1)
+    emit('session.inbox.cancelled', { inboxID: 'auto' })
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D8: 끊긴 사이 없어진 입력을 돌려줄 때 쉬고 있으면 지시문을 빼고, 도는 답변이 있으면 둔다', async () => {
+    server.disconnect()
+    const idleLost = await hand([accepted('없음1')], 'SESSION')
+    server.reconnect()
+    expect(await outcome(idleLost.delivered)).toBe('retry')
+    await until(() => server.session(S).entries.size === 0)
+
+    server.disconnect()
+    const busyLost = await hand([accepted('없음2')], 'SESSION')
+    running(S)
+    server.reconnect()
+    expect(await outcome(busyLost.delivered)).toBe('retry')
+    await pause(20)
+    expect(server.session(S).entries.size).toBe(1)
+  })
+
+  it('D9: 묶음을 다시 넣는 중 끊기고 앞 입력의 빼기가 재연결보다 늦어도 차례대로 들어가 한 번에 답한다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    const seen: string[] = []
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand([steer('앞', false), steer('뒤', true)], 'SESSION')
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 2)
+    const holdFirst = Promise.withResolvers<void>()
+    let cancels = 0
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel') {
+        cancels += 1
+        if (cancels === 1) {
+          server.disconnect()
+          return holdFirst.promise
+        }
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => cancels === 2 && server.session(S).inbox.length === 1)
+    server.reconnect()
+    await pause(15)
+    holdFirst.resolve()
+    expect(await delivered).toEqual(['앞', '뒤'])
+    await until(() => ended.mock.calls.length === 2)
+    expect(seen).toEqual(['첫째', '앞 뒤'])
+    expect(server.session(S).inbox).toEqual([])
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D9/N11: 재연결 뒤 큐에 남은 취소 알림은 같은 번호 글 질문을 돌려주지 않고, 다른 입력 취소는 유지한다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    const seen: string[] = []
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const moving = await hand([prompt('둘째')], 'SESSION')
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 1)
+    const holdCancel = Promise.withResolvers<void>()
+    let held = false
+    let cancelledThird = false
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel' && !held) {
+        held = true
+        server.disconnect()
+        return holdCancel.promise
+      }
+      if (name === 'message.list' && held && !cancelledThird) {
+        cancelledThird = true
+        server.session(S).inbox = server.session(S).inbox.filter(({ id }) => id !== '셋째')
+        emit('session.inbox.cancelled', { inboxID: '셋째' })
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => held)
+    const kept = await hand([accepted('셋째')], 'SESSION')
+    server.session(S).inbox.push({
+      id: '셋째',
+      type: 'user',
+      payload: { text: '셋째' },
+      delivery: 'queue'
+    })
+    server.reconnect()
+    await pause(15)
+    holdCancel.resolve()
+    expect(await outcome(moving.delivered)).toBe('답변')
+    expect(await outcome(kept.delivered)).toBe('retry')
+    await until(() => ended.mock.calls.length === 2)
+    expect(seen).toEqual(['첫째', '둘째'])
+  })
+
+  it('D9: 끊김 없이 앞 입력의 빼기가 뒤보다 늦어도 묶음이 앞→뒤 차례로 다시 들어가 한 번에 답한다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    const seen: string[] = []
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand([steer('앞', false), steer('뒤', true)], 'SESSION')
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 2)
+    const promptCountBefore = called('session.prompt').length
+    const holdFirst = Promise.withResolvers<void>()
+    let cancels = 0
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel') {
+        cancels += 1
+        if (cancels === 1) return holdFirst.promise
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => cancels === 2 && server.session(S).inbox.length === 1)
+    await pause(15)
+    // 앞 입력 빼기가 끝나기 전에는 뒤 입력을 먼저 다시 넣지 않는다
+    expect(called('session.prompt')).toHaveLength(promptCountBefore)
+    holdFirst.resolve()
+    expect(await delivered).toEqual(['앞', '뒤'])
+    await until(() => ended.mock.calls.length === 2)
+    expect(seen).toEqual(['첫째', '앞 뒤'])
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D9/N11: 묶음 재전송 중 앞 입력이 실패하면 세션을 닫고 뒤 입력은 보내지 않는다', async () => {
+    let firstCalls = 0
+    let secondCalls = 0
+    const firstSend = vi.fn(async () => {
+      firstCalls += 1
+      if (firstCalls === 2) throw new Error('앞 재전송 실패')
+    })
+    const secondSend = vi.fn(async () => {
+      secondCalls += 1
+    })
+    const { delivered } = await hand([
+      prompt('앞', { send: firstSend }),
+      prompt('뒤', { send: secondSend })
+    ])
+    enqueue('앞')
+    enqueue('뒤')
+    emit('session.execution.interrupted', { reason: 'user' })
+    await until(() => called('session.inbox.cancel').length === 2)
+    emit('session.inbox.cancelled', { inboxID: '뒤' })
+    emit('session.inbox.cancelled', { inboxID: '앞' })
+    const error = await delivered.catch((err) => err)
+    expect(acpPromptUnsent(error)).toBe('failed')
+    expect(error.message).toBe('앞 재전송 실패')
+    expect(failed).toHaveBeenCalledOnce()
+    expect(secondCalls).toBe(1)
+  })
+
+  it('D9: 뒤 입력이 차례를 기다리는 중에 멈추면 뒤 입력도 바로 돌려주고 지시문을 뺀다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand([steer('앞', false), steer('뒤', true)], 'SESSION')
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 2)
+    const holdFirst = Promise.withResolvers<void>()
+    let cancels = 0
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel') {
+        cancels += 1
+        if (cancels === 1) return holdFirst.promise
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => cancels === 2 && server.session(S).inbox.length === 1)
+    await pause(15)
+    const stopping = session.stop()
+    holdFirst.resolve()
+    expect(await outcome(delivered)).toBe('retry')
+    await stopping
+    await until(() => server.session(S).entries.size === 0)
   })
 })

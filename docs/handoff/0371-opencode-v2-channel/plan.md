@@ -805,6 +805,20 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 - CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/session.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r4 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r5)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 4의 D8 · D9와 N11 권고를 불변식 단위로 고쳤다. 보호 시험 사본 16개와 `gate.json`은 바꾸지 않았다.<br>- D8([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `giveBack()` 끝에서 `this.tidy()`를 불러 다섯 호출 자리(`hand` 둘 · `cancelled` · `requeue`/`giveBackReady` · `missing`) 모두에서 마지막 입력이 빠지고 쉬게 되면 대화의 앱 지시문을 제거한다. 형제 경로인 자동 입력(`this.received`) 취소(`cancelInput`)와 재연결 시 `inbox` 동기화(`this.received.clear()`)에서도 지시문이 남지 않게 닫았고, `end()`는 진행 중인 `this.clearing`과 `this.clear()`를 함께 기다린다.<br>- D9([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `ready` 집합과 직렬 `flushReady()`로 다시 넣기(`requeue`) 순서를 원래 넘긴 차례(`this.handed`)로 고정했다. 앞 입력이 아직 `moving`이면 뒤 입력의 빼기가 먼저 끝나도 차례를 기다리고, 앞 입력이 빠지거나 이미 배달(`enter`)되면 `앞 → 뒤` 순으로 앞 요청이 서버에 접수된 뒤 다음 입력을 넘긴다. 재연결 `recover()`는 `await this.resending`으로 진행 중인 재전송을 기다린 뒤 `inbox` · `reread` · 승인 · `jobs` · `active`를 모두 맞춘 다음 `reconcile()`을 실행한다(`active`/`jobs` 반영 뒤라 도는 답변 중 지시문을 미리 빼지 않는다). `missing()`은 `moving` 입력의 큐 안 stale `session.inbox.cancelled`를 `dropCancel()`로 제거하고 `ready`에 넣어 `flushReady()`로 원래 차례대로 재전송한다. `stop()`과 `recheck()`는 차례를 기다리던 `ready` 입력을 `giveBackReady()`로 즉시 돌려준다.<br>- UT([`session.test.ts`](../../../app/src/agent/adapters/opencode/v2/session.test.ts) +10 → 106케이스): 서버 거절(단일 · 묶음) 뒤 지시문 제거 · 거부 직후 멈춤 뒤 지시문 제거 · 넘기는 중 멈춤 및 자동 입력 취소 뒤 지시문 제거 · 재연결 시 유실 입력 반환과 쉬는/도는 상태별 지시문 유지 · 묶음 재전송 중 끊김 + 앞 빼기 지연(D9) · 큐 내 stale 취소 제거와 타 입력 취소 유지(D9/N11) · 끊김 없는 앞 빼기 지연 시 묶음 순서 유지 · 묶음 재전송 중 앞 실패 시 닫힘 및 뒤 미전송(N11) · 차례 대기 중 멈춤 반환. 기존 D1 묶음 시험(`session.test.ts:1329`)도 실제 묶음 규격(`steer` · `resume: false`)으로 맞췄다. |
+| 게이트 결과 | [`evidence/gate/r5.md`](evidence/gate/r5.md) — **PASS** · 510 s / 600 s · 보호 시험 16/16 동일 · pair 11/11 통과(VP-06 70 · VP-07 106 · VP-08 71 · VP-09 80 · VP-10 64 · VP-03 8 · VP-04 1 · VP-05 fail 0 · VP-02 27 · VP-11 92 passed/1 skipped · VP-01 71) · 변이 150개(red 150 · green 0 · SKIP 0) · 찾은 것 없음. |
+| 설계 대비 차이 | 해당 없음 — D-206 · AC16 · AC1 · AC22 계약을 그대로 지켰고, 등록 변이 문자열과 핵심 자리 18곳도 모두 유지했다. |
+| Product/UX 파생 검토 | 읽을 수 없는 첨부 거절이나 거부 직후 멈춤 등으로 질문이 입력란으로 돌아간 쉬는 대화에 앱 지시문이 남지 않아 터미널 이어 쓰기에 영향을 주지 않으며, 묶음 재전송 중 끊김·지연이 겹쳐도 앞 입력이 대기 목록에 남지 않고 한 번에 답한다. 앱 미연결(D-101)이라 기존 화면 변경은 없다. |
+| 발견 | D8을 불변식으로 올리면서 ① `recover()`가 `jobs`/`active`를 읽기 전에 `giveBack()` → `tidy()`가 돌면 끊긴 사이 시작한 답변의 지시문을 미리 뺄 수 있어 `reconcile()`을 `active` 동기화 뒤로 옮겼고, ② `received`(자동 입력) 취소·재연결에서도 지시문이 남는 형제 경로를 함께 닫았다. ③ 기존 D1 묶음 UT가 `delivery: 'queue', resume: true`를 쓰고 있어 직렬 재전송 적용 시 3턴으로 나뉘는 점을 확인하고 실제 묶음 규격(`steer` · `resume: false`)으로 정정했다. |
+
+- 테스트 파일 규칙: 변경 테스트 1파일(`session.test.ts`) — `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled), 지연 리터럴 없음. 보호 사본 16/16 원본 동일.
+- CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/session.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r5 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈

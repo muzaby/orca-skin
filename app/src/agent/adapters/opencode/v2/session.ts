@@ -123,6 +123,9 @@ export class OpenCodeSession {
   /** 더는 앱에 알리지 않는다. */
   private readonly ending = new AbortController()
   private readonly handed = new Set<Handed>()
+  /** 빼기가 끝나 앞 입력 차례를 기다리는 입력 */
+  private readonly ready = new Set<Handed>()
+  private resending?: Promise<void>
   /** 서버가 스스로 넣었고 아직 답변에 들어가지 않은 입력 */
   private readonly received = new Map<string, Synthetic>()
   /** 지금 답변에 들어간 입력과 요약(시작한 때). 다시 읽으면 또 나온다. */
@@ -250,6 +253,7 @@ export class OpenCodeSession {
         this.stopping = undefined
         this.approving = new AbortController()
       })
+    this.giveBackReady()
     return this.stopping
   }
 
@@ -287,7 +291,7 @@ export class OpenCodeSession {
     this.close(stopped())
     try {
       await this.settle(true)
-      await this.clear()
+      await Promise.all([this.clearing, this.clear()])
     } finally {
       this.unsubscribe()
     }
@@ -502,11 +506,13 @@ export class OpenCodeSession {
     const input = this.find(id)
     if (input) {
       this.handed.delete(input)
+      this.ready.delete(input)
       if (input.content) {
         this.prompted = id
         this.inserted({ messageId: id, content: input.content })
       }
       input.result.resolve(id)
+      if (this.ready.size) void this.flushReady()
     } else if (payload) {
       const { text, metadata } = payload
       const shown = metadata?.state === 'error' ? failedResult(text) : text
@@ -536,12 +542,7 @@ export class OpenCodeSession {
   }
 
   private cancelled(id: string): void {
-    this.received.delete(id)
-    // 재전송 중 빼기 알림은 번호가 바뀐 뒤 늦게 와도 한 번 넘긴다
-    if (this.unmarkMoving(id)) return
-    const input = this.find(id)
-    // 이미 돌려주거나 들어간 번호면 무시한다
-    if (input) this.giveBack(input)
+    this.cancelInput(id)
   }
 
   private compacted(reason: 'auto' | 'manual'): void {
@@ -641,7 +642,9 @@ export class OpenCodeSession {
 
   private giveBack(input: Handed): void {
     this.handed.delete(input)
+    this.ready.delete(input)
     input.result.reject(this.unsent(input.reason ?? this.halted ?? stopped()))
+    this.tidy()
   }
 
   /** 남은 입력을 서버에서 뺀다. 서버는 없는 입력에도 성공이라 답하므로 뺐다는 알림이 와야 돌려준다. */
@@ -719,6 +722,7 @@ export class OpenCodeSession {
       } catch (error) {
         if (this.quiet) return
         this.halted = error as Error
+        this.giveBackReady()
         // 남은 것을 세기 전에 먼저 멈춘다. 그 사이에 부른 명령은 묻지 않고 실행된다.
         for (const sessionID of this.own)
           client.session.interrupt({ sessionID }, { signal }).catch(() => undefined)
@@ -769,14 +773,12 @@ export class OpenCodeSession {
     const { client, sessionID, signal } = this.deps
     const handed = [...this.handed]
     await Promise.allSettled(handed.map(({ sent }) => sent))
+    await this.resending
     // 입력은 대기 목록에서 답변으로 옮겨 간다. 이 순서로 읽어야 옮겨 간 것을 없어진 것으로 보지 않는다.
     const inbox = await client.session.inbox.list({ sessionID }, { signal })
+    this.received.clear()
     for (const item of inbox) this.enqueued(item.id, item as InboxItem)
     for (const track of this.recovering()) await this.reread(track)
-    for (const input of handed) {
-      if (!this.handed.has(input) || inbox.some(({ id }) => id === input.id)) continue
-      this.missing(input)
-    }
     for (const track of this.tracks()) {
       const input = { sessionID: track.sessionID }
       const [permissions, forms] = await Promise.all([
@@ -792,6 +794,7 @@ export class OpenCodeSession {
     this.deps.send({ facts: this.background.sync(await this.jobs()) })
     const active = await client.session.active({ signal })
     for (const track of this.tracks()) track.running ||= track.sessionID in active
+    await this.reconcile(handed, inbox)
     this.tidy()
   }
 
@@ -848,12 +851,23 @@ export class OpenCodeSession {
     }
   }
 
+  private cancelInput(id: string): void {
+    const had = this.received.delete(id)
+    // 재전송 중 빼기 알림은 번호가 바뀐 뒤 늦게 와도 한 번 넘긴다
+    if (this.unmarkMoving(id)) return
+    const input = this.find(id)
+    // 이미 돌려주거나 들어간 번호면 무시한다
+    if (input) this.giveBack(input)
+    else if (had) this.tidy()
+  }
+
   private unmarkMoving(id: string): boolean {
     const moving = [...this.handed].find((input) => input.moving === id)
     if (!moving) return false
     moving.moving = undefined
     moving.waiting = false
-    this.requeue(moving)
+    this.ready.add(moving)
+    void this.flushReady()
     return true
   }
 
@@ -878,19 +892,73 @@ export class OpenCodeSession {
     throw error
   }
 
-  private missing(input: Handed): void {
-    if (!input.moving) return this.giveBack(input)
-    if (!this.hasCancel(input.moving)) this.unmarkMoving(input.moving)
+  private async reconcile(handed: Handed[], inbox: { id: string }[]): Promise<void> {
+    for (const input of handed) {
+      if (this.closed) return
+      if (!this.handed.has(input) || inbox.some(({ id }) => id === input.id)) continue
+      this.missing(input)
+    }
+    await this.flushReady()
   }
 
-  private hasCancel(id: string): boolean {
-    return this.queue.some(
+  private missing(input: Handed): void {
+    if (this.ready.has(input)) return
+    if (!input.moving) return this.giveBack(input)
+    this.dropCancel(input.moving)
+    input.moving = undefined
+    input.waiting = false
+    this.ready.add(input)
+  }
+
+  private dropCancel(id: string): void {
+    const at = this.queue.findIndex(
       (item) =>
         item.type === 'event' &&
         item.event.type === 'session.inbox.cancelled' &&
         item.event.data.inboxID === id &&
         sessionOf(item.event) === this.root.sessionID
     )
+    if (at >= 0) this.queue.splice(at, 1)
+  }
+
+  private flushReady(): Promise<void> {
+    if (this.resending) return this.resending
+    let active = true
+    const work = (async () => {
+      try {
+        while (!this.closed) {
+          if (this.stopping || this.halted) {
+            this.giveBackReady()
+            return
+          }
+          const next = this.nextReady()
+          if (!next) return
+          this.ready.delete(next)
+          this.requeue(next)
+          await next.sent?.catch(() => undefined)
+        }
+      } finally {
+        active = false
+        this.resending = undefined
+      }
+    })()
+    if (active) this.resending = work
+    return work
+  }
+
+  private nextReady(): Handed | undefined {
+    for (const input of this.handed) {
+      if (input.moving) return undefined
+      if (this.ready.has(input)) return input
+    }
+    return undefined
+  }
+
+  private giveBackReady(): void {
+    for (const input of [...this.ready]) {
+      this.ready.delete(input)
+      if (this.handed.has(input)) this.giveBack(input)
+    }
   }
 }
 
