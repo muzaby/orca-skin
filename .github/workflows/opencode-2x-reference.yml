@@ -91,6 +91,12 @@ jobs:
         working-directory: app
         run: npm ci --ignore-scripts
 
+      # 전환(0377)의 시험은 빌드한 두 호스트와 내장 메일 도구로 앱의 DB를 연다
+      - name: Build better-sqlite3 for Node
+        if: matrix.handoff == '0377'
+        working-directory: app
+        run: node scripts/ensure-sqlite-abi.mjs node
+
       - name: Download both CLI versions
         working-directory: app
         run: node scripts/opencode-cli.mjs
@@ -100,9 +106,24 @@ jobs:
         working-directory: app
         run: node scripts/opencode-cli.mjs scripts/e2e/opencode-v2- --reporter=default
 
+      # 전환은 1.x의 시험을 지우거나 옮기므로 앱 전체를 본다
+      - name: All app tests
+        if: always() && matrix.part == 'tests' && matrix.handoff == '0377'
+        working-directory: app
+        run: node node_modules/vitest/vitest.mjs run
+
+      - name: Build and boot both hosts
+        if: always() && matrix.part == 'tests' && matrix.handoff == '0377'
+        working-directory: app
+        shell: bash
+        run: |
+          node node_modules/electron-vite/bin/electron-vite.js build
+          node scripts/smoke-hosts.mjs out/main
+          node scripts/smoke-preload.mjs out/preload
+
       # better-sqlite3와 Claude CLI를 설치하지 않으므로 그것을 쓰는 시험이 있는 폴더는 넣지 않는다
       - name: Adapter and agent host tests
-        if: always() && matrix.part == 'tests'
+        if: always() && matrix.part == 'tests' && matrix.handoff != '0377'
         working-directory: app
         run: >-
           node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode src/agent/adapters/common
@@ -112,7 +133,7 @@ jobs:
 
       # 화면은 0374부터 바뀐다
       - name: Screen tests
-        if: always() && matrix.part == 'tests' && matrix.handoff != '0372' && matrix.handoff != '0373'
+        if: always() && matrix.part == 'tests' && !contains(fromJSON('["0372", "0373", "0377"]'), matrix.handoff)
         working-directory: app
         run: >-
           node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat src/renderer/src/features/skills

@@ -42,7 +42,7 @@ function html(element: ReactElement): ReturnType<typeof load> {
     Object.assign(store.getInitialState(), store.getState())
   return load(renderToStaticMarkup(element))
 }
-/** 보이는 글. 지금 시각에 따라 바뀌는 것은 뺀다. */
+/** 보이는 글. 지금 시각에 따라 바뀌는 것은 뺀다. 메시지의 시각은 하루가 지나면 날짜로 보인다. */
 const text = ($: ReturnType<typeof load>, selector = 'body'): string =>
   $(selector)
     .find('*')
@@ -50,7 +50,7 @@ const text = ($: ReturnType<typeof load>, selector = 'body'): string =>
     .toArray()
     .flatMap((node) => (node.type === 'text' && node.data.trim() ? [node.data.trim()] : []))
     .join(' ')
-    .replace(/\S+ 전(?= |$)|방금(?= |$)|오[전후] \d+:\d+/g, '')
+    .replace(/\S+ 전(?= |$)|방금(?= |$)|오[전후] \d+:\d+|\d+월 \d+일/g, '')
     .trim()
 
 export function draw(messages: Message[], background?: BackgroundSessionState): Drawn {

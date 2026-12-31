@@ -41,7 +41,7 @@ vi.mock('../../adapters/opencode', async () => {
     openCodeProjectResources: implementation.projectResources,
     openCodeGlobalConfigFiles: implementation.globalPluginFiles,
     openCodeGlobalPluginFingerprint: implementation.globalPluginFingerprint,
-    invalidateOpenCodeDiscovery: implementation.invalidateDiscovery
+    invalidateOpenCodeDiscovery: () => undefined
   }
 })
 vi.mock('../../adapters/opencode/v2/server', async (original) => ({

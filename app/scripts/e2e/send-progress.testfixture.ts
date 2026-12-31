@@ -20,7 +20,7 @@ import {
   resetTestTransport
 } from '../../src/node/infra/ipc/test-transport.testfixture'
 import { fakeAcpAgent } from '../../src/agent/adapters/common/acp-connection.testfixture'
-import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v1/adapter'
+import { createOpenCodeAdapter } from '../../src/agent/adapters/opencode'
 import { registerChatHandlers } from '../../src/agent/app/chat-turn'
 import { withFakeData } from '../../src/agent/app/context.testfixture'
 import { createHarnessSettingsService } from '../../src/agent/app/harnesses/registry'
@@ -214,10 +214,11 @@ export function openDesk(input: {
   }
 
   // ── 실제 에이전트 쪽 조립(`bootstrap.ts` 와 같은 이음새).
-  const adapter = new OpenCodeAdapter(
-    { acquire: vi.fn(), installed: vi.fn(), close: vi.fn() } as never,
-    vi.fn()
-  )
+  const adapter = createOpenCodeAdapter({
+    dataDirectory: root,
+    preferences: () => undefined,
+    fetchImpl: vi.fn()
+  })
   const harnessSettings = createHarnessSettingsService(root)
   const { harnessRuntime, runtimeModelCatalog } = passthroughRuntimeConfig(harnessSettings)
   const classifyError = (error: unknown): ReturnType<typeof makeClassifiedError> =>
