@@ -568,7 +568,7 @@ v2/catalog.ts · configured-resources.ts → NativeResource.status ─→ projec
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 35/35 · pair 7/7 · red 127 · green 0 · SKIP 0. 경과 216초다.
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 254초. 보호 35/35 · pair 7/7 · red 127 · green 0 · SKIP 0([실행 52784607854](https://github.com/muzaby/orca-skin/actions/runs/52784607854)). 같은 실행에서 실제 CLI 시험 165건과 어댑터 · 화면의 단위 시험 10,644건도 통과했다.
-- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 149초. 보호 35/35 · pair 7/7 · red 123 · green 0 · SKIP 0.
+- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 149초. 보호 35/35 · pair 7/7 · red 123 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 282초([실행 52956563210](https://github.com/muzaby/orca-skin/actions/runs/52956563210)).
 - 앞선 두 실행은 실패했고 셋을 고쳤다: 참조 구현이 이미 전체 경로인 값의 구분자를 바꾸던 것 · 상대 경로에서 드라이브가 빠지던 것 · 시험이 파일 찾기 결과의 차례를 보던 것.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 460초로 예산 안이다.
 - 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 늘어나도 넘지 않게 나눴다.

@@ -580,7 +580,7 @@ OpenCode의 원본 → v2/history.ts → NativeHistoryResult
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0. 이 PC는 0372를 잴 때보다 약 2배 느린 상태였다.
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 182초. 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0([실행 52734011061](https://github.com/muzaby/orca-skin/actions/runs/52734011061)). 같은 실행에서 실제 CLI 시험 140건과 어댑터 · 에이전트 호스트의 단위 시험 3,186건도 통과했다.
-- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 101초. 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0.
+- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 101초. 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 247초([실행 52956563210](https://github.com/muzaby/orca-skin/actions/runs/52956563210)).
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 550초로 예산 안이다.
 - 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 늘어나도 넘지 않게 나눴다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.
