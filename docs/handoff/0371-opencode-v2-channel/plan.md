@@ -819,6 +819,20 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 - CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/session.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r5 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r6)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 5의 D10 · D11을 불변식 단위로 고쳤다. 보호 시험 사본 16개와 `gate.json`은 바꾸지 않았다.<br>- D10([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `beforeRecover()`가 진행 중인 `resending`을 먼저 기다리고 `this.syncing = true`로 잠근 뒤, 이미 빼기가 끝나 `this.ready`에 들어 있던 입력을 `recover()`의 `handed` 대조 대상에서 제외한다. 다시 읽는 동안(`this.syncing === true`) `reread()` 안의 `enter()`가 `flushReady()`를 조기에 깨우지 않으므로, 끊긴 사이 백그라운드 결과가 앞 입력을 들여도 `ready`에 있던 본 질문이 `reconcile()`에서 잘못 `giveBack()`(`retry`)되지 않고 `reconcile()` 끝에서 한 번만 서버에 들어간다. `inbox` 조회 뒤에는 `handed`의 낡은 `waiting` 표시도 초기화하고 서버 목록 기준으로 다시 세운다.<br>- D11([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts), [`channel.ts`](../../../app/src/agent/adapters/opencode/v2/channel.ts)): `nextReady()`는 `this.handed` 안에 `moving` 중인 입력이 하나라도 남아 있으면 그 입력의 결말(취소 또는 배달)이 정해질 때까지 기다린다. 모든 `moving`이 해소된 뒤 `flushReady()`는 `ready`의 마지막 남은 입력(`this.ready.size === 0`)을 `requeue(next, true)`로 보내고, `OpenCodeInput.send(signal, resume?)`와 `openCodeInputs()`의 앞 입력 두 자리(`group.slice(0, -1)`의 `session.prompt` · 복구 문맥 `session.synthetic`)가 `resume` 인자를 받아 마지막 남은 앞 입력도 `resume: true`로 서버를 깨운다.<br>- UT([`session.test.ts`](../../../app/src/agent/adapters/opencode/v2/session.test.ts) +5 → 111케이스, [`channel.test.ts`](../../../app/src/agent/adapters/opencode/v2/channel.test.ts) +3 → 36케이스): 묶음 재전송 중 끊김 + 백그라운드 결과로 앞 입력 배달 시 글 질문·슬래시 명령 단일 답변 및 `retry` 미발생(세션 · 채널) · 빼는 중 백그라운드 결과로 본 질문만 먼저 들어가고 답변이 끝난 뒤 앞 입력 지연 재전송 시 `resume: true` 기동(2-입력 · 3-입력 묶음 · 채널 prelude · 채널 복구 문맥+슬래시 명령) · 끊긴 사이 본 질문만 배달·종료된 뒤 재연결 기동. |
+| 게이트 결과 | [`evidence/gate/r6.md`](evidence/gate/r6.md) — **PASS** · 533 s / 600 s · 보호 시험 16/16 동일 · pair 11/11 통과(VP-06 70 · VP-07 111 · VP-08 71 · VP-09 83 · VP-10 64 · VP-03 8 · VP-04 1 · VP-05 fail 0 · VP-02 27 · VP-11 92 passed/1 skipped · VP-01 71) · 변이 150개(red 150 · green 0 · SKIP 0) · 찾은 것 없음. |
+| 설계 대비 차이 | 해당 없음 — AC1 · AC22 · §5 '넘긴 입력의 결말' 계약을 그대로 지켰고, 등록 변이 문자열과 핵심 자리 18곳도 모두 유지했다. 본 질문이 백그라운드 결과에 먼저 들어가 답을 받은 드문 겹침에서는 남은 앞 입력에 따로 한 번 더 답해(모델 2번) 묶음을 끝낸다. |
+| Product/UX 파생 검토 | 거부·끊김·백그라운드 결과가 겹쳐도 입력란으로 돌아간 질문에 서버가 동시에 답하지 않으며, 본 질문만 먼저 들어간 뒤 앞 입력 재전송이 늦어도 대기 목록에 남지 않고 끝난다. 앱 미연결(D-101)이라 기존 화면 변경은 없다. |
+| 발견 | 3-입력 이상 묶음(`[앞1, 앞2, 뒤]`)에서 `뒤`만 먼저 배달되면 남은 입력이 2개(`앞1`, `앞2`)이므로 `this.handed.size === 1` 대신 `flushReady()`의 마지막 남은 대기 입력(`this.ready.size === 0`)에 `resume = true`를 주어야 `앞1`(`resume: false`)과 `앞2`(`resume: true`)가 한 번에 답하고 멈추지 않는 점을 확인해 반영했다. |
+
+- 테스트 파일 규칙: 변경 테스트 2파일(`session.test.ts` · `channel.test.ts`) — `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled), 지연 리터럴 없음. 보호 사본 16/16 원본 동일.
+- CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/channel.ts src/agent/adapters/opencode/v2/session.test.ts src/agent/adapters/opencode/v2/channel.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r6 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈

@@ -602,3 +602,171 @@ describe('verify 2 회귀 (D4 · D6)', () => {
     }
   })
 })
+
+describe('verify 5 회귀 (D10 · D11)', () => {
+  function openRejecting(extra: Partial<TurnRequest> = {}): {
+    c: Conversation
+    rejectNext(): Promise<void>
+  } {
+    let pending: PromiseWithResolvers<string> | undefined
+    const channel = openCodeChannel(
+      { sessionId: null, text: '', cwd: '/work', extensions: { skills: [] }, ...extra },
+      {
+        connect: () => connection(),
+        instructions: 'SESSION',
+        autoApprove: () => false
+      }
+    )
+    const c = converse(channel, () => {
+      pending = Promise.withResolvers<string>()
+      return pending.promise
+    })
+    conversations.push(c)
+    return {
+      c,
+      rejectNext: async () => {
+        await until(() => pending !== undefined)
+        pending!.resolve('reject_once')
+      }
+    }
+  }
+
+  it('D10: 채널 묶음 재전송 중 끊기고 백그라운드 결과가 앞 입력을 들여도 본 질문을 retry로 돌려주지 않는다', async () => {
+    const holdTurn2 = Promise.withResolvers<void>()
+    const seen: string[] = []
+    server.reply = async (run) => {
+      const joined = run.texts.join(' ')
+      seen.push(joined)
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      if (joined.includes('<결과>')) await run.until(holdTurn2.promise)
+      run.text('답')
+    }
+    const { c, rejectNext } = openRejecting()
+    await c.send('첫째')
+    await until(() => c.asked.length === 1)
+    const first = c.send('앞', { _meta: { 'com.orcinus-orca/prelude': true } })
+    const second = c.send('본문')
+    await until(() => server.session(c.sessionId).inbox.length === 2)
+    const holdFirstCancel = Promise.withResolvers<void>()
+    let cancels = 0
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel') {
+        cancels += 1
+        if (cancels === 1) return holdFirstCancel.promise
+      }
+      return undefined
+    }
+    await rejectNext()
+    await until(() => cancels === 2 && server.session(c.sessionId).inbox.length === 1)
+    await pause(15)
+    server.disconnect()
+    server.synthetic(c.sessionId, '<결과>')
+    await until(() => seen.some((text) => text.includes('<결과>')))
+    holdFirstCancel.resolve()
+    await pause(10)
+    server.reconnect()
+    await until(() => server.calls.includes('session.active'))
+    holdTurn2.resolve()
+    const answers = await Promise.all([first, second])
+    expect(answers).toHaveLength(2)
+    await until(
+      () => !server.session(c.sessionId).running && server.session(c.sessionId).entries.size === 0
+    )
+    expect(seen.filter((text) => text.includes('본문'))).toHaveLength(1)
+  })
+
+  it('D11: 채널 prelude 묶음에서 백그라운드 결과가 본문만 먼저 들여도 앞 입력이 resume: true로 깨워 끝난다', async () => {
+    const seen: string[] = []
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    const { c, rejectNext } = openRejecting()
+    await c.send('첫째')
+    await until(() => c.asked.length === 1)
+    const first = c.send('앞', { _meta: { 'com.orcinus-orca/prelude': true } })
+    const second = c.send('본문')
+    await until(() => server.session(c.sessionId).inbox.length === 2)
+    const holdSecondCancel = Promise.withResolvers<void>()
+    const holdRequeue = Promise.withResolvers<void>()
+    let cancels = 0
+    let requeued = false
+    server.before = (name, input) => {
+      if (name === 'session.inbox.cancel') {
+        cancels += 1
+        if (cancels === 2) return holdSecondCancel.promise
+      }
+      if (name === 'session.prompt' && input.text === '앞' && cancels > 0) {
+        requeued = true
+        return holdRequeue.promise
+      }
+      return undefined
+    }
+    await rejectNext()
+    await until(() => cancels === 2 && server.session(c.sessionId).inbox.length === 1)
+    await pause(15)
+    expect(requeued).toBe(false)
+    server.synthetic(c.sessionId, '<결과>')
+    await until(() => requeued && !server.session(c.sessionId).running)
+    holdSecondCancel.resolve()
+    holdRequeue.resolve()
+    await expect(Promise.all([first, second])).resolves.toHaveLength(2)
+    await c.idles(3)
+    expect(server.session(c.sessionId).inbox).toEqual([])
+    await until(() => server.session(c.sessionId).entries.size === 0)
+    expect(seen).toEqual(['첫째', '본문 <결과>', '앞'])
+  })
+
+  it('D11: 복구 문맥과 슬래시 명령 묶음에서 명령만 먼저 들어가도 문맥 입력이 resume: true로 깨워 끝난다', async () => {
+    const onPrompt = vi.fn()
+    server.reply = async (run) => {
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    const { c, rejectNext } = openRejecting({
+      promptUuid: 'k-cmd',
+      recovery: { history: 'OLD', freshStart: true, onPrompt }
+    })
+    await c.send('첫째')
+    await until(() => c.asked.length === 1)
+    const cmd = c.send('/hey 둘째', { idempotencyKey: 'k-cmd' })
+    await until(() => server.session(c.sessionId).inbox.length === 2)
+    const holdSecondCancel = Promise.withResolvers<void>()
+    const holdRequeue = Promise.withResolvers<void>()
+    let cancels = 0
+    let requeued = false
+    server.before = (name, input) => {
+      if (name === 'session.inbox.cancel') {
+        cancels += 1
+        if (cancels === 2) return holdSecondCancel.promise
+      }
+      if (name === 'session.synthetic' && String(input.text).includes('OLD') && cancels > 0) {
+        requeued = true
+        return holdRequeue.promise
+      }
+      return undefined
+    }
+    await rejectNext()
+    await until(() => cancels === 2 && server.session(c.sessionId).inbox.length === 1)
+    await pause(15)
+    expect(requeued).toBe(false)
+    server.synthetic(c.sessionId, '<결과>')
+    await until(() => requeued && !server.session(c.sessionId).running)
+    holdSecondCancel.resolve()
+    holdRequeue.resolve()
+    await expect(cmd).resolves.toMatchObject({ messageId: expect.stringMatching(/^msg_/) })
+    expect(onPrompt).toHaveBeenCalledOnce()
+    expect(server.session(c.sessionId).inbox).toEqual([])
+    await until(() => server.session(c.sessionId).entries.size === 0)
+  })
+})

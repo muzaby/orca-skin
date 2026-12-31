@@ -477,12 +477,20 @@ async function openCodeInputs(
   const inputs = group.slice(0, -1).map(({ input, content }): OpenCodeInput => {
     const id = messageID()
     const prompt = { ...ahead, id, text: input.text, files: files(input) }
-    return { id, content, send: (signal) => client.session.prompt(prompt, { signal }) }
+    return {
+      id,
+      content,
+      send: (signal, resume = false) => client.session.prompt({ ...prompt, resume }, { signal })
+    }
   })
   if (context) {
     const id = messageID()
     const synthetic = { ...ahead, id, text: context }
-    inputs.unshift({ id, send: (signal) => client.session.synthetic(synthetic, { signal }) })
+    inputs.unshift({
+      id,
+      send: (signal, resume = false) =>
+        client.session.synthetic({ ...synthetic, resume }, { signal })
+    })
   }
   if (command) {
     const prompt = { sessionID, name: command.name, text, files: files(input), delivery } as const

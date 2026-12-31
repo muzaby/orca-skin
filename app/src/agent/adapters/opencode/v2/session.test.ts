@@ -2181,3 +2181,214 @@ describe('verify 4 회귀 (D8 · D9)', () => {
     await until(() => server.session(S).entries.size === 0)
   })
 })
+
+describe('verify 5 회귀 (D10 · D11)', () => {
+  const steer = (id: string, defaultResume = false): OpenCodeInput => ({
+    id,
+    content: [{ type: 'text', text: id }],
+    send: (signal, resume = defaultResume) =>
+      server.client.session.prompt(
+        { sessionID: S, id, text: id, delivery: 'steer', resume },
+        { signal }
+      )
+  })
+  const steerCommand = (text = '둘째'): OpenCodeInput => ({
+    content: [{ type: 'text', text: `/hey ${text}` }],
+    send: (signal) =>
+      server.client.session.command(
+        { sessionID: S, name: 'hey', text, delivery: 'steer' },
+        { signal }
+      )
+  })
+
+  it.each([
+    ['글 질문', () => steer('둘째', true), (id: string) => expect(id).toBe('둘째')],
+    ['슬래시 명령', () => steerCommand('둘째'), (id: string) => expect(id).toMatch(/^msg_/)]
+  ])(
+    'D10: 묶음을 다시 넣는 중 끊기고 백그라운드 결과가 앞 입력을 들여도 %s을 돌려주지 않고 한 번만 답한다',
+    async (_label, makeSecond, checkSecond) => {
+      const decision = Promise.withResolvers<ApprovalResolution>()
+      const holdTurn2 = Promise.withResolvers<void>()
+      const seen: string[] = []
+      ask.mockReturnValue(decision.promise)
+      server.reply = async (run) => {
+        const joined = run.texts.join(' ')
+        seen.push(joined)
+        if (run.texts[0] === '첫째') {
+          await run.ask('shell')
+          return
+        }
+        if (joined.includes('<결과>')) await run.until(holdTurn2.promise)
+        run.text('답')
+      }
+      await (
+        await hand([prompt('첫째')], 'SESSION')
+      ).delivered
+      const { delivered } = await hand([steer('앞', false), makeSecond()], 'SESSION')
+      await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 2)
+      const holdFirstCancel = Promise.withResolvers<void>()
+      let cancels = 0
+      server.before = (name) => {
+        if (name === 'session.inbox.cancel') {
+          cancels += 1
+          if (cancels === 1) return holdFirstCancel.promise
+        }
+        return undefined
+      }
+      decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+      await until(() => cancels === 2 && server.session(S).inbox.length === 1)
+      await pause(15)
+      server.disconnect()
+      server.synthetic(S, '<결과>')
+      await until(() => seen.some((text) => text.includes('<결과>')))
+      holdFirstCancel.resolve()
+      await pause(10)
+      server.reconnect()
+      await until(() => called('session.active').length >= 1)
+      holdTurn2.resolve()
+      const [firstId, secondId] = await delivered
+      expect(firstId).toBe('앞')
+      checkSecond(secondId)
+      await until(() => !server.session(S).running && server.session(S).inbox.length === 0)
+      expect(seen.filter((text) => text.includes('둘째'))).toHaveLength(1)
+      await until(() => server.session(S).entries.size === 0)
+    }
+  )
+
+  it('D11: 묶음을 빼는 사이 백그라운드 결과가 본 질문만 들이고 다시 넣기가 늦어도 앞 입력이 깨워 끝난다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    const seen: string[] = []
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand([steer('앞', false), steer('뒤', true)], 'SESSION')
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 2)
+    const holdSecondCancel = Promise.withResolvers<void>()
+    const holdRequeue = Promise.withResolvers<void>()
+    let cancels = 0
+    let requeued = false
+    server.before = (name, input) => {
+      if (name === 'session.inbox.cancel') {
+        cancels += 1
+        if (cancels === 2) return holdSecondCancel.promise
+      }
+      if (name === 'session.prompt' && input.id === '앞') {
+        requeued = true
+        return holdRequeue.promise
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => cancels === 2 && server.session(S).inbox.length === 1)
+    await pause(15)
+    // 뒤의 빼기가 붙잡힌 동안에는 앞을 먼저 다시 넣지 않는다
+    expect(requeued).toBe(false)
+    server.synthetic(S, '<결과>')
+    await until(() => requeued && !server.session(S).running && ended.mock.calls.length === 2)
+    holdSecondCancel.resolve()
+    holdRequeue.resolve()
+    expect(await delivered).toEqual(['앞', '뒤'])
+    await until(() => ended.mock.calls.length === 3 && server.session(S).inbox.length === 0)
+    expect(seen).toEqual(['첫째', '뒤 <결과>', '앞'])
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D11: 셋 묶음에서 본 질문만 먼저 들어가도 남은 앞 입력 둘이 차례대로 한 번에 답한다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    const seen: string[] = []
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand(
+      [steer('앞1', false), steer('앞2', false), steer('뒤', true)],
+      'SESSION'
+    )
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 3)
+    const holdThirdCancel = Promise.withResolvers<void>()
+    const holdRequeue = Promise.withResolvers<void>()
+    let cancels = 0
+    let requeuedFirst = false
+    server.before = (name, input) => {
+      if (name === 'session.inbox.cancel') {
+        cancels += 1
+        if (cancels === 3) return holdThirdCancel.promise
+      }
+      if (name === 'session.prompt' && input.id === '앞1') {
+        requeuedFirst = true
+        return holdRequeue.promise
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => cancels === 3 && server.session(S).inbox.length === 1)
+    await pause(15)
+    expect(requeuedFirst).toBe(false)
+    server.synthetic(S, '<결과>')
+    await until(() => requeuedFirst && !server.session(S).running && ended.mock.calls.length === 2)
+    holdThirdCancel.resolve()
+    holdRequeue.resolve()
+    expect(await delivered).toEqual(['앞1', '앞2', '뒤'])
+    await until(() => ended.mock.calls.length === 3 && server.session(S).inbox.length === 0)
+    expect(seen).toEqual(['첫째', '뒤 <결과>', '앞1 앞2'])
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D10/D11: 앞 취소 뒤 끊긴 사이 백그라운드 결과가 본 질문만 들이고 끝나도 재연결 때 앞을 깨워 답한다', async () => {
+    const decision = Promise.withResolvers<ApprovalResolution>()
+    const seen: string[] = []
+    ask.mockReturnValue(decision.promise)
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      if (run.texts[0] === '첫째') {
+        await run.ask('shell')
+        return
+      }
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    const { delivered } = await hand([steer('앞', false), steer('뒤', true)], 'SESSION')
+    await until(() => ask.mock.calls.length === 1 && server.session(S).inbox.length === 2)
+    const holdSecondCancel = Promise.withResolvers<void>()
+    let cancels = 0
+    server.before = (name) => {
+      if (name === 'session.inbox.cancel') {
+        cancels += 1
+        if (cancels === 2) return holdSecondCancel.promise
+      }
+      return undefined
+    }
+    decision.resolve({ behavior: 'deny' } as ApprovalResolution)
+    await until(() => cancels === 2 && server.session(S).inbox.length === 1)
+    await pause(15)
+    server.disconnect()
+    server.synthetic(S, '<결과>')
+    await until(() => !server.session(S).running && seen.length === 2)
+    holdSecondCancel.resolve()
+    await pause(10)
+    server.reconnect()
+    expect(await delivered).toEqual(['앞', '뒤'])
+    await until(() => ended.mock.calls.length === 3 && server.session(S).inbox.length === 0)
+    expect(seen).toEqual(['첫째', '뒤 <결과>', '앞'])
+    await until(() => server.session(S).entries.size === 0)
+  })
+})

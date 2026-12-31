@@ -51,7 +51,7 @@ export interface OpenCodeInput {
   id?: string
   /** 화면에 보일 내용. 없으면 답변에 들어가도 알리지 않는다. */
   content?: AcpContentBlock[]
-  send(signal: AbortSignal): Promise<unknown>
+  send(signal: AbortSignal, resume?: boolean): Promise<unknown>
 }
 
 interface Handed extends OpenCodeInput {
@@ -771,11 +771,10 @@ export class OpenCodeSession {
   /** 이벤트를 놓쳤다. 넘긴 입력, 답변, 승인 요청, 하위 작업을 서버에서 읽어 맞춘다. */
   private async recover(): Promise<void> {
     const { client, sessionID, signal } = this.deps
-    const handed = [...this.handed]
-    await Promise.allSettled(handed.map(({ sent }) => sent))
-    await this.resending
+    const handed = await this.beforeRecover()
     // 입력은 대기 목록에서 답변으로 옮겨 간다. 이 순서로 읽어야 옮겨 간 것을 없어진 것으로 보지 않는다.
     const inbox = await client.session.inbox.list({ sessionID }, { signal })
+    for (const input of handed) input.waiting = false
     this.received.clear()
     for (const item of inbox) this.enqueued(item.id, item as InboxItem)
     for (const track of this.recovering()) await this.reread(track)
@@ -871,18 +870,18 @@ export class OpenCodeSession {
     return true
   }
 
-  private requeue(input: Handed): void {
+  private requeue(input: Handed, resume: boolean): void {
     if (this.closed) return
     if (this.stopping || this.halted) return void this.giveBack(input)
     // 서버가 붙인 번호는 다시 넣으면 새 번호로 온다
     if (input.generated) input.id = undefined
-    input.sent = this.transmit(input)
+    input.sent = this.transmit(input, resume)
     input.sent.catch((error) => this.fail(error))
   }
 
-  private transmit(input: OpenCodeInput): Promise<unknown> {
+  private transmit(input: OpenCodeInput, resume?: boolean): Promise<unknown> {
     const signal = AbortSignal.any([this.deps.signal, this.ending.signal])
-    const sent = input.send(signal)
+    const sent = input.send(signal, resume)
     sent.catch(() => undefined)
     return untilAborted(sent, this.ending.signal)
   }
@@ -892,12 +891,22 @@ export class OpenCodeSession {
     throw error
   }
 
+  private syncing = false
+
+  private async beforeRecover(): Promise<Handed[]> {
+    await this.resending
+    this.syncing = true
+    await Promise.allSettled([...this.handed].map(({ sent }) => sent))
+    return [...this.handed].filter((input) => !this.ready.has(input))
+  }
+
   private async reconcile(handed: Handed[], inbox: { id: string }[]): Promise<void> {
     for (const input of handed) {
       if (this.closed) return
       if (!this.handed.has(input) || inbox.some(({ id }) => id === input.id)) continue
       this.missing(input)
     }
+    this.syncing = false
     await this.flushReady()
   }
 
@@ -911,22 +920,25 @@ export class OpenCodeSession {
   }
 
   private dropCancel(id: string): void {
-    const at = this.queue.findIndex(
-      (item) =>
+    for (let index = this.queue.length - 1; index >= 0; index -= 1) {
+      const item = this.queue[index]
+      if (
         item.type === 'event' &&
         item.event.type === 'session.inbox.cancelled' &&
         item.event.data.inboxID === id &&
         sessionOf(item.event) === this.root.sessionID
-    )
-    if (at >= 0) this.queue.splice(at, 1)
+      )
+        this.queue.splice(index, 1)
+    }
   }
 
   private flushReady(): Promise<void> {
+    if (this.syncing) return Promise.resolve()
     if (this.resending) return this.resending
     let active = true
     const work = (async () => {
       try {
-        while (!this.closed) {
+        while (!this.closed && !this.syncing) {
           if (this.stopping || this.halted) {
             this.giveBackReady()
             return
@@ -934,7 +946,7 @@ export class OpenCodeSession {
           const next = this.nextReady()
           if (!next) return
           this.ready.delete(next)
-          this.requeue(next)
+          this.requeue(next, this.ready.size === 0)
           await next.sent?.catch(() => undefined)
         }
       } finally {
@@ -947,10 +959,8 @@ export class OpenCodeSession {
   }
 
   private nextReady(): Handed | undefined {
-    for (const input of this.handed) {
-      if (input.moving) return undefined
-      if (this.ready.has(input)) return input
-    }
+    for (const input of this.handed) if (input.moving) return undefined
+    for (const input of this.handed) if (this.ready.has(input)) return input
     return undefined
   }
 
