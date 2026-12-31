@@ -1,7 +1,7 @@
 {
   "version": 1,
   "budgetSeconds": 600,
-  "base": "fb4c73ed597a99830860b9b83d5059bc7269a7ed",
+  "base": "26bacca0be0e49b4f8c3a7bcc58f9eb1344801bb",
   "cwd": "app",
   "protectedTests": [
     {
@@ -346,7 +346,7 @@
     {
       "id": "C8",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "179-180",
+      "lines": "185-186",
       "cite": "AC5 \"코드로는 셸 · 파일 · 하위 작업 · 서버의 API를 쓰지 못한다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"코드 실행이 낸 요청\"",
       "task": "T1"
@@ -354,7 +354,7 @@
     {
       "id": "C9",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "325-325",
+      "lines": "341-341",
       "cite": "AC6 \"하위 작업의 것을 거부하면 그 작업만 멈춘다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
       "task": "T1"

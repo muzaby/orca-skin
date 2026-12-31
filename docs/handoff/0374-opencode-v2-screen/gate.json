@@ -1,7 +1,7 @@
 {
   "version": 1,
   "budgetSeconds": 600,
-  "base": "3b52986f65d5cff038dcf26015df124da90d4453",
+  "base": "26bacca0be0e49b4f8c3a7bcc58f9eb1344801bb",
   "cwd": "app",
   "protectedTests": [
     {
@@ -400,7 +400,7 @@
     {
       "id": "C19",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "345-345",
+      "lines": "361-361",
       "cite": "AC11 \"끝나면 카드에 그 명령의 마지막 출력까지 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 사이에\"",
       "task": "T2"
@@ -408,7 +408,7 @@
     {
       "id": "C20",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "445-445",
+      "lines": "462-462",
       "cite": "AC12 \"하위 작업이 답하는 모델의 이름이 패널에 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"고른 모델만\"",
       "task": "T2"

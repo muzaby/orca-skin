@@ -1118,8 +1118,25 @@ index 48e4ee2..44f6780 100644
  /** Windows는 부모만 끝내면 자식이 남는다. 다른 OS에서는 서버가 신호를 받고 자식을 정리한다. */
  function killTree(child: ChildProcess): Promise<void> {
    if (process.platform !== 'win32') {
+diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
+index 0b3c6b7..db46bb0 100644
+--- a/app/src/agent/adapters/opencode/v2/session.test.ts
++++ b/app/src/agent/adapters/opencode/v2/session.test.ts
+@@ -632,7 +632,11 @@ describe('답변의 끝', () => {
+     await until(() => ended.mock.calls.length)
+     const last = server.session(S).messages.findLast(({ type }) => type === 'assistant')!
+     expect(errors()).toMatchObject([
+-      { responseInputIds: ['질문'], nativeMessageId: last.id, message: /인증/ }
++      {
++        responseInputIds: ['질문'],
++        nativeMessageId: last.id,
++        message: expect.stringMatching(/인증/)
++      }
+     ])
+     expect(outputs.at(-1)!.signals).toMatchObject([
+       { kind: 'ended', stopReason: 'error', error: { message: expect.stringMatching(/인증/) } }
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index d8fee98..3b8e718 100644
+index 22bb163..3852bb9 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
 @@ -1,7 +1,6 @@
@@ -1144,9 +1161,9 @@ index d8fee98..3b8e718 100644
  import type { OpenCodePolicyGuard } from './policy'
  import { openCodePathKey } from './server-profile'
  import type { OpenCodeMessage } from './text-feed'
-@@ -498,8 +502,8 @@ export class OpenCodeSession {
-       }
+@@ -519,8 +523,8 @@ export class OpenCodeSession {
        input.result.resolve(id)
+       if (this.ready.size) void this.flushReady()
      } else if (payload) {
 -      const { text, metadata } = payload
 -      const shown = metadata?.state === 'error' ? failedResult(text) : text
@@ -1155,7 +1172,7 @@ index d8fee98..3b8e718 100644
        const facts = this.background.end(
          String(metadata?.shellID ?? metadata?.childID),
          metadata?.state
-@@ -508,8 +512,8 @@ export class OpenCodeSession {
+@@ -529,8 +533,8 @@ export class OpenCodeSession {
        this.inserted({
          messageId: id,
          nativeMessageId: id,
@@ -1166,10 +1183,10 @@ index d8fee98..3b8e718 100644
        })
      }
    }
-@@ -837,7 +841,3 @@ const unsent = (outcome: 'restart' | 'retry' | 'failed', error: unknown): unknow
-   acpPromptUnsentError(outcome, ACP_REQUEST_CANCELLED, classifyOpenCodeError(error).message, error)
- const CUT = 'OpenCode가 답변을 끝내지 못했습니다. 다시 보내 주세요.'
- const stopped = (): Error => new DOMException('답변이 시작되기 전에 멈췄습니다.', 'AbortError')
+@@ -1083,7 +1087,3 @@ async function settleStep(
+     if (onAbort) parent.removeEventListener('abort', onAbort)
+   }
+ }
 -
 -/** 실패한 하위 작업의 결과에는 제공자의 원문이 그대로 들어 있다. */
 -const failedResult = (text: string): string =>

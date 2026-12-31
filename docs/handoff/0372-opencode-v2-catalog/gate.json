@@ -1,7 +1,7 @@
 {
   "version": 1,
   "budgetSeconds": 600,
-  "base": "ff24fcfb516b750a50de4db6c5270f5a5398f7b6",
+  "base": "26bacca0be0e49b4f8c3a7bcc58f9eb1344801bb",
   "cwd": "app",
   "protectedTests": [
     {
