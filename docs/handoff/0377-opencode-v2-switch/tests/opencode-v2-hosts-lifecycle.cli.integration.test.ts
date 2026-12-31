@@ -18,9 +18,8 @@ import { apps, conversation, lines, writing } from './opencode-v2-hosts.testfixt
 
 vi.setConfig(scaledBudget({ testTimeout: 60_000, hookTimeout: 30_000 }))
 
-/** `file`이 생기면 끝나는 명령 */
-const waits = (file: string): string =>
-  `node -e "const t=setInterval(()=>require('fs').existsSync('${file.replaceAll('\\\\', '/')}')&&clearInterval(t),50)"`
+/** 프로젝트에 `go`가 생기면 끝나는 명령 */
+const WAITS = `node -e "const t=setInterval(()=>require('fs').existsSync('go')&&clearInterval(t),50)"`
 
 describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
   'OpenCode %s로 켠 앱의 멈춤',
@@ -49,13 +48,12 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
 
     it('답변을 멈추거나 MCP를 더해도 백그라운드 명령은 계속 돌고, 끝나면 그 결과에 답한다', async () => {
       const app = await open()
-      const go = join(app.at.root, 'go')
       const hold = Promise.withResolvers<void>()
       app.at.script = (chat) => {
         if (isResult(chat)) return '끝난 것을 봤다'
         if (lastRole(chat) === 'tool') return { text: '쓰던 답', hold: hold.promise }
         if (lastText(chat) === '"둘"') return '둘째 답'
-        return { tools: [shell(waits(go), { background: true })] }
+        return { tools: [shell(WAITS, { background: true })] }
       }
       const first = app.ask('하나')
       await until(() => writing(app), '답변이 보이기 시작')
@@ -65,7 +63,7 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
       await app.call('mcpAdd', { name: 'notes', transport: 'stdio', command, args })
       await app.ask('둘')
       await until(() => lines(app.shown()).at(-1)?.endsWith('둘째 답'), '둘째 답변')
-      writeFileSync(go, '')
+      writeFileSync(join(app.cwd, 'go'), '')
       await until(() => lines(app.shown()).at(-1)?.endsWith('끝난 것을 봤다'), '결과에 답함')
       await first
       expect(await conversation(app)).toEqual([
