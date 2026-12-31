@@ -186,7 +186,7 @@ D-001 ~ D-015는 0369 §3, D-201 ~ D-212는 0371 §3의 번호 그대로다. 이
 | VP-03 | AR-04 ↔ IT-01 | REQUIRED | `OpenCodeServers` → `adapter` → `channel` → 세션의 `jobs` | 보호 IT-01 | M12 | T2 |
 | VP-04 | MD-02 ↔ UT | REQUIRED | 이벤트 · 입력 → 세션 → 서버의 호출 | `session` · `background` | C1 ~ C7 · M1 ~ M11 | T1 |
 | VP-05 | 0371 AR-01 · AR-02 · MD-04 · 0370 SD · AR ↔ ST · IT · UT | REGRESSION | 0370 §9 · 0371 §9의 경로 | 0371의 보호 셋 · 0370의 보호 넷 · UT `channel` · `adapter` | — | T3 |
-| VP-06 | AR-03 ↔ 규칙 검사 | REGRESSION | 소스 트리 → 규칙 검사 | 0370 `opencode-v2-boundary` · 0340 `execution-layout` · `check-ui-thread` | — | T3 |
+| VP-06 | AR-03 ↔ 규칙 검사 | REQUIRED | 소스 트리 → 규칙 검사 | 0370 `opencode-v2-boundary` · 0340 `execution-layout` · `check-ui-thread` | — | T3 |
 
 `NOT_REQUIRED`: 0371의 MD-01 · MD-03 · MD-05다. 정책 · 승인 · 이벤트 변환 · 공통 코드는 바꾸지 않는다. 그 UT는 CI의 전체 시험이 돌린다.
 
@@ -531,8 +531,8 @@ git apply docs/handoff/0378-opencode-v2-instructions/prototype.patch   # 지금 
 | 전체 | 〃 | 변이 26 = 78 s · 변이 없는 oracle 2 = 9 s | **172 s** | **600 s** |
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 19/19 · pair 6/6 · red 26 · green 0 · SKIP 0. 경과 174초다.
-- GitHub Windows 러너: 아직 돌리지 않았다. push하면 workflow가 같은 게이트와 시험을 돌린다.
-- 뒤 handoff: 0372 ~ 0377의 참조 구현을 이 위에 놓고 여섯의 게이트를 다시 돌렸다 — 모두 PASS다(0372 230초 · 0373 115초 · 0374 163초 · 0375 205초 · 0376 204초 · 0377 131초).
+- GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 319초. 보호 19/19 · pair 6/6 · red 26 · green 0 · SKIP 0([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)). 같은 실행에서 실제 CLI 시험 98건과 어댑터 · 에이전트 호스트의 시험 3,104건도 통과했다.
+- 뒤 handoff: 0372 ~ 0377의 참조 구현을 이 위에 놓고 여섯의 게이트를 다시 돌렸다 — 모두 PASS다(Linux 0372 230초 · 0373 115초 · 0374 163초 · 0375 205초 · 0376 204초 · 0377 131초). GitHub Windows 러너에서는 0372 ~ 0375와 0377을 다시 돌려 모두 PASS다(409초 · 238초 · 295초 · 395초 · 264초).
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 365초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간(T1 92초 · T2 8초 · T3 69초)의 2.1배보다 넉넉하게 잡았다.
 - C1 ~ C3에는 지울 항이 없다. M2 ~ M6이 그 글을 바꿔 잰다.
@@ -561,7 +561,7 @@ git apply docs/handoff/0378-opencode-v2-instructions/prototype.patch   # 지금 
 - [x] AS-IS와 TO-BE가 같은 축으로 있고, Delta의 각 변경이 파일과 V에 추적된다.
 - [x] 수치 · 전칭 표현 · 외부 규약 · 문서 앵커 · 기존 시험 인용을 실측했다. 재지 않은 것은 표의 `—`와 §10 선언 경계에 적었다.
 - [x] AC 8건이 실행 가능한 동작 기준 · 시험 · 도달 경로를 가진다.
-- [x] Delta V의 새 노드 하나와 바뀐 노드 다섯에 pair가 있고, 물려받은 노드는 `REGRESSION` pair 둘이 맡는다.
+- [x] Delta V의 새 노드 하나와 바뀐 노드 다섯에 `REQUIRED` pair가 있고, 물려받은 노드는 `REGRESSION` pair 하나(VP-05)가 맡는다.
 - [x] **보호 시험 원본 3개가 `tests/`에 있고 현재 코드에서 실패한다**(설계 커밋에 사본 없음). 새 시험 31건 가운데 27건이 실패한다. 통과한 4건은 §7에 적었다.
 - [x] §10 census 셋이 미분류 0이고, 핵심 자리 7곳에 원문 인용과 좁은 oracle이 있고, 규칙 칸의 분기마다 UT 입력이 있다.
 - [x] **시간 분배 합 172초 ≤ 600초**이고 `gate.mjs 0378 --dry-run`이 참조 구현을 붙인 트리에서 형식 오류 없이 읽는다.
