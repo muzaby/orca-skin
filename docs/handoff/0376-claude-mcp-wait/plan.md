@@ -211,7 +211,7 @@ D-001 ~ D-015는 0369 §3, 0333 · 0337 · 0367 · 0372의 결정은 그 plan의
 
 # Part II — Technical Design
 
-> 표 A의 "지금"은 이 plan을 쓴 때의 코드(`c817df88`)의 줄이다. 나머지 좌표는 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 붙인 트리의 줄이다. 경로를 적지 않은 파일은 `app/src/agent/adapters/claude/` 아래에 있다.
+> 표 A의 "지금"은 지금 코드(`26bacca0`)의 줄이다. 나머지 좌표는 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 붙인 트리의 줄이다. 경로를 적지 않은 파일은 `app/src/agent/adapters/claude/` 아래에 있다.
 
 ## 8. Research — 현재 코드와 계약
 
@@ -565,6 +565,7 @@ CLI ─→ mcpServerStatus {name, status, source} ─→ judge ─→ excludedMc
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 12/12 · pair 7/7 · red 111 · green 0 · SKIP 0. 경과 169초다.
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 288초. 보호 12/12 · pair 7/7 · red 111 · green 0 · SKIP 0([실행 52862507287](https://github.com/muzaby/orca-skin/actions/runs/52862507287)). 같은 실행에서 실제 CLI 시험 44건과 에이전트 쪽 시험 3,961건도 통과했다.
+- `26bacca0` 위에서 다시 돌렸다(2026-12-31) — PASS, 166초. 보호 12/12 · pair 7/7 · red 111 · green 0 · SKIP 0.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 355초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간(T1 68초 · T2 80초 · T3 39초)의 2.1배보다 넉넉히 잡았다.
 - 실행 조건: root로 도는 컨테이너에서는 `unshare -U node …gate.mjs 0376 …`으로 돌린다. `claude-input.cli.integration.test.ts`(0333)가 권한 모드를 정해 CLI를 띄우고, 그때 앱이 함께 넘기는 값을 CLI가 root에서 거절한다. Windows와 보통 계정에서는 그대로 돈다.
@@ -574,7 +575,7 @@ CLI ─→ mcpServerStatus {name, status, source} ─→ judge ─→ excludedMc
 
 ### gate.json
 
-[`gate.json`](gate.json)이 정본이다 — `base` `c817df88` · 보호 12(새 7 + 0333 1 + 0342 1 + 0347 1 + 0356 1 + 0357 1) · pair 7 · 핵심 자리 25 · 등록 변이 9 · 동치 0 · 작업 3.
+[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 12(새 7 + 0333 1 + 0342 1 + 0347 1 + 0356 1 + 0357 1) · pair 7 · 핵심 자리 25 · 등록 변이 9 · 동치 0 · 작업 3.
 
 - 현재 코드에는 `mcp-input.ts`가 없어 `--dry-run`이 핵심 자리의 파일을 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 7 · 핵심 자리 25 · 변이 111.
 - 작업마다 `--task T1`처럼 따로 돌릴 수 있다. T1 → T3의 순서면 앞의 작업이 뒤의 작업을 기다리지 않는다.
