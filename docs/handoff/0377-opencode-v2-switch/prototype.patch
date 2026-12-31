@@ -1,3 +1,19 @@
+diff --git a/app/AGENTS.md b/app/AGENTS.md
+index d5bdff8..7f5b333 100644
+--- a/app/AGENTS.md
++++ b/app/AGENTS.md
+@@ -48,9 +48,9 @@ shared        → shared 내부만                                        (순
+ | 경로 | 책임 |
+ | --- | --- |
+ | `src/main/` | **Electron 셸** — 진입점 `src/main/index.ts`, 두 호스트 감독·셸 서비스(`src/main/app/shell/`), 자동 업데이트(`src/main/app/updater.ts` · `updater-feed.ts`), 브라우저 로그인 창(`src/main/infra/browser-session.ts`). 구역 Z1·Z2(`scripts/check-ui-thread.mjs`). |
+-| `src/agent/` | **에이전트 호스트** — 진입점 `src/agent/app/agent-host/entry.ts` · 조립 `bootstrap.ts`, 턴 셋업(`src/agent/app/chat-turn/` — 표는 [`src/agent/AGENTS.md`](src/agent/AGENTS.md)), 어댑터 구현(`src/agent/adapters/claude/` · `opencode/v1/`), 슬라이스(`chat` · `sessions` · `approvals` · `worktrees` · `orchestration` · `harnesses` · `extensions`), 세션 발행기(`src/agent/features/sessions/session-publisher.ts`)·Git 인프라(`src/agent/infra/git/`). 구역 Z3~Z5. |
++| `src/agent/` | **에이전트 호스트** — 진입점 `src/agent/app/agent-host/entry.ts` · 조립 `bootstrap.ts`, 턴 셋업(`src/agent/app/chat-turn/` — 표는 [`src/agent/AGENTS.md`](src/agent/AGENTS.md)), 어댑터 구현(`src/agent/adapters/claude/` · `opencode/v2/`), 슬라이스(`chat` · `sessions` · `approvals` · `worktrees` · `orchestration` · `harnesses` · `extensions`), 세션 발행기(`src/agent/features/sessions/session-publisher.ts`)·Git 인프라(`src/agent/infra/git/`). 구역 Z3~Z5. |
+ | `src/data/` | **데이터 호스트** — 진입점 `src/data/app/data-host/entry.ts` · 조립 `bootstrap.ts`, SQLite DB·마이그레이션(`src/data/infra/db/`), 설정·비밀(`src/data/infra/settings-store.ts` · `config/secret-store.ts` · `vault.ts`), 슬라이스(`auth` · `gate` · `plugins` · `history` · `usage` · `scheduler` · `scheduled-tasks`), 배포 확장(`src/data/app/deployment/plugins.ts`). 구역 Z6~Z8. |
+-| `src/node/` | **Node 공용** — 호스트 공용 부팅·포트(`src/node/app/host-process.ts` · `boot-report.ts` · `host-port-server.ts`), 공용 계약(`src/node/contracts/`), 공용 인프라(`ipc` · `log` · `net` · `config` · `errors` · `vars` · `shell` · `db/file-database.ts`), Node 전용 스키마(`src/node/shared/protocol.ts`). |
++| `src/node/` | **Node 공용** — 호스트 공용 부팅·포트(`src/node/app/host-process.ts` · `boot-report.ts` · `host-port-server.ts`), 공용 계약(`src/node/contracts/`), 공용 인프라(`ipc` · `log` · `net` · `config` · `errors` · `vars` · `shell`), Node 전용 스키마(`src/node/shared/protocol.ts`). |
+ | `src/shared/` | 창(renderer/preload)과 Node 쪽이 함께 쓰는 순수 상수·타입·유틸(`src/shared/ipc.ts` · `src/shared/usage/` 등). 런타임 의존 0. |
+ 
+ > 레이아웃에서 벗어나려면 사용자에게 먼저 확인하고, [ADR-013](../docs/decisions/013-execution-subject-layout.md) 와 코드를 동시에 갱신한다.
 diff --git a/app/electron.vite.config.ts b/app/electron.vite.config.ts
 index 5d5f225..24f5a7b 100644
 --- a/app/electron.vite.config.ts
@@ -209,7 +225,7 @@ index ecb49f1..94099aa 100644
    assert.deepEqual(
      result.messages.filter((message) =>
 diff --git a/app/scripts/harness-boundary.mjs b/app/scripts/harness-boundary.mjs
-index 921c308..8b48b32 100644
+index 921c308..c9737e4 100644
 --- a/app/scripts/harness-boundary.mjs
 +++ b/app/scripts/harness-boundary.mjs
 @@ -60,7 +60,7 @@ function owner(file) {
@@ -221,8 +237,17 @@ index 921c308..8b48b32 100644
  const OPENCODE_SDKS = [
    ['@opencode-ai/sdk', 'v1'],
    ['@opencode/client', 'v2']
+@@ -125,7 +125,7 @@ export const harnessBoundary = {
+             !own &&
+             path.posix.dirname(source) === other[1] &&
+             // `config.ts` 는 실행 없이 읽는 구성의 입구다 — 데이터 호스트가 어댑터·SDK 없이 쓴다(0324).
+-            ['index.ts', 'config.ts', 'toolPresentation.ts'].includes(path.posix.basename(source))
++            ['index.ts', 'config.ts'].includes(path.posix.basename(source))
+           )
+             return
+           context.report({ node, messageId: 'version' })
 diff --git a/app/scripts/harness-boundary.test.mjs b/app/scripts/harness-boundary.test.mjs
-index a8ca608..8166dfe 100644
+index a8ca608..546ca83 100644
 --- a/app/scripts/harness-boundary.test.mjs
 +++ b/app/scripts/harness-boundary.test.mjs
 @@ -10,15 +10,15 @@ const virtualEslint = new ESLint({
@@ -296,7 +321,7 @@ index a8ca608..8166dfe 100644
      const [result] = await eslint.lintText(source, {
        filePath: 'src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.tsx'
      })
-@@ -223,16 +223,16 @@ test('renderer aliases cannot bypass the OpenCode version facade', async () => {
+@@ -223,16 +223,20 @@ test('renderer aliases cannot bypass the OpenCode version facade', async () => {
  
  test('native version imports require the facade and cannot cross version trees', async () => {
    for (const [filePath, target] of [
@@ -316,10 +341,14 @@ index a8ca608..8166dfe 100644
 -      '../v2/toolPresentation'
 +      'src/renderer/src/features/chat/harnesses/opencode/v2/toolPresentation.ts',
 +      '../v3/toolPresentation'
++    ],
++    [
++      'src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts',
++      './v2/toolPresentation'
      ]
    ]) {
      for (const source of [
-@@ -255,13 +255,13 @@ test('native version imports require the facade and cannot cross version trees',
+@@ -255,14 +259,10 @@ test('native version imports require the facade and cannot cross version trees',
      ],
      [
        'src/agent/adapters/opencode/index.ts',
@@ -328,15 +357,15 @@ index a8ca608..8166dfe 100644
      ],
 -    ['src/agent/adapters/opencode/v1/adapter.ts', "import './map'"],
 -    ['src/node/adapters/opencode/config.ts', "export {parseOpenCodeModels} from './v1/settings'"],
-+    ['src/agent/adapters/opencode/v2/adapter.ts', "import './channel'"],
-+    ['src/node/adapters/opencode/config.ts', "export {parseOpenCodeModels} from './v2/settings'"],
-     [
-       'src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts',
+-    [
+-      'src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts',
 -      "export {describeTool} from './v1/toolPresentation'"
-+      "export {describeTool} from './v2/toolPresentation'"
-     ]
+-    ]
++    ['src/agent/adapters/opencode/v2/adapter.ts', "import './channel'"],
++    ['src/node/adapters/opencode/config.ts', "export {parseOpenCodeModels} from './v2/settings'"]
    ]) {
      const [result] = await eslint.lintText(source, { filePath })
+     assert.equal(result.messages.filter((m) => m.ruleId === 'harness/version-boundary').length, 0)
 diff --git a/app/scripts/policy/acp-only-output.test.ts b/app/scripts/policy/acp-only-output.test.ts
 index 38c038d..4f4c95f 100644
 --- a/app/scripts/policy/acp-only-output.test.ts
@@ -709,6 +738,38 @@ index 5838cb5..5383ffb 100644
        {
          file: 'scripts/e2e/session-events-storage.test.ts',
          reason:
+diff --git a/app/src/AGENTS.md b/app/src/AGENTS.md
+index 96c4817..0c925bd 100644
+--- a/app/src/AGENTS.md
++++ b/app/src/AGENTS.md
+@@ -40,8 +40,8 @@ shared        → shared                                               (순수 
+ | 레이어 | 디렉토리 (`<주체>` = `main\|agent\|data\|node`) | 책임 | 의존 허용 |
+ |---|---|---|---|
+ | **shared** | `src/shared/` · `src/<주체>/shared/` | 순수 타입·상수·zod 스키마 + 순수 유틸(예: `src/shared/ipc.ts` · `src/main/shared/update-restart.ts` · `src/node/shared/protocol.ts`). 런타임 의존 0. | shared |
+-| **infra** | `src/<주체>/infra/` | DB 싱글턴·마이그레이션(`src/data/infra/db/`) · 범용 파일 DB(`src/node/infra/db/file-database.ts`) · 설정/비밀(`src/data/infra/settings-store.ts` · `src/data/infra/config/secret-store.ts` · `src/data/infra/vault.ts`) · IPC 프리미티브(`src/node/infra/ipc/`) · 중앙 로깅(`src/node/infra/log/`) · **원격 전송 스택**(`src/node/infra/net/`) · 브라우저 세션(`src/main/infra/browser-session.ts`) · Git(`src/agent/infra/git/`) · 셸 실행(`src/node/infra/shell/`). feature/어댑터 비의존. | infra · shared |
+-| **adapters** | `src/<주체>/adapters/` | `SessionAdapter` 공통 포트(`src/agent/adapters/common/` · `src/node/adapters/common/`)와 하네스 구현(`src/agent/adapters/claude/` · `src/agent/adapters/opencode/v1/`). 하네스 사이 직접 의존 금지. | adapters · adapter-impl · infra · shared |
++| **infra** | `src/<주체>/infra/` | DB 싱글턴·마이그레이션(`src/data/infra/db/`) · 범용 파일 DB(`src/data/infra/db/file-database.ts`) · 설정/비밀(`src/data/infra/settings-store.ts` · `src/data/infra/config/secret-store.ts` · `src/data/infra/vault.ts`) · IPC 프리미티브(`src/node/infra/ipc/`) · 중앙 로깅(`src/node/infra/log/`) · **원격 전송 스택**(`src/node/infra/net/`) · 브라우저 세션(`src/main/infra/browser-session.ts`) · Git(`src/agent/infra/git/`) · 셸 실행(`src/node/infra/shell/`). feature/어댑터 비의존. | infra · shared |
++| **adapters** | `src/<주체>/adapters/` | `SessionAdapter` 공통 포트(`src/agent/adapters/common/` · `src/node/adapters/common/`)와 하네스 구현(`src/agent/adapters/claude/` · `src/agent/adapters/opencode/v2/`). 하네스 사이 직접 의존 금지. | adapters · adapter-impl · infra · shared |
+ | **contracts** | `src/<주체>/contracts/` | 여러 feature 가 공유하는 턴·발행·런타임·인증 타입 계약(`turn` · `session-publisher` · `ports` · `session-state` · `auth`). 구현 최소. | contracts · adapters · infra · shared |
+ | **features** | `src/<주체>/features/<slice>/` (개수는 [생성물](../../docs/generated/inventory.md)) | 수직 슬라이스 — 에이전트 쪽(`chat` · `sessions` · `approvals` · `worktrees` · `orchestration`), 데이터 쪽(`auth` · `gate` · `plugins` · `history` · `usage` · `scheduler` · `scheduled-tasks`), 공유·양쪽(`harnesses` · `extensions`). | **같은 slice** · contracts · adapters · infra · shared |
+ | **app (컴포지션 루트)** | `src/<주체>/app/` + `src/main/index.ts` | 프로세스별 조립(`src/main/app/shell/` · `src/agent/app/agent-host/` · `src/data/app/data-host/` · `src/node/app/host-process.ts`), 턴 셋업(`src/agent/app/chat-turn/`), 배포별 concrete(`src/<주체>/app/deployment/`), 도메인 IPC 핸들러(`src/<주체>/app/handlers/`), 부팅 진단(`src/node/app/boot-report.ts`), 자동 업데이트(`src/main/app/updater.ts`). 구체 엔진명 리터럴 허용(1회성 배선). | 전부 |
+diff --git a/app/src/agent/AGENTS.md b/app/src/agent/AGENTS.md
+index 31edbc6..8b479d2 100644
+--- a/app/src/agent/AGENTS.md
++++ b/app/src/agent/AGENTS.md
+@@ -8,10 +8,10 @@ Electron **에이전트 호스트(`agent-host` utilityProcess)** 전용 코드
+ 
+ - **진입점**: `src/agent/app/agent-host/entry.ts` (조립 `src/agent/app/agent-host/bootstrap.ts`).
+ - **경계 강제**: `app/scripts/check-ui-thread.mjs` 가 구역 규칙 `(e)` 와 배치 규칙 `(m)` 을 강제한다.
+-- **Z3 (DB 금지)**: `infra/db/` 아래 파일 값 import 금지 — 단, 범용 파일 DB 헬퍼 `src/node/infra/db/file-database.ts` 는 예외.
++- **Z3 (DB 금지)**: `infra/db/` 아래 파일 값 import 금지. SQLite 는 데이터 호스트만 연다.
+ - **Z4 (데이터 호스트 조립 금지)**: `app/data-host/` 아래 파일 값 import 금지.
+ - **Z5 (설정·비밀 파일 모듈 금지)**: `infra/settings-store.ts` · `infra/config/secret-store.ts` · `infra/vault.ts` 값 import 금지.
+-- **금지 패키지**: `better-sqlite3`(`infra/db/file-database.ts` 외 금지) · `electron-store`.
++- **금지 패키지**: `better-sqlite3` · `electron-store`.
+ - **데이터 접근**: 실행 쪽 코드는 DB·설정 파일·비밀 저장소를 직접 열지 않는다. 턴 저장 입력은 `TurnPersistence`(`src/agent/app/chat-turn/deps.ts`)로, 조회·쓰기는 `ctx.data`(`DataPort`)로, 설정은 사본(`ctx.settings`)으로 간다.
+ - **시험 경계**: 이 주체의 시험은 `src/agent` + `src/node` + `src/shared` 만 참조한다 — 데이터 호스트와의 계약은 `src/node/shared/contract-*.testfixture.ts` 표본으로 맞춘다(규칙 (n), [실행 모델](../../../docs/arch/execution-model.md)).
+ 
 diff --git a/app/src/agent/adapters/claude/native-resources.ts b/app/src/agent/adapters/claude/native-resources.ts
 index 08d4972..2d286d0 100644
 --- a/app/src/agent/adapters/claude/native-resources.ts
@@ -2619,6 +2680,19 @@ index d1357c1..feedd0d 100644
      const task = this.tail
        .catch(() => undefined)
        .then(async () => {
+diff --git a/app/src/data/AGENTS.md b/app/src/data/AGENTS.md
+index f6d1377..2d82929 100644
+--- a/app/src/data/AGENTS.md
++++ b/app/src/data/AGENTS.md
+@@ -9,7 +9,7 @@ Electron **데이터 호스트(`data-host` utilityProcess)** 전용 코드가 
+ - **진입점**: `src/data/app/data-host/entry.ts` (조립 `src/data/app/data-host/bootstrap.ts`).
+ - **경계 강제**: `app/scripts/check-ui-thread.mjs` 가 구역 규칙 `(e)` 와 배치 규칙 `(m)` 을 강제한다.
+ - **Z6 (에이전트 호스트 조립 금지)**: `app/agent-host/` 아래 파일 값 import 금지.
+-- **Z7 (어댑터·서버 구현 금지)**: `adapters/claude/adapter.ts` · `adapters/claude/mock.ts` · `adapters/opencode/index.ts` · `adapters/opencode/v1/index.ts` · `adapters/opencode/v1/adapter.ts` · `adapters/opencode/v1/server.ts` 값 import 금지(`adapters/common/` 은 허용).
++- **Z7 (어댑터·서버 구현 금지)**: `adapters/claude/adapter.ts` · `adapters/claude/mock.ts` · `adapters/opencode/index.ts` · `adapters/opencode/v2/index.ts` · `adapters/opencode/v2/adapter.ts` · `adapters/opencode/v2/server.ts` 값 import 금지(`adapters/common/` 은 허용).
+ - **Z8 (셸 명령 실행기 금지)**: `infra/shell/shell-runner.ts` 값 import 금지(예약 작업 셸 실행은 에이전트 호스트 교차 요청으로 위임).
+ - **금지 패키지**: `child_process` · `node:child_process` · `@anthropic-ai/claude-agent-sdk` · `@opencode-ai/sdk` · `@opencode/client`.
+ 
 diff --git a/app/src/data/app/handlers/session-worktree-display.test.ts b/app/src/data/app/handlers/session-worktree-display.test.ts
 index b591cec..ca79d71 100644
 --- a/app/src/data/app/handlers/session-worktree-display.test.ts
@@ -3010,6 +3084,17 @@ index 28a9e2b..5515302 100644
  import { afterEach, describe, expect, it } from 'vitest'
  import migration0001 from './migrations/0001_initial.sql?raw'
  import migration0002 from './migrations/0002_projects.sql?raw'
+diff --git a/app/src/node/AGENTS.md b/app/src/node/AGENTS.md
+index afa15fd..67a7257 100644
+--- a/app/src/node/AGENTS.md
++++ b/app/src/node/AGENTS.md
+@@ -12,5 +12,5 @@ Electron 셸(`src/main/`) · 에이전트 호스트(`src/agent/`) · 데이터 
+ 
+ ## 공용 호스트 인프라와 `tooling` 등록
+ 
+-- **호스트 공용 런타임**: 두 호스트 공통 부팅·포트·프로토콜(`src/node/app/host-process.ts` · `src/node/app/boot-report.ts` · `src/node/app/host-port-server.ts`), 중앙 로깅(`src/node/infra/log/`), IPC 프리미티브(`src/node/infra/ipc/`), Chromium 원격 전송(`src/node/infra/net/`), 범용 파일 DB(`src/node/infra/db/file-database.ts`), 공용 계약(`src/node/contracts/`), Node 전용 스키마(`src/node/shared/protocol.ts`).
++- **호스트 공용 런타임**: 두 호스트 공통 부팅·포트·프로토콜(`src/node/app/host-process.ts` · `src/node/app/boot-report.ts` · `src/node/app/host-port-server.ts`), 중앙 로깅(`src/node/infra/log/`), IPC 프리미티브(`src/node/infra/ipc/`), Chromium 원격 전송(`src/node/infra/net/`), 공용 계약(`src/node/contracts/`), Node 전용 스키마(`src/node/shared/protocol.ts`).
+ - **미도달 등록 (`tooling`)**: 앱 진입점에서는 부르지 않지만 개발·시드·테스트 도구가 쓰는 Node 파일(예: `src/node/infra/source-scan.ts` 등)은 `app/scripts/ui-thread-rules.mjs` 의 `ALLOWED.m.unreached` 에 `kind: 'tooling'` 으로 등록한다. 등록 없이 미도달 파일을 두면 `(m)` 가드가 실패한다.
 diff --git a/app/src/node/adapters/common/project-resources.ts b/app/src/node/adapters/common/project-resources.ts
 index 1d8fde1..a551f97 100644
 --- a/app/src/node/adapters/common/project-resources.ts
@@ -3343,3 +3428,1710 @@ index 9fa245c..73cc9bd 100644
  }
  
  export interface BackendListResult {
+diff --git a/docs/ARCHITECTURE.md b/docs/ARCHITECTURE.md
+index 239daf8..d42cfdd 100644
+--- a/docs/ARCHITECTURE.md
++++ b/docs/ARCHITECTURE.md
+@@ -47,7 +47,7 @@
+ |---|---|
+ | [IPC_CONTRACT.md](./IPC_CONTRACT.md) · [GLOSSARY.md](./GLOSSARY.md) | SSOT (채널 / 용어) — 분해 안 함 |
+ | [claude-code-spec.md](./claude-code-spec.md) | `spec/claude/` 원문 미러로 가는 **라우터**(Orcinus orca 합성분은 arch/backend 로 이관됨) |
+-| [claude-taskxxx-spec.md](./claude-taskxxx-spec.md) · [opencode-sdk-spec.md](./opencode-sdk-spec.md) | 해설 미러 — TaskXXX 도구군 / OpenCode SDK 표면과 Orcinus orca 채택 표기 |
++| [claude-taskxxx-spec.md](./claude-taskxxx-spec.md) · [opencode-sdk-spec.md](./opencode-sdk-spec.md) | 해설 — TaskXXX 도구군 / OpenCode 2.x의 API와 Orcinus orca가 쓰는 것 |
+ | `spec/claude/` · `spec/opencode/` | 외부 공식 문서 원문 미러 (편집 금지) |
+ | [decisions/](./decisions/) | ADR — 왜 그렇게 결정했나 |
+ | [generated/inventory.md](./generated/inventory.md) | 코드에서 센 수치 (생성물 — 직접 편집 금지) |
+diff --git a/docs/GLOSSARY.md b/docs/GLOSSARY.md
+index 5e5fcad..786a713 100644
+--- a/docs/GLOSSARY.md
++++ b/docs/GLOSSARY.md
+@@ -14,7 +14,7 @@
+ | **세션 발행기 (SessionPublisher)** | 에이전트 호스트가 세션 이벤트를 저장 송신·제목·세션 순서 중계·창 직접 전송·백그라운드 방송으로 내는 **단일 출구**. 경로(`turn`·`relay`·`direct`·`background`)마다 단계가 정해져 있고, 같은 세션의 산출물 확인 대기 줄이 뒤 중계를 지킨다. 과거의 턴 이벤트 버스 방출을 대신한다. | `publish({ route, … })`(`app/src/agent/contracts/session-publisher.ts`) · `app/src/agent/features/sessions/session-publisher.ts` | [ADR-016](decisions/016-session-publisher.md) / 0346 |
+ | **Message** | 세션 안의 단일 발화. `role: 'user' \| 'assistant'` + 본문 + (assistant 의 경우) 부착된 ToolCall 들. | `Message`, `ChatState.messages` | `app/src/renderer/src/features/chat/reducer/chatReducer.ts` |
+ | **Delta** | 어시스턴트 응답이 스트리밍되는 동안 도착하는 부분 텍스트 조각. UI 에는 chat store 의 `live.text`/`live.reasoning`(구 `pendingDelta`, 0008/0013)에 누적되며 DB 에는 최종 메시지만 저장. | `session.message` (`agent_message_chunk`·`agent_thought_chunk`), chatStore `live` 슬라이스 | provider-runtime.md §2 / `features/chat/store/chatStore.ts` |
+-| **Backend** | LLM 실행 백엔드의 식별자. **현재**: `'claude'` 단일. **Future**: `'opencode'` 등 추가 가능. | `Backend` | `app/src/shared/ipc.ts` |
++| **Backend** | LLM 실행 백엔드의 식별자. `'claude'`와 `'opencode'` 둘이다. | `Backend` | `app/src/shared/ipc.ts` |
+ | **에이전트 포트** | 에이전트 호스트 안에서 하네스 어댑터와 세션 처리기가 주고받는 경계. ACP v2 를 주 규약으로 쓰는 유일한 자리이고, 채널마다 하나인 SDK 연결(어댑터 `agent()` 앱 · 처리기 `client()` 앱)이다 — 처리기가 prompt·취소·승인 응답·설정을 보내고 어댑터가 삽입(messageId)·세션 상태·메시지·도구 호출·승인 요청을 낸다. | `Acp*` 타입 · `LiveTurn.agent` | `app/src/shared/acp/v2.ts` · `app/src/agent/adapters/common/acp-agent-app.ts` · `app/src/agent/adapters/common/acp-port.ts` · [ADR-015](decisions/015-acp-v2-session-protocol.md) · [ADR-017](decisions/017-acp-agent-port.md) · [ADR-030](decisions/030-acp-sdk-connect.md) |
+ | **세션 이벤트** | 호스트 사이(창 포트·피어 포트)로 가는 Orcinus orca 의 세션 단위 이벤트. 주 종류는 Orcinus orca 이름이고 ACP 값은 필드로만 싣는다. | `SessionEventType` · `SessionEventAcpValues` | `app/src/shared/session-events.ts` · [ADR-015](decisions/015-acp-v2-session-protocol.md) |
+ | **SessionAdapter** | 모든 백엔드가 구현하는 공통 인터페이스 (`isInstalled`·`install`·`describe`·`complete`·`sendMessage`·`classifyError`·`agentSpawnEnv`). LLM 직접 호출이 아니라 외부 CLI/SDK 의 래퍼다. | `SessionAdapter` | `app/src/node/adapters/common/types.ts` |
+@@ -80,12 +80,12 @@
+ | **Engine** *(폐기 어휘 — **Harness** 로 대체)* | **0188 이후 신규 코드·문서·주석에서 쓰지 않는다.** 이 개념의 현재 이름은 위 **Harness** 다. 남아 있는 `engine` 문자열은 전부 compat boundary 다 — IPC `oo:engine:*` 채널, `shared/protocol` DTO 의 `engine` key, `dist/<engine>/` 경로. 별도 migration 없이 개명하지 않는다(0188 D-005). 과거 설계 논거(범용 `BackendAdapter` 를 미리 만들지 않고 구체 클래스로 시작해 3번째에서 공통 추출 — rule of three)는 [arch/backend/standardization.md](./arch/backend/standardization.md) §4 에 남아 있고, 현행 실행기 계약은 `SessionAdapter`(claude 단일)다. ("Backend" 와 의미 인접 — Backend 는 *식별자/얇은 세션 계약*.) |
+ | **표준 계층 / 런타임 계층** | 배포 시점(세션 전 — 무엇을 배포·주입) vs 실행 시점(세션 중 — 이벤트·권한·되돌리기). 단방향 연결 (배포 산출물 → 런타임 입력). 정본 [standardization.md](./arch/backend/standardization.md) §3 / [provider-runtime.md](./arch/backend/provider-runtime.md). |
+ | **sources / dist** | 확장 리소스의 단일 원천(`~/.config/orcinus-orca/sources/`, 사람 편집) ↔ 엔진별 생성물(`dist/<engine>/`, 편집 금지). `ExtensionDeployer`(`features/extensions/claude/deployer.ts`)가 skills 복사·MCP 렌더를 수행하고 기록 전 항상 백업한다. 정본 standardization.md §5.1. |
+-| **ExtensionDeployer** | `sources` 를 엔진 규약으로 render → validate → backup-then-write 하는 배포기 (dryRun 지원). 모듈을 가리키는 설계 이름 — 코드 진입점은 `deployer.ts` 의 `deploy()`. 현행 선례: `common/mcp/resolve.ts` 의 `resolveMcpConfig`(opencode 짝은 미구현). 정본 standardization.md §5.2. |
++| **ExtensionDeployer** | `sources` 를 엔진 규약으로 render → validate → backup-then-write 하는 배포기 (dryRun 지원). 모듈을 가리키는 설계 이름 — 코드 진입점은 `deployer.ts` 의 `deploy()`. 현행 선례: `common/mcp/resolve.ts` 의 `resolveMcpConfig`. OpenCode 는 파일을 쓰지 않고 서버에 등록한다(`adapters/opencode/v2/mcp.ts`). 정본 standardization.md §5.2. |
+ | **StandardConformance** | 엔진을 "표준(AGENTS.md·MCP·SKILL.md·hook)을 얼마나 구현하나"로 기술하는 구조 (+ `mcpSpecVersion`). 정본 standardization.md §5.3. |
+ | **AGENTS.md** | instructions 업계 표준 (AAIF / Linux Foundation). **설계 채택 방향**: Orcinus orca instructions SSOT (현 `systemPromptAppend` + 정적 정책 append `prompts/` 와 통합 경로). 코드 미도입. 정본 standardization.md §5.4. |
+ | **TurnExtensions / Extension(확장 리소스)** | 한 턴에 주입하는 활성 확장 리소스 묶음 (mcp · skills · systemPromptAppend — hook 없음, ADR-014) — Extension 계층의 *런타임 조립물*. `ExtensionBuilder`(`app/src/agent/features/extensions/common/builder.ts`) 가 정규 소스에서 생성하고 어댑터가 자기 query 옵션으로 어댑트한다. `ExtensionDeployer` 의 배포-시점 산출물(dist/)과 대응하는 *주입-시점* 묶음. (구 `OoCapabilities`/`CapabilityBuilder` — 아래 capability 어휘 충돌로 개명, `TurnRequest.extensions`.) 타입 `app/src/agent/adapters/common/turn.ts`(`TurnExtensions`). |
+ | **SessionCapabilities / capability(능력 탐지)** | 백엔드가 *지원하는* 라이프사이클 기능(fork/revert/abort/structuredOutput…)의 서술. 방향: **백엔드→앱**(탐지·게이팅), 시점: **세션 중**(런타임 계층). UI 가 `false` 인 액션을 사전 비활성/숨김(사후 `capability_unsupported` 보다 UX 우월). **Extension(주입 묶음, 앱→백엔드, 세션 전)과 무관한 별개 개념** — 이 어휘 충돌을 없애려 per-turn 묶음을 Extension 으로 개명했다. 순수 DTO 는 `app/src/shared/ipc.ts`(SSOT, `ProviderDescriptor`), main 측 정적 서술자는 `app/src/agent/adapters/claude/descriptor.ts`. 정본 provider-runtime.md §4. |
+-| **CapabilityProbe** | 한 provider 의 능력을 탐지해 `ProviderDescriptor` 를 반환하는 추상화(설계 어휘). 현행 구현은 별도 probe 클래스 없이 **정적 서술자** `CLAUDE_DESCRIPTOR`(`app/src/agent/adapters/claude/descriptor.ts`, 문서 지식 기반)를 `AdapterRegistry.describeAll()` 이 `backend:list` 에 computed-on-the-fly 부착(영속 안 함). opencode SDK introspection 은 future seam. |
++| **CapabilityProbe** | 한 provider 의 능력을 탐지해 `ProviderDescriptor` 를 반환하는 추상화(설계 어휘). 현행 구현은 별도 probe 클래스 없이 **정적 서술자**(`app/src/agent/adapters/claude/descriptor.ts` · `app/src/agent/adapters/opencode/v2/descriptor.ts`, 문서 지식 기반)를 `AdapterRegistry.describeAll()` 이 `backend:list` 에 computed-on-the-fly 부착(영속 안 함). |
+ | **RevertManager** | 되돌리기 능력의 런타임 seam(설계 어휘). **conversation revert ≠ file revert — 절대 병합 금지**(§5). 구 `capabilities/revert-manager.ts` seam 코드는 정리됐고 현재는 `RevertCapabilities` DTO(`app/src/shared/ipc.ts`)만 잔존 — claude 는 전 cap false. 설계 정본 provider-runtime.md §5 유지. |
+ 
+ ## 3. 사용하지 않는 용어 (혼동 방지)
+diff --git a/docs/INDEX.md b/docs/INDEX.md
+index 2b2131e..0c06911 100644
+--- a/docs/INDEX.md
++++ b/docs/INDEX.md
+@@ -18,8 +18,8 @@
+ | **Claude CLI 컨텍스트 한도·파일/이미지 정책** (200k·1M·미확인 모델 · 게이트웨이 경유 차이) | 현재 동작은 [`arch/backend/adapters.md`](arch/backend/adapters.md) §1.3 "컨텍스트 모델과 파일 입력" · 근거는 [`etc/study/claude/08-컨텍스트-한도와-파일-정책.md`](etc/study/claude/08-컨텍스트-한도와-파일-정책.md) · 설계 기록은 [`handoff/0245`](handoff/0245-context-policy-cli-parity/plan.md) |
+ | 백그라운드 작업 · 원본 journal · 출력 읽기 | [`arch/backend/background-tasks.md`](arch/backend/background-tasks.md) |
+ | **TaskXXX 도구군** (할 일 목록 · background 태스크 · 기능 가용성) | [`claude-taskxxx-spec.md`](claude-taskxxx-spec.md) — SDK 표면 정본 |
+-| **OpenCode SDK** (설치 버전 · API 표면 · 메시지/이벤트 · 오류/전송 제약) | [`opencode-sdk-spec.md`](opencode-sdk-spec.md) · 공식 원문은 [`spec/opencode/INDEX.md`](spec/opencode/INDEX.md) |
+-| **OpenCode 하네스 구현·CLI 호환성** | [`구현 계약`](handoff/0262-opencode-harness/plan.md) · [`native 디자인 실측`](handoff/0262-opencode-harness/design-evidence.md) · [`실행 패키지와 실제 CLI 검증`](handoff/0262-opencode-harness/runtime-compatibility.md) |
++| **OpenCode 2.x** (지원 버전 · 서버 실행 · API · 이벤트 · 오류) | [`opencode-sdk-spec.md`](opencode-sdk-spec.md) · 동작은 [`arch/backend/adapters.md`](arch/backend/adapters.md) §1.2 · 결정 근거 [`decisions/032`](decisions/032-opencode-2x.md) · 1.x의 원문은 [`spec/opencode/INDEX.md`](spec/opencode/INDEX.md) |
++| **OpenCode 1.x에서 2.x로** (바꾼 까닭 · 실측 · 하위 작업) | [`handoff/0369`](handoff/0369-opencode-v2-replacement/plan.md) · 사용자가 할 일과 한계는 [`guides/release-operations.md`](guides/release-operations.md) · 1.x의 첫 구현은 [`handoff/0262`](handoff/0262-opencode-harness/plan.md) |
+ | **OpenCode desktop 시작 시퀀스·plugin/MCP 대기 조사** | [`시작 비교와 계측`](handoff/0272-composer-plugin-brands/startup-analysis.md) |
+ | **OpenCode 첫 입력 전 상태 목록·컴포저 취소/실패 진단** | [`준비 상태와 오류 구분`](handoff/0280-opencode-prepared-status/plan.md) |
+ | **Claude Code mods 메커니즘·범용 세션 훅·우측 패널 갱신 조사** (현 훅 구조의 한계 포함) | [`etc/study/claude/mods-hook-mechanism.md`](etc/study/claude/mods-hook-mechanism.md) — 조사 자료, 현재 규칙 아님 |
+diff --git a/docs/IPC_CONTRACT.md b/docs/IPC_CONTRACT.md
+index 2bf2ff8..2795e10 100644
+--- a/docs/IPC_CONTRACT.md
++++ b/docs/IPC_CONTRACT.md
+@@ -90,8 +90,8 @@ Composer의 `dialog`·`drag_drop`·`clipboard` 첨부는 `chat:send` 정규화 
+ 
+ | 채널                | 방향         | 페이로드 | 응답                                                                                                                                               | 설명                                                                                                                                                                |
+ | ------------------- | ------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+-| `oo:backend:list` | R→M (invoke) | —        | `BackendListResult` = `{ backends: { id: Backend; installed: boolean; version?: string; usable: boolean; unavailableReason?: HarnessUnavailableReason; capabilities?: ProviderDescriptor }[]; active?: Backend }` | 등록된 어댑터의 설치 상태 + 활성 백엔드 + 능력 서술자(`capabilities`, computed-on-the-fly — provider-runtime.md §4/§15). 신규 채널 아님(기존 페이로드 비파괴 확장). |
+-| `oo:harness:availability` | M→R (push) | — | `HarnessAvailability` = `{ id; installed; version?; usable; unavailableReason? }` | registry 판정이 바뀔 때만 방송. 사유는 `missing`·`unsupported`·`incomplete`(설치 스크립트가 돌지 않아 실행 파일이 없음)·`failed`이며 사용 가능하면 사유를 생략한다. |
++| `oo:backend:list` | R→M (invoke) | —        | `BackendListResult` = `{ backends: { id: Backend; installed: boolean; version?: string; usable: boolean; unavailableReason?: HarnessUnavailableReason; message?: string; capabilities?: ProviderDescriptor }[]; active?: Backend }` | 등록된 어댑터의 설치 상태 + 활성 백엔드 + 능력 서술자(`capabilities`, computed-on-the-fly — provider-runtime.md §4/§15). 신규 채널 아님(기존 페이로드 비파괴 확장). |
++| `oo:harness:availability` | M→R (push) | — | `HarnessAvailability` = `{ id; installed; version?; usable; unavailableReason?; message? }` | registry 판정이 바뀔 때만 방송. 사유는 `missing`·`unsupported`·`incomplete`(설치 스크립트가 돌지 않아 실행 파일이 없음)·`failed`이며 사용 가능하면 사유를 생략한다. `message`는 사용자가 할 일이고, 화면은 사유 아래에 그대로 보인다. |
+ | `oo:harness:recheck` | R→M (invoke) | `{ backend: Backend }` | `HarnessAvailability` | 선택한 하네스를 재확인한다. 진행 중 확인은 합류하며 결과 변경은 availability push로 전달한다. |
+ 
+ > `oo:backend:select`는 노출하지 않는다. 하네스 선택은 모델 선택 후 `chat:send.backend`로 전달하며, 기존 세션은 DB backend가 정본이다.
+@@ -189,7 +189,7 @@ interface Settings {
+ 
+ > **이름 검증**: `author.name`은 trim 후 영숫자·`_`·`-`만 허용하는 1~64자 작성용 디렉터리 이름이다. `SkillTargetRequest.name`과 `setEnabled.name`은 비어 있지 않은 catalog 식별자로 `superpowers:using-superpowers` 같은 native 이름을 변환 없이 받는다. main은 `sourceId/name`이 정확히 일치하는 catalog 항목의 경로·권한만 사용하며, 요청 이름으로 파일 경로를 만들지 않는다.
+ 
+-> **현재 표시 catalog**: Orcinus orca `sources/skills`, Claude native 사용자 루트와 비활성 항목을 포함한 설치 native plugin의 skill/command 파일, OpenCode 사용자 루트와 설정에 등록된 설치 plugin의 skill 루트, lock에 등록된 `~/.agents/skills`의 실제 파일을 합친다. 출처는 `orcinus-orca`, `adapter:claude`, `plugin:claude`, `adapter:opencode`, `plugin:opencode`, `agents`다. `~/.agents/.skill-lock.json` 또는 XDG state lock의 등록 이름과 실제 파일의 교집합만 표시하고 symlink 중복은 canonical 경로로 제거한다. 세션 cwd의 스킬은 실행 SDK 명령에서 보완한다. catalog 조회는 native 파일을 배포하거나 수정하지 않는다. 비활성 native 스킬도 파일 열기·폴더 표시를 허용하며 native 토글·제거 권한은 부여하지 않는다. `author`·`upload`·`remove`는 Orcinus orca source 저장 뒤 확장을 재배포한다(`deployExtensions`).
++> **현재 표시 catalog**: Orcinus orca `sources/skills`, Claude native 사용자 루트와 비활성 항목을 포함한 설치 native plugin의 skill/command 파일, OpenCode 사용자 루트의 스킬(`OPENCODE_CONFIG_DIR`이 있으면 그 폴더), lock에 등록된 `~/.agents/skills`의 실제 파일을 합친다. 출처는 `orcinus-orca`, `adapter:claude`, `plugin:claude`, `adapter:opencode`, `agents`다. `~/.agents/.skill-lock.json` 또는 XDG state lock의 등록 이름과 실제 파일의 교집합만 표시하고 symlink 중복은 canonical 경로로 제거한다. 세션 cwd의 스킬은 실행 SDK 명령에서 보완한다. catalog 조회는 native 파일을 배포하거나 수정하지 않는다. 비활성 native 스킬도 파일 열기·폴더 표시를 허용하며 native 토글·제거 권한은 부여하지 않는다. `author`·`upload`·`remove`는 Orcinus orca source 저장 뒤 확장을 재배포한다(`deployExtensions`).
+ 
+ ### 2.5-a Native extension catalog
+ 
+@@ -202,7 +202,7 @@ interface Settings {
+ | `oo:extensions:managed-mcp-changed` | M→R | `{ revision: number }` | MCP source 변경 시 MCP 상태를 재조회한다. main은 정의 변경에만 준비 세대를 무효화하며 순수 연결 토글은 모델·agent 목록을 유지한다. payload에 주소·설정·credential을 넣지 않는다. preload/renderer의 `onManagedMcpChanged`를 구독하고 이전 조회의 늦은 성공을 폐기한다. |
+ | `oo:extensions:open` | R→M | `GlobalNativeResourceTarget` = `{ backend, kind, id }` | `void`. 확인된 실제 설정/설치 위치만 열기. 파일 경로는 main에서 결정 |
+ 
+-미지정 선택은 native 전역 값을 따른다. Claude plugin은 새 Query마다 SDK 옵션과 초안 reader에 적용하며 토글 시 실행 중인 Claude 프로세스를 닫아 다음 메시지부터 새 선택으로 같은 대화를 잇고, OpenCode MCP는 directory SDK 연결·해제를 사용한다. 기본 경로 스킬은 항상 활성으로 취급하며 토글하지 않는다. OpenCode plugin은 전역 파일을 읽기 전용으로 표시한다. Claude plugin·OpenCode MCP의 명시 전역 선택은 앱 재시작 뒤에도 유지하며 native 설정 파일은 쓰지 않는다. 미지원 항목은 실제 enabled 값을 유지한 고정 토글·회색 폰트다. nav 조회 실패는 기존 확인 항목과 재시도 수단을 유지한다. 프로젝트 선택은 우측 패널의 실제 작업경로에 귀속한다. OpenCode 프로젝트 MCP 선택의 실행 적용은 전체 프로젝트 유휴 때 하며 `configurationPending`으로 대기를 구별한다.
++미지정 선택은 native 전역 값을 따른다. Claude plugin은 새 Query마다 SDK 옵션과 초안 reader에 적용하며 토글 시 실행 중인 Claude 프로세스를 닫아 다음 메시지부터 새 선택으로 같은 대화를 잇고, OpenCode MCP는 서버에 폴더마다 등록해 둔 것을 연결·해제한다. 기본 경로 스킬은 항상 활성으로 취급하며 토글하지 않는다. OpenCode plugin은 전역 파일을 읽기 전용으로 표시한다. Claude plugin·OpenCode MCP의 명시 전역 선택은 앱 재시작 뒤에도 유지하며 native 설정 파일은 쓰지 않는다. 미지원 항목은 실제 enabled 값을 유지한 고정 토글·회색 폰트다. nav 조회 실패는 기존 확인 항목과 재시도 수단을 유지한다. 프로젝트 선택은 우측 패널의 실제 작업경로에 귀속한다. OpenCode MCP를 끄는 것은 그 폴더의 답변이 모두 끝난 뒤 적용하며 `configurationPending`으로 대기를 구별한다.
+ 
+ MCP의 session-native 목록은 선택적인 `managedSource: { kind: 'builtin' | 'user'; sourceId: string }`와 `mentionId`를 담는다. runtime alias와 표시 이름을 구별하며 주소·원문 설정·인증값은 담지 않는다. 초안 요청은 선택적인 `providerKey`·`agentKind`를 준비 scope에 포함하고 저장 세션은 DB의 backend·agent·cwd를 따른다. OpenCode의 수동 observation은 준비 lease를 유지하되 MCP HTTP 없이 설정 목록을 표시한다. 첫 입력·붙여넣기·첨부·첨부 메뉴·전송의 의도 신호, catalog 역할 MCP part 조회 및 랜딩 웜업이 연결을 활성화한다. MCP별 연결 중 상태는 pending이며 enabled 선택값과 canToggle은 유지한다. 초기 연결 중이라는 이유만으로 configurationPending을 설정하지 않는다. 관측 해제·창 종료·navigation·정의 변경은 논리 준비 owner를 반납한다. 진행 조회의 owner 해제는 generation 없는 disconnected/partial 설정 view로 정착하며 실제 오류나 빈 성공과 구분한다. superseded 조회는 최신 owner로 한 번 재시도하고 다시 바뀌면 pending으로 반환한다. 물리 자원 보유와 MCP freshness는 [어댑터 수명](arch/backend/adapters.md)을 따른다.
+ 
+@@ -270,7 +270,7 @@ MCP의 session-native 목록은 선택적인 `managedSource: { kind: 'builtin' |
+ | `oo:session:delete` | R→M (invoke) | `DeleteSessionRequest` = `{ sessionId: string }` | `Promise<DeleteSessionResult>` | 실행·승인·대기 입력을 정리하고 Orcinus orca 목록에서만 숨긴다. native 세션·작업 폴더·보관 DB 행·게시 참조는 보존한다. 선택 중인 세션이면 lastSessionId를 해제한다. |
+ | `oo:session:rename`     | R→M (invoke) | `RenameSessionRequest` = `{ sessionId: string; title: string }` | `Promise<void>`         | title 덮어쓰기 + `updatedAt` 갱신. title 길이 1–120 자. 사용자 rename 으로 간주해 DB `title_source='user'` 로 표기한다.                                                                                                                                                                                                                                                                                                                                  |
+ | `oo:session:setPinned`  | R→M (invoke) | `SetSessionPinnedSchema` = `{ sessionId: string; pinned: boolean }` | `Promise<void>`    | 0129 — 세션 고정 토글. `pinned=true` 면 `pinned_at=Date.now()`(정렬 키 겸용), false 면 `null`. 좌측 nav "고정됨" 섹션이 `SessionListItem.pinnedAt` 로 파생.                                                                                                                                                                                                                                                                                            |
+-| `oo:session:native-resources` | R→M (invoke) | `{ sessionId: string }` 또는 `{ backend; cwd: string\|null; projectId: string\|null }` | `NativeResources` | 저장 세션은 DB의 backend/cwd로, 초안은 main이 해석한 backend/cwd/projectId로 구성 목록과 명령을 조회한다. Claude는 scoped installed_plugins.json의 모든 설치와 현재 실행 상태를 합친다. user는 항상, project는 projectPath 자신/하위, local은 cwd와 projectPath가 일치할 때 표시한다. 성공한 설치 조회는 pluginsAuthoritative=true이며 삭제된 설치를 live/이전 관측에서 복원하지 않는다. 현재 실행 상태가 있는 설치의 상태는 live가 우선한다. 채널 없으면 disconnected이지만 구성 항목은 표시한다(`configured`: 설정 활성, `installed`: 설치만 확인, `needs-migration`: 켜 두어도 OpenCode 2.x가 실행하지 못하는 1.x 플러그인). 구성 항목은 읽기 전용. live·구성 읽기는 각각 3초로 제한하며 부분 성공은 `partial: true`와 성공한 목록, 사용 가능한 원천이 없거나 세대가 바뀌면 reject한다. 구성 목록 실패로 reject하는 메시지는 고정 문구와 원래 원인을 함께 담는다(`하네스 목록을 불러오지 못했습니다(<원인>). …`). 선택적 `commands`는 하네스 관측 또는 활성 설치 스킬에서 얻은 name·description·argumentHint·source(mcp/plugin/harness)와 선택적 skill 판정을 담는다. OpenCode는 SDK skill location이 자체 루트/설치 plugin에 속하는지 판정하며 일반 command·다른 도구의 발견 스킬은 skill=false다. Orcinus orca 주입 MCP의 실제 관측은 origin=Orcinus orca이며 SDK 내부 서버는 제외한다. 성공한 명령 조회는 빈 배열도 반환하고, live 명령 조회 실패는 설치 스킬로 보완하며 partial로 구분한다. main은 metadata 조회 실패 시 같은 살아 있는 provider generation의 마지막 관측을 partial로 유지한다. OpenCode 파일 설정은 초안/nav discovery에만 사용하여 재개 후 SDK 관측을 제한하지 않는다. renderer는 연결 이벤트에서 재조회하고 창 수명의 session/backend별 상태와 진행 작업을 nav 이동·같은 generation의 부분 실패에도 보존한다. 갱신 안내·부분 실패 토스트는 없으며 terminated 이벤트에서 해당 generation의 연결 상태를 폐기한다. 쓰기 권한은 main이 매 요청 검증한다. 원문 설정·인증값·플러그인 경로·명령 template은 노출하지 않는다. |
++| `oo:session:native-resources` | R→M (invoke) | `{ sessionId: string }` 또는 `{ backend; cwd: string\|null; projectId: string\|null }` | `NativeResources` | 저장 세션은 DB의 backend/cwd로, 초안은 main이 해석한 backend/cwd/projectId로 구성 목록과 명령을 조회한다. Claude는 scoped installed_plugins.json의 모든 설치와 현재 실행 상태를 합친다. user는 항상, project는 projectPath 자신/하위, local은 cwd와 projectPath가 일치할 때 표시한다. 성공한 설치 조회는 pluginsAuthoritative=true이며 삭제된 설치를 live/이전 관측에서 복원하지 않는다. 현재 실행 상태가 있는 설치의 상태는 live가 우선한다. 채널 없으면 disconnected이지만 구성 항목은 표시한다(`configured`: 설정 활성, `installed`: 설치만 확인, `needs-migration`: 켜 두어도 OpenCode 2.x가 실행하지 못하는 1.x 플러그인). 구성 항목은 읽기 전용. live·구성 읽기는 각각 3초로 제한하며 부분 성공은 `partial: true`와 성공한 목록, 사용 가능한 원천이 없거나 세대가 바뀌면 reject한다. 구성 목록 실패로 reject하는 메시지는 고정 문구와 원래 원인을 함께 담는다(`하네스 목록을 불러오지 못했습니다(<원인>). …`). 선택적 `commands`는 하네스 관측 또는 활성 설치 스킬에서 얻은 name·description·argumentHint·source(mcp/plugin/harness)와 선택적 skill 판정을 담는다. OpenCode는 스킬 파일이 OpenCode의 스킬 폴더(전역 · 프로젝트의 `.opencode`)에 있을 때만 skill=true이고, 일반 command·다른 도구의 스킬은 skill=false다. Orcinus orca 주입 MCP의 실제 관측은 origin=Orcinus orca이며 SDK 내부 서버는 제외한다. 성공한 명령 조회는 빈 배열도 반환하고, live 명령 조회 실패는 설치 스킬로 보완하며 partial로 구분한다. main은 metadata 조회 실패 시 같은 살아 있는 provider generation의 마지막 관측을 partial로 유지한다. OpenCode 파일 설정은 초안/nav discovery에만 사용하여 재개 후 SDK 관측을 제한하지 않는다. renderer는 연결 이벤트에서 재조회하고 창 수명의 session/backend별 상태와 진행 작업을 nav 이동·같은 generation의 부분 실패에도 보존한다. 갱신 안내·부분 실패 토스트는 없으며 terminated 이벤트에서 해당 generation의 연결 상태를 폐기한다. 쓰기 권한은 main이 매 요청 검증한다. 원문 설정·인증값·플러그인 경로·명령 template은 노출하지 않는다. |
+ | `oo:session:native-resources-changed` | M→R (send) | `NativeResourcesChanged` = `{ sessionId?; scope?; resources: NativeResources }` | — | 프로젝트 공유 제어·외부 설정 변경의 조회 결과를 통지한다. sessionId 또는 요청 창의 초안 scope를 식별자로 사용하며 설정 파일 경로·원문은 포함하지 않는다. renderer는 해당 세션의 열린/닫힌 popup 캐시를 갱신하고 이 통지 이전의 조회/쓰기 응답 및 종료된 generation을 폐기한다. |
+ | `oo:session:addDirectory` | R→M (invoke) | `AddSessionDirectoryRequest` = `{ sessionId: string; directory: string }` | `AddSessionDirectoryResult` | Claude Work 또는 OpenCode Code 세션의 허용 폴더 추가. 실제 디렉터리·canonical 경로·루트 금지·중복·상한을 검사한다. 준비/실행/listening 중이면 `busy`. 비동기 검사 후 세션과 busy 상태를 다시 읽고 DB에 추가만 저장한다. 성공 `{ ok:true, extraDirs }`, 실패 `{ ok:false, reason }`(`busy`·`not-found`·`invalid-directory`·`not-work`·`limit`·`failed`). 성공한 canonical 목록은 재로드로 복원하고 다음 요청부터 적용한다. Claude는 SDK additionalDirectories와 호스트 도구 범위에, OpenCode는 system 컨텍스트 목록에 전달하며 native 승인을 유지한다. cwd 변경·허용 폴더 제거는 제공하지 않는다. |
+ | `oo:session:titleEvent` | M→R (send)   | `SessionTitleEvent` = `{ sessionId: string; title: string }`    | —                       | 새 세션 첫 턴 종료 후 main 이 자동 요약 제목을 영속화하면 모든 창에 push 한다. renderer 는 사이드바 목록과 활성 세션 헤더를 새로고침 없이 갱신한다.                                                                                                                                                                                                                                                                                                      |
+@@ -561,7 +561,7 @@ wire 체계의 정본은 `app/src/shared/ipc.ts`의 `ProviderAuthScheme`이고 m
+ 
+ | 도메인                                   | 도입 시점                 | 채택 결정                                                                        |
+ | ---------------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
+-| `backend:select`                         | opencode 어댑터 활성화 시 | 단일 백엔드라 현재 미노출                                                        |
++| `backend:select`                         | **Future**                | 하네스는 질문마다 `oo:chat:send`의 `backend`로 정한다. 따로 고르는 채널은 없다   |
+ | `message:*` (개별 append / delete 등)    | **Future**                | 현재는 chat 턴 단위로 main 이 일괄 persist — 개별 메시지 조작 API 필요 시 도입   |
+ | ~~`credentials:set` / `credentials:hasKey`~~ | **폐기**              | 자격증명은 `provider` 도메인(§2.13-c)과 Auth vault 가 소유한다 ([arch/backend/security.md](arch/backend/security.md) §1.4) |
+ | `skills:reload`                          | **Future**                | 핫리로드 도입 시                                                                 |
+diff --git a/docs/TRD.md b/docs/TRD.md
+index 1208d5c..22563ce 100644
+--- a/docs/TRD.md
++++ b/docs/TRD.md
+@@ -108,8 +108,7 @@ electron-vite 환경 기준. 표 밖 의존성 추가 시 **사용자 승인 필
+ | 스타일링 | Tailwind CSS | **^4** (`@tailwindcss/vite` 플러그인, CSS-first `@theme`) | 확정 (Phase 1 완료) | utility-first. `styles/tokens.css` 의 `@theme` 블록으로 시맨틱 디자인 토큰 정의 (`--color-{bg,sidebar,ink,...}`). `[data-theme]` 스코프로 **white/dark 2테마** 전환. 자세한 정책은 `app/AGENTS.md` "스타일링 정책" 참조 |
+ | 마크다운 렌더링 | react-markdown + remark-gfm + shiki, 워커의 unified·remark-parse·remark-rehype, 화면의 hast-util-to-jsx-runtime | `^9` / `^4` / `^1`, 워커 파서 `^11`, JSX 변환 `^2` | 확정 (Phase A `feat-pretty-ui` 도입) | GFM (표·체크박스) + 코드 블록 syntax highlighting. shiki 번들은 11개 언어 (ts/js/tsx/jsx/python/bash/json/yaml/html/css/markdown) 로 제한 |
+ | LLM 백엔드 SDK (Claude) | `@anthropic-ai/claude-agent-sdk` | **exact pin** (`app/package.json` — 모델 세대 추가 시 갱신) | 확정 (Phase 3 채택, 2026-05-18) | TypeScript SDK. 진입점 `query({ prompt, options })` — 대화는 세션당 장수명 채널(§7.1). 플랫폼별 native binary 는 `optionalDependencies` 자동 처리. 최소 요구 Node.js 18.14+. API 명세 SSOT 는 `docs/spec/claude/agent-sdk/typescript.md` |
+-| HTTP (opencode) | `@opencode-ai/sdk` | 1.18.27 (exact) | 확정 | Orcinus orca가 소유한 CLI 서버의 SDK client; [기준/제약](opencode-sdk-spec.md) |
+-| HTTP (opencode 2.x) | `@opencode/client` | 2.7.0 (exact) · devDependency | 사용자 승인 (2026-12-29) | OpenCode 2.x 서버의 클라이언트. 번들에 들어가므로 설치본에는 패키지를 따로 넣지 않는다. `adapters/opencode/v2/`만 import하며 아직 앱에 이어지지 않았다 |
++| HTTP (opencode) | `@opencode/client` | 2.7.0 (exact) · devDependency | 사용자 승인 (2026-12-29) | 앱이 띄운 OpenCode 2.x 서버의 클라이언트. 번들에 들어가므로 설치본에는 패키지를 따로 넣지 않는다. `adapters/opencode/v2/`만 import한다. API는 [해설](opencode-sdk-spec.md) |
+ | ACP(에이전트 포트) | `@agentclientprotocol/sdk` | 2.15.0 (exact) — `/experimental/v2` 진입점 | 사용자 승인 (2026-12-15) | 타입·메서드 상수·오류·앱 연결. 프록시(타입 `app/src/shared/acp/sdk.ts` · 값 `app/src/agent/adapters/common/acp-sdk.ts`)로만 import 한다 — [ADR-026](decisions/026-acp-sdk-adoption.md) · [ADR-030](decisions/030-acp-sdk-connect.md) |
+ | 표준 MCP bridge | `@modelcontextprotocol/sdk` | 1.29.0 (exact) | 사용자 승인 | main 소유 loopback 서버에서 application 도구를 노출한다. [보안 경계](arch/backend/security.md) 참조 |
+ | IPC | Electron 기본 ipcRenderer/ipcMain | — | 확정 | 별도 RPC 라이브러리 금지. main→renderer 는 Electron 가 ordered + lossless 보장 — 별도 메시지큐 미도입 (멀티 세션도 1채널 + `sessionId` 라우팅, [arch/frontend/state.md](arch/frontend/state.md) §2) |
+@@ -241,13 +240,13 @@ type Backend = 'claude';
+ 와이어 `oo:chat:event`의 현행 타입은 [shared/session-events.ts](../app/src/shared/session-events.ts)의 `SessionEvent`다. 어댑터는 원본 신호를 내부 `HarnessEvent` 로 해석한 뒤 ACP v2([shared/acp/v2.ts](../app/src/shared/acp/v2.ts))로 출력하며, 원본 SDK 타입을 renderer에 직접 전달하지 않는다.
+ 멀티세션 이벤트는 `sessionId`로 라우팅한다. 동시성·큐는 [runtime-ipc.md](arch/backend/runtime-ipc.md), renderer 소비는 [state.md](arch/frontend/state.md)가 설명한다.
+ 
+-도구 이름·입력의 백엔드 간 표준화는 PRD OQ10의 미결정이다. OpenCode mapping은 [연구 가이드](etc/study/opencode/orca-migration-guide.md)의 권고이며 아직 이 와이어에 연결하지 않았다.
++도구 이름과 입력은 어댑터가 공통 이름으로 바꾸고 원본을 함께 남긴다(PRD OQ10). OpenCode의 대응은 `adapters/opencode/v2/tools.ts`다.
+ 
+ ### 6.3 SessionAdapter (공통 인터페이스)
+ 
+ 계약 정본은 [adapters/common/types.ts](../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`, 입력은 [adapters/common/turn.ts](../app/src/agent/adapters/common/turn.ts)의 `TurnRequest`다.
+ `sendMessage(req)`는 `LiveTurn`을 반환하고, 처리기는 `run()`으로 채널을 돌리며 하네스가 한 일을 ACP v2 갱신으로 받는다. `describe`·`complete`·`classifyError`와 제어 메서드도 새 어댑터의 이식 범위이며, 단순 HTTP prompt 연결만으로 구현이 끝나지 않는다.
+-현행 책임은 [adapters.md](arch/backend/adapters.md), OpenCode와의 차이는 [연구 가이드](etc/study/opencode/orca-migration-guide.md)를 참조한다.
++현행 책임은 [adapters.md](arch/backend/adapters.md)를 참조한다.
+ 
+ ### 6.4 세션 목록 DTO
+ 
+@@ -402,18 +401,16 @@ for await (const msg of q) /* SDKMessage → HarnessEvent → ACP v2 (adapters/c
+ 
+ PATH 의존성 (npm 글로벌 bin) 은 폐기 — SDK 의 `optionalDependencies` 가 platform binary 를 패키지 내부에서 해소한다.
+ 
+-### 7.2 OpencodeAdapter
++### 7.2 OpenCodeAdapter
+ 
+-**미구현.** SDK 설치와 실제 OpenCode 실행은 별개다. CLI/서버 설치·프로세스 소유권·포트·인증·재시작 정책은 후속 설계에서 확정한다.
++OpenCode 2.x를 지원한다. 앱은 CLI를 설치하지 않고, 사용자가 설치한 CLI로 서버를 띄워 HTTP와 이벤트로 쓴다. Code 전용이다.
+ 
+-| 항목 | 현행 근거 / 적용 상태 |
++| 항목 | 정본 |
+ |---|---|
+-| 패키지 | [SDK 해설 §1](opencode-sdk-spec.md#1-조사-기준과-채택-상태)의 고정 버전; production import 없음 |
+-| client 호출 | `createOpencodeClient({ baseUrl, fetch })`; root/v1·v2 legacy·native의 인자와 endpoint가 다름 |
+-| 입력과 이벤트 | `session.prompt`와 SSE 구독은 별도 경로; native는 admission과 실행 완료도 구분 |
+-| 전송 | root SSE는 주입 fetch를 우회하는 제약이 있어 `/v2` 경계 검증이 필요 |
+-| 메시지·권한 | 실제 SDK 계약은 [해설](opencode-sdk-spec.md), Orcinus orca 정규화 권고는 [migration 연구](etc/study/opencode/orca-migration-guide.md) |
+-| 검증 범위 | 패키지 타입/JS와 무네트워크 client 계약 검사; 실제 서버·모델·패키징 통합은 미실행 |
++| 실행 구조(서버 · 폴더 · 승인 · MCP · 이력) | [adapters.md](arch/backend/adapters.md) §1.2 |
++| 지원 버전과 API | [API 해설](opencode-sdk-spec.md) |
++| 비밀값과 코드 실행의 규칙 | [security.md](arch/backend/security.md) |
++| 결정의 이유 | [ADR-032](decisions/032-opencode-2x.md) |
+ 
+ ### 7.3 AdapterRegistry & Backend 선택
+ 
+@@ -503,7 +500,7 @@ Phase 1 MVP 범위 밖. **anchor 수준만 언급** (자세한 설계는 향후)
+ - ~~(anchor) electron-updater + GitHub Releases~~ — **구현 완료 (0084~0089, §9.2)**. 잔여 = 코드 서명/공증/staged rollout.
+ - ~~(anchor) Auto-update 채널~~ — stable 단일 채널로 출발 (beta 채널 분리는 Future).
+ - **(anchor) 하드웨어 어댑터 (BoardAdapter)** — USB/카메라 제어. `adapters/` 에 board 어댑터를 두는 자리를 예약(파일 미생성), 네이티브 모듈 (`orcinus-orca-board.node`, libusb) Phase 2~3.
+-- **(anchor) opencode 어댑터** — SDK는 설치됐으나 어댑터·서버 lifecycle·백엔드 선택·OpenCode MCP 변환기는 미구현이다(`Backend`=`'claude'`). [SDK 해설](opencode-sdk-spec.md)과 [마이그레이션 연구](etc/study/opencode/orca-migration-guide.md)를 후속 설계 입력으로 쓰며, OQ7/OQ10·권한·서버 소유권을 결정한 뒤 활성화한다. 기존 `resolveMcpConfig`의 OpenCode 대응 변환기 목표는 유지하되 실제 SDK 설정 형상과 보안 경계는 별도 검증한다.
++- ~~(anchor) opencode 어댑터~~ — **구현 완료** (§7.2).
+ - **(anchor) OpenAI Compatible 백엔드** — `SessionAdapter` 인터페이스 재활용 가능. 3번째 어댑터 구현체 추가.
+ - ~~(anchor) Agent SDK 고급 기능~~ — **구현됨**: `permissionMode` / `canUseTool` / `hooks` / `createSdkMcpServer`(runtime tool) / `plugins` / `forkSession` / `AsyncIterable<SDKUserMessage>` 스트리밍 입력 — 채택 표는 [arch/backend/adapters.md](arch/backend/adapters.md) §1.7. `startup()` 사전 워밍은 쓰지 않는다. 권한 **기본 정책값**은 OQ9 로 열려 있다.
+ - **(anchor) 어댑터 도구명 정규화 (OQ10)** — claude vs opencode 의 `tool_use.name` / `tool_use.input` 차이 해소 정책. PRD §11 OQ10 결정 후 어댑터별 매핑 표 확정.
+@@ -529,7 +526,7 @@ Phase 1 MVP 범위 밖. **anchor 수준만 언급** (자세한 설계는 향후)
+ - **Reducer**: `chatReducer` 액션별 상태 전이 정확성 (parts/ask/permission 계열 스위트)
+ - **IPC 검증**: zod 스키마 (SendChatMessage, Settings, InstallStatus 등 — `protocol.*.test.ts`)
+ - **런타임/기능 슬라이스**: scheduler(cron 검증·겹침 방지)·usage(집계/한도 파생)·updater(재시작 게이트)·boot-report 등 — 각 슬라이스 동거 `*.test.ts`
+-- **(구현됨) MCP 변환 파이프라인**: `infra/vars.ts` `expandVars`(${VAR} 치환) + `mcp/resolver.ts`(BINDING → secret-store → allowlist env) + `resolveMcpConfig`(구조 항등·sse 보존·미해결 서버 드롭) — opencode 변환기(stdio→local·http/sse→remote)는 미구현 — `infra/vars.test.ts`·`features/extensions/common/mcp/{resolver,resolve}.test.ts`. electron 비의존 순수 함수.
++- **(구현됨) MCP 변환 파이프라인**: `infra/vars.ts` `expandVars`(${VAR} 치환) + `mcp/resolver.ts`(BINDING → secret-store → allowlist env) + `resolveMcpConfig`(구조 항등·sse 보존·미해결 서버 드롭) — OpenCode의 변환(stdio→local·http/sse→remote)은 `adapters/opencode/v2/managed-mcp.ts` — `infra/vars.test.ts`·`features/extensions/common/mcp/{resolver,resolve}.test.ts`. electron 비의존 순수 함수.
+ - **스크립트 스위트** (`node --test "scripts/*.test.mjs"`, `npm test` 가 자동 실행): `app/scripts/*.test.mjs` 전부 — 목록은 디렉토리가 정본(마이그레이션 append-only·릴리스 버전·dist 검증·문서 인벤토리 등).
+ 
+ ### 통합 테스트
+diff --git a/docs/arch/backend/adapters.md b/docs/arch/backend/adapters.md
+index 134578c..5cc212b 100644
+--- a/docs/arch/backend/adapters.md
++++ b/docs/arch/backend/adapters.md
+@@ -6,7 +6,7 @@
+ 
+ ## 설치와 가용성
+ 
+-`adapters/common/registry.ts`의 설치 캐시가 하네스 가용성의 정본이다. 각 adapter가 사용 가능 여부를 제공하며 공통 registry는 하네스 이름으로 판정하지 않는다. Claude는 동봉 SDK를 사용하므로 패키지 버전 조회 성공 여부와 관계없이 사용 가능하다. `installed`·`version`에 `usable`·`unavailableReason`을 더하며 실행 파일 identity에 따라 확인을 합류한다. 부팅에서는 다른 단계와 동시에 확인한 뒤 완료 직전에 합류하고, 실행 파일 경로 변경·명시 재확인·missing/failed 상태의 포커스에서 identity가 바뀐 경우에 갱신한다.
++`adapters/common/registry.ts`의 설치 캐시가 하네스 가용성의 정본이다. 각 adapter가 사용 가능 여부를 제공하며 공통 registry는 하네스 이름으로 판정하지 않는다. Claude는 동봉 SDK를 사용하므로 패키지 버전 조회 성공 여부와 관계없이 사용 가능하다. `installed`·`version`에 `usable`·`unavailableReason`을 더하며 실행 파일 identity에 따라 확인을 합류한다. 부팅에서는 다른 단계와 동시에 확인한 뒤 완료 직전에 합류한다. 실행 파일 경로를 바꾸거나 사용자가 다시 확인하면 갱신한다. 쓸 수 없는 하네스가 있으면 앱으로 돌아올 때마다 실행 파일의 identity를 보고, 바뀌었으면 사유와 상관없이 다시 확인한다. 쓸 수 없을 때 사용자가 할 일은 `message`에 담으며 화면은 사유와 함께 보인다.
+ 
+ OpenCode 웜업·로그인 프리 모델 조회·전역 감시·컴포저 준비는 registry의 사용 가능 판정을 소비한다. 사용 불가인 기존 세션도 보관 대화를 표시하고 진행 중 턴의 제어를 유지한다. Claude SDK는 `adapters/claude/sdk.ts`에서 첫 사용에 동적 로드하고, 부팅 완료 뒤 같은 로드를 미리 시작한다.
+ 
+@@ -23,57 +23,81 @@ Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `feat
+ 
+ ### 1.2 등록된 백엔드 (현재 — Phase 3 SDK)
+ 
+-내장·사용자 MCP의 공통 계약은 `adapters/common/managed-mcp.ts`다. `app/managed-mcp.ts`가 등록 소스와 인증 binding을 조립하며 `ExtensionBuilder`는 snapshot을 턴에 싣는다. OpenCode client 획득은 같은 세대의 bridge와 native 프로필을 재사용하고 마지막 owner만 반납한다. 사용자 턴·자동 연속 턴은 adapter의 restartRevision 정책으로 spawn 기록을 비교한다. OpenCode는 directory 안에서 정의·연결 변경을 반영한다. Claude는 Query 입력 경계에서 선택을 검사한다. 전체 정의와 enabled 사용자 목록·desired 선택을 분리하며 정의·인증 변경과 연결 선택 변경을 별도로 통지한다. 스킬 허용과 MCP 허용은 별도 Composer 능력이다.
++내장·사용자 MCP의 공통 계약은 `adapters/common/managed-mcp.ts`다. `app/managed-mcp.ts`가 등록 소스와 인증 binding을 조립하며 `ExtensionBuilder`는 snapshot을 턴에 싣는다. OpenCode는 열린 폴더마다 bridge를 하나 두고 폴더를 닫을 때 반납하며, 정의나 선택이 바뀌면 대화를 다시 열지 않고 서버의 등록만 바꾼다. Claude는 Query 입력 경계에서 선택을 검사한다. 사용자 턴·자동 연속 턴이 채널을 다시 띄울지는 adapter의 `restartRevision`이 정하며, OpenCode는 늘 다시 띄우지 않는 쪽이다. 전체 정의와 enabled 사용자 목록·desired 선택을 분리하며 정의·인증 변경과 연결 선택 변경을 별도로 통지한다. 스킬 허용과 MCP 허용은 별도 Composer 능력이다.
+ 
+ | Backend | 어댑터 파일 | 구현 방식 | 상태 |
+ |---|---|---|---|
+ | `claude` | `adapters/claude/adapter.ts` (+`claude/map.ts` 정규화) | `@anthropic-ai/claude-agent-sdk`의 `query()` 호출 | ✅ 활성 |
+-| `opencode` | `adapters/opencode/v1/adapter.ts`·`opencode/v1/server.ts`·`opencode/v1/map.ts` | 소유 CLI 서버 + 주입 fetch의 SDK HTTP/SSE | Code 전용; [SDK 해설](../../opencode-sdk-spec.md) |
++| `opencode` | `adapters/opencode/v2/adapter.ts`·`opencode/v2/channel.ts`·`opencode/v2/server.ts` | 앱이 띄운 CLI 서버 + `@opencode/client`의 HTTP와 이벤트(fetch 주입) | Code 전용; [API 해설](../../opencode-sdk-spec.md) |
+ 
+ `app/harnesses`의 조립 모듈이 하네스 어댑터를 생성하고 bootstrap이 공통 `AdapterRegistry`에 명시적으로 등록한다. 공통 registry는 구체 어댑터를 생성하지 않는다. 신규 요청은 선택 backend로, 기존 요청은 DB backend로 라우팅하며 payload·provider key·준비 중 lease·설정 해석 이후 DB를 대조해 하네스 변경을 거부한다.
+ 
+-하네스 중립 포트·등록·공통 프롬프트/도구 어휘는 `adapters/common/`에 둔다. `claude/`는 SDK query·정규화·설정·hook·dev mock을 소유한다. `opencode/index.ts`는 현재 지원하는 구현을 선택하는 진입점이며 SDK import, HTTP/SSE 매핑, CLI 실행/버전 판정, native 설정/모델 해석은 `opencode/v1/`에 격리한다.
++하네스 중립 포트·등록·공통 프롬프트/도구 어휘는 `adapters/common/`에 둔다. `claude/`는 SDK query·정규화·설정·hook·dev mock을 소유한다. `opencode/index.ts`는 지원하는 버전의 구현을 고르는 진입점이며 클라이언트 import, HTTP와 이벤트의 해석, CLI의 실행과 버전 판정은 `opencode/v2/`에 격리한다. 설정 파일의 해석·모델 파서·스킬 경로는 데이터 호스트도 쓰므로 `src/node/adapters/opencode/`에 둔다.
+ 
+-공통 구현은 하네스 구현이나 선택 registry를 import하지 않는다. 조립부가 모델 parser·설정 reader·실행 정책을 주입하고, 하네스 형제 간 import와 v1 밖 OpenCode SDK import는 ESLint가 거부한다. 공통 live permission 입력은 정규화 모드이며 Claude SDK 모드 변환은 Claude 어댑터 안에서 수행한다.
++공통 구현은 하네스 구현이나 선택 registry를 import하지 않는다. 조립부가 모델 parser·설정 reader·실행 정책을 주입하고, 하네스 형제 간 import와 버전 폴더 밖의 OpenCode 클라이언트 import는 ESLint가 거부한다. 공통 live permission 입력은 정규화 모드이며 Claude SDK 모드 변환은 Claude 어댑터 안에서 수행한다.
+ 
+ #### OpenCode 실행과 native 저장소
+ 
+-`opencode/v1/activity.ts`는 소유 prompt의 task metadata가 지정한 child만 수집한다. child 텍스트·도구는 root 세션과 parentToolRunId로 저장하며 도구 ID는 native session으로 구분한다. child 종료·오류·usage는 root 응답을 종료하지 않는다. task와 셸의 수신 상태·로그는 ACP 확장 `_com.orcinus-orca/background_fact`로 낸 `background.call` 사실의 journal로 보존한다. native background launch는 실제 완료 통지를 받을 때까지 canonical 작업을 pending으로 유지하며 독립 프로세스 제어는 제공하지 않는다. 추가 컨텍스트 폴더는 system 문맥의 JSON 목록으로 전달하며 native 도구 승인은 유지한다.
++지원하는 것은 OpenCode 2.x 하나다. 가장 낮은 버전은 `opencode/v2/cli.ts`의 `MINIMUM_OPENCODE_VERSION`, 클라이언트의 버전은 `app/package.json`의 `@opencode/client`가 정본이다. API는 [해설](../../opencode-sdk-spec.md)이 설명하고, 이유는 [ADR-032](../../decisions/032-opencode-2x.md)에 있다.
+ 
+-앱은 `createOpenCodeAdapter`를 통해 `SessionAdapter`를 받고, `opencode/implementation.ts`의 전송·서버 수명·설정 로더 계약만 사용한다. 구체 adapter/server 생성은 `opencode/v1/index.ts`가 담당한다. 버전 디렉터리를 직접 소비하거나 버전 구현끼리 참조하는 import는 ESLint가 차단한다. 다른 버전 구현은 같은 계약을 제공하고 중립 진입점에서 선택해야 하며, 현재 실행 가능한 구현은 1.x다.
++앱은 `createOpenCodeAdapter`로 `SessionAdapter`를 받고 `opencode/implementation.ts`의 계약만 안다. 다른 버전을 지원하게 되면 같은 계약을 구현한 버전 폴더를 더하고 조립점에서 고른다.
+ 
+-`OpenCodeServerPool`은 실행 파일 identity·실효 구성·환경이 같은 연결의 시작을 합치고 OS에서 할당받은 loopback 임시 포트와 임의 인증 암호를 사용한다. 첫 OpenCode 사용 또는 허용된 부팅 웜업에서 서버를 만들며 호환되는 다른 작업폴더는 같은 프로세스를 사용한다. host cwd는 홈 디렉터리로 고정하고 작업폴더는 SDK 요청에 명시한다. native 파일 경로 환경의 상대 값은 요청 cwd 기준으로 절대화해 실행·pool identity·DB 경로 조회에 동일하게 전달한다. 상대 XDG 값은 native 해석을 보존하도록 그대로 전달하며 이 경우에는 요청 cwd도 서버 분리 기준으로 유지한다. 엔진 설정은 `OPENCODE_CONFIG_CONTENT`로 전달하며 native 설정 파일은 덮어쓰지 않는다. 실행 환경은 사용자 입력보다 뒤에서 `share:disabled`와 boolean `snapshot:false`를 강제한다. 같은 최종 환경을 서버 identity·spawn·DB 경로 조회가 사용하며 기존 실행 서버를 설정 변경 때문에 강제 종료하지 않는다.
+-
+-`instance-lifecycle.ts`는 directory별 SDK 소유권을 센다. 마지막 논리 참조는 즉시 반납하고 directory·서버·bridge 의존성은 같은 90초 idle 기한 동안 유지한다. adapter 전체 idle 상한은 4개이며 active·획득 예약·정리 중인 scope는 축출 대상에서 제외한다. 재진입은 타이머를 취소하고 같은 generation을 사용한다. 기한 만료·idle 축출·retire에서 공유 작업을 취소하고 native 요청을 했던 directory만 `/instance/dispose`로 정리한다. HTTP 응답 뒤에도 global `server.instance.disposed`까지 기다린 후 서버 소유권을 반환한다. 정리 중 같은 directory 재진입은 완료 뒤 새 scope를 얻으며, 다른 directory의 연결은 유지한다. 정리 실패는 해당 서버를 신규 획득 대상에서 제외하고 기존 소유자는 유지한다. 모든 연결·획득 예약·정리가 끝나면 소유 서버를 종료한다. 앱 종료는 남아 있는 모든 소유 generation을 강제로 정리하며 Windows에서는 소유 PID의 자식 트리도 종료한다. native session DB는 instance 해제로 삭제하지 않는다.
+-
+-채널은 공통 RuntimePool의 idle LRU 축출에 따라 연결을 해제하고, 일시 조회·보조 실행은 finally에서 논리 lease를 반납한다. 응답 idle이나 탭 전환 자체는 directory 소유권을 반납하지 않는다. 프로세스가 유지되는 동안 공통 plugin module import를 재사용하지만 directory별 plugin setup·config hook·MCP 연결은 native 동작대로 수행한다.
+-
+-설치된 CLI를 PATH와 npm 설치 경로에서 찾거나 하네스 설정의 절대 실행 파일 경로를 사용한다. 버전 조회는 실행 파일 identity가 같은 동안 병합·재사용하고 실패나 파일 변경 뒤 다시 확인한다. DB 경로는 실행 파일 identity와 저장소 환경(OPENCODE_DB·XDG·HOME/USERPROFILE·상대 경로 cwd)이 같은 프로필별로 병합·재사용한다. MCP 투영과 bridge 환경은 이 키에 포함하지 않으며, 파일이 없어지거나 조회가 실패하면 다시 확인한다. 자동 CLI 설치·사용자 OpenCode 프로세스 재사용은 제공하지 않는다.
+-
+-호스트 모델 목록(`listProviderModels` → `OpenCodeServerPool.listModels`)은 서버 시작과 같은 실행 파일·같은 1.x 판정(`assertCliVersion`)을 쓰고 `models <provider> --verbose --pure`를 홈 cwd·`OPENCODE_DISABLE_PROJECT_CONFIG=true`로 실행한다. 출력은 `model-listing.ts`가 `provider/model` 줄과 0열 JSON 블록으로 해석하며 형식이 깨지면 부분 목록 대신 실패한다. 로그인 프리 연결이 이 결과로 만든 runtime 행은 settings 대신 `HarnessRuntimeConfig.availableModels`·`modelDetails`를 정본으로 하므로 catalog는 runtime 행의 모델을 다시 계산하지 않고 primary agent만 채운다. settings 파일이 없는 OpenCode 키는 빈 설정으로 해석한다.
++| `opencode/v2/`의 파일 | 맡은 일 |
++|---|---|
++| `cli.ts` | 실행 파일을 찾고 버전을 판정한다. 쓸 수 없으면 까닭과 할 일을 돌려준다 |
++| `server.ts` · `server-profile.ts` · `engine.ts` | 서버 프로세스 · 서버에 넘기는 환경과 설정 파일 · 엔진 설정에 빠진 값 |
++| `event-hub.ts` | 서버마다 하나인 이벤트 연결 |
++| `folders.ts` · `mcp.ts` · `managed-mcp.ts` | 열린 작업 폴더와 그 폴더의 MCP |
++| `policy.ts` · `approval.ts` | 승인 정책이 풀렸는지 확인 · 승인과 질문 |
++| `channel.ts` · `session.ts` · `wait-phase.ts` | ACP 포트 · 서버의 대화 하나 · 기다리는 단계 |
++| `events.ts` · `text-feed.ts` · `background.ts` · `tools.ts` · `errors.ts` | 서버의 메시지 · 본문 · 백그라운드 작업 · 도구 · 오류를 앱의 모양으로 바꾼다 |
++| `history.ts` | 원본 대화를 읽는다 |
++| `catalog.ts` · `choice.ts` · `configured-resources.ts` | 목록 · 대화에 고른 값 · 서버 없이 읽는 설정 |
++
++**서버**: 앱이 띄운 것만 쓴다. 이미 떠 있는 서버나 터미널의 OpenCode에는 접속하지 않으며, CLI를 자동으로 설치하지 않는다.
++- `opencode serve --stdio`를 loopback의 빈 포트와 임의 비밀번호로 띄우고 첫 줄에서 주소를 읽는다. stdin을 닫으면 서버가 끝난다.
++- 실행 파일·환경·엔진 설정·공통 지시문이 같으면 같은 서버를 쓴다. 엔진마다 마지막에 쓴 서버 하나는 대화가 없어도 남긴다.
++- 첫 서버가 뜰 때까지는 하나씩 띄운다. 저장소가 없을 때 둘을 함께 띄우면 하나가 저장소를 만들다 끝난다.
++- 플러그인 설정이 바뀌면 새 대화는 새 서버에서 시작하고, 옛 서버는 쓰던 대화가 끝나면 닫는다.
++
++**서버에 넘기는 설정**: 사용자의 설정 파일은 읽기만 한다. 앱이 만드는 파일은 앱 데이터 폴더에 있고 이름이 내용으로 정해진다.
++
++| 자리 | 내용 |
++|---|---|
++| `OPENCODE_CONFIG` | 묻지 않고 실행되는 도구를 없애는 승인 정책과 쓸 제공자 목록. 사용자가 이미 쓰고 있으면 그대로 두고 아래 자리의 정책만 쓴다 |
++| `OPENCODE_CONFIG_CONTENT` | 엔진 설정 + 앱이 고정한 값 — 승인 정책 · 공유와 스냅숏 끔 · 켤 내장 도구의 목록 · 설정의 MCP를 스스로 등록하지 않음 · 하위 작업의 깊이 1 |
++| 지시문 파일 | 앱의 공통 지시문. 사용자·프로젝트의 지시문과 함께 읽힌다 |
+ 
+-`opencode/v1/native-history.ts`는 동일 native ID·cwd를 확인하고 변경 중이거나 응답이 미완료인 이력의 교체를 보류한다. 원본 세션이 없으면 `missing`을 반환한다. 공통 조립은 snapshot을 Orcinus orca DB에 보관해 표시·검색에 사용한다. 목록 제거와 보관 계층의 수명은 [persistence.md](./persistence.md), 원본 소유 정책은 [ADR-009](../../decisions/009-harness-native-storage-authority.md)를 따른다.
++**폴더**: 대화가 하나라도 있으면 닫지 않는다. 쉬는 폴더는 `IDLE_MS` 뒤에, 또는 `MAX_IDLE`개를 넘으면 오래된 것부터 닫는다. 폴더는 플러그인의 목록이 채워지면 준비된 것으로 본다.
+ 
+-`OpenCodeAdapter`는 `/v2/client`의 legacy 호환 API(`/session`, `/global/event`)를 사용한다. 정적 엔진 catalog는 문서에서 파생하며 서버를 시작하지 않는다. OpenCode composer에 작업폴더가 정해지면 `prepareComposer`가 실행 설정에 맞는 directory lease를 확보한다. `/agent`와 `/provider`는 독립적으로 요청·반영하며 별도 config/SSE/session/MCP/command 조회를 선행하지 않는다. native `/agent`가 plugin 초기화와 config hook을 포함한 자신의 의존성을 처리한다. 실행 연결에서는 `opencode/v1/session-context.ts`가 소유 server URL·인증 generation별 SDK client와 전역 SSE를 공유한다. 메시지 제출은 global 연결과 native config 준비를 확인하며 일반 입력은 명령 목록을 기다리지 않고 slash 입력은 성공한 동일 instance의 목록으로 dispatch한다.
++**이벤트**: 연결은 서버마다 하나다. 끊기면 다시 잇고, 놓쳤을 수 있다고 알리면(`resync`) 대화가 서버에서 다시 읽어 빠진 것만 채운다. `GIVE_UP_MS` 동안 잇지 못하면 답변을 실패로 끝낸다. 끊긴 뒤에 질문을 다시 보내지는 않는다.
+ 
+-`opencode/v1/channel.ts`는 해당 directory의 공유 이벤트를 기존 activity mapper에 전달하고 연결로 온 `session/prompt`(또는 직접 호출용 `pushTurn`)의 입력을 제출한다. session ID·prompt parent ID·event/part ID로 소유권과 중복을 격리하며, 응답 idle은 해당 프레임만 종료한다. 한 채널은 자신의 lease/구독만 해제하고 idle 기한의 물리 회수 또는 adapter 종료가 공유 작업을 취소한다. native instance 폐기는 해당 directory 준비를 무효화하고, stream 실패는 안전한 원인을 전달해 현재 연결을 종료한다. 이후 소유 background의 완료 입력과 응답은 기존 SessionRuntime pump·listen 경로로 받는다. Desktop과의 실행 규칙 대응 및 적응 지점은 [시작 시퀀스 대응표](../../handoff/0274-opencode-desktop-startup/desktop-sequence.md)를 참조한다.
++**질문**: 대화는 첫 질문에서 만든다. 하나면 `queue`, 앞 입력이 있으면 모두 `steer`로 넣어 한 번에 답하게 한다.
++- 서버가 거절했거나 답변에 들어가기 전에 멈춘 입력은 입력란으로 돌려준다. 넘긴 뒤 결과를 모르는 입력은 다시 보내지 않는다.
++- 고른 모델·에이전트·변형이 있는지 보내기 전에 확인한다. 이 대화에만 있는 지시문은 답변이 도는 동안에만 서버의 대화에 둔다.
++- 서버가 대화에 넣은 글(`synthetic`)은 다음 답변에 들어간 순서대로 알린다. 앱이 완료 글을 만들어 넣지 않는다.
+ 
+-Composer 선택지는 첫 제출 전부터 SDK의 agents/providers 응답으로 준비한다. 플러그인이 해석한 visible primary/all 에이전트와 모델 variant 이름만 안전 DTO로 전달한다. directory 세대별로 각 부분의 성공값과 진행 요청을 공유하며 화면 재개방·첫 제출는 이를 재사용한다. 초기 조회는 native 초기화 예산을 포함하고 성공 후 명시 재조회는 짧은 재검증 예산을 사용한다. 한 소비자의 취소가 다른 소비자의 요청을 끊지 않는다. 성공한 빈 목록은 제거로 적용하고 조회 실패에는 같은 세대의 마지막 성공 목록을 보존한다. 기본 입력은 metadata를 기다리지 않으며 명시 agent는 agent 목록만, 명시 variant는 모델 목록도 검증한다. 관측한 목록에 없는 선택은 일반 입력과 native command 모두에서 제외한다.
++**멈춤**: 답변을 멈춰도 하위 작업은 계속 돈다. 하위 작업은 하나씩, 그것이 도구로 시작한 명령까지 멈춘다. 백그라운드 명령에는 멈춤이 없다. 앱을 끝낼 때는 대화를 먼저 끝내고 서버를 닫으며, 제한 시간을 넘기면 프로세스 트리를 끝낸다.
+ 
+-`app/composer-preparation.ts`가 catalog·native resources·부팅 웜업에 하나의 준비 서비스를 주입한다. 같은 draft tuple의 진행 중 설정 해석을 합치고 검증된 실행 target별 lease를 공유하며 창·역할·owner의 취소는 분리한다. `app/composer-catalog.ts`는 실제 턴 resolver로 준비 설정을 조립하고 `composer-catalog-owner.ts`는 창·owner별 수명을 관리한다. 명시 새로고침은 최신 설정으로 새 lease를 확보한 뒤 이전 lease를 반납한다. 호환 profile이면 native instance가 유지되며 다른 profile의 정리가 새 결과를 막지 않는다. renderer 에이전트 목록은 앱 실행 중 첫 성공을 모든 scope가 재사용한다. Zustand vanilla store가 앱 수명 동안 전용 전역 이벤트를 구독하며, Composer나 owner가 없어도 더 큰 plugin revision을 받으면 목록을 비운다. 구독 중인 부분은 새 세대로 다시 준비하고 갱신 중 모델 값은 보존한다. 모델·MCP·plugin의 실제 관측은 directory 세대를 따른다. 새 directory의 모델 조회 전에는 같은 backend·providerKey의 직전 실제 목록을 확인 중인 값으로 표시한다. 이 임시 값은 선택을 자동 변경하는 근거가 되지 않으며 실제 응답으로 교체한다. renderer는 동일 scope의 두 선택기를 합치고 마지막 구독·창 종료에서 준비 lease만 반납한다. 첫 제출의 session lease는 계속 유지된다. 실제 pending draft 승격에서 identity·cwd·provider·agent가 일치하면 snapshot과 진행 조회를 계승하고 새 owner를 확보한 뒤 이전 owner를 반납한다. worktree 격리와 다른 draft는 계승하지 않는다. native 종료·조회 실패는 내부 상태로 관리하며 UI 계약은 [IPC Contract](../../IPC_CONTRACT.md)의 Composer 준비 항목을 따른다.
++**승인**: 앱은 늘 이번 한 번만 허용으로 답하고, 사용자의 설정이 금지한 것은 서버가 묻지 않고 거절한다. 답변하는 동안 설정이 바뀌어 묻지 않고 실행하게 되면 답변을 멈추고 어느 파일인지 알린다. 코드 실행의 규칙은 [security.md](./security.md) §1.10에 있다.
+ 
++**MCP**: 설정에 적힌 것과 앱이 관리하는 것을 모두 꺼진 채로 등록하고, 켠 것만 연결한다.
++- 폴더를 보기만 하면 연결하지 않는다. 입력을 시작하거나 질문을 보내면 연결을 시작한다.
++- 서버가 질문을 2초까지 잡아 둔다. 앱에서 켰거나 `@`로 언급한 것만 연결되거나 실패할 때까지 기다린다.
++- 늦게 실패한 것은 `@`로 언급하거나 다시 켜거나 새로 고칠 때만 다시 연결한다.
++- 설정 파일을 고치면 바로 다시 등록한다. 앱에서 끈 것과 앱이 관리하는 것의 바뀐 정의는 답변이 끝난 뒤 적용한다.
+ 
+-수동 directory의 MCP 관측은 HTTP 요청 없이 설정 목록을 사용한다. OpenCode 컴포저의 첫 입력·붙여넣기·첨부·첨부 메뉴·전송은 MCP part를 한 번 요청한다. catalog와 warmup 역할의 MCP 조회 및 전송이 directory를 활성화하고, resources 역할과 live 관측은 활성화하지 않는다. 활성 directory의 MCP 상태는 준비·live 조회가 같은 슬롯을 사용하며 성공 freshness는 5초다. 명시 refresh·연결 mutation은 즉시 무효화하고 실패 요청은 재시도한다. plugin·command의 live 조회는 유지한다. 디스크 discovery는 내용 hash와 부재 후보·조상 Git 경계·환경·설치 realpath/package metadata를 manifest로 검증한다. 1초 검증 및 dirty barrier를 사용하고 scope 64개·설치 256개의 LRU를 유지한다. polling은 active 또는 idle 보유 owner가 있는 scope에만 연결한다.
++**이력**: 서버의 API로 읽는다. 앱은 OpenCode의 DB를 열지 않고, 모델을 부르거나 폴더를 열지도 않는다. 1.x의 대화를 옮기는 중이면 `MIGRATION_MS`까지 기다리고, 다 옮긴 뒤에도 없을 때만 `missing`이다. 대화의 폴더가 다르면 `migration-required`, 답변 중이거나 읽는 사이 바뀌면 `busy`다. 보관과 커서는 [persistence.md](./persistence.md), 원본의 소유는 [ADR-009](../../decisions/009-harness-native-storage-authority.md)를 따른다.
+ 
+-부팅 등록 완료와 gate 허용 뒤 마지막 backend가 OpenCode일 때 기존 landing cwd 해석과 기본 provider/code로 병렬 준비한다. 부팅은 이를 기다리지 않으며 session·prompt·tool을 만들지 않는다. gate 폐쇄·quit는 웜업 owner를 취소하고 실패 뒤 자동 반복하지 않는다. debug trace는 실제 process 생성/종료와 요청, instance·bridge 수명, 슬롯 HTTP/hit·owner 변경을 opaque ID로 구분한다. MCP 상태와 오류 분류, pool miss의 변경 구성요소 이름, prompt 수락·assistant 생성·첫 part의 턴별 경과 시간을 기록하며 원문 오류·설정값·주소·자격증명은 남기지 않는다.
++**목록**: 에이전트·모델·플러그인·명령·스킬은 폴더마다 서버에서 읽고, 서버가 바뀌었다고 알리면 화면에 다시 보낸다. 대화가 없는 폴더와 설정 화면의 전역 목록은 서버를 띄우지 않고 파일에서 읽는다. 엔진 설정만으로 만드는 목록(`oo:agent:list`)도 서버를 띄우지 않는다. 1.x 형식의 플러그인은 '이전 필요'로 보인다. 제목 같은 단발 요청은 도구가 없는 대화를 만들어 쓰고 지운다.
+ 
+-native user의 synthetic text만 공통 `input.received`로 기록하고, 모델 전달은 OpenCode 서버에 맡긴다. 완료 태그는 등록된 native job/child ID에 일치할 때 작업 상태와 같은 배치로 전달한다. 태그를 받은 이유로 prompt를 다시 보내거나 기본 reminder를 추측해서 합성하지 않는다. 공통 분류·영속 계약은 [provider-runtime.md](./provider-runtime.md)의 시스템 피드 설명을 따른다.
++**도구**: 이름과 입력을 공통 어휘로 바꾸고 원래 값은 `providerTool: { name, input }`으로 함께 저장한다. 하위 작업의 내용은 부모 대화에 도구 호출 번호를 달아 저장한다. fork·share·revert는 서술자에서 꺼져 있다.
+ 
+-권한·질문은 공통 approval broker를 거쳐 해당 요청으로 회신하며 main 응답 중단과 child 승인 수명을 구분한다. main 중단은 root session만 abort하고 채널은 유지한다. 채널 폐기는 소유 구독·요청을 정리하며, 스트림 단절이나 provider 오류에 자동 재전송하지 않는다. 다음 명시 입력은 새 구독을 사용한다. 후속 입력의 agent·variant·model·첨부는 해당 TurnContinuation에서 읽는다.
++`app/composer-preparation.ts`가 catalog·native resources·부팅 웜업에 하나의 준비 서비스를 주입한다. 같은 draft tuple의 진행 중 설정 해석을 합치고 검증된 실행 target별 lease를 공유하며 창·역할·owner의 취소는 분리한다. `app/composer-catalog.ts`는 실제 턴 resolver로 준비 설정을 조립하고 `composer-catalog-owner.ts`는 창·owner별 수명을 관리한다. 명시 새로고침은 최신 설정으로 새 lease를 확보한 뒤 이전 lease를 반납한다. 서버에 넘기는 설정이 같으면 열린 폴더를 그대로 쓴다. renderer 에이전트 목록은 앱 실행 중 첫 성공을 모든 scope가 재사용한다. Zustand vanilla store가 앱 수명 동안 전용 전역 이벤트를 구독하며, Composer나 owner가 없어도 더 큰 plugin revision을 받으면 목록을 비운다. 구독 중인 부분은 새 세대로 다시 준비하고 갱신 중 모델 값은 보존한다. 모델·MCP·plugin은 폴더마다 읽는다. 새 폴더의 모델 조회 전에는 같은 backend·providerKey의 직전 실제 목록을 확인 중인 값으로 표시한다. 이 임시 값은 선택을 자동 변경하는 근거가 되지 않으며 실제 응답으로 교체한다. renderer는 동일 scope의 두 선택기를 합치고 마지막 구독·창 종료에서 준비 lease만 반납한다. 첫 제출의 session lease는 계속 유지된다. 실제 pending draft 승격에서 identity·cwd·provider·agent가 일치하면 snapshot과 진행 조회를 계승하고 새 owner를 확보한 뒤 이전 owner를 반납한다. worktree 격리와 다른 draft는 계승하지 않는다. native 종료·조회 실패는 내부 상태로 관리하며 UI 계약은 [IPC Contract](../../IPC_CONTRACT.md)의 Composer 준비 항목을 따른다.
+ 
+-사용자 메시지 ID는 `opencode/v1/message-id.ts`에서 native 1.x의 시간·동일 시각 카운터·난수 형식으로 생성한다. 같은 ID를 SDK 입력과 activity/mapper에 전달해 턴을 연결하며, 정상 종료는 소유한 응답을 받은 뒤 native idle로 판정한다. 개별 assistant의 finish만으로 서버 실행 완료를 가정하지 않는다.
++컴포저의 첫 입력·붙여넣기·첨부·첨부 메뉴·전송은 MCP part를 한 번 요청한다. catalog와 warmup 역할의 MCP 조회와 전송이 연결을 시작하고, resources 역할과 live 관측은 시작하지 않는다.
+ 
+-도구 종류·입력은 공통 어휘로 변환하고 `providerTool: { name, input }`을 history에 함께 저장한다. 시스템 지침은 prompt의 system에 추가한다. Claude 전용 plugin·hook·runtime tool 변환은 제공하지 않으며 OpenCode native config를 사용한다. fork·share·revert·개별 background 제어는 descriptor에서 비활성이다.
++부팅 등록 완료와 gate 허용 뒤 마지막 backend가 OpenCode면 landing cwd와 기본 provider로 목록과 MCP를 한 번 준비한다(`app/harnesses/opencode/warmup.ts`). 부팅은 이를 기다리지 않으며 대화를 만들지 않는다. gate 폐쇄·quit는 준비를 취소하고 실패 뒤 되풀이하지 않는다. 준비의 로그에는 원문 오류·설정값·주소·자격증명을 남기지 않는다.
+ 
+ ### 1.3 ClaudeCodeAdapter 호출 패턴
+ 
+@@ -83,13 +107,13 @@ Claude 네이티브 플러그인은 하네스 registry의 현재 설치 경로
+ 
+ Claude 설정·manifest 읽기는 spawn과 목록이 같은 정책을 쓴다(`claude/native-settings-file.ts`, 빈 내용 규칙은 `infra/config/json-file.ts`의 `parseJsonObject`). 파일이 없거나 내용이 비었으면(0바이트·공백·BOM만·`null`) 설정 없음으로 보고 알리지 않는다. 내용이 있는데 읽거나 파싱할 수 없으면 CLI처럼 그 파일만 빼고 계속하며, `plugin.json`이면 그 플러그인만 실행·목록에서 제외한다. 경로와 사유만 담은 경고 토스트(`claude.native-settings.skipped`)를 같은 파일 상태당 한 번 내고 파일 내용은 싣지 않는다. 쓰기를 지배하는 읽기(`plugin-state.ts`·`project-settings.ts`)는 빈 내용 규칙만 공유하고, 내용이 있는 깨진 파일에서는 저장을 거부해 파일을 덮어쓰지 않는다(0301).
+ 
+-OpenCode는 작업 폴더별로 전역 MCP와 유효 선언의 전송 방식·대상을 대조한다. 같은 서버에 대해서만 기동 시 연결을 보류하고 사용자 선택을 적용한다. 프로젝트에서 켜짐만 덮어썼으면 명시한 전역 선택을 따른다. 다른 대상을 쓰거나 대상을 확인할 수 없는 작업 폴더에는 그 서버의 연결 명령을 보내지 않는다. 관리형 MCP에는 출처별 alias를 사용하고 내장의 호출에는 인증이 필요하다.
++OpenCode는 작업 폴더별로 전역 MCP와 유효 선언의 전송 방식·대상을 대조한다. 같은 서버에만 사용자 선택을 적용한다. 프로젝트에서 켜짐만 덮어썼으면 명시한 전역 선택을 따른다. 다른 대상을 쓰거나 대상을 확인할 수 없는 작업 폴더에는 그 서버의 연결 명령을 보내지 않는다. 관리형 MCP에는 출처별 alias를 사용하고 내장의 호출에는 인증이 필요하다.
+ 
+ Claude의 MCP는 입력을 보내기 직전에 앱의 선택과 맞춘다(`claude/mcp-input.ts`). 앱에서 켠 MCP가 있으면 CLI의 시작 대기를 끄고 앱이 상태를 보며 기다린다. 한 질문이 기다리는 시간은 모두 합쳐 2초이고, 그 가운데 끊긴 것을 다시 연결하는 데 1초까지 쓴다. CLI를 다시 띄워도 이어서 센다. `@`로 지정한 MCP는 연결되거나 실패할 때까지 기다린다. 시간을 넘긴 MCP는 연결 중인 채로 두고, 그 뒤의 질문은 기다리지도 다시 연결하지도 않는다. 끈 MCP는 연결 중이어도 바로 끊는다.
+ 
+ CLI는 MCP를 켜는 동안 다른 요청을 처리하지 않는다. 다시 연결이 1초 안에 끝나지 않으면 프로젝트에 저장된 꺼짐을 지우고(`claude/mcp-saved-off.ts`) 같은 대화로 CLI를 다시 띄운다. 백그라운드 작업이 돌면 다시 연결하지 않고 이번 질문에서 그 MCP를 뺀다. 이유는 [ADR-033](../../decisions/033-claude-mcp-wait.md)에 있다.
+ 
+-각 directory의 활성화·재시도·설정 적용·입력 제출은 같은 직렬 큐를 쓴다. 공유 응답과 잔여 작업이 끝나면 최신 선택으로 SDK 연결과 해제를 확인한다. 사용자가 명시적으로 켠 서버가 연결되지 않으면 일반 메시지도 전송을 보류하고, 뒤늦게 추가된 정의는 SDK의 인스턴스 등록 API로 적용한다. 이름이 충돌하거나 SDK가 등록을 지원하지 않으면 해당 세션에 제한 사유를 표시한다. 전송에는 실제 연결된 관리형 MCP만 멘션 매핑에 포함한다. 파일 변경은 UI에 바로 관측하고 기존 인스턴스는 정상 자원 회수 후 새로 생성할 때 읽는다. OpenCode plugin은 사용자 전역 설정의 실효 `plugin` 배열을 읽기 전용으로 표시한다. `config.json` → `opencode.json` → `opencode.jsonc` 순서에서 마지막으로 `plugin`을 선언한 파일이 유효하다. 전역 파일 감시는 plugin 변경을 관측하면 서버 pool을 먼저 retire하고 전용 전역 revision 이벤트를 모든 창에 보낸다. active owner는 유지하고 idle 세대는 즉시 회수하며 새 연결부터 새 서버를 쓴다.
++앱의 선택을 도는 폴더에 맞추는 일은 `app/harnesses/opencode/mcp-reconcile.ts`가 한다. 답변 중이면 0.5초마다 다시 보아 답변이 끝난 뒤 적용한다. 이름이 겹치거나 등록할 수 없으면 해당 세션에 제한 사유를 표시한다. 전송에는 실제 연결된 관리형 MCP만 멘션 매핑에 포함한다. OpenCode plugin은 사용자 전역 설정에 적힌 것과 `plugin`·`plugins` 폴더의 것을 읽기 전용으로 표시한다. 전역 파일 감시(`global-watch.ts`)는 plugin 변경을 보면 새 대화가 새 서버를 쓰게 하고 전용 전역 revision 이벤트를 모든 창에 보낸다.
+ 
+ 네이티브 파일 저장은 canonical 파일별 비동기 FIFO에서 최신 파일 읽기→키 병합→동일 디렉터리 임시 파일 fsync→원자 rename으로 처리한다. 일시적 Windows 공유 잠금은 제한 시간 안에서 재시도하며, 실패한 요청 뒤에도 큐는 진행한다. 외부 편집을 감지하면 최신 바이트로 재병합한다. 외부 프로세스와의 원자 compare-and-swap은 제공하지 않는다. 정상 종료는 신규 저장을 막고 접수된 저장·배포를 drain한 뒤 runtime과 배포 사본을 정리한다.
+ 
+@@ -199,13 +223,13 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레
+ 
+ | 항목 | 값 |
+ |---|---|
+-| 스캔 루트 | Orcinus orca source, Claude/OpenCode 사용자 native 루트, 해당 설치 plugin의 skill metadata, lock에 등록된 `~/.agents/skills`. 프로젝트별 스킬은 실행 SDK 명령에서 보완한다. Claude native 루트는 §1.3의 resolver를 따른다 |
++| 스캔 루트 | Orcinus orca source, Claude/OpenCode 사용자 native 루트, Claude 설치 plugin의 skill metadata, lock에 등록된 `~/.agents/skills`. 프로젝트별 스킬은 실행 SDK 명령에서 보완한다. Claude native 루트는 §1.3의 resolver를 따른다 |
+ | 파서 | frontmatter 정규식 (`^---\s*\n...\n---`) |
+ | 인식 키 | `name`, `description`, `argument-hint`, `user-invocable`. plugin metadata의 정확한 명령 이름을 보존한다 |
+ | 캐싱 | 부팅·목록 조회·Orcinus orca 작성·업로드·토글·삭제 때 재스캔(`refreshSkills`, `app/handlers/skills.ts`) → 에이전트 호스트 조립의 `skillsCache` |
+ | 핫리로드 | 파일 감시 없음 — 바깥에서 고친 스킬은 다음 재스캔(위 동작) 또는 재시작에 반영 |
+ 
+-> 사용자 Claude skills 루트는 `app/harnesses/claude/extensions.ts`가 제공한다. OpenCode 설치 plugin의 `skills`/`skill` 루트와 plugin 내부의 명시 `skills.paths`는 read-only로 스캔하며 plugin 코드는 실행하지 않는다. `agents`는 lock의 등록 이름과 실재 파일의 교집합이며 lock 안의 upstream 경로는 해석하지 않는다. canonical 경로가 같은 alias는 하나만 표시한다. OpenCode 실행 명령은 SDK skill location을 실제 설치 plugin/자체 루트와 대조하여 다른 도구의 스킬·일반 command를 제외한다. Orcinus orca 스킬의 OpenCode 배포 지원과 표시 목록은 별도 범위다.
++> 사용자 Claude skills 루트는 `app/harnesses/claude/extensions.ts`가 제공한다. OpenCode의 루트는 전역 설정 폴더의 `skills`·`skill`이다(`src/node/adapters/opencode/skill-sources.ts`). OpenCode plugin이 코드로 더하는 스킬은 파일로 알 수 없으므로 목록에 넣지 않는다. `agents`는 lock의 등록 이름과 실재 파일의 교집합이며 lock 안의 upstream 경로는 해석하지 않는다. canonical 경로가 같은 alias는 하나만 표시한다. OpenCode의 스킬 명령은 서버가 알린 파일이 OpenCode의 스킬 폴더 안에 있을 때만 스킬로 보고, 다른 도구의 스킬은 제외한다. Orcinus orca 스킬의 OpenCode 배포 지원과 표시 목록은 별도 범위다.
+ 
+ **번들 스킬 시딩 (0078)**: 부팅 시퀀스의 `builtin-skill-seed` 단계에서 `skills/seed.ts` 의 `seedBuiltinSkills(builtinDir, sourcesSkillsDir)` 가 앱에 번들된 스킬을 `sources/skills/` 로 1회 시딩한다. `app/builtin-resources.ts` 가 dev/패키지 빌드의 번들 경로를 해석하고, manifest/marker 버전 게이트로 이미 시딩된(또는 사용자가 수정한) 스킬을 덮어쓰지 않는다.
+ 
+@@ -223,7 +247,7 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레
+ | Backend | 예상 경로 |
+ |---|---|
+ | `claude-code` | `<Claude native 루트>/skills/` (현재 — Orcinus orca `sources/skills` 와 병행) |
+-| `opencode` | `~/.config/opencode/skills/` (TBD — opencode 공식 경로 확인 필요) |
++| `opencode` | 전역 설정 폴더(`OPENCODE_CONFIG_DIR`, 없으면 `~/.config/opencode`)의 `skills/`·`skill/` |
+ 
+ - IPC `oo:skills:list` 의 응답은 활성 어댑터의 경로만 반영 (또는 모든 등록된 어댑터의 경로 통합 — 결정 필요).
+ 
+@@ -249,7 +273,7 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레
+ 
+ | 자산 | 정규 소스 (Tier A, 중립) | claude 어댑트 | opencode 어댑트 | 정규화도 |
+ |---|---|---|---|---|
+-| **MCP** | `mcp.json` (`OoMcpConfig`) | `resolveMcpConfig` → plugin `.mcp.json`(`dist/<engine>/plugins/orcinus-orca/`, 배포 시 `${VAR}` 해석); 인프로세스 runtime tool 은 `options.mcpServers` | (opencode 변환기 미구현 — `opencode.json` `mcp` 는 목표 형식) | ✅ claude 축 구현됨 |
++| **MCP** | `mcp.json` (`OoMcpConfig`) | `resolveMcpConfig` → plugin `.mcp.json`(`dist/<engine>/plugins/orcinus-orca/`, 배포 시 `${VAR}` 해석); 인프로세스 runtime tool 은 `options.mcpServers` | 파일로 배포하지 않는다. `opencode/v2/managed-mcp.ts`가 도는 서버에 등록한다 | ✅ claude 축 구현됨 |
+ | **Skill** | `skills/<n>/SKILL.md` | `dist/<engine>/plugins/orcinus-orca/skills/` 배포 → `options.plugins` 로 로드(`settingSources: ['project','local']`) | 네이티브 글로빙 경로로 심링크/복사 | ✅ 변환 불필요(양 백엔드 공통) |
+ | **systemPrompt** | 중립 문자열(프로젝트 지침) | `preset:'claude_code' + append` | opencode system prompt 옵션 | ⏳ |
+ | **Hook(런타임)** | **런타임 전용** — 배포 자산 아님 | `options.hooks` SDK 조각 = 어댑터 내부 정책(§3.2) | 네이티브 플러그인 모듈 | ❌ 정규화 안 함(ADR-014) |
+diff --git a/docs/arch/backend/background-tasks.md b/docs/arch/backend/background-tasks.md
+index 7f3990c..c5ee2ec 100644
+--- a/docs/arch/backend/background-tasks.md
++++ b/docs/arch/backend/background-tasks.md
+@@ -6,7 +6,7 @@
+ 
+ `ClaudeBackgroundMapper`는 SDK 메시지를 원본 기록(`ProviderMessageRecord`, 종류 `provider.message`)과 해석된 백그라운드 사실(`BackgroundFact`)로 나눈다. 어댑터는 둘을 ACP 확장 갱신 `_com.orcinus-orca/provider_message`(`record`)·`_com.orcinus-orca/background_fact`(`fact`)로 채널의 ACP 연결에 내고(`agent/adapters/common/acp-background-facts.ts`), 그 메시지의 묶음보다 먼저 낸다. `SessionRuntime`은 현재 채널의 이 알림을 받은 차례대로 일반 턴 프레임과 draining 판정과 무관하게 관찰자에 넘긴다. 메인 result·턴 취소·listen 종료는 작업의 종료 증거가 아니다. 프로세스 종료는 연결 상태에 기록한다.
+ 
+-백그라운드 상태의 원천은 백그라운드 사실 하나다. Claude(`ClaudeBackgroundMapper`)와 OpenCode(`OpenCodeActivityMapper`)는 하네스 신호를 어댑터 안에서 `BackgroundFact`로 정규화해 ACP 확장 `_com.orcinus-orca/background_fact`로만 낸다 — 내용 갱신은 사실을 싣지 않는다. 에이전트 호스트는 갱신의 작업 `_meta`(`com.orcinus-orca/task`)나 도구 결과로 백그라운드 상태를 추적하지 않는다 — 작업 `_meta`는 transcript 카드 정착과 중단 요청의 id 상관표에만 쓴다. OpenCode는 child 세션 등록·백그라운드 표시와 같은 호출에서 `background.call`·`background.task`를 낸다.
++백그라운드 상태의 원천은 백그라운드 사실 하나다. Claude(`ClaudeBackgroundMapper`)와 OpenCode(`OpenCodeBackground`)는 하네스 신호를 어댑터 안에서 `BackgroundFact`로 정규화해 ACP 확장 `_com.orcinus-orca/background_fact`로만 낸다 — 내용 갱신은 사실을 싣지 않는다. 에이전트 호스트는 갱신의 작업 `_meta`(`com.orcinus-orca/task`)나 도구 결과로 백그라운드 상태를 추적하지 않는다 — 작업 `_meta`는 transcript 카드 정착과 중단 요청의 id 상관표에만 쓴다. OpenCode는 `shell`·`subagent` 도구의 호출과 서버의 작업 알림에서 `background.call`·`background.task`를 내고, 도는 명령의 출력은 서버에서 이어 읽어 끝부분만 남긴다.
+ 
+ 정본 이벤트를 한 번도 내지 않은 세션은 빈 상태다 — 대기 아님, 개수 0, 백그라운드 판정 false이고 중단 확정 대기는 즉시 끝난다. DEV 전용 mock 어댑터(`adapters/claude/mock*.ts`)는 정본 이벤트를 내지 않으므로 그 세션의 백그라운드 시나리오는 빈 상태로 동작한다.
+ 
+diff --git a/docs/arch/backend/overview.md b/docs/arch/backend/overview.md
+index e5bf14e..e5670e0 100644
+--- a/docs/arch/backend/overview.md
++++ b/docs/arch/backend/overview.md
+@@ -32,7 +32,7 @@
+ | 언어 | TypeScript | ~5.x (strict, target ES2022) | tsconfig.node.json 분리 |
+ | 빌드 도구 | electron-vite | ^5.0.0 | main + preload sub-config |
+ | LLM SDK (claude-code) | @anthropic-ai/claude-agent-sdk | **exact pin** (`package.json` — 모델 세대 추가 시 갱신, 0246·0258) | `query()` 장수명 채널(`pushTurn`) + `complete()` 단발 |
+-| LLM SDK (opencode) | @opencode-ai/sdk | 1.18.27 (exact) | 앱 소유 로컬 CLI 서버의 HTTP/SSE 어댑터; Code 모드 지원 ([SDK 해설](../../opencode-sdk-spec.md)) |
++| LLM 클라이언트 (opencode) | @opencode/client | **exact pin** (`package.json`의 devDependencies — 번들에 들어간다) | 앱이 띄운 CLI 서버의 HTTP와 이벤트; Code 전용 ([API 해설](../../opencode-sdk-spec.md)) |
+ | 입력 검증 | zod | ^4.4.3 | `src/node/shared/protocol.ts` 스키마 |
+ | 설정 저장 | electron-store | ^8.2.0 | 단일 객체 스토어 (`orcinus-orca-settings`) |
+ | 로컬 DB | **better-sqlite3** | ^12.x | ✅ Phase 3 도입 완료. 동기 API, Electron 호환. 직접 마이그레이션 (`db/migrations/`). WAL + foreign_keys pragma. |
+@@ -204,8 +204,8 @@ f. chat/engine/extension/composer/git 핸들러 등록 → 부팅 보고를 데
+ | `claude/adapt.ts` (TurnExtensions → claude 옵션 변환) | Phase 3++ | ✅ 완료 | 공통 실행 설정은 SDK 타입으로 조립하고 plugin·systemPrompt·skill·hook은 대화 호출부에서 합성 |
+ | ExtensionBuilder | Phase 3++ | ✅ 완료 | `features/extensions/common/builder.ts` — DB 지침·settings·Skills·plugin/runtime tool로 TurnExtensions 조립 |
+ | SessionRuntime + RuntimeSupervisor (세션별 런타임 거버넌스) | Phase 4 | ✅ 완료 | `features/sessions/` — 장수명 세션 채널(프레임) · idle 풀 LRU cap 5 · 세션별 pending message queue(`features/chat/`). runtime-ipc.md §1 |
+-| OpencodeAdapter | Future | ❌ 미구현 | PRD OQ7 |
+-| AdapterRegistry | Phase 2 | ✅ 완료 | claude 단일 등록 |
++| OpenCodeAdapter | — | ✅ 완료 | `adapters/opencode/v2/adapter.ts` ([adapters.md §1.2](./adapters.md)) |
++| AdapterRegistry | Phase 2 | ✅ 완료 | claude · opencode 등록 |
+ | Installer (래퍼) | Phase 2 | ✅ 완료 | 4줄 — 어댑터의 `install()` yield |
+ | electron-store | Phase 3++ | ✅ 완료 | `infra/settings-store.ts` (키 카탈로그는 persistence.md §1.2 / IPC_CONTRACT §2.4) |
+ | Skills 스캔 (Orcinus orca sources + Claude native skills) | Phase 2 | ✅ 완료 | `features/extensions/common/skills/scan.ts` — 루트는 app 하네스 조립부가 제공. native 경로는 [adapters.md §1.3](./adapters.md#13-claudecodeadapter-호출-패턴), 캐시는 에이전트 호스트 조립의 `skillsCache` |
+@@ -228,7 +228,7 @@ f. chat/engine/extension/composer/git 핸들러 등록 → 부팅 보고를 데
+ | 멀티세션 + 장수명 세션 채널 | Phase 4 | ✅ main 런타임 완료 (handoff 0011·0051·0067) | 세션별 SessionRuntime + 동시 턴 + 장수명 채널(프레임)·idle 풀 LRU. runtime-ipc.md §1. renderer 외피는 ../frontend/state.md §2 |
+ | Zustand persist 전략 (renderer store ↔ 로컬 DB / electron-store) | Phase 4 | ❌ 미정 OQ | ../frontend/state.md §1.4.6 |
+ | i18n | Phase 4 | ✅ 완료 (0096/0097) | `renderer/src/shared/i18n/` — i18next + react-i18next. UI 라벨은 리소스 번들, 기술 용어·터미널 출력은 영어 |
+-| **Provider Runtime Model (정규화 계층)** | Phase 4 | ✅ 와이어 전환 완료 · 일부 seam 미활성 | 어댑터는 내부 `HarnessEvent` 를 ACP v2(`shared/acp/v2.ts`)로 출력하고, `SessionEvent`(`shared/session-events.ts`, 종류 수는 [생성물](../../generated/inventory.md)) 가 `oo:chat:event` 의 페이로드다. 매핑은 `adapters/claude/map.ts` · `adapters/opencode/v1/map.ts` 다. PermissionBridge·PermissionModeController·ErrorClassifier·Telemetry 활성. **미활성 seam**: `RevertManager`(claude 는 전 cap false). 절별 상태는 [provider-runtime.md](./provider-runtime.md) |
++| **Provider Runtime Model (정규화 계층)** | Phase 4 | ✅ 와이어 전환 완료 · 일부 seam 미활성 | 어댑터는 내부 `HarnessEvent` 를 ACP v2(`shared/acp/v2.ts`)로 출력하고, `SessionEvent`(`shared/session-events.ts`, 종류 수는 [생성물](../../generated/inventory.md)) 가 `oo:chat:event` 의 페이로드다. 매핑은 `adapters/claude/map.ts` · `adapters/opencode/v2/events.ts` 다. PermissionBridge·PermissionModeController·ErrorClassifier·Telemetry 활성. **미활성 seam**: `RevertManager`(claude 는 전 cap false). 절별 상태는 [provider-runtime.md](./provider-runtime.md) |
+ | Git worktree 격리 세션 (`features/worktrees`) | Phase 4 | ✅ 완료 (0209~0211·0241) | 세션별 managed worktree 생성·수명·표시명(`managed_worktrees`), Stop 시 git sync 훅, git 호출 게이트웨이(`infra/git/`, security.md §1.10) |
+ | Work / Code 에이전트 종류 (`features/agents`) | Phase 4 | ✅ 완료 (0224·0234·0235) | 고정 프로필 + Work 시스템 프롬프트(`# Agent` 섹션) + 종류별 spawn env(`SessionAdapter.agentSpawnEnv`). 종류는 `sessions.agent_kind`(`code`/`work`) |
+ | 백그라운드 작업 (`features/chat/background-controller.ts`) | Phase 4 | ✅ 완료 (0231·0232·0239) | 원본 journal(`background_task_events`)·출력 읽기·중단 정착 — [background-tasks.md](./background-tasks.md) |
+diff --git a/docs/arch/backend/persistence.md b/docs/arch/backend/persistence.md
+index 3746aaa..7dd1546 100644
+--- a/docs/arch/backend/persistence.md
++++ b/docs/arch/backend/persistence.md
+@@ -182,10 +182,10 @@ POP3 Mail Plugin은 Core `orcinus-orca.db`와 분리된 계정별 `mail.db`를 `
+ 
+ #### 어댑터 외부 저장과의 관계
+ 
+-- 하네스의 native 저장소가 세션·실행 컨텍스트의 원본이다. Claude는 `CLAUDE_CONFIG_DIR` 또는 기본 루트, OpenCode는 native 환경의 DB·리소스를 사용한다. Orcinus orca 엔진 설정은 실행 오버라이드다.
++- 하네스의 native 저장소가 세션·실행 컨텍스트의 원본이다. Claude는 `CLAUDE_CONFIG_DIR` 또는 기본 루트, OpenCode는 native 환경의 DB·리소스를 사용한다. 앱은 OpenCode의 DB 파일을 열지 않고 서버의 API로 읽는다. Orcinus orca 엔진 설정은 실행 오버라이드다.
+ - 일반 대화 열기는 `session.load`에서 `oo:session:history-page`의 `latest`를 요청한다. 데이터 호스트는 SQLite에 출판한 세대에서 최신 5턴과 backend를 반환한다. 응답 상한에 닿으면 창은 유휴 시간에 `withinUnit` 커서로 같은 단위를 마저 읽는다. renderer는 첫 paint 기회를 준 뒤 `session.refresh`를 호출하고, 요청 번호와 세대로 늦은 응답을 거른다. 미준비 세션은 색인을 우선 준비한다. 복구와 분기에는 전체 보관 이력을 사용한다.
+ - 작업·에이전트·프로세스·컨텍스트 소스 목록은 같은 세대에 저장한다. 패널을 열면 해당 목록을 커서로 읽고, 항목을 선택하면 필요한 상세를 64 KiB씩 읽는다.
+-- `native_history_snapshots.cursor_json`은 마지막 성공한 source/revision/checkpoint를 영속한다. null은 아직 커서를 확정하지 않은 자료다. Claude는 UTF-8 byte offset·파일 identity·prefix digest, OpenCode 1.x는 session별 sequence·projection digest를 사용한다. 실패/경합에서는 커서를 앞당기지 않는다.
++- `native_history_snapshots.cursor_json`은 마지막 성공한 source/revision/checkpoint를 영속한다. null은 아직 커서를 확정하지 않은 자료다. Claude는 UTF-8 byte offset·파일 identity·prefix digest, OpenCode는 원본의 갱신 시각과 앞서 보관한 메시지 수를 사용한다. 실패/경합에서는 커서를 앞당기지 않는다.
+ 
+ 보관 표시용 `payload_json`은 메시지·커서 기준 정보만 담고 어댑터 원본은 같은 행의 `raw_json`에 보존한다. 전체 보관 이력을 읽는 경로는 legacy 행의 내장 raw를 원자적으로 분리하며, 분리가 끝난 행에는 다시 쓰지 않는다. Claude의 검증된 이어붙이기 경로만 `previous.raw()`로 원본 열을 읽고, 표시·원본 누락 복구는 메시지 사본을 사용한다.
+ 
+@@ -193,7 +193,7 @@ POP3 Mail Plugin은 Core `orcinus-orca.db`와 분리된 계정별 `mail.db`를 `
+ - `SessionAdapter.readHistory`는 모델 호출 없이 원본을 읽고, `app/native-history.ts`가 실행과 같은 backend/env/settings를 전달한다. 살아 있는 runtime은 유휴 상태여도 화면 재진입으로 폐기하지 않는다. 해당 세션의 조회는 busy로 반환해 실시간 상태와 보관 화면을 유지한다. runtime이 없는 세션에서 `features/history/native-sync.ts`는 유휴 상태와 변경 토큰을 읽기 전후 확인한 뒤 snapshot·frontier·검색 인덱스·읽기 커서를 원자 교체한다. native 형식은 하네스 모듈만 해석한다.
+ - `features/history/native-projection.ts`가 native 본문에 실제 message/tool ID로 Orcinus orca 첨부·도구 메타데이터를 결합하고 frontier 이후 live 행을 붙인다. 매핑이 없는 과거 부가 기록은 말미에 보존하며 안내한다. 원래 messages/parts·사용량·artifact·background journal은 삭제하거나 재발행하지 않는다.
+ - 원본 미완료·접근 실패·부재·이관 미완료는 마지막 정상 사본을 유지하고 `nativeSync`로 반환한다. renderer의 보조 조회 실패는 기존 transcript를 유지하며 세션 열기 오류를 띄우지 않는다.
+-- 명시 전송에서 원본 부재가 확인되면 하네스별 `recoverSession`으로 복구한다. Claude는 Orcinus orca가 발급한 새 UUID를 SDK의 `sessionId`로 전달하고 OpenCode는 서버가 발급한 새 native ID를 사용한다. 이후 원본 조회·재개·분기는 새 native ID를 사용하며, 화면과 DB의 대화 ID 및 분기 계보는 기존 Orcinus orca 세션에 연결한다. 접근·인증 실패는 원본 부재로 간주하지 않는다.
++- 명시 전송에서 원본 부재가 확인되면 하네스별 `recoverSession`으로 복구한다. Claude는 Orcinus orca가 발급한 새 UUID를 SDK의 `sessionId`로 전달하고 OpenCode는 서버가 정한 새 native ID를 사용한다. 이후 원본 조회·재개·분기는 새 native ID를 사용하며, 화면과 DB의 대화 ID 및 분기 계보는 기존 Orcinus orca 세션에 연결한다. 접근·인증 실패는 원본 부재로 간주하지 않는다.
+ - 복구는 native 생성과 DB binding 변경 전에 입력 예산을 검사한다. 전체 보관 문맥·새 입력·정규화 첨부·추가 지시의 UTF-8 바이트 상한이 컨텍스트 창의 80%를 넘으면 전송을 중단하고 보관 대화를 유지한다. OpenCode는 선택된 설정 모델의 `limit.context`, Claude는 명시 1m 표시를 사용하며 모르는 창은 200k로 보수적으로 처리한다. 미수신 replacement 재시도도 같은 검사를 거친다. 임의 생략·요약은 하지 않는다.
+ - `native_session_recovery`는 이전 표시 대화와 local frontier, native ID, 첫 입력의 native message ID·사용자 표시 텍스트·수신 여부를 저장한다. 복구 첫 prompt에만 보관 대화와 새 입력을 함께 전달하고, echo와 원본 재조회는 새 입력만 사용자 버블에 표시한다. 이전 대화는 보관 prefix로 유지하며 기존 native cursor는 폐기한다. 재만료하면 전체 표시 대화를 다시 보관한다.
+ - native 생성과 Orcinus orca DB 저장은 분산 transaction이 아니다. 생성 후 DB 경합이 발생하면 빈 native 세션이 남을 수 있으나 보관 대화는 보존한다. 첫 prompt 수신 여부는 원본 message ID로 확인하여 재시작 후 동일 문맥을 반복 전송하지 않는다.
+diff --git a/docs/arch/backend/provider-runtime.md b/docs/arch/backend/provider-runtime.md
+index 6def386..b636aac 100644
+--- a/docs/arch/backend/provider-runtime.md
++++ b/docs/arch/backend/provider-runtime.md
+@@ -8,11 +8,11 @@
+ >
+ > **세로축 자원 supervision:** **`RuntimeSupervisor`**(`features/sessions/supervisor.ts`)가 활성 턴 registry와 장수명 runtime pool을 소유한다. 턴 release와 runtime close를 구분하며 cap admission·LRU 축출을 수행한다. 시간 기반 idle eviction은 사용하지 않는다. 실제 수명 정책은 [runtime-ipc.md §1](./runtime-ipc.md)에 서술한다.
+ 
+-> **상태**: 절마다 다르다 — **절별 판정은 각 절의 "③ 현재 코드 갭" 이 갖고, 요약은 §12 매핑표·§13 이다.** 어댑터 출력은 에이전트 포트의 ACP v2 값(`app/src/shared/acp/v2.ts`) 하나로 통일됐고, 창·호스트 간 와이어(`oo:chat:event`)는 세션 이벤트(`app/src/shared/session-events.ts`)다. PermissionBridge·PermissionModeController·ErrorClassifier·Telemetry 는 구현돼 있다. `RevertManager`(§5) 는 구현 없음, 활성 하네스는 Claude와 OpenCode 1.x이며 실행 구현은 [adapters.md](./adapters.md)를 따른다. 여기 정의한 타입은 **정본(SSOT)** 이며, ../frontend/ 의 렌더링·UX 문서(rendering.md·ux-domains.md)은 이 타입들을 *참조만* 한다(중복 정의 금지).
++> **상태**: 절마다 다르다 — **절별 판정은 각 절의 "③ 현재 코드 갭" 이 갖고, 요약은 §12 매핑표·§13 이다.** 어댑터 출력은 에이전트 포트의 ACP v2 값(`app/src/shared/acp/v2.ts`) 하나로 통일됐고, 창·호스트 간 와이어(`oo:chat:event`)는 세션 이벤트(`app/src/shared/session-events.ts`)다. PermissionBridge·PermissionModeController·ErrorClassifier·Telemetry 는 구현돼 있다. `RevertManager`(§5) 는 구현 없음, 활성 하네스는 Claude와 OpenCode이며 실행 구현은 [adapters.md](./adapters.md)를 따른다. 여기 정의한 타입은 **정본(SSOT)** 이며, ../frontend/ 의 렌더링·UX 문서(rendering.md·ux-domains.md)은 이 타입들을 *참조만* 한다(중복 정의 금지).
+ >
+ > **계층 위치 + 방법론 (짝 문서 [standardization.md](./standardization.md))**: 이 문서는 **런타임 정규화**(세션 *실행 중* 의 이벤트·권한·세션 흐름)를 다룬다. **배포 계층 표준화**(무엇을 배포·주입하는가 — AGENTS.md·MCP·SKILL.md)는 standardization.md 가 짝으로 다루며, 그 **ExtensionDeployer 산출물이 런타임 설정 입력이 되는 단방향** 연결이다. 또한 여기 정의한 정본 인터페이스는 *목표 카탈로그*다 — 구현은 **rule of three** 로 점진 추출하며, **v1 은 `permission.requested` 를 우선 정규화**하고 나머지 이벤트는 소비자가 생길 때 케이스를 추가한다(EventStream union 미완성 허용, standardization.md §1·§6 과 정합).
+ >
+-> **출처 신뢰 원칙**: `[검증-타입]`은 SDK 선언/소스 확인, `[검증-런타임]`은 실제 코드 구동/소비 확인, `[미확인-런타임]`은 실제 서버 상호운용 미검증, `[N/A-claude]`는 Claude 대응 개념 없음, `[미확인-opencode]`는 OpenCode 적용 의미 미확정이다. OpenCode SDK는 조사·계약 검증용으로 설치되어 있으며 버전·API 표면·mock 관측은 [SDK 해설](../../opencode-sdk-spec.md)이 갖는다. 설치·mock 성공을 Orcinus orca adapter 활성화나 실제 서버 검증으로 승격하지 않는다.
++> **출처 신뢰 원칙**: `[검증-타입]`은 SDK 선언/소스 확인, `[검증-런타임]`은 실제 코드 구동/소비 확인, `[미확인-런타임]`은 실제 서버 상호운용 미검증, `[N/A-claude]`는 Claude 대응 개념 없음, `[미확인-opencode]`는 OpenCode 적용 의미 미확정이다. OpenCode의 API와 잰 것은 [API 해설](../../opencode-sdk-spec.md)이 갖는다.
+ >
+ > **rename 범위 밖**: 실제 코드 심볼(`SessionAdapter`·`makeCanUseTool` 등)은 이번 라운드에서 변경하지 않는다. 구 `ChatEvent` 는 예외로, 와이어 전환과 함께 이미 제거됐다(§2 ③·PR #47). 본 절의 *목표 타입명*(`HarnessEvent` 등)과 현행 코드명의 대응은 §12 매핑표로만 둔다.
+ 
+@@ -36,11 +36,11 @@ Phase 3++ 구현은 claude-code SDK 에 강하게 결합돼 있어, 범용(OpenC
+ 
+ > **정본 계약([ADR-015](../../decisions/015-acp-v2-session-protocol.md)).** 어댑터의 출력은 에이전트 포트의 ACP v2 값(`app/src/shared/acp/v2.ts`) 하나이며, 호스트·창 간 계약은 세션 이벤트(`app/src/shared/session-events.ts`)다. 하네스 원시 신호를 해석하는 중간 값 `HarnessEvent` 는 어댑터 폴더 내부(`app/src/agent/adapters/common/harness-event.ts`)에만 존재하며 밖으로 나가지 않는다.
+ 
+-**① 설명.** OpenCode legacy 이벤트는 `type/properties`, `/v2` import의 native `client.v2.event` 이벤트는 `type/data`와 추가 envelope 필드를 갖는다 `[검증-타입]` ([SDK 해설](../../opencode-sdk-spec.md)). Claude는 `query()` 메시지 async iterator와 `canUseTool` 콜백을 사용한다. 각 어댑터는 이를 내부 `HarnessEvent` 로 해석한 뒤 `createAcpContent` 와 수명 기계를 거쳐 ACP v2 갱신·확장으로 출력하며, OpenCode의 전역 이벤트에도 세션 ID가 있다고 가정하지 않는다.
++**① 설명.** OpenCode는 `client.event.subscribe()`의 이벤트(`type`·`data`)를 서버마다 연결 하나로 받는다 `[검증-런타임]` ([API 해설](../../opencode-sdk-spec.md) §5). Claude는 `query()` 메시지 async iterator와 `canUseTool` 콜백을 사용한다. 각 어댑터는 이를 내부 `HarnessEvent` 로 해석한 뒤 `createAcpContent` 와 수명 기계를 거쳐 ACP v2 갱신·확장으로 출력한다. OpenCode의 이벤트에는 서버의 모든 대화 것이 섞여 오므로 세션 번호와 폴더로 가른다.
+ 
+ **② 예시.** "Bash 한 줄 실행" 한 턴이 정규화 전에는 `tool_use` → `tool_result` 두 `ChatEvent` 로 흘렀다. 현재는 어댑터 내부에서 `tool.call.started` → `tool.call.completed` `HarnessEvent` 로 해석된 뒤, ACP `tool_call_update` 를 거쳐 창·호스트 간에는 `session.tool` 세션 이벤트로 전달된다.
+ 
+-**③ 현재 구조.** 어댑터 출력은 에이전트 포트 ACP v2 하나다. Claude 와 OpenCode 는 각 하네스 mapper(`adapters/claude/map.ts`, `adapters/opencode/v1/map.ts`)를 통해 어댑터 사설 `HarnessEvent` 를 생성한 뒤 공통 ACP 내용 대응(`adapters/common/acp-content.ts`)으로 포트에 낸다.
++**③ 현재 구조.** 어댑터 출력은 에이전트 포트 ACP v2 하나다. Claude 와 OpenCode 는 각 하네스의 대응(`adapters/claude/map.ts`, `adapters/opencode/v2/events.ts`)을 통해 어댑터 사설 `HarnessEvent` 를 생성한 뒤 공통 ACP 내용 대응(`adapters/common/acp-content.ts`)으로 포트에 낸다.
+ 
+ **④ 인터페이스 (정본).**
+ 
+@@ -69,7 +69,7 @@ type ProviderEventMapper = { provider: 'claude' | 'opencode'; map(raw: unknown):
+ | `ask_question` | `permission.requested` (ACP `elicitation/create`) | Claude `AskUserQuestion` — §3 |
+ | `plan_review` | `permission.requested` (ACP `session/request_permission`) | Claude `ExitPlanMode` — §3 |
+ 
+-> OpenCode raw 이벤트 계약은 [SDK 해설](../../opencode-sdk-spec.md), Orcinus orca 투영 권고는 [migration 연구](../../etc/study/opencode/orca-migration-guide.md)에 있다. 이 절의 도식보다 [shared/acp/v2.ts](../../../app/src/shared/acp/v2.ts)·[shared/session-events.ts](../../../app/src/shared/session-events.ts)·[harness-event.ts](../../../app/src/agent/adapters/common/harness-event.ts)가 우선한다; 현재 OpenCode 1.x mapper는 `adapters/opencode/v1/map.ts`·`activity.ts`·`native-input.ts`다.
++> OpenCode의 원본 이벤트는 [API 해설](../../opencode-sdk-spec.md) §5에 있다. 이 절의 도식보다 [shared/acp/v2.ts](../../../app/src/shared/acp/v2.ts)·[shared/session-events.ts](../../../app/src/shared/session-events.ts)·[harness-event.ts](../../../app/src/agent/adapters/common/harness-event.ts)가 우선한다; OpenCode의 대응은 `adapters/opencode/v2/events.ts`(답변)·`background.ts`(하위 작업과 명령)·`session.ts`(입력과 답변의 경계)다.
+ 
+ SDK assistant UUID와 도구 ID 연결은 제한된 크기로 보관한다. 공개 철회 신호(`model_refusal_fallback`·`assistant.supersedes`)는 어댑터가 `cancelled` `tool_call_update`에 `_meta` `com.orcinus-orca/retracted`를 실어 내고, 조정자가 아직 열린 도구만 `nonExecution:{source:'host',kind:'retracted'}`로 정착한다. 이미 결과가 있는 도구의 철회는 renderer나 DB로 전달하지 않는다.
+ 
+@@ -94,7 +94,7 @@ Claude 어댑터는 장수명 입력·출력 스트림과 SDK 훅을 함께 소
+ 
+ 응답의 취소 신호는 세션 lease와 분리한다. 예약이 있는 세션에서 중지하면 현재 응답만 중단하고, 취소 잔여 출력을 비운 뒤 같은 채널에서 새 listen 프레임으로 다음 예약을 받는다. 세션 전체 중단·창 소유자 종료는 lease도 취소하므로 수신을 재개하지 않는다. 예약 스냅샷은 프레임 소비보다 앞선 채널 pump에서 갱신해 늦은 프레임이 종료된 예약을 복원하지 못하게 한다.
+ 
+-OpenCode의 즉시 보내기는 현재 모델/도구 실행에 SDK `session.abort()`를 즉시 요청하고, 중단 경계가 확인되면 같은 세션의 `promptAsync`로 대기 입력을 보낸다. 자연 응답 종료나 다음 도구 호출을 기다리지 않으며 예외가 발생해야 재전송하는 경로가 아니다. `MessageAbortedError`는 중단 결과로 정규화하고 SSE를 유지한다. 설정 준비 중 중단 경계가 먼저 소진되면 idle listener를 새로 열지 않고 대기 입력 전송으로 이어간다. 근거는 [0262 ΔV20](../../handoff/0262-opencode-harness/plan.md)에 있다.
++OpenCode의 즉시 보내기는 도는 답변에 `session.interrupt`를 바로 요청하고, 멈춘 것을 확인하면 같은 세션의 `session.prompt`로 대기 입력을 보낸다. 답변이 끝나거나 다음 도구를 부를 때까지 기다리지 않는다. 이벤트 연결과 채널은 그대로 쓴다. 근거는 [0262 ΔV20](../../handoff/0262-opencode-harness/plan.md)에 있다.
+ 
+ 목록은 마지막 확인 상태다. 사용자 중단에는 Stop 훅이 실행되지 않으므로 일회성 예약이 발화한 직후 응답을 중단하면 다음 정상 Stop 또는 채널 종료까지 이전 항목이 남을 수 있다. 공개 수신 필드에는 발화한 예약 ID가 없어 원문으로 ID를 추측하거나 예약 전체를 삭제하지 않는다.
+ 
+@@ -120,7 +120,7 @@ Claude의 공급자 origin·synthetic 입력과 OpenCode의 소유 세션 synthe
+ type PermissionAction = { kind: string; label: string; input?: unknown; risk?: 'low' | 'medium' | 'high' }
+ ```
+ 
+-- **OpenCode (agent)**: 1.x 구현의 permission 이벤트를 broker에 연결하고 SDK `permission.reply`로 `reply: 'once' | 'always' | 'reject'`를 보낸다. 질문은 `question.reply/reject`로 분리한다. 구현 정본은 [approval.ts](../../../app/src/agent/adapters/opencode/v1/approval.ts)이며 SDK의 `/v2` import 경로는 npm 패키지 major와 구별한다([SDK 해설](../../opencode-sdk-spec.md)).
++- **OpenCode (agent)**: `permission.asked` 이벤트를 broker에 연결하고 `permission.reply`로 `once` 또는 `reject`를 보낸다. `always`는 OpenCode의 저장된 규칙이 되어 터미널에도 남으므로 보내지 않고, "이 세션 동안 허용"은 앱이 기억한다. 질문은 `form.created`로 와서 `session.form.reply`·`cancel`로 답한다. 구현 정본은 [approval.ts](../../../app/src/agent/adapters/opencode/v2/approval.ts)다.
+ - **Claude (agent)**: `canUseTool` 콜백 지점에서 합성 `permission.requested` 발행 → UI 결정 후 콜백을 `PermissionResult` 로 resolve. `canUseTool` 은 권한 평가의 마지막 단계 `[검증]`.
+ 
+ #### ApprovalResolution — 2분기 (4값 모델 폐기)
+@@ -148,16 +148,16 @@ type PermissionUpdate =
+ 
+ | Provider | allow | deny |
+ |---|---|---|
+-| OpenCode | 일회 허용은 `once`, 영속 허용은 별도 정책을 거친 `always`; 요청 객체와 method는 API 표면별로 다름 | `reject`; 턴 interrupt는 별도 계약 |
++| OpenCode | `once` | 사용자의 거부는 까닭 없는 `reject`이고 답변이 끝난다(코드 실행은 `session.interrupt`). 앱이 막는 것은 까닭을 붙인 `reject`이고 모델이 읽고 이어서 답한다 |
+ | Claude | `{behavior:'allow', updatedInput, updatedPermissions}` | `{behavior:'deny', message, interrupt}` |
+ 
+-> `updatedInput`·Claude의 `PermissionUpdate`를 OpenCode reply로 그대로 보내지 않는다. OpenCode 도구 승인과 질문 UI는 composer를 대체하며, 종류에 관계없이 도착 순서대로 한 장씩 소비한다. 하네스별 응답 변환은 각 adapter가 소유한다.
++> `updatedInput`·Claude의 `PermissionUpdate`를 OpenCode의 답으로 보내지 않는다. OpenCode는 고친 입력을 받지 않는다. OpenCode 도구 승인과 질문 UI는 composer를 대체하며, 종류에 관계없이 도착 순서대로 한 장씩 소비한다. 하네스별 응답 변환은 각 adapter가 소유한다.
+ 
+ #### PendingApprovalStateMachine
+ 
+-**① 설명.** 콜백형(Claude `canUseTool` Promise)과 이벤트형(OpenCode SSE + response endpoint) 승인을 동일 상태 모델로 처리: `requested → resolving → resolved(allow|deny)`, 이탈 분기 `timed_out`/`aborted`.
++**① 설명.** 콜백형(Claude `canUseTool` Promise)과 이벤트형(OpenCode 이벤트 + 답하는 API) 승인을 동일 상태 모델로 처리: `requested → resolving → resolved(allow|deny)`, 이탈 분기 `timed_out`/`aborted`.
+ 
+-**③ 현재 코드 갭.** `src/agent/features/approvals/broker.ts` 의 `ApprovalBroker<T>`(register/resolve + abort signal + default-on-cancel)가 이 상태기계를 구현한다. 스테이지 C 마무리로 router 가 ask/plan 2브로커를 단일 `ApprovalBroker<ApprovalResolution>`(`approvals`)로 통합해 **ask·plan·tool 전 종류**의 권한 요청이 하나의 broker 를 거친다. **`timed_out` 분기 구현 완료** — `register(…, opts?: { timeoutMs, timeoutValue, onSettle })` 가 선택적 wall-clock timeout 을 받고, 종료 경로(`resolved`/`timed_out`/`aborted`)를 단일 `settle()` 로 정리하며 `PendingApprovalState`(`'requested'|'resolving'|'resolved'|'timed_out'|'aborted'`)를 `onSettle` 로 통지한다(`opts` 미전달 시 종전 동작 100% 동일). 단 router 는 timeout 을 **와이어링하지 않는다** — 승인 카드 표시 중 벽시계 auto-deny 는 UX 를 해치므로 mechanism 만 준비(OpenCode 이벤트형·서버 permission TTL 도입 시 소비). **잔여: OpenCode 이벤트형 편입**(SSE permission request → broker).
++**③ 현재 코드 갭.** `src/agent/features/approvals/broker.ts` 의 `ApprovalBroker<T>`(register/resolve + abort signal + default-on-cancel)가 이 상태기계를 구현한다. 스테이지 C 마무리로 router 가 ask/plan 2브로커를 단일 `ApprovalBroker<ApprovalResolution>`(`approvals`)로 통합해 **ask·plan·tool 전 종류**의 권한 요청이 하나의 broker 를 거친다. **`timed_out` 분기 구현 완료** — `register(…, opts?: { timeoutMs, timeoutValue, onSettle })` 가 선택적 wall-clock timeout 을 받고, 종료 경로(`resolved`/`timed_out`/`aborted`)를 단일 `settle()` 로 정리하며 `PendingApprovalState`(`'requested'|'resolving'|'resolved'|'timed_out'|'aborted'`)를 `onSettle` 로 통지한다(`opts` 미전달 시 종전 동작 100% 동일). 단 router 는 timeout 을 **와이어링하지 않는다** — 승인 카드 표시 중 벽시계 auto-deny 는 UX 를 해치므로 mechanism 만 준비돼 있다. OpenCode의 이벤트형 승인도 같은 broker를 거친다.
+ 
+ **④ 인터페이스 (정본).**
+ 
+@@ -167,7 +167,7 @@ type PendingApprovalState = 'requested' | 'resolving' | 'resolved' | 'timed_out'
+ interface PermissionBridge {                          // agent-originated approval 만 담당
+   request(ev: Extract<SessionEvent, { type: 'session.permission' }>): Promise<ApprovalResolution>
+   // Claude: resolved 도달 시 canUseTool Promise 를 PermissionResult 로 resolve
+-  // OpenCode: 선택한 API의 reply 객체로 변환; 구현·정책은 후속
++  // OpenCode: permission.reply 의 decision 으로 변환
+ }
+ ```
+ 
+@@ -177,7 +177,7 @@ interface PermissionBridge {                          // agent-originated approv
+ 
+ **② 예시.** `file.read`(무프롬프트 통과) vs `session.shell`(agent gate 밖 → 항상 승인) vs `session.revert`(상태 변경 → 승인 + audit). Claude 단독에선 대부분 무의미하나 **OpenCode 확장점**으로 필요.
+ 
+-**③ 현재 코드 갭.** 없음(Claude 단독이라 app-originated direct call 표면이 아직 없음). OpenCode 어댑터 도입 시 필수.
++**③ 현재 코드 갭.** 없음 — 앱이 직접 부르는 상태 변경 API가 아직 없다.
+ 
+ **④ 인터페이스 (정본).**
+ 
+@@ -212,7 +212,7 @@ type NormalizedPermissionMode =
+ 
+ interface PermissionModeController {
+   getCurrentMode(): NormalizedPermissionMode
+-  setMode(mode: NormalizedPermissionMode): Promise<void>            // Claude: setPermissionMode / OpenCode: rule·reply API와의 정책 매핑 미정
++  setMode(mode: NormalizedPermissionMode): Promise<void>            // Claude: setPermissionMode / OpenCode: 권한 모드 없음
+ }
+ ```
+ 
+@@ -231,7 +231,7 @@ interface PermissionModeController {
+ | Provider | 처리 |
+ |---|---|
+ | Claude | `setPermissionMode` 런타임 전환. `auto`(TS)=모델 분류기 승인 |
+-| OpenCode | reply와 saved-permission/config 표면은 존재하지만 Claude mode와의 동등성은 미정. 앱 자동승인 에뮬레이션을 확정하지 않음 `[미확인-opencode]` ([SDK 해설](../../opencode-sdk-spec.md)) |
++| OpenCode | 권한 모드가 없다. 에이전트(`build`·`plan`)의 규칙과 사용자의 설정이 정하고, 앱의 자동 수락은 묻는 요청에 앱이 대신 답하는 것이다 |
+ 
+ > **권한 평가 순서 불일치 `[부분 불확실]`**: 공식 문서에 두 서술이 병존한다 — (a) `Hooks → Deny → Mode → Allow → canUseTool`, (b) `PreToolUse Hook → Deny → Allow → Ask → Mode → canUseTool → PostToolUse Hook`. **둘 다 1차 출처이며 불일치.** 구현은 hooks 3분기(allow/deny/passthrough)·ask rules·Pre/PostToolUse hook 까지 포함한 완전 파이프라인으로 모델링하고, 대상 SDK 버전 기준으로 단일화한다(§13).
+ 
+@@ -266,17 +266,17 @@ interface CapabilityProbe {
+ 
+ | 기능 | OpenCode | Claude Code |
+ |---|---|---|
+-| continue/resume/fork | legacy `session.fork`와 동일 session ID prompt 표면 존재 `[검증-타입]`; Claude resume/fork와 의미 동등성은 미확인 | `continue`/`resume`/`forkSession` (typescript.md Options) `[검증-타입]` |
+-| children / summarize / share | `session.*` `[검증]` | Claude SDK 대응 함수 없음 `[N/A-claude]` |
+-| abort / init | `session.*` `[검증]` | AbortController / system:init `[검증-런타임]` |
+-| noReply context injection | `session.prompt({noReply:true})` `[검증]` | `systemPrompt.append` (typescript.md:484) — 형식 `[미확인-런타임]` |
+-| structured output | `session.prompt({format})` `[검증]` | `Options.outputFormat` json_schema (typescript.md:465) `[검증-타입]`, 출력 형식 `[미확인-런타임]` |
++| continue/resume/fork | 같은 `sessionID`로 `session.prompt` `[검증-런타임]`; `session.fork`는 있으나 앱이 쓰지 않는다 | `continue`/`resume`/`forkSession` (typescript.md Options) `[검증-타입]` |
++| children / summarize / share | API는 있으나 앱이 쓰지 않는다. 공유는 서버 설정으로 끈다 | Claude SDK 대응 함수 없음 `[N/A-claude]` |
++| abort / init | `session.interrupt` `[검증-런타임]` / 없음 | AbortController / system:init `[검증-런타임]` |
++| noReply context injection | `session.synthetic({resume:false})` `[검증-런타임]` | `systemPrompt.append` (typescript.md:484) — 형식 `[미확인-런타임]` |
++| structured output | 앱이 쓰지 않는다 | `Options.outputFormat` json_schema (typescript.md:465) `[검증-타입]`, 출력 형식 `[미확인-런타임]` |
+ 
+ ## 5. RevertManager — 되돌리기 의미 분리 (핵심)
+ 
+ **① 설명.** **conversation revert ≠ file revert. 절대 합치지 않는다.** 대화/메시지 상태 되돌리기와 파일 변경 snapshot/복원은 별개 개념·별개 capability.
+ 
+-**② 예시.** OpenCode `session.revert`/`unrevert` = 대화 상태 되돌리기 `[검증]`. Claude file checkpointing(실험적, `betas` 로 활성화) = 파일 snapshot/복원 `[검증]`. 한쪽만 있는 provider 에서 다른 쪽 버튼은 숨긴다.
++**② 예시.** OpenCode `session.revert.stage`/`commit`/`clear` = 대화 상태 되돌리기 `[검증-타입]`. Claude file checkpointing(실험적, `betas` 로 활성화) = 파일 snapshot/복원 `[검증]`. 한쪽만 있는 provider 에서 다른 쪽 버튼은 숨긴다.
+ 
+ **③ 현재 코드 갭.** ❌ **구현 없음** — `RevertManager` 는 코드에 존재하지 않는다(`rg RevertManager app/src` = 0건). claude 가 revert cap 을 전부 false 로 서술하므로 호출자가 없고 seam 코드도 없다. 아래 ④ 인터페이스는 **목표 계약**으로 남는다. cap=true 백엔드(OpenCode 대화 revert / Claude file checkpoint beta) 도입 시 이 절을 근거로 세운다. **단일 revert() 금지** — conversation↔file 을 절대 병합하지 않는다(§5 의미 분리).
+ 
+@@ -288,7 +288,7 @@ interface RevertCapabilities {
+   fileCheckpointCreate: boolean; fileCheckpointRestore: boolean
+ }
+ interface CancellationCapability {
+-  sessionAbort?: boolean   // OpenCode: session.abort [검증]
++  sessionAbort?: boolean   // OpenCode: session.interrupt [검증]
+   denyInterrupt?: boolean  // Claude: PermissionResultDeny.interrupt [검증]
+   abortSignal?: boolean    // Claude: ToolPermissionContext.signal [미확인 — 현재 "future" 표기]
+ }
+@@ -352,7 +352,7 @@ type AppMessagePart =
+ - **컨텍스트 입력 = 마지막 메인 assistant 스냅샷, 비용 = result 누적.** `claude/map.ts`는 채널 단위 `MapContext.lastAssistantUsage`에 메인 assistant usage를 보관하고, result의 컨텍스트 입력 필드에 병합한다. 스냅샷에 없는 필드는 `result.usage` 값을 보존하며, 비용·지연·`numTurns`·`modelUsage`·`model`은 result 값을 유지한다. 스냅샷 미수신 시 기존 result·압축·핸드오프 판정 체인을 따른다.
+ - **프록시 usage 폴백.** 이번 턴의 메인 assistant 컨텍스트 합이 0이거나 부재하면 마지막 양수 메인 `message_delta.usage`로 컨텍스트 입력 필드를 병합한다. 사이드체인과 핸드오프 도착의 압축 전 관측은 제외하며, 턴 관측은 result와 압축 경계에서 비운다. assistant와 delta 둘 다 컨텍스트를 보고하지 않으면 도넛·원장을 갱신하지 않고, 별도 추정이나 JSONL 읽기를 하지 않는다.
+ - **핸드오프 도착 턴 컨텍스트 무효화 (0127).** `TurnRequest.handoff` → `MapContext.handoffArrival` 표식. 압축 경계(compact_boundary) *전* 의 assistant usage 는 원본 세션 전체 이력의 승계 컨텍스트라 스냅샷으로 캡처하지 않고, 경계 없이 끝난 result 는 telemetry 의 컨텍스트 3종을 제거한다(도넛/경고 '미측정' 시작 — 새 세션이 원본 사용량을 승계하지 않음). 경계 통과 후에는 기존 압축-후 근사(post_tokens/요약 크기)·실측 스냅샷 경로 그대로. 자동 연속 턴은 `forkFrom` 과 함께 플래그를 제거한다(chat-turn).
+-- **OpenCode 컨텍스트와 합산 원장.** 마지막 메인 assistant 스텝의 `tokens.input + tokens.cache.read + tokens.cache.write`를 `contextTokens`로 전달한다. 도착 순서가 아닌 생성 시각/ID로 마지막 스텝을 고르며 누락 시 합산 토큰으로 폴백한다. 분모 `contextWindow`는 실행 엔진 문서의 해당 provider/model `limit.context`에서 읽고 유효한 양수가 없으면 200k다. 비용과 일반 input/output/cache 필드는 턴 합산을 유지한다. 컨텍스트 두 필드는 DB에 별도 보관하여 재열기에도 같은 도넛을 복원한다.
++- **OpenCode 컨텍스트와 합산 원장.** 마지막 모델 호출의 `tokens.input + tokens.cache.read + tokens.cache.write`를 `contextTokens`로 전달한다. 분모 `contextWindow`는 엔진 설정의 해당 provider/model `limit.context`에서 읽고 유효한 양수가 없으면 200k다. 비용과 일반 input/output/cache 필드는 턴 합산을 유지한다. 컨텍스트 두 필드는 DB에 별도 보관하여 재열기에도 같은 도넛을 복원한다.
+ - **빈 컨텍스트 턴 적재 스킵 (`/context` 등).** `features/usage/tracker.ts`는 명시된 유효 `contextTokens`(0 포함)가 있거나 기존 input+cacheRead+cacheCreation 합이 양수일 때 원장을 갱신한다. 모델 미호출 로컬 슬래시의 빈 telemetry는 직전 도넛을 유지한다. reducer도 명시적 0과 측정값 부재를 구분한다.
+ 
+ **④ 인터페이스 (정본 — `[검증-런타임]` cost-tracking.md 로 필드 확정).** 구현된 정본 타입은 `src/shared/ipc.ts` 의 `ProviderReportedTelemetry`/`TelemetryModelUsage`(claude `result` 의 snake/camel 혼용을 camelCase 정규화).
+@@ -385,7 +385,7 @@ type ClaudeAuthMode =
+   | { kind: 'vertex'; project: string }
+ 
+ type AuthInjection =
+-  | { provider: 'opencode'; via: 'auth.set'; path: { id: string }; body: { type: 'api'; key: string } } // root SDK 요청 형상; 모델 provider 인증
++  | { provider: 'opencode'; via: 'engine_settings'; settings: unknown }                                  // 서버를 띄울 때 넘기는 엔진 설정
+   | { provider: 'claude-code';     via: 'process_env_or_binary'; mode: ClaudeAuthMode }
+   | { provider: 'openai_compatible'; via: 'baseURL+apiKey'; baseURL: string; apiKey: string }            // OpenCode provider 경유 [검증]
+ 
+@@ -414,7 +414,7 @@ interface AuditLogEntry {
+ 
+ **② 예시.** OpenCode 는 `opencode.json` `provider` 섹션에서 75+ provider + 임의 `baseURL` override + `@ai-sdk/openai-compatible`(LiteLLM/vLLM/Ollama/LM Studio) 등록 `[검증]`. Claude Agent SDK 는 모델이 SDK 에 결합 — `model`/`fallbackModel` + 인증 경로로만 제한 `[검증]`. 따라서 "커스텀 OpenAI-compatible provider 추가" UI 는 **OpenCode runtime 일 때만** 노출.
+ 
+-**③ 현재 코드 갭.** 없음(claude 고정). OpenCode 도입 시 분기.
++**③ 현재 코드 갭.** 없음. 모델 설정의 화면은 하네스마다 따로 있다.
+ 
+ **④ 인터페이스 (정본).**
+ 
+@@ -442,18 +442,18 @@ type ModelProviderConfig =
+ 
+ ## 13. 구현 전 SDK 타입 확정 절차 (`[미확인]` 일괄)
+ 
+-> **현재 근거**: Claude SDK 타입은 저장소의 공식 spec, OpenCode는 설치된 배포 패키지의 `dist/gen`·`dist/v2/gen` 선언과 JS를 참조한다. OpenCode 실제 CLI와 localhost 합성 모델의 native 저장 왕복은 `app/harnesses/opencode/native-storage.integration.test.ts`가 검증한다. 실제 공급자의 과금·모든 기능의 상호운용을 뜻하지는 않는다. 버전·소스 위치 정본은 [SDK 해설](../../opencode-sdk-spec.md)이다.
++> **현재 근거**: Claude SDK 타입은 저장소의 공식 spec, OpenCode는 설치된 `@opencode/client`의 타입과 실제 CLI 시험(`app/scripts/e2e/opencode-v2-*.cli.integration.test.ts`)을 근거로 한다. 모델은 이 PC의 모의 서버이므로 실제 공급자의 과금과 모든 기능의 상호운용을 뜻하지는 않는다. API와 잰 것은 [API 해설](../../opencode-sdk-spec.md)이 갖는다.
+ 
+ | 항목 | 확인 위치 | 상태 |
+ |---|---|---|
+-| OpenCode raw Event·Message·Part | 배포 `dist/v2/gen/types.gen.d.ts`; [SDK 해설](../../opencode-sdk-spec.md) | 1.x mapper 구현: `adapters/opencode/v1/map.ts` 및 직접 fixture 테스트 |
++| OpenCode 이벤트·메시지·도구의 모양 | `@opencode/client`의 `types.d.ts`; [API 해설](../../opencode-sdk-spec.md) §4·§5 | `[검증-런타임]` — `adapters/opencode/v2/events.ts`·`history.ts`와 실제 CLI 시험 |
+ | Claude 권한 평가 순서 단일화(hooks/ask/Pre·PostToolUse 포함) | 대상 SDK 버전 permissions 문서 | `[부분 불확실]`(공식 문서 2서술 병존, §3) |
+ | Claude usage/cost 노출 형식 (§8) | `result` 메시지 타입 (cost-tracking.md) | `[검증-타입]` 해소 — `total_cost_usd`·`modelUsage{costUSD,inputTokens,outputTokens,cacheReadInputTokens,cacheCreationInputTokens}`·`usage{cache_*_input_tokens}`·`duration_ms`·`num_turns` 로 §8 구현. 런타임 실측값 일치는 GUI 1회 확인 권장 |
+-| OpenCode usage/cost 노출 형식 | legacy AssistantMessage/StepFinishPart, native SessionMessageAssistant.tokens/cost·SessionNextStepEnded.data.tokens/cost | `[검증-타입]`; 누적/턴 합산과 실제 금액은 `[미확인-런타임]` |
+-| OpenCode permission mode 동등성 (§3) | reply/saved/config 표면과 ClaudePermissionMode의 의미 비교 | `[미확인-opencode]`; 타입 존재만으로 mode 동등성을 확정하지 않음 |
++| OpenCode usage/cost 노출 형식 | `session.step.ended`의 `tokens`·`cost` | `[검증-런타임]` 모델 호출마다의 값이고 앱이 답변마다 더한다. 실제 금액은 `[미확인-런타임]` |
++| OpenCode permission mode 동등성 (§3) | 에이전트의 규칙과 설정의 `permissions` | 권한 모드가 없다. 앱의 자동 수락은 묻는 요청에 대신 답한다 |
+ | Claude children/summarize/share 대응 (§4) | typescript.md (대응 함수 없음) | `[N/A-claude]` 확정 — abort/init 은 `[검증-런타임]` |
+-| OpenCode file checkpoint 대응 (§5) | legacy revert/unrevert, native revert stage/commit 계열 | `[검증-타입]`; 파일 복원과 Claude checkpoint의 의미 동등성은 `[미확인-런타임]` |
+-| 요약·압축 side effect (§3 분류) | legacy `session.summarize`, native `session.compact` | `[검증-타입]`; 실제 컨텍스트/파일 영향은 `[미확인-런타임]` |
++| OpenCode file checkpoint 대응 (§5) | `session.revert.stage`·`commit`·`clear` | `[검증-타입]`; 앱은 쓰지 않고 파일 스냅샷도 서버 설정으로 끈다 |
++| 요약·압축 side effect (§3 분류) | `session.compact`와 `session.compaction.*` 이벤트 | `[검증-런타임]` 자동 요약은 이벤트로 알린다. 앱이 직접 요약을 시키지는 않는다 |
+ | `forkSession`/`persistSession`/`includePartialMessages` 정확한 옵션명 | typescript.md:457/470/460 | `[검증-타입]` 확정 |
+ | Claude `ToolPermissionContext.signal`(abort) 실사용 가능 여부 | typescript.md (canUseTool signal) | `[미확인-런타임]`(타입 존재, 실사용 구동검증) |
+ | Claude structured output 형식 (FRONTEND `StructuredOutputState` 흡수 가능?) | typescript.md:465 `outputFormat` | `[검증-타입]` 형식 존재 — 출력 매핑 `[미확인-런타임]` |
+@@ -463,39 +463,39 @@ type ModelProviderConfig =
+ 
+ ## 14. Provider Event Mapping Table
+ 
+-현행 매핑은 [Claude map.ts](../../../app/src/agent/adapters/claude/map.ts)와 [OpenCode 1.x map.ts](../../../app/src/agent/adapters/opencode/v1/map.ts)가 정본이다. 원본 이벤트의 투영과 중복 제거는 각 mapper가 수행하며, 승인·질문 응답과 스트림 수명은 adapter의 turn 경로가 소유한다.
++현행 매핑은 [Claude map.ts](../../../app/src/agent/adapters/claude/map.ts)와 [OpenCode events.ts](../../../app/src/agent/adapters/opencode/v2/events.ts)가 정본이다. 원본 이벤트의 투영과 중복 제거는 각 대응이 수행하며, 승인·질문의 답과 이벤트 연결의 수명은 채널이 소유한다.
+ 
+ | Provider | 원본 | → HarnessEvent |
+ |---|---|---|
+-| OpenCode 1.x | `event.subscribe()`의 message/part/session 이벤트 | `message.*` / `tool.call.*` / `permission.*` / `session.updated` / `telemetry`로 투영 |
++| OpenCode | `event.subscribe()`의 `session.*`·`permission.*`·`form.*`·`experimental.job.updated` | `message.*` / `tool.call.*` / `permission.*` / `session.updated` / `telemetry` / 백그라운드 사실 |
+ | Claude | `query()`/`ClaudeSDKClient` 메시지 | `message.delta` / `message.completed` / `tool.call.*` / `session.updated` / `telemetry` |
+ | Claude | `canUseTool` 콜백 | `permission.requested(origin:agent)` 합성 |
+ | App | `session.shell`/`command` 등 직접 호출 직전 | `permission.requested(origin:app)` 합성 (§3 AppCommandPolicy) |
+ 
+-> 원본 하나가 여러 normalized 이벤트를 만들 수 있다. OpenCode mapper는 part별 반영 위치와 완료 상태를 보관해 반복 snapshot의 텍스트·도구 결과를 중복 투영하지 않는다.
++> 원본 하나가 여러 normalized 이벤트를 만들 수 있다. OpenCode는 글마다 어디까지 내보냈는지를 기억해, 다시 읽은 이력과 겹치는 글을 두 번 내보내지 않는다.
+ 
+ ## 15. Capability Discovery — 런타임 probe + 사전 게이팅
+ 
+ §4 의 capability 타입은 런타임에 탐지해 `AppSession.capabilities` 에 캐시하고, UI 는 `false` 인 액션 버튼을 **사전 비활성/숨김**(사후 `capability_unsupported` 에러보다 UX 우월).
+ 
+-> **현재 구현 (claude 단독).** 능력은 backend 별 고정이고 타입 확정분은 spec 문서로 검증되므로 *런타임 introspection* 대신 **정적 서술자**(`CLAUDE_DESCRIPTOR`)를 반환한다(§13 교정). 영속은 **computed-on-the-fly** — `AppSession.capabilities` DB 컬럼 없이 `backend:list` 응답에 매번 다시 계산해 붙인다(capabilities 는 세션별 데이터가 아니라 백엔드의 함수). `discover()` 가 async 인 건 opencode SDK 메서드 introspection seam 을 위함. UI 소비자: Composer cancel 버튼 `cancellation.sessionAbort` 게이팅(claude 는 true 라 오늘 실효 0 — 미래 백엔드 seam).
++> **현재 구현.** 능력은 backend 별 고정이고 타입 확정분은 spec 문서로 검증되므로 *런타임 introspection* 대신 **정적 서술자**(`CLAUDE_DESCRIPTOR` · OpenCode의 `descriptor.ts`)를 반환한다(§13 교정). 영속은 **computed-on-the-fly** — `AppSession.capabilities` DB 컬럼 없이 `backend:list` 응답에 매번 다시 계산해 붙인다(capabilities 는 세션별 데이터가 아니라 백엔드의 함수). UI 소비자: Composer cancel 버튼 `cancellation.sessionAbort` 게이팅(두 하네스 모두 true).
+ 
+ | Capability | 탐지 방법 |
+ |---|---|
+-| OpenCode direct API 존재 (`DirectBackendCapabilities` §17) | SDK client 메서드 존재 / `types.gen.ts` |
+-| OpenCode provider 목록 / agents / health | import 표면별 API는 [SDK 해설](../../opencode-sdk-spec.md) 참조 `[검증-타입]`; 서버 호환성·capability 활성은 `[미확인-런타임]` |
++| OpenCode direct API 존재 (`DirectBackendCapabilities` §17) | 고정한 클라이언트의 타입. 앱은 직접 API를 쓰지 않는다 |
++| OpenCode 모델 / 에이전트 / 서버의 버전 | `model.list`·`agent.list`·`server.info` `[검증-런타임]` ([API 해설](../../opencode-sdk-spec.md) §2) |
+ | Claude session 기능 | SDK 타입 / options 지원 여부 `[미확인]` |
+ | Claude permission modes | `setPermissionMode` 호출 가능 여부 |
+ | Claude executable | `pathToClaudeCodeExecutable` 설정 가능 `[검증]` |
+ 
+ ## 16. PermissionBridge 필수 경로 테스트 (구현 전 정의)
+ 
+-§3의 Orcinus orca 승인 결과와 OpenCode reply/질문 응답/interrupt 간 의미 차이를 아래 경로에서 검증해야 한다. OpenCode 경로는 아직 구현하지 않았다.
++승인의 결과가 두 하네스에서 같은 뜻으로 닿는지 아래 경로로 본다. OpenCode의 경로는 `adapters/opencode/v2/approval.test.ts`와 실제 CLI 시험이 잠근다.
+ 
+ ```text
+ Claude canUseTool → permission.requested(agent) → allow          → callback resolve {behavior:'allow', updatedInput}
+ Claude canUseTool → permission.requested(agent) → deny+interrupt → callback resolve {behavior:'deny', interrupt:true}
+-OpenCode perm event → permission.requested(agent) → allow        → 선택한 API의 once reply 객체  // 입력 수정·규칙 저장은 별도 정책
++OpenCode perm event → permission.requested(agent) → allow        → permission.reply {decision:'once'}  // 입력 수정·규칙 저장은 넘기지 않는다
+ App session.shell  → permission.requested(app)   → allow         → 직접 호출 실행 + audit (§10)
+ App file.read      → (read_only, policy 'pass')                  → 프롬프트 없이 실행 + (선택) audit
+ ```
+@@ -508,7 +508,7 @@ App file.read      → (read_only, policy 'pass')                  → 프롬프
+ 
+ **② 예시.** OpenCode `find.files({ type:'file'|'directory', directory, limit:1–200 })` `[검증]`, `file.read` → `{ type:'raw'|'patch', content }` `[검증]`(렌더 분기는 ../frontend/rendering.md §1.6 — `raw`→FilePreviewCard / `patch`→DiffCard). `find.text/files/symbols` 는 agent tool result 일 수도, app-originated direct search(§3 AppCommandPolicy `read_only`)일 수도 있어 `origin` 배지로 구분. Claude 세션에선 이 버튼들이 숨겨진다.
+ 
+-**③ 현재 코드 갭.** 없음(claude 단독 — OpenCode 어댑터 도입 시 노출). §15 가 "OpenCode direct API 존재"를 *탐지*만 언급하고 타입은 본 절이 정본.
++**③ 현재 코드 갭.** 없음 — 앱은 직접 API를 쓰지 않는다. §15 가 "OpenCode direct API 존재"를 *탐지*만 언급하고 타입은 본 절이 정본.
+ 
+ **④ 인터페이스 (정본).**
+ 
+@@ -550,9 +550,9 @@ interface WorkspaceManager {
+ 
+ ## 19. ConfigManager — Claude options ↔ OpenCode config merge
+ 
+-**① 설명.** provider 별 런타임 옵션 표면을 병합한다. Claude 는 `options`(model/permissionMode/cwd/env…), OpenCode 는 서버 `config`(`config.get`/`config.providers`)를 갖는다 `[검증]`. ConfigManager 는 앱 공통 설정 + provider 설정을 merge 해 어댑터에 전달. §11 `ModelProviderConfig` 가 *모델 설정 표면 노출* 이라면, ConfigManager 는 *런타임 옵션 병합* 이다(경계 구분).
++**① 설명.** provider 별 런타임 옵션 표면을 병합한다. Claude 는 `options`(model/permissionMode/cwd/env…), OpenCode 는 서버를 띄울 때 넘기는 설정 문서를 갖는다 `[검증-런타임]`. ConfigManager 는 앱 공통 설정 + provider 설정을 merge 해 어댑터에 전달. §11 `ModelProviderConfig` 가 *모델 설정 표면 노출* 이라면, ConfigManager 는 *런타임 옵션 병합* 이다(경계 구분).
+ 
+-**③ 현재 코드 갭.** 현행은 claude `query()` options 를 `SendChatMessage`(`src/shared/ipc.ts`)에서 직접 구성 — OpenCode config merge 표면 없음. electron-store 설정(`src/data/infra/settings-store.ts`)과 provider config 의 병합 추상 미존재.
++**③ 현재 코드 갭.** 현행은 claude `query()` options 를 `SendChatMessage`(`src/shared/ipc.ts`)에서 직접 구성하고, OpenCode의 병합은 `adapters/opencode/v2/server-profile.ts`가 한다. electron-store 설정(`src/data/infra/settings-store.ts`)과 provider config 의 병합 추상 미존재.
+ 
+ **④ 인터페이스 (정본).**
+ 
+@@ -575,10 +575,10 @@ interface ConfigManager {
+ |---|---|
+ | `HarnessEvent` → ACP v2 · `SessionEvent` | §2 — ✅ 구현 (어댑터 내부 `harness-event.ts`, 포트 `shared/acp/v2.ts`, 창·호스트 간 `shared/session-events.ts`) |
+ | permission.requested 1급 이벤트 | §3 — ✅ 구현 (스테이지 B2, `agentPermissionRequest`) |
+-| PermissionBridge | §3 — ✅ 구현 (`ApprovalBroker<ApprovalResolution>` 단일 통합. 잔여: OpenCode 이벤트형) |
+-| PendingApprovalStateMachine | §3 — ✅ 구현 (register/settle + `timed_out` 분기 + `onSettle`. 잔여: OpenCode 이벤트형 편입) |
++| PermissionBridge | §3 — ✅ 구현 (`ApprovalBroker<ApprovalResolution>` 단일 통합. OpenCode의 이벤트형도 같은 broker) |
++| PendingApprovalStateMachine | §3 — ✅ 구현 (register/settle + `timed_out` 분기 + `onSettle`) |
+ | ApprovalResolution (2분기) | §3 — ✅ 구현 (`ipc.ts` allow/deny discriminated union + `protocol.ts` 스키마) |
+-| AppCommandPolicy (3분기) | §3 — 🔴 seam (`classifyAppCommand`, 빈 표·fallback `require_approval`. claude 단독 기능 표면 0 — slash command/OpenCode 도입 시 채움) |
++| AppCommandPolicy (3분기) | §3 — 🔴 seam (`classifyAppCommand`, 빈 표·fallback `require_approval`. 앱이 직접 부르는 상태 변경 API가 생기면 채움) |
+ | PermissionModeController | §3 — ✅ 구현 (세션별 마지막 정착 모드 — 인메모리 · 라이브 `setPermissionMode` 위임 · 모델·종류 정책은 호출부가 적용, `permission-mode-controller.ts`) |
+ | SessionCapability + CapabilityProbe | §4 / §15 — ✅ 구현 (claude 정적 probe `CLAUDE_DESCRIPTOR` + `SessionAdapter.describe()` + `backend:list` computed-on-the-fly 부착 + UI 사전 게이팅) |
+ | RevertManager | §5 — ❌ 구현 없음 (목표 계약만. cap=true 백엔드 도입 시 착수) |
+@@ -605,14 +605,14 @@ interface ConfigManager {
+ - 중단: `session/cancel` 알림에 이어 확장 요청 `_com.orcinus-orca/session/cancel_result`(남은 입력·실패)와 `_com.orcinus-orca/delivered`(그때까지 낸 것이 닿음)를 보낸다. 어댑터가 `delivered` 를 주면 그 약속이 끝난 뒤, 곧 답변이 실제로 멈춘 뒤에 답한다. 멈춘 턴은 `delivered` 의 답으로 끝난다.
+ - 오류: 연결은 코드·메시지·데이터만 옮긴다(`app/src/agent/adapters/common/acp-port.ts`). 넘기지 못한 입력은 어댑터의 분류를 `com.orcinus-orca/error` 로 싣고, 턴 조정자가 그 분류로 창 오류와 재시도를 정한다.
+ - 수명 기계: `app/src/agent/adapters/common/acp-lifecycle.ts` — 삽입 1회(`user_message`)·foreground 상태(`state_update`)·cancel·닫기 규칙의 단일 자리.
+-- 하네스 대응: Claude `app/src/agent/adapters/claude/acp-signals.ts` · OpenCode `app/src/agent/adapters/opencode/v1/acp-signals.ts`(하네스 신호 → 수명 신호). 두 대응은 같은 수명 기계를 쓴다.
++- 하네스 대응: Claude `app/src/agent/adapters/claude/acp-signals.ts` · OpenCode `app/src/agent/adapters/opencode/v2/channel.ts`·`session.ts`(하네스 신호 → 수명 신호). 두 대응은 같은 수명 기계를 쓴다.
+ - 내용·확장 갱신(0351): 공통 대응기(`app/src/agent/adapters/common/acp-content.ts`)가 `HarnessEvent` 를 ACP v2 내용 갱신과 `_com.orcinus-orca/` 확장(`app/src/agent/adapters/common/acp-extensions.ts`)으로 바꾸고 두 채널이 `withAcpContent` 로 수명 신호와 합친다. `acp-session-state.ts` 는 `subagent_update` 로 소개된 하위 세션을 기록해 채널 세션의 foreground 상태와 분리한다.
+ - 설정 옵션(0352): 공통 설정 모듈(`app/src/agent/adapters/common/acp-config.ts`)이 하네스별 설정(`model`·`permission_mode`·`effort` / `model`·`agent`·`variant`)을 `config_option_update` 로 알리고 `setConfigOption` 으로 적용한다. 처리기(`session-runtime.ts`)는 턴별 설정과 대화 중 권한 모드·모델 변경을 포트로 보내며, 같은 공급자 안의 모델 변경은 채널을 유지한다.
+ - prompt 제출(0353): 공통 prompt 모듈(`app/src/agent/adapters/common/acp-prompt.ts`)이 턴 입력(본문·`image`·`resource_link`·요구 앵커 `_meta`)과 ACP `session/prompt` 블록을 왕복 변환하고 대기열(`createAcpPromptQueue`)로 차례·묶음·키 중복·넘기기 전 취소를 다룬다. `acpPrompt` 를 알리는 어댑터(Claude·OpenCode)에는 처리기가 채널을 `openOnly` 로 연 뒤 모든 입력을 `session/prompt` 로 보내고, 보내는 순간 전달됨을 기록하며, `com.orcinus-orca/unsent` 표지(`restart`·`retry`·`failed`)로 넘기기 전 거부를 처리한다.
+ - 삽입 확정(0354): `acp-session-state.ts` 가 채널 세션의 출처 `_meta` 없는 `user_message` 를 관찰하면 처리기(`session-runtime.ts`)가 삽입 자리에 표지를 세우고 prompt 응답 `messageId` 로 대기 배치를 대조해 `processor.inserted` 를 낸다. `confirmsByInsertion` 이 참인 런타임에서 턴 조정자(`turn-coordinator.ts`)는 첫 모델 출력으로 확정하지 않고, 세션 패치(`session.info` 의 `oo.patch`) 전 표지는 세션 확정 뒤 적용한다.
+ - 사용자 응답 요청(0355): 공용 대응 모듈(`app/src/agent/adapters/common/acp-requests.ts`)이 도구 승인·계획 검토를 `session/request_permission` 으로, 질문을 `elicitation/create`(form)로 변환하고 `acpUserRequester` 가 수명 기계 `lifecycle.request` 를 통해 채널의 연결로 `requestPermission`·`createElicitation` 요청을 낸다. 채널 세션의 요청이 나가 있는 동안만 `requires_action` 이며, 처리기(`session-runtime.ts`)는 어떤 어댑터에도 `requestApproval` 콜백을 넘기지 않고 받은 요청을 기존 프레임 승인 위임으로 잇는다. 이미 취소된 요청은 묻지 않고, 답하지 못한 요청과 취소된 뒤의 답은 허락이 아니다.
+ - 백그라운드 갱신(0356): 내용 대응 모듈(`app/src/agent/adapters/common/acp-content.ts`)의 `background(events)` 가 같은 신호의 `map` 보다 먼저 실행되어 백그라운드 셸(`local_bash`)을 `terminal_update`(명령·도구 참조·`exitStatus`, 출력 미포함)로, 에이전트(`local_agent`·OpenCode 하위 세션)를 하위 세션으로, 그 밖의 작업을 합성 도구 호출로 알리고, `ambient` 를 제외한 채널 세션의 전체 목록을 수명 기계(`acp-lifecycle.ts`)로 넘긴다. 수명 기계는 목록을 처음 받은 뒤 모든 `state_update` 에 `state_update.background` 를 싣고, 목록이 바뀌면 상태 전이 없이 현재 상태를 다시 알린다(그림자 유지).
+-- 백그라운드 제어(0357): 개별 중단을 지원하는 채널(Claude)은 터미널·합성 도구 호출·하위 세션을 알릴 때 `capabilities.cancel` 을 싣고 끝에서 `null` 로 거두며, `acp-session-state.ts` 가 이를 색인한다. 처리기(`session-runtime.ts`)의 `stopTask` 는 포트 어댑터에서 색인된 대상에 따라 `terminal/cancel` · `tool_call/cancel` · 하위 세션 `session/cancel` 을 보내고(없으면 거부), `backgroundTask` 는 ACP v2 에 없는 기능이라 Orcinus orca 확장 요청 `_com.orcinus-orca/tool_call/background` 로 보낸다(OpenCode 는 능력·메서드 없음, 지금 길 어댑터는 어댑터 함수 유지).
++- 백그라운드 제어(0357): 개별 중단을 지원하는 대상을 알릴 때 `capabilities.cancel` 을 싣고 끝에서 `null` 로 거두며(Claude는 터미널·합성 도구 호출·하위 세션, OpenCode는 하위 세션), `acp-session-state.ts` 가 이를 색인한다. 처리기(`session-runtime.ts`)의 `stopTask` 는 포트 어댑터에서 색인된 대상에 따라 `terminal/cancel` · `tool_call/cancel` · 하위 세션 `session/cancel` 을 보내고(없으면 거부), `backgroundTask` 는 ACP v2 에 없는 기능이라 Orcinus orca 확장 요청 `_com.orcinus-orca/tool_call/background` 로 보낸다(OpenCode 는 능력·메서드 없음, 지금 길 어댑터는 어댑터 함수 유지).
+ - ACP SDK(0358): ACP 값 타입·메서드 상수·오류는 `@agentclientprotocol/sdk` 의 v2 experimental 진입점에서 오고, SDK 를 import 하는 자리는 프록시 `app/src/shared/acp/sdk.ts` 하나다. `app/src/shared/acp/v2.ts` 는 SDK 타입을 좁힌 층(쓰는 종류 · 닫힌 값 목록 · 비지 않은 배열)이고, `AcpPortError` 는 SDK `RequestError` 다. SDK 앱을 만드는 자리는 `acp-agent-app.ts`(agent)와 `acp-channel.ts`(client)뿐이다.
+ - `_meta` 사실 자리(0362): ACP 표준 필드에 자리가 없던 어댑터 사실 넷 — 분류된 실패(`error`·`failure`, idle `state_update`), 세션 확정 패치(`session`, `session_info_update`), 거둔 도구 호출(`retracted`, cancelled `tool_call_update`), 실행 안 됨 오류 여부(`isError`, cancelled `tool_call_update`) — 은 `app/src/agent/adapters/common/acp-oo-meta.ts` 가 `com.orcinus-orca/<이름>` 키와 쓰기·읽기 규칙을 소유한다. 수명 기계(`acp-lifecycle.ts`)의 `failed` 신호는 첫 실패를 구간을 닫는 idle 에, 남은 실패와 idle 중 실패를 끝 사유 없는 idle 에 받은 차례대로 싣는다.
+ - 결정 근거: [ADR-017](../../decisions/017-acp-agent-port.md) · [ADR-019](../../decisions/019-acp-content-updates.md) · [ADR-020](../../decisions/020-acp-config-options.md) · [ADR-021](../../decisions/021-acp-prompt-submission.md) · [ADR-022](../../decisions/022-acp-insertion-confirm.md) · [ADR-023](../../decisions/023-acp-user-requests.md) · [ADR-024](../../decisions/024-acp-background-updates.md) · [ADR-025](../../decisions/025-acp-background-control.md) · [ADR-026](../../decisions/026-acp-sdk-adoption.md) · [ADR-030](../../decisions/030-acp-sdk-connect.md) · 상위 규약 [ADR-015](../../decisions/015-acp-v2-session-protocol.md).
+diff --git a/docs/arch/backend/runtime-ipc.md b/docs/arch/backend/runtime-ipc.md
+index 7f90a8e..1a3ebeb 100644
+--- a/docs/arch/backend/runtime-ipc.md
++++ b/docs/arch/backend/runtime-ipc.md
+@@ -188,4 +188,4 @@ background: 방송 (턴 뒤 백그라운드 갱신, 저장 확인 뒤 공개)
+ 
+ `ProjectResourceSync`는 실행 중 runtime과 화면 관측 owner가 있는 경로의 프로젝트 확장 설정만 감시한다. 외부 편집의 선택 값은 실제 연결 status와 분리해 즉시 발행하며, 같은 backend/cwd의 응답·준비·입력 큐·잔여 전달·백그라운드 작업·pending wakeup이 모두 유휴일 때 재적용한다. SDK 호출 직전에도 revision과 수명을 검사하고 다음 제출은 진행 중 구성 작업 뒤에서 시작한다. 전역 기본값과 다른 프로젝트·권한 키의 변경은 재적용을 유발하지 않는다.
+ 
+-Claude의 서버 정의·MCP 승인 변경·MCP를 가진 플러그인처럼 라이브 재적용을 보장할 수 없는 변경은 기존 LRU/앱 종료까지 보류한다. OpenCode 정의 변경은 idle 준비 세대를 retire하고 active owner는 반납까지 유지한다. OpenCode의 관리 MCP와 native 전역 연결 선택은 별도 directory 직렬 큐에서 재조정하며 제출 직전에는 queued/delivery/wakeup을 자기 대기 조건에서 제외한다. 해제 실패는 pending으로 남고 다음 제출에서 재확인한다. 활성화의 초기 MCP 연결은 독립적으로 진행하며 전송은 명시한 MCP의 정착 이후 나머지 연결을 최대 2초 기다린다. 대기 취소는 해당 전송만 중단하며 공유 연결 시도는 유지한다. 수동 리소스 관측은 MCP를 활성화하지 않는다. 관측기가 runtime을 시작하거나 강제로 폐기하지 않는다. 파일 생성·삭제·원자 교체를 감지하며 owner 해제·창 탐색/종료·앱 종료 때 감시를 정리한다. SDK가 별도 native 설정 루트를 사용하면 해당 runtime의 파일·revision을 따르되 유휴 판정은 작업경로 전체를 공유한다.
++Claude의 서버 정의·MCP 승인 변경·MCP를 가진 플러그인처럼 라이브 재적용을 보장할 수 없는 변경은 기존 LRU/앱 종료까지 보류한다. OpenCode는 서버의 등록만 바꾸므로 채널을 다시 띄우지 않는다. 설정 파일을 고친 것은 바로, 앱에서 끈 것과 관리 MCP의 바뀐 정의는 답변이 끝난 뒤 적용하고, 끊지 못한 MCP의 도구는 그 질문에서 뺀다. 보기만 해서는 MCP를 연결하지 않는다. 관측기가 runtime을 시작하거나 강제로 폐기하지 않는다. 파일 생성·삭제·원자 교체를 감지하며 owner 해제·창 탐색/종료·앱 종료 때 감시를 정리한다. SDK가 별도 native 설정 루트를 사용하면 해당 runtime의 파일·revision을 따르되 유휴 판정은 작업경로 전체를 공유한다.
+diff --git a/docs/arch/backend/security.md b/docs/arch/backend/security.md
+index fe9b022..7204080 100644
+--- a/docs/arch/backend/security.md
++++ b/docs/arch/backend/security.md
+@@ -69,7 +69,7 @@ new BrowserWindow({
+ | 2 | **LLM `--settings` argv** — provider `settings.json` 의 `env` 블록 | 사용자가 `~/.claude/settings.json` 과 같은 방식으로 직접 적는 값(0028) | Orcinus orca 는 이 파일에 **쓰지 않는다**. 확장·주입도 하지 않고 verbatim 으로 읽는다 |
+ | 3 | **LLM `Options.env`** (0181 신규) — 인증된 provider 의 자격증명을 subprocess 환경변수로 병합 | SDK 가 subprocess 를 띄우므로 자격증명은 프로세스 경계를 넘어야 한다 | **디스크에 남지 않는다**(subprocess 수명). 미인증이면 그 키를 **드롭**(빈 문자열 치환 금지). 0028 이 없앤 "설정 파일에 토큰 기록" 은 되살리지 않는다 |
+ 
+-| 4 | **OpenCode 자식 환경** — 사용자 MCP의 실행 값과 main bridge capability | 하네스가 사용자 MCP와 loopback bridge에 연결한다 | `OPENCODE_CONFIG_CONTENT`에는 환경 변수 참조만 담고 값은 JSON 문자열 치환 규칙으로 이스케이프한다. 내장 서비스 credential은 main에 남는다. 새 평문 파일·argv·renderer·앱 로그로 복제하지 않는다. |
++| 4 | **OpenCode 서버** — 앱이 관리하는 MCP의 실행 값(환경변수·머리글)과 bridge capability, 엔진 설정에 적은 제공자 키 | 서버가 MCP와 모델 제공자에 직접 연결한다 | MCP의 값은 앱이 띄운 서버의 loopback 주소로만 보내고, 서버는 임의 비밀번호로 인증한 요청만 받는다. 엔진 설정은 자식 환경(`OPENCODE_CONFIG_CONTENT`)으로 넘긴다. 내장 서비스 credential은 앱에 남는다. 새 평문 파일·argv·renderer·앱 로그로 복제하지 않으며, 풀린 값을 돌려주는 설정 조회의 응답도 남기지 않는다. |
+ 
+ > 자격증명의 정본은 기존 봉인 저장소이며 bridge capability는 메모리에서 생성한다. 새 노출 경로를 추가하려면
+ > 이 표에 행을 더하는 것이 선행 조건이다.
+@@ -104,7 +104,7 @@ new BrowserWindow({
+ >
+ > **타입 모델**: 정규 컬렉션 타입은 `OoMcpConfig`(claude-code 스펙). Claude 형식은 이와 동일하므로 **별칭** `type ClaudeMcpConfig = OoMcpConfig` 로 못박는다. 단일 항목 타입 `ClaudeMcp` 의 http/sse 는 분리된 판별 멤버라 SDK `McpServerConfig`(stdio|http|sse) 유니온에 그대로 대입된다. **"IR(중간형)" 표현은 쓰지 않는다** — 정규형이 곧 claude-code 스펙.
+ >
+-> **MCP 변환 경계**: `features/extensions/common/mcp/resolve.ts`가 env/header 확장과 미해결 제외를 수행하고 Claude wrapper가 같은 결과를 소비한다. OpenCode의 `managed-mcp.ts`는 메모리 snapshot을 native 설정과 자식 환경으로 투영한다. 원본 stdio/http/sse 설정을 덮어쓰지 않는다.
++> **MCP 변환 경계**: `features/extensions/common/mcp/resolve.ts`가 env/header 확장과 미해결 제외를 수행하고 Claude wrapper가 같은 결과를 소비한다. OpenCode의 `managed-mcp.ts`는 메모리 snapshot을 서버의 MCP 등록 요청으로 바꾼다. 원본 stdio/http/sse 설정을 덮어쓰지 않는다.
+ >
+ > **소스와 배포 산출물**: `writeMcpFile`은 편집한 소스를 저장한다. Bootstrap은 활성 소스를 resolver로 확장해 `deploy`에 전달하며, 배포기는 `dist/claude/plugins/orcinus-orca/.mcp.json`에 렌더한다. 따라서 확장된 비밀이 배포 파일에 존재하는 현재 제약이 있다. 변환기는 입력 소스를 변경하지 않고 미해결 서버는 제외한다.
+ >
+@@ -112,7 +112,7 @@ new BrowserWindow({
+ >
+ > - **정규 소스**: 편집 가능한 MCP·skill 소스와 배포 산출물을 구분한다. 현재 디렉토리 배치는 [standardization.md §5](./standardization.md)를 참조한다.
+ > - **Claude 배포·주입**: 배포기가 Orcinus orca skill과 MCP를 `dist/claude/plugins/orcinus-orca` 플러그인에 렌더하고, 사용자 skill은 별도 wrapper로 연결한다. Adapter는 plugin 경로를 SDK에 전달한다. SDK 메모리 MCP 서버는 runtime tool 경로가 별도로 공급한다.
+-> - **opencode 어댑터 머티리얼라이즈**(future anchor, 미구현): 설정은 디스크 파일만 가능한 모델이 아니다. SDK server helper의 `config`는 `OPENCODE_CONFIG_CONTENT`로 전달되고 config API도 존재한다([SDK 해설](../../opencode-sdk-spec.md)). 어느 경로를 쓸지는 후속 설계 사항이며, 확장된 평문 비밀을 `opencode.json`에 쓰는 해법을 기본값으로 삼지 않는다. skill/agent/command 변환·배포도 아직 구현하지 않았다.
++> - **OpenCode**: skill·agent·command를 배포하지 않는다. 앱이 푼 비밀을 OpenCode의 설정 파일에 쓰지 않는다. 서버에 넘기는 설정의 자리는 [adapters.md §1.2](./adapters.md)에 있다.
+ >
+ > **이식성 경계 (= 변환 가능성)**: **Skill(`SKILL.md`)** 은 변환 없이 양 백엔드 공통(opencode 가 `.claude/skills`·`~/.claude/skills` 네이티브 글로빙). **MCP/Agent/Command** 는 변환 가능(MCP 는 구현됨, agent/command 변환기는 anchor). **Hook·full-plugin 번들** 은 본질적으로 백엔드 종속(Claude=선언형 `hooks.json`+shell·manifest 디렉토리 / opencode=TS 코드 모듈; SDK 도 Claude=인프로세스 vs opencode=`serve` HTTP) → 정규화 대상이 아니며 향후 백엔드별 슬롯으로 둔다. `skill-creator` 같은 full Claude 플러그인은 정규 모델에 포함하지 않는다(필요 시 `SKILL.md` 만 `skills/` 로 추출).
+ >
+@@ -211,7 +211,7 @@ Git 명령은 `infra/git/gateway.ts`를 거쳐 `runner.ts`의 `execFile`로 실
+ 
+ 읽기는 `--no-optional-locks`와 `GIT_OPTIONAL_LOCKS=0`을 적용하며 전역 동시 실행을 제한한다. 같은 세대의 동일한 진행 중 요청만 공유하고 완료 결과는 저장하지 않는다. 쓰기는 저장소별 mutation queue를 사용하며 성공·실패 모두 세대를 전진시킨다. diff/log는 외부 diff·textconv 실행을 차단한다. Git 실행기 직접 import는 ESLint 경계가 제한한다.
+ 
+-`child_process`·`node:child_process` 정적·동적 import는 소유 로컬 서버 모듈(`adapters/opencode/{v1,v2}/server.ts`), Git gateway·runner,
++`child_process`·`node:child_process` 정적·동적 import는 소유 로컬 서버 모듈(`adapters/opencode/v2/server.ts`), Git gateway·runner,
+ 예약 shell 실행기(`infra/shell/shell-runner.ts`)와 `src/data/features/plugins/**`에서 허용한다. 그 밖 main의 실행 경계는 유지하며, Plugin도
+ `infra/git/runner`를 직접 import할 수 없다. Plugin은 호스트에 설치된 프로그램을 직접 실행하고
+ 인자·timeout·취소·출력 처리를 소유한다. 공용 호스트 실행기를 추가하지 않는다.
+@@ -237,11 +237,20 @@ Windows는 `powershell.exe -NoProfile -NonInteractive -Command`, 그 외는 `/bi
+ 
+ 로그인 프리 연결 로직(배포 `LoginFreeDefinition.connect`)은 프로세스 실행 능력을 받지 않는다.
+ 받는 것은 `HostHarnessPort`의 고정 질의 둘(설치 확인·모델 목록)뿐이고 실행은 하네스 adapter가 소유한다.
+-OpenCode 모델 목록은 `server.ts`가 서버와 같은 실행 파일·같은 1.x 판정으로 `models <provider> --verbose
+---pure`만 실행한다. provider id는 문자·숫자·`._-`만 허용해 플래그·경로로 해석되지 않게 하고, cwd는 홈,
+-`OPENCODE_DISABLE_PROJECT_CONFIG`로 프로젝트 설정을 섞지 않으며, timeout·출력 상한·호출자/종료 취소를 적용한다.
++OpenCode 모델 목록은 앱이 띄운 서버의 API로 읽는다. 실행 파일과 버전 판정은 대화와 같고, 앱 데이터 폴더를 작업 폴더로 넘겨
++프로젝트 설정이 섞이지 않게 한다. 호출자와 종료의 취소를 따른다.
+ 연결 결과는 메모리에만 두고 디스크에 쓰지 않는다([ADR-010](../../decisions/010-login-free-host-connection.md)).
+ 
++**OpenCode의 코드 실행**(`execute`)은 모델이 쓴 코드를 서버 안에서 돌린다. 승인 한 번에 담기는 일을 웹 요청과 MCP로 좁힌다. 이유는 [ADR-032](../../decisions/032-opencode-2x.md)에 있다.
++
++| 항목 | 규칙 |
++|---|---|
++| 켜는 때 | 웹 페이지를 읽는 도구가 따로 없는 CLI에서만 켠다(`cli.ts`의 `hasOpenCodeWebfetch`) |
++| 코드가 부를 수 있는 것 | 웹 요청과 앱이 등록한 MCP의 도구. 셸·파일·하위 작업은 자동 수락이어도 거절한다 |
++| 서버 자신의 API | 누가 불러도 거절한다. 다른 대화에 글을 보내거나 그 대화를 지울 수 있다 |
++| 승인 | 요청마다 하나씩 묻고 카드에 그 코드를 함께 보인다. 자동 수락을 켜 두었으면 따른다 |
++| 거부 | 그 답변을 멈춘다. 거부한다고 답하면 코드가 이어서 돈다 |
++
+ 저장소 probe는 요청마다 좌표와 HEAD를 읽는다. snapshot의 status와 summary는 그 probe를 공유하며 누적 범위와 재시도의 끝점을 고정한다. 원격 URL은 매 요청 Git 설정 해석을 거쳐 읽으므로 전역 include·insteadOf 변경도 반영한다. 결과 계약은 [IPC Git 계약](../../IPC_CONTRACT.md#26-b-git-컴포저-브랜치-칩)을 따른다.
+ 
+ ---
+diff --git a/docs/arch/backend/standardization.md b/docs/arch/backend/standardization.md
+index a8c3199..9d498c6 100644
+--- a/docs/arch/backend/standardization.md
++++ b/docs/arch/backend/standardization.md
+@@ -6,7 +6,7 @@
+ 
+ > **상태**: 🛠 *§5.1 배포 계층 구현 완료 (스테이지 A, PR #47) · 잔여 표준(agents/commands 변환) 설계 대기* · hook 자산은 배포 대상이 아니다(ADR-014). 코드에 반영된 것은 **`sources/dist` 분리와 배포기**뿐이다 — 배포기의 실체는 [`features/extensions/claude/deployer.ts`](../../../app/src/agent/features/extensions/claude/deployer.ts) 의 `deploy()`/`DeployResult` 이고 `ExtensionDeployer` 는 그 모듈을 가리키는 **설계 이름**(코드에는 헤더 주석으로만 있다). `StandardConformance` 와 `migrate-sources` 는 **아직 구현체가 없다**(§5.3 · `:146` 주석과 같은 판정). 신규 배포 타입(`ExtensionDeployer`·`StandardConformance`)은 본 문서가 **정본(SSOT)** 이고, 런타임 타입(`PermissionBridge`·`RevertManager`·`HarnessEvent`·`SessionEvent`)은 [provider-runtime.md](./provider-runtime.md) 가 정본 — 본 문서는 *참조만* 한다(중복 정의 금지).
+ >
+-> **출처 신뢰 원칙**: 각 사실 옆에 `[검증]`(SDK 1차 출처/현재 코드 확인) / `[미확인]`(구현 전 실제 SDK 타입 확정 필요)을 표기한다. 두 SDK 는 설치돼 있다(`app/package.json` — claude 어댑터 활성, opencode 는 조사·계약 검증용) — `[미확인]` 은 OpenCode 런타임 배선 전 항목에 남는다.
++> **출처 신뢰 원칙**: 각 사실 옆에 `[검증]`(SDK 1차 출처/현재 코드 확인) / `[미확인]`(구현 전 실제 SDK 타입 확정 필요)을 표기한다. 두 하네스 모두 어댑터가 활성이다.
+ >
+ > **핵심 명제**: 이 앱은 "엔진 통합" 앱이 아니라, **엔진이 아니라 업계 표준(AGENTS.md·MCP·SKILL.md)을 1차 추상화 단위로 삼는** 앱이다. 새 엔진 편입은 "그 표준을 구현하는가?"라는 단일 질문으로 환원된다.
+ 
+@@ -72,17 +72,17 @@ class ClaudeEngine {
+   // 인증: API key | 로컬 바이너리 세션 | Bedrock/Vertex
+ }
+ class OpenCodeEngine {
+-  // SDK: createOpencode() / createOpencodeClient()
+-  // 이벤트: event.subscribe() SSE 스트림
+-  // 권한: 선택한 API 표면의 permission request → 응답 객체 (boolean body 아님)
+-  // 되돌리기: session.revert / session.unrevert
+-  // 인증: auth.set / 서버 config
++  // 클라이언트: @opencode/client (앱이 띄운 CLI 서버의 HTTP API)
++  // 이벤트: event.subscribe() 스트림
++  // 권한: permission.asked 이벤트 → permission.reply
++  // 되돌리기: session.revert (앱은 쓰지 않는다)
++  // 인증: 서버에 넘기는 엔진 설정
+ }
+ ```
+ 
+ 엔진별로 표현력이 다른 기능(Claude 의 권한 갱신, OpenCode 의 직접 파일·검색 API)은 정규화로 뭉개지 않고, 해당 엔진 클래스 안에 그대로 둔다. UI 는 capability 를 보고 없는 기능의 버튼을 숨긴다(provider-runtime.md §4 SessionCapability / §15 CapabilityProbe).
+ 
+-위 `OpenCodeEngine`은 미구현 설계 예시다. 설치 SDK의 import별 호출·SSE 전송·권한 reply 차이는 [SDK 해설](../../opencode-sdk-spec.md)에 있으며, SDK 설치만으로 Engine 배선이나 배포 정책을 채택하지 않는다.
++위 두 클래스는 설계의 이름이다. 코드에서는 `adapters/claude/`와 `adapters/opencode/`의 어댑터가 그 일을 한다. OpenCode의 API는 [해설](../../opencode-sdk-spec.md)에 있다.
+ 
+ > **현행 코드와의 관계**: `app/src/node/adapters/common/types.ts` 의 `SessionAdapter`(`isInstalled`·`install`·`describe`·`complete`·`sendMessage`·`classifyError`·`agentSpawnEnv`)는 **이미 존재하는 인터페이스**지만 현재 **claude 단일 구체** 구현뿐이다([adapters.md §1.1](./adapters.md)). 본 설계는 이를 부정하지 않는다 — `SessionAdapter` 는 세션 실행의 얇은 계약으로 두고, *엔진 전체*(인증·되돌리기·직접 API 등)를 묶는 범용 `BackendAdapter` 추출은 **3번째 엔진까지 미룬다**([adapters.md §1.9](./adapters.md) 새 백엔드 체크리스트와 연계).
+ 
+diff --git a/docs/arch/execution-model.md b/docs/arch/execution-model.md
+index 3b619c8..1335427 100644
+--- a/docs/arch/execution-model.md
++++ b/docs/arch/execution-model.md
+@@ -90,10 +90,10 @@ Orcinus orca 는 한 프로세스가 아니다. 창이 멈추지 않도록 **실
+ | 구역 | 금지 칸 / 패키지 (값 import 차단) |
+ |---|---|
+ | 셸(`main`) | `features/` · `adapters/` · `infra/db/`(Z1) · `better-sqlite3`(Z2) · `ALLOWED.e.shellUsable` 밖 `src/node/app/`(T1) |
+-| 에이전트 호스트(`agent`) | 앱 DB `infra/db/`(`infra/db/file-database.ts` 제외, Z3) · `app/data-host/`(Z4) · 설정·비밀 모듈 3종(Z5) · `better-sqlite3`(`file-database.ts` 제외) · `electron-store` |
+-| 데이터 호스트(`data`) | `app/agent-host/`(Z6) · 어댑터·서버 구현 6파일(Z7) · `infra/shell/shell-runner.ts`(Z8) · `child_process` · `node:child_process` · 두 하네스 SDK. `adapters/common/` 과 파일만 읽는 구성 읽기 모듈은 허용 |
++| 에이전트 호스트(`agent`) | 앱 DB `infra/db/`(Z3) · `app/data-host/`(Z4) · 설정·비밀 모듈 3종(Z5) · `better-sqlite3` · `electron-store` |
++| 데이터 호스트(`data`) | `app/agent-host/`(Z6) · 어댑터·서버 구현(Z7) · `infra/shell/shell-runner.ts`(Z8) · `child_process` · `node:child_process` · 두 하네스 SDK. `adapters/common/` 과 파일만 읽는 구성 읽기 모듈은 허용 |
+ 
+-- 에이전트 호스트의 범용 SQLite 열기(`app/src/node/infra/db/file-database.ts`)는 하네스가 자기 저장소를 SQLite 로 두는 경우(네이티브 이력 읽기)를 위한 것이다. 앱 DB 는 열지 않는다.
++- SQLite 는 데이터 호스트만 연다. OpenCode 의 대화는 그 DB 를 열지 않고 서버의 API 로 읽는다.
+ - 두 호스트가 나누는 것은 계약(`app/src/node/shared/peer-protocol.ts`)과 공용 호스트 인프라(`app/src/node/app/host-process.ts` · `app/src/node/app/host-runtime.ts` · `app/src/node/app/host-port-server.ts` · `app/src/node/app/host-shell-client.ts`)다. 서로의 조립 폴더는 타입으로만 import 한다.
+ - 배치 규칙 (m) 은 진입점 다섯에서 값 참조로 닿는 호스트들의 결합(단일 주체 → 그 자리 · node 쪽 둘 이상 → `src/node/` · 창 쪽 섞임 또는 창 쪽 타입 참조 → `src/shared/`)이 파일 위치와 같은지 본다. 진입점에서 닿지 않는 파일은 `ALLOWED.m.unreached` 에 `fork-extension`(→ `src/data/`) · `staged`(→ `src/agent/`) · `tooling`(→ `src/node/`) 중 하나로 등록해야 통과한다(fail-closed).
+ 
+diff --git a/docs/arch/frontend/layers.md b/docs/arch/frontend/layers.md
+index 9198377..c41d5f2 100644
+--- a/docs/arch/frontend/layers.md
++++ b/docs/arch/frontend/layers.md
+@@ -106,7 +106,7 @@ src/renderer/
+ 
+ 초안·첨부를 가진 input controller는 하네스별 컴포넌트 아래에서 다시 생성하지 않는다. 공통 부모와 입력 인스턴스는 유지하고 표현·controls·dock만 교체한다. 세션 store/reducer와 feature 간 데이터 전달은 기존 pages/app 조립 규칙을 따른다.
+ 
+-엔진의 공통 JSON 편집 폼과 OpenCode 신규 공급자 폼은 조립 진입점에서 선택한다. 저장은 공통 engine API를 사용하며 native 공급자 템플릿·필드 변환은 하네스별 구현이 제공한다. OpenCode 1.x 설정 형상은 `features/engine/harnesses/opencode/v1/`에 있다. 정규 IPC DTO만 소비하는 chat UI·엔진 폼 UI·로고는 API 버전에 종속시키지 않는다. Claude 설치·로그인 만료 안내는 backend feature의 Claude 구현이 소유한다.
++엔진의 공통 JSON 편집 폼과 OpenCode 신규 공급자 폼은 조립 진입점에서 선택한다. 저장은 공통 engine API를 사용하며 native 공급자 템플릿·필드 변환은 하네스별 구현이 제공한다. OpenCode 엔진 설정의 형상은 `features/engine/harnesses/opencode/`에 있다. 저장하는 형식은 1.x의 것이고 2.x의 서버가 그대로 읽는다. 화면은 API의 버전에 종속시키지 않는다. Claude 설치·로그인 만료 안내는 backend feature의 Claude 구현이 소유한다.
+ 
+ > PR #29 로 강제됨 (ESLint `eslint-plugin-boundaries` v6 `boundaries/dependencies` 규칙). 의존 방향: `app/` → `pages/` → `features/` → `shared/`. 위반 시 `npm run lint` 가 차단.
+ 
+diff --git a/docs/arch/frontend/rendering.md b/docs/arch/frontend/rendering.md
+index 5fe2144..bbb1b9f 100644
+--- a/docs/arch/frontend/rendering.md
++++ b/docs/arch/frontend/rendering.md
+@@ -12,7 +12,7 @@
+ 
+ OpenCode는 연속한 read/search/list만 탐색 그룹으로 묶고 셸·편집 전후의 순서를 유지한다. 파일 편집/쓰기는 파일명과 변경량을 한 줄로 표시하고 사용자가 펼친다. 탐색은 종류별 개수와 들여쓴 도구 목록을, 성공 웹 가져오기는 직접 링크를 표시한다. 완료 질문은 접을 수 있는 질문·답변으로 표시한다. 셸 출력은 명령과 결과를 복사할 수 있는 스크롤 패널, 파일 변경은 파일별 diff, 작업 행을 누르면 우측 하위 에이전트 상세를 연다. 실패·중단·거부·취소·미실행은 성공 완료와 구분한다. reasoning은 원본 이력에 보존하되 기본 transcript에서 숨기며, 라이브와 확정 텍스트는 Claude와 같은 공통 문단·코드·heading 활자와 OpenCode 색을 쓴다. transcript 배경은 두 하네스 모두 `bg-bg`다.
+ 
+-OpenCode native metadata는 `harnesses/opencode/toolPresentation.ts` 하나가 중립 view로 해석한다. 저장된 대화에는 1.x와 2.x의 도구 결과가 섞이므로 버전으로 나누지 않고 두 모양을 함께 읽으며, 화면 컴포넌트는 그 view만 본다. 엔진의 native 설정 편집은 해당 feature의 `harnesses/opencode/v1/`에 둔다.
++OpenCode native metadata는 `harnesses/opencode/toolPresentation.ts` 하나가 중립 view로 해석한다. 저장된 대화에는 1.x와 2.x의 도구 결과가 섞이므로 버전으로 나누지 않고 두 모양을 함께 읽으며, 화면 컴포넌트는 그 view만 본다. 엔진의 native 설정 편집은 해당 feature의 `harnesses/opencode/`에 둔다.
+ 
+ OpenCode는 하위 작업과 백그라운드 명령을 시작하자마자 도구의 결과를 보낼 수 있다. 그래서 백그라운드 기록이 있는 호출은 도구의 결과 대신 그 기록으로 상태와 출력을 보인다(`harnesses/opencode/activity.ts`) — 카드와 우측 패널이 같은 규칙을 쓴다. 시작했다는 결과 글은 모델에게 쓴 것이라 보이지 않는다. 우측 패널의 하위 작업 줄에는 그 작업만 멈추는 버튼이 있고, 멈추지 못하면 그 줄에 실패를 알린다. 백그라운드 명령에는 멈추는 버튼이 없다.
+ 
+diff --git a/docs/decisions/010-login-free-host-connection.md b/docs/decisions/010-login-free-host-connection.md
+index 5b70dea..6e2d66e 100644
+--- a/docs/decisions/010-login-free-host-connection.md
++++ b/docs/decisions/010-login-free-host-connection.md
+@@ -1,5 +1,7 @@
+ # ADR-010 — 로그인 프리 대상은 선택적으로 호스트 연결 상태를 갖고, 결과는 메모리에만 둔다
+ 
++> 일부 superseded by [ADR-032](032-opencode-2x.md) — 모델 목록은 `models` 명령이 아니라 서버의 API로 읽고, 1.x 판정은 2.x 판정이다. 같은 실행 파일과 같은 판정을 쓰는 것은 그대로다.
++
+ ## 문제
+ 
+ 폐쇄망 배포는 호스트 PC에 설치된 OpenCode의 연결 설정(사내 provider)을 그대로 Orca의 엔진&모델로
+diff --git a/docs/decisions/017-acp-agent-port.md b/docs/decisions/017-acp-agent-port.md
+index 7b44eb8..003951b 100644
+--- a/docs/decisions/017-acp-agent-port.md
++++ b/docs/decisions/017-acp-agent-port.md
+@@ -1,6 +1,6 @@
+ # ADR-017 — 어댑터 채널은 ACP v2 agent 포트로 입력·상태를 맡고, 세션 처리기는 그 갱신을 기록만 한다
+ 
+-- 상태: 채택 (일부 superseded by [ADR-030](030-acp-sdk-connect.md) — 결정 1 의 포트 묶음은 SDK 연결이, 결정 8 의 그림자 기록기는 삭제가 대신한다)
++- 상태: 채택 (일부 superseded by [ADR-030](030-acp-sdk-connect.md) — 결정 1 의 포트 묶음은 SDK 연결이, 결정 8 의 그림자 기록기는 삭제가 대신한다. OpenCode 의 결정 2 의 경로 · 5 의 철회 금지 · 10 의 신호는 [ADR-032](032-opencode-2x.md))
+ - 날짜: 2026-12-11
+ - 근거 handoff: [0347](../handoff/0347-acp-agent-port/plan.md) · 하네스 대응 분할 [0348](../handoff/0348-opencode-acp-port/plan.md)
+ - 계약: `app/src/agent/adapters/common/acp-port.ts`(포트·확장 키·오류 코드) · 수명 기계 `app/src/agent/adapters/common/acp-lifecycle.ts` · Claude 대응 `app/src/agent/adapters/claude/acp-signals.ts` · 그림자 기록기 `app/src/agent/features/sessions/acp-shadow.ts`
+diff --git a/docs/decisions/019-acp-content-updates.md b/docs/decisions/019-acp-content-updates.md
+index 8a0ce50..eb600c4 100644
+--- a/docs/decisions/019-acp-content-updates.md
++++ b/docs/decisions/019-acp-content-updates.md
+@@ -1,6 +1,6 @@
+ # ADR-019 — 대화 내용과 확장을 ACP v2 내용 갱신으로 보고
+ 
+-- 상태: 수락 (창·영속 전환은 [ADR-027](027-session-events-storage.md) · [ADR-028](028-session-events-screen.md). 결정 5 의 그림자 기록기는 superseded by [ADR-030](030-acp-sdk-connect.md))
++- 상태: 수락 (창·영속 전환은 [ADR-027](027-session-events-storage.md) · [ADR-028](028-session-events-screen.md). 결정 5 의 그림자 기록기는 superseded by [ADR-030](030-acp-sdk-connect.md). `opencode/v1` 의 구현은 superseded by [ADR-032](032-opencode-2x.md))
+ - 관련 문서: [통합 설계](../handoff/0351-acp-content-updates/design.md) · [구현 계획](../handoff/0351-acp-content-updates/plan.md)
+ - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md) · [ADR-017](017-acp-agent-port.md) · [ADR-018](018-acp-session-processor.md)
+ 
+diff --git a/docs/decisions/021-acp-prompt-submission.md b/docs/decisions/021-acp-prompt-submission.md
+index 7c8900d..9e0378e 100644
+--- a/docs/decisions/021-acp-prompt-submission.md
++++ b/docs/decisions/021-acp-prompt-submission.md
+@@ -1,6 +1,6 @@
+ # ADR-021 — 모든 Orcinus orca 입력을 ACP v2 `session/prompt` 로 제출한다
+ 
+-- 상태: 수락 (공통 prompt 모듈·처리기·두 어댑터 전환 완료, 삽입 확정은 후속 0354, 옛 길 삭제·하네스 입력 기록은 후속 H5)
++- 상태: 수락 (공통 prompt 모듈·처리기·두 어댑터 전환 완료, 삽입 확정은 후속 0354, 옛 길 삭제·하네스 입력 기록은 후속 H5. 결정 2 의 OpenCode 경로와 결정 4 의 `noReply` · 철회 금지는 superseded by [ADR-032](032-opencode-2x.md))
+ - 관련 문서: [통합 설계](../handoff/0351-acp-content-updates/design.md) · [구현 계획](../handoff/0353-acp-prompt-submission/plan.md)
+ - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md) · [ADR-017](017-acp-agent-port.md) · [ADR-018](018-acp-session-processor.md) · [ADR-020](020-acp-config-options.md)
+ 
+diff --git a/docs/decisions/024-acp-background-updates.md b/docs/decisions/024-acp-background-updates.md
+index 028e2ed..5c392ae 100644
+--- a/docs/decisions/024-acp-background-updates.md
++++ b/docs/decisions/024-acp-background-updates.md
+@@ -1,6 +1,6 @@
+ # ADR-024 — 백그라운드 작업을 ACP v2 터미널·하위 세션·합성 도구 호출과 `state_update.background` 목록으로 낸다
+ 
+-- 상태: 수락 (공용 대응·수명 기계·두 어댑터 채널 그림자 배선 완료, 터미널 출력 스트리밍·중지 경로는 후속)
++- 상태: 수락 (공용 대응·수명 기계·두 어댑터 채널 그림자 배선 완료, 터미널 출력 스트리밍·중지 경로는 후속. 결정 3 의 OpenCode 신호는 superseded by [ADR-032](032-opencode-2x.md))
+ - 관련 문서: [통합 설계](../handoff/0351-acp-content-updates/design.md) · [구현 계획](../handoff/0356-acp-background-updates/plan.md)
+ - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md) · [ADR-017](017-acp-agent-port.md) · [ADR-019](019-acp-content-updates.md)
+ 
+diff --git a/docs/decisions/025-acp-background-control.md b/docs/decisions/025-acp-background-control.md
+index 53b030b..ec3350e 100644
+--- a/docs/decisions/025-acp-background-control.md
++++ b/docs/decisions/025-acp-background-control.md
+@@ -1,6 +1,6 @@
+ # ADR-025 — 백그라운드 작업 중지와 백그라운드로 보내기를 ACP v2 요청·확장 요청으로 전환한다
+ 
+-- 상태: 수락 (공용 값·포트·대응 cancel 능력·처리기 대상 색인·처리기 제어·Claude 포트 구현 완료, 지금 길 어댑터 정리와 화면 쪽 확정 대기 전환은 H5)
++- 상태: 수락 (공용 값·포트·대응 cancel 능력·처리기 대상 색인·처리기 제어·Claude 포트 구현 완료, 지금 길 어댑터 정리와 화면 쪽 확정 대기 전환은 H5. OpenCode 의 개별 중단을 두지 않은 것은 superseded by [ADR-032](032-opencode-2x.md))
+ - 관련 문서: [통합 설계](../handoff/0351-acp-content-updates/design.md) · [구현 계획](../handoff/0357-acp-background-control/plan.md)
+ - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md) · [ADR-017](017-acp-agent-port.md) · [ADR-024](024-acp-background-updates.md)
+ 
+diff --git a/docs/decisions/032-opencode-2x.md b/docs/decisions/032-opencode-2x.md
+new file mode 100644
+index 0000000..eb464a9
+--- /dev/null
++++ b/docs/decisions/032-opencode-2x.md
+@@ -0,0 +1,58 @@
++# ADR-032 — OpenCode는 2.x만 지원하고, 앱이 띄운 서버의 API만 쓴다
++
++- 상태: 수락
++- 날짜: 2026-12-31
++- 관련 문서: [상위 계획](../handoff/0369-opencode-v2-replacement/plan.md) · [전환](../handoff/0377-opencode-v2-switch/plan.md) · [API 해설](../opencode-sdk-spec.md)
++
++## 문제
++
++- OpenCode 2.x는 서버의 API · 이벤트 · 저장 형식이 1.x와 다르다. 1.x의 SDK로는 2.x에 붙지 못한다.
++- 1.x에서는 서버가 하지 않는 일을 앱이 대신했다. DB 파일을 직접 읽고, MCP마다 연결을 재며 기다리고, 설정이 바뀌면 새 대화부터 적용했다.
++- 2.x는 승인 규칙을 설정 문서에서 읽는다. 받은 저장소의 `opencode.json`이나 답변 중인 모델이 그 파일을 고쳐 승인을 끌 수 있다.
++
++## 결정
++
++1. **2.x만 지원한다.** 두 버전을 함께 두거나 고르게 하지 않는다. 쓸 수 없는 CLI면 서버를 띄우지 않고, 까닭과 할 일을 화면에 함께 보인다.
++2. **서버는 앱이 끝날 때까지 둔다.** 쉬는 폴더만 닫는다. 앱이 끝나면 돌던 답변과 명령을 먼저 멈추고 서버를 끝낸다.
++3. **서버의 API로만 읽고 쓴다.** OpenCode의 DB 파일은 열지 않고 사용자의 설정 파일은 고치지 않는다. 그래서 SQLite를 여는 코드는 데이터 호스트에만 있다.
++4. **승인 정책은 두 곳에 둔다.** 앱 데이터 폴더의 파일과 서버에 넘기는 설정이다. 질문을 보내기 전에 정책이 듣는지 보고, 듣지 않으면 보내지 않는다. 답은 늘 이번 한 번만 허용한다.
++5. **MCP는 앱이 꺼진 채로 모두 등록하고 켠 것만 연결을 시작한다.** 기다리는 일은 서버가 한다.
++6. **이벤트가 끊기면 이어 붙인다.** 다시 이은 뒤 서버의 상태를 읽어 맞추고, 그래도 안 될 때만 실패로 끝낸다.
++7. **코드 실행은 웹 페이지를 읽는 도구가 없는 버전에서만 켠다.** 코드가 부를 수 있는 것은 웹 요청과 앱이 등록한 MCP뿐이고, 부를 때마다 묻는다.
++
++### 바뀐 앞 결정
++
++| 앞 결정 | 지금 |
++|---|---|
++| 0262 D-015 — 2.x를 지원하지 않는다 | 2.x만 지원한다 |
++| 0262 D-035 · 0265 D12 — DB를 직접 읽고 그 안의 위치를 커서로 쓴다 | 서버의 API로 읽고, 바뀐 시각을 커서로 쓴다 |
++| 0265 D01 · D07 — 저장 자리가 다르면 막는다 | 다른 자리로 확인될 때만 막는다. 자리를 모르기만 하면 막지 않는다 |
++| 0274 D11 — 이벤트가 끊기면 실패로 끝낸다 | 이어 붙인다 |
++| 0282 D-016 · D-020 — 바뀐 설정은 새 대화부터 | 바로 적용한다 |
++| 0282 D-024 — 앱에서 정한 것은 터미널에 영향을 주지 않는다 | 대화마다 다른 지시문은 답변하는 동안 대화에 있다. 앱이 비정상 종료하면 다시 켤 때까지 남는다 |
++| 0289 D03 · D21 — 쉬는 폴더 90초, 마지막 폴더와 함께 서버도 끈다 | 60초이고 서버는 남긴다. 4개 상한과 `share` · 스냅숏을 끄는 것은 같다 |
++| 0289 D26 — MCP를 앱이 연결하고 기다린다 | 앱은 등록하고 시작만 한다 |
++| 0289 D28 — 해제와 정의 변경은 답변이 끝난 뒤 | 설정 파일의 것만 앱이 바로 다시 등록한다. 앱에서 끈 것과 관리 MCP의 정의는 답변이 끝난 뒤다 |
++| 0291 D-007 — 호스트의 모델 목록은 `models` 명령으로 읽는다 | 서버의 목록으로 읽는다 |
++| 0292 D-015 — `missing` · `failed`만 다시 확인한다 | 쓸 수 없으면 까닭과 상관없이, 앱으로 돌아왔을 때 실행 파일이 바뀌었으면 다시 확인한다 |
++| 0348 D-005 — 실제 CLI 시험은 사용자 PC에서 돌린다 | CI에서도 돌린다 |
++| ADR-017 결정 5 · ADR-021 결정 4 — 넘긴 입력은 거두지 않는다 | 답변에 들어가기 전이면 서버에서 빼 돌려준다 |
++| ADR-017 결정 10 · ADR-021 결정 4 · ADR-024 결정 3 — 1.x의 신호 | 2.x의 이벤트 |
++| ADR-025 결정 2 — 하나씩 멈추는 것은 Claude만 | 하위 작업도 하나씩 멈춘다. 백그라운드 명령은 읽기 전용이다(0263 D-03) |
++
++원본이 지워진 대화를 새 ID로 잇는 것(ADR-009)은 그대로다. 2.x는 ID를 정할 수 있지만 지워진 ID를 다시 쓰지 않는다.
++
++## 포기한 것
++
++- **두 버전을 함께 지원하기**: 채널 · 이력 · 목록을 두 벌로 만들고 두 벌을 시험해야 한다.
++- **OpenCode CLI와 함께 쓰기**: 앱이 답변하는 동안 터미널에서 OpenCode를 켜면 같은 명령이 한 번 더 실행된다. 막으려면 다른 서버를 찾아 멈추는 장치가 있어야 한다. 한계는 [릴리스 가이드](../guides/release-operations.md)에 적었다.
++- **되돌리기**: 2.x에서 이어 쓴 내용은 1.x로 돌아가지 않는다.
++- **`always`로 답하기**: OpenCode의 저장된 규칙이 되어 터미널에도 남는다. "이 세션 동안 허용"은 앱이 기억한다.
++
++## invariant
++
++- `@opencode/client`는 `app/src/agent/adapters/opencode/v2/`만 import하고, 1.x의 SDK는 아무도 import하지 않는다 — `app/scripts/harness-boundary.mjs`의 `harness/sdk-version`.
++- 버전 폴더 밖에서 버전을 고르는 곳은 `app/src/agent/adapters/opencode/index.ts` 하나다 — 같은 검사의 `harness/version-boundary`.
++- SQLite는 데이터 호스트만 연다 — `app/scripts/check-ui-thread.mjs` 규칙 (k).
++- 승인 정책이 듣지 않는 동안에는 질문이 모델에 닿지 않는다 — `app/scripts/e2e/opencode-v2-permission.cli.integration.test.ts`.
++- 앱을 정상으로 끝내면 서버와 그 아래의 명령이 남지 않는다 — `app/scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts`.
+diff --git a/docs/decisions/README.md b/docs/decisions/README.md
+index a05308b..bc9b419 100644
+--- a/docs/decisions/README.md
++++ b/docs/decisions/README.md
+@@ -57,6 +57,7 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제
+ | [028](028-session-events-screen.md) | 창 채팅 통지(`oo:chat:event`)의 페이로드는 세션 이벤트(`SessionEvent`)이고 화면은 ACP 상태 갱신(`running`/`idle`)·삽입(`prompt.accepted`)·구간 id(`com.orcinus-orca/segment`)를 직접 읽는다(진행 표시의 시작은 031 이 대체) | `app/src/shared/session-events.ts` · `app/src/agent/adapters/common/acp-lifecycle.ts` · `app/src/agent/app/agent-host/persistence-sender.ts` · `app/src/renderer/src/features/chat/store/chatStore.ts` · `app/src/renderer/src/features/chat/reducer/chatReducer.ts` · `handoff/0360-session-events-screen/plan.md` |
+ | [030](030-acp-sdk-connect.md) | 어댑터 채널은 ACP SDK `agent()` 앱이고 세션 처리기는 채널마다 `client()` 앱으로 연결한다 — 내리기 · 중단 · 오류 · 승인이 이 연결로 오간다 | `app/src/agent/adapters/common/acp-agent-app.ts` · `app/src/agent/features/sessions/acp-channel.ts` · `app/scripts/policy/acp-sdk-connect.test.ts` · `handoff/0366-acp-sdk-connect/plan.md` |
+ | [031](031-send-progress.md) | 진행 표시는 보낸 순간 켜지고, 무엇이 끄는지는 보낸 입력의 단계(`SendStage`)가 정한다 | `app/src/renderer/src/features/chat/lib/sessionEventState.ts` · `app/src/renderer/src/features/chat/reducer/chatReducer.ts` · `app/scripts/e2e/send-progress.test.ts` · `handoff/0367-screen-regression-restore/plan.md` |
++| [032](032-opencode-2x.md) | OpenCode는 2.x만 지원하고, 앱이 띄운 서버의 API만 쓴다 | `app/src/agent/adapters/opencode/v2/` · `opencode-sdk-spec.md` · `handoff/0369-opencode-v2-replacement/plan.md` |
+ | [033](033-claude-mcp-wait.md) | Claude의 MCP는 CLI 대신 앱이 기다린다 — 한 질문에 합쳐 2초, 늦는 것은 다시 기다리지 않는다 | `app/src/agent/adapters/claude/mcp-input.ts` · `app/src/agent/adapters/claude/mcp-saved-off.ts` · `handoff/0376-claude-mcp-wait/plan.md` |
+ 
+ ## 새 ADR 을 쓸 때
+diff --git a/docs/guides/closed-network-extensions.md b/docs/guides/closed-network-extensions.md
+index 9fdbd6a..3abe6b6 100644
+--- a/docs/guides/closed-network-extensions.md
++++ b/docs/guides/closed-network-extensions.md
+@@ -1052,7 +1052,7 @@ return [
+   실행 cache·세션이 재생성되지 않는다.
+ - 연결 로직은 부팅마다 다시 실행된다. 폐쇄망 환경값(프록시·`OPENCODE_DISABLE_MODELS_FETCH` 등)은
+   `listModels`의 `env`로 넘긴다.
+-- 설치 판정은 OpenCode 서버 시작 조건과 같다 — 1.x가 아니거나 실행 파일이 없으면 모델 목록도 실패한다.
++- 설치 판정은 OpenCode 서버 시작 조건과 같다 — 2.4.6 이상인 2.x가 아니거나 실행 파일이 없으면 모델 목록도 실패한다.
+ 
+ ### POP3 Mail Plugin 레시피
+ 
+diff --git a/docs/guides/release-operations.md b/docs/guides/release-operations.md
+index 5ac0d9d..0686a53 100644
+--- a/docs/guides/release-operations.md
++++ b/docs/guides/release-operations.md
+@@ -100,6 +100,53 @@ Orcinus orca 의 사내용 릴리스 절차 정본. 파이프라인 구성은 
+ > **자동 제거는 하지 않는다** (0225 D-013). NSIS 커스텀 언인스톨 스크립트로 남의 제품 GUID 를
+ > 지우는 경로는 되돌리기 어렵고, 같은 이름의 다른 Orca 제품을 지울 위험이 있다.
+ 
++## OpenCode 2.x로 바꾼 버전
++
++이 버전부터 앱은 OpenCode CLI 2.4.6 이상만 쓴다([ADR-032](../decisions/032-opencode-2x.md)). 1.x만 있는 PC에서는 2.x를 설치할 때까지 OpenCode로 질문할 수 없고, 화면에 까닭과 할 일이 보인다. Claude 대화는 그대로다.
++
++### 배포 전 실기
++
++자동 시험은 모의 모델과 GitHub의 Windows 러너로 돌았다. 아래는 사용자의 PC와 실제 모델에서만 볼 수 있어, 태그를 push하기 전에 설치본으로 확인한다.
++
++- [ ] CLI가 1.x인 PC에서 까닭과 할 일이 보이고, 안내대로 2.x를 설치한 뒤 앱으로 돌아오면 바로 쓸 수 있다.
++- [ ] 실제로 쓰던 1.x 대화를 열어 이어 묻는다.
++- [ ] 평소 쓰는 MCP와 사내 게이트웨이로 질문한다. 스트리밍 · 오류 문구 · 문맥 사용량 · 압축을 본다.
++- [ ] 명령 실행을 승인하고, 거부하고, 도는 중에 멈춘다. 하위 작업은 오른쪽 패널에서 하나만 멈춘다.
++- [ ] CLI가 2.7.0 이상이면 웹 페이지를 읽어 달라고 한다. 주소마다 승인을 묻고 읽는다.
++- [ ] 명령이 도는 중에 앱을 끝내고, 다시 켜서 같은 대화를 잇는다. 작업 관리자에 OpenCode와 그 명령이 남지 않는다.
++- [ ] 답변 중에 Windows에서 로그아웃한다. 다시 로그인해 앱을 켜고 그 대화에 질문하면 새 질문에만 답한다.
++
++### 릴리스 노트
++
++**사용자가 할 일**
++
++| 할 일 | 적을 말 |
++|---|---|
++| CLI를 2.x로 | npm으로 1.x를 설치했다면 `npm uninstall -g opencode-ai`를 먼저 실행하고 `npm i -g @opencode/cli`로 설치한다. 1.x가 남아 있으면 설치가 `EEXIST`로 실패한다. 앱은 켜 둔 채로 바꿔도 된다 |
++| 터미널도 2.x로 | 하네스 설정에 실행 파일을 따로 지정했다면 터미널의 OpenCode도 2.x로 바꾼다. 2.x가 먼저 만든 데이터 파일로는 1.x가 실행되지 않는다 |
++| 되돌릴 수 있게 | 업데이트하기 전에 `%APPDATA%/orcinus-orca/orcinus-orca.db`를 복사해 둔다. 1.x를 쓰는 앱으로 되돌리면, 1.x에서 시작해 2.x로 이어 쓴 대화는 그 대화를 여는 순간 이어 쓴 부분이 앱의 보관본에서도 사라진다 |
++
++**알려진 한계**
++
++| 하지 말 것 | 일어나는 일 |
++|---|---|
++| 앱이 답변하는 동안 같은 PC에서 OpenCode CLI를 켜지 않는다 | 터미널의 OpenCode가 같은 명령을 한 번 더 실행한다 |
++| 앱이 답변 중에 비정상으로 끝났으면(강제 종료 · 충돌 · 정전) 터미널보다 앱을 먼저 켜고, 그 대화에 다음 질문을 보낸다 | 터미널을 먼저 켜면 끊긴 답변이 승인 없이 이어 실행된다. 대화를 열어 보기만 해서는 막히지 않는다 |
++
++**달라지는 것**
++
++| 자리 | 적을 말 |
++|---|---|
++| 처음 켤 때 | OpenCode 2.x가 1.x의 대화를 옮긴다. 대화가 많으면 첫 질문이 늦을 수 있다. 한 번 옮긴 뒤 1.x에서 더 쓴 내용은 다시 옮겨지지 않는다 |
++| 옮긴 대화 | 요약한 자리에는 경계선이 보인다. 1.x에서 나눈 뒤 앱에서 다시 열지 않은 대화는 요약한 글과, 하위 작업을 맡긴 명령(`subtask`)의 질문 · 답이 보이지 않는다 |
++| 설정 | 새 대화를 시작하지 않아도 바로 적용된다. 저장소 밖의 위 폴더에 있는 `opencode.json`도 적용된다. `OPENCODE_CONFIG_DIR`을 두면 전역 폴더 대신 그 폴더만 읽는다 |
++| 프로젝트에서 끈 MCP | `enabled: false`만 적으면 전역 MCP가 꺼지지 않는다. 그 MCP의 정의를 함께 적거나 앱에서 끈다 |
++| 늦게 실패한 MCP | 질문마다 다시 연결하지 않는다. `@`로 지정하거나 새로 고친다 |
++| 플러그인 | OpenCode 2.x는 1.x 플러그인을 실행하지 않는다. 확장 화면에 이전이 필요하다고 보인다. 설정에 적은 플러그인의 경로는 파일이 아니라 폴더여야 한다 |
++| 하위 작업 | 오른쪽 패널에서 하나씩 멈춘다. 입력란의 멈춤은 답변만 멈춘다. 터미널에서 나눈 대화의 하위 작업 글은 패널에 보이지 않는다 |
++| 웹 페이지 읽기 | OpenCode 2.7.0부터 모델이 짧은 코드로 읽는다. 주소마다 승인을 묻는 것은 같다. `webfetch`에 적은 금지는 코드에도 적용되지만, 주소를 골라 막는 것은 카드에 보이는 주소만 본다. 모두 막으려면 `webfetch`를 통째로 금지한다 |
++| Claude의 MCP | Claude 대화는 MCP가 연결되길 합쳐 2초까지만 기다리고, 늦게 연결된 것은 답변 도중에도 쓴다. 꼭 써야 하면 `@`로 지정한다. 나중에 실패한 것은 `@`로 지정하거나 껐다 켠다(0376을 함께 배포할 때만 적는다) |
++
+ ## 롤백 절차
+ 
+ 원칙: **롤백보다 수정 patch 버전 전진 배포를 권장** (예: v0.1.1 문제 → v0.1.2 로 수정 배포). 전진 배포가 불가능할 때만 아래를 사용한다.
+@@ -114,6 +161,8 @@ Orcinus orca 의 사내용 릴리스 절차 정본. 파이프라인 구성은 
+ 
+ ### 클라이언트측 (개별 머신 복구)
+ 
++OpenCode 1.x를 쓰던 버전으로 되돌릴 때는 먼저 앱의 DB를 복사한다([까닭](#opencode-2x로-바꾼-버전)).
++
+ 새 버전에서 DB 마이그레이션이 실행됐다면 구버전 앱은 부팅 시 `DB_SCHEMA_TOO_NEW` 로 **의도적으로 기동 거부**한다 (`migrate.ts` 다운그레이드 가드). 순서:
+ 
+ 1. 앱 종료 → 제어판/설정에서 Orcinus orca 제거 (사용자 데이터 `%APPDATA%/orcinus-orca` 는 유지됨).
+diff --git a/docs/opencode-sdk-spec.md b/docs/opencode-sdk-spec.md
+index 5b3bbf2..5d563d9 100644
+--- a/docs/opencode-sdk-spec.md
++++ b/docs/opencode-sdk-spec.md
+@@ -1,402 +1,207 @@
+-# OpenCode SDK 사양과 배포 코드 분석
++# OpenCode 2.x 클라이언트와 서버 API
+ 
+-## 1. 조사 기준과 채택 상태
++앱이 쓰는 `@opencode/client`와 OpenCode 2.x 서버의 API를 적는다. 실행 구조는 [어댑터 문서](arch/backend/adapters.md)가, 결정의 이유는 [ADR-032](decisions/032-opencode-2x.md)가 정본이다.
+ 
+-**분석·설치 버전은 @opencode-ai/sdk 1.18.27이다.** 2026-09-03 KST 설치 직전 npm의
+-version/dist-tags.latest를 조회한 뒤 app dependencies에 범위 연산자 없이 고정했다.
+-package.json, package-lock.json, 설치본 package.json과 npm ls 결과가 같은 버전이다.
+-이 날짜 이후의 latest를 뜻하지 않는다.
++## 1. 조사 기준과 채택 상태
+ 
+-Orcinus orca는 `OpenCodeAdapter`와 소유 로컬 서버를 등록하며 `/v2/client`의 legacy 호환 API를 사용한다. native `/api/...`와 혼용하지 않는다. 설치 SDK의 주입 fetch 계약·SSE fixture를 실행하며, CLI 버전 호환성은 실제 health/catalog 검증과 별도로 기록한다. 실행 구조와 제한은 [어댑터 문서](arch/backend/adapters.md)가 정본이다.
++- 클라이언트의 버전은 `app/package.json`의 `@opencode/client`가 정본이다. 범위 연산자 없이 고정하고, 번들에 묶여 들어가므로 `devDependencies`에 둔다.
++- 지원하는 CLI의 가장 낮은 버전은 `adapters/opencode/v2/cli.ts`의 `MINIMUM_OPENCODE_VERSION`이다.
++- 1.x의 SDK(`@opencode-ai/sdk`)는 쓰지 않는다. 1.x의 원문은 [원문 미러](spec/opencode/INDEX.md)에 남아 있다.
+ 
+-| 증거 수준 | 이 문서에서 뜻하는 것 |
+-| --- | --- |
+-| 배포 타입 | 설치된 dist의 .d.ts가 선언한 shape·주석. 서버가 실제 준수한다는 보장은 아님 |
+-| 배포 구현 | 설치된 .js의 요청 직렬화·오류·SSE·프로세스 처리 |
+-| fixture 관측 | 실제 공개 SDK에 메모리 내 HTTP/SSE를 주입한 결과. 서버·Electron 실기 아님 |
+-| 원문 | 공식 sdk/server 문서의 버전 고정 사본. 배포 코드와 다르면 차이를 명시 |
+-| 후속 검증 | 실제 지원 server, Electron net.fetch, 인증, 취소·복원, 모델 동작에 필요한 검증 |
++| 증거 | 뜻 |
++|---|---|
++| 배포 타입 | 설치된 패키지의 `dist/promise/generated/types.d.ts`. 서버가 그대로 답한다는 보장은 아니다 |
++| 배포 구현 | 같은 패키지의 JS — 요청 · 오류 · 이벤트를 읽는 방법 |
++| 실측 | 실제 CLI와 이 PC의 모의 모델 · 모의 MCP로 잰 것. 시험은 `app/scripts/e2e/opencode-v2-*.cli.integration.test.ts` |
+ 
+-설치 재현 명령은 app 디렉토리에서 다음과 같다. CI/재현에는 lockfile을 사용하는 npm ci가 기준이다.
++실제 CLI 시험은 `app` 폴더에서 `node scripts/opencode-cli.mjs <시험 파일>`로 돌린다. 가장 낮은 버전과 고정한 버전의 CLI를 받아 두 버전 모두로 돌린다.
+ 
+-~~~powershell
+-npm.cmd view @opencode-ai/sdk version dist-tags.latest dist.integrity dist.tarball --json
+-npm.cmd install --save-exact @opencode-ai/sdk@1.18.27
+-npm.cmd ls @opencode-ai/sdk --depth=0
+-~~~
++## 2. 패키지 구조와 API 표면
+ 
+-배포 tarball은 [npm 1.18.27](https://registry.npmjs.org/@opencode-ai/sdk/-/sdk-1.18.27.tgz)이며
+-lockfile integrity는 다음 값이다.
++| 진입점 | 앱에서 |
++|---|---|
++| `@opencode/client` | 쓴다. `OpenCode.make(options)`와 타입 |
++| `@opencode/client/effect` · `/solid` · `/service` · `/mcp` | 쓰지 않는다 |
+ 
+-~~~text
+-sha512-VTfAB9SWaGiMtI2L9rf2xl+0fTYDMHB2pHYKCquWG5OIX3rHvth9oM915d9Z38IuPZUZkmdNMVz2iAdxG4IR+A==
+-~~~
++`@opencode/client`는 `adapters/opencode/v2/`만 import할 수 있고(ESLint `harness/sdk-version`), 지금은 `client.ts` 하나가 쓴다. 다른 파일은 여기서 내보낸 `OpenCodeClient` · `OpenCodeEvent` 타입만 쓴다.
+ 
+-직접 전이 의존성은 cross-spawn 7.0.6이다. 패키지는 ESM이며 CLI 바이너리를 제공하지 않는다.
+-원문·태그·SHA256·MIT 라이선스는 [원문 미러 INDEX](spec/opencode/INDEX.md)에 별도로 보존한다.
++앱이 부르는 API는 다음과 같다.
+ 
+-## 2. 패키지 구조와 API 표면
++| 묶음 | 메서드 |
++|---|---|
++| 서버 · 설정 | `server.info` · `config.get` |
++| 대화 | `session.create` · `get` · `remove` · `active` · `switchAgent` · `switchModel` · `prompt` · `command` · `synthetic` · `interrupt` · `generate` |
++| 기다리는 입력 | `session.inbox.list` · `session.inbox.cancel` |
++| 이력 | `message.list` · `experimental.migration.v1.status` |
++| 승인 · 질문 | `permission.list` · `permission.reply` · `session.form.list` · `reply` · `cancel` |
++| 목록 | `agent.list` · `command.list` · `skill.list` · `plugin.list` · `model.list` · `model.default` |
++| MCP | `mcp.list` · `add` · `remove` · `disconnect` · `experimental.mcp.connect` |
++| 백그라운드 | `experimental.job.list` · `experimental.job.cancel` · `shell.output` |
++| 대화의 지시문 | `experimental.session.instructions.entry.put` · `remove` |
++| 이벤트 | `event.subscribe` |
+ 
+-설치본의 exports는 root, /client, /server, /v2, /v2/client, /v2/gen/client, /v2/server,
+-/v2/types다. 소스 저장소의 src 기반 package manifest와 배포본의 dist 기반 exports를
+-혼동하지 않는다. 아래에서 SDK는 @opencode-ai/sdk를 줄여 쓴 것이다.
+-
+-| 표면 | public import | 호출 모양 | endpoint / event |
+-| --- | --- | --- | --- |
+-| root legacy | SDK 또는 SDK/client | client.session.prompt({ path: { id }, body: { parts } }) | /session/{id}/message, /event의 type/properties |
+-| v2 import의 legacy | SDK/v2 또는 SDK/v2/client | client.session.prompt({ sessionID, parts }) | 같은 legacy /session/{sessionID}/message, /event의 type/properties |
+-| v2 import의 native | SDK/v2 또는 SDK/v2/client의 **client.v2** | client.v2.session.prompt({ sessionID, prompt: { text } }) | /api/session/{sessionID}/prompt, /api/event의 type/data |
+-
+-**root client에는 client.v2가 없다.** /v2 import만으로 native endpoint를 사용하는 것도
+-아니다. 같은 패키지 버전이어도 root와 v2 generated code는 별도이며, v2 client는 legacy와
+-native namespace를 함께 노출한다.
+-
+-| 설치본 경로 — app/node_modules/@opencode-ai/sdk/ 기준 | 역할 |
+-| --- | --- |
+-| dist/index.js, dist/v2/index.js | createOpencode: server와 client를 함께 생성 |
+-| dist/client.js, dist/v2/client.js | client factory, directory/workspace 처리, 오류 interceptor |
+-| dist/gen/sdk.gen.js + types.gen.d.ts | root 메서드의 endpoint·직렬화 및 타입 |
+-| dist/v2/gen/sdk.gen.js + types.gen.d.ts | v2 import의 legacy/native 메서드와 타입 |
+-| dist/gen/client/client.gen.js, dist/v2/gen/client/client.gen.js | REST 요청·응답 envelope·HTTP 오류 |
+-| dist/gen/core/serverSentEvents.gen.js, dist/v2/gen/core/serverSentEvents.gen.js | 실제 SSE parser·retry·fetch 선택 |
+-| dist/server.js, dist/v2/server.js, dist/process.js | 외부 opencode 실행·시작 대기·종료 |
+-| dist/error-interceptor.js | throwOnError일 때 HTTP 오류를 Error/cause로 변환 |
+-
+-동일 태그의 [SDK 소스 디렉토리](https://github.com/anomalyco/opencode/tree/v1.18.27/packages/sdk/js/src)는
+-상류 참고점이다. 이 문서의 세부 계약 판정은 npm에 **실제로 배포된 파일**을 우선한다.
++`experimental` 아래의 API는 버전이 오르면 바뀔 수 있다. 클라이언트의 버전을 올릴 때 먼저 본다.
+ 
+ ## 3. 호출·응답·오류 계약
+ 
+-### 3.1 표면별 요청
+-
+-아래는 [실행 가능한 계약 테스트](../app/src/node/adapters/opencode/v1/sdk.test.ts)의 호출
+-형태를 축약한 것이다. 테스트는 fake fetch를 사용한다. 실제 앱에 baseUrl만 넣어 실행하라는
+-예제가 아니며, Electron에서는 §6의 transport 검증이 선행돼야 한다.
+-
+-~~~ts
+-import { createOpencodeClient as createRootClient } from '@opencode-ai/sdk'
+-import { createOpencodeClient as createV2Client } from '@opencode-ai/sdk/v2'
+-
+-// fetch 인수는 테스트의 메모리 전용 transport다.
+-const root = createRootClient({ baseUrl, fetch: fixtureFetch })
+-await root.session.prompt({
+-  path: { id: 'session-1' },
+-  body: { agent: 'build', parts: [{ type: 'text', text: 'Hello' }] }
+-})
+-
+-const v2 = createV2Client({ baseUrl, fetch: fixtureFetch })
+-await v2.session.prompt({
+-  sessionID: 'session-1',
+-  agent: 'build',
+-  parts: [{ type: 'text', text: 'Hello' }]
+-})
+-await v2.v2.session.prompt({
+-  sessionID: 'session-1',
+-  id: 'input-1',
+-  prompt: { text: 'Hello' },
+-  delivery: 'queue',
+-  resume: false
+-})
+-~~~
+-
+-세 호출은 서로 대체 가능한 함수 시그니처가 아니다. native의 V2SessionPromptData.body는
+-prompt를 필수로 선언하지만 generated flattened 메서드는 prompt?로 더 느슨하다. 호출자는
+-wire 타입에 맞춰 prompt를 제공해야 한다.
+-
+-예제의 resume: false는 입장 수락 직렬화를 관측하기 위한 값이다. d.ts는 이 값이 false이면
+-agent-loop 실행을 예약하지 않는다고 설명한다. 모델 실행 예제로 복사하지 않는다.
+-
+-| 작업 | legacy 계약 | native 계약·주의점 |
+-| --- | --- | --- |
+-| 생성 | session.create: title, parentID 등 legacy 옵션 | client.v2.session.create: id/agent/model/location 등 native 옵션 |
+-| prompt | body parts 입력, AssistantMessage + Part[] 응답 선언 | PromptInput 입력, SessionInputAdmitted 응답. 생성된 답변 완료와 입장 수락은 다름 |
+-| history | session.messages: info/parts 중심 | client.v2.session.messages의 SessionMessage, history의 durable event page |
+-| 취소 | session.abort | client.v2.session.interrupt: 현재 프로세스의 실행 중인 세션 중단; idle이면 no-op이라는 d.ts 설명 |
+-| 되돌리기 | session.revert/unrevert, fork 존재 | native revert의 stage/commit 등 별도 계약. legacy와 함수명만 매칭하지 않음 |
+-
+-native prompt의 HTTP 성공 body는 { data: SessionInputAdmitted }다. 기본 SDK 결과는
+-{ data: HTTP body, request, response }이므로 **result.data.data**가 admitted 객체다.
+-responseStyle: 'data'는 SDK 바깥 envelope만 없애고 HTTP body의 data는 유지한다.
+-admittedSeq, id, sessionID, prompt, delivery, timeCreated 등을 답변 message ID/완료로
+-해석하지 않는다. 근거: V2SessionPromptResponses, SessionInputAdmitted.
+-
+-### 3.2 오류와 비어 있는 성공 응답
+-
+-| 설정/상황 | 배포 구현의 결과 | 소비자 책임 |
+-| --- | --- | --- |
+-| 기본 fields, HTTP 성공 | { data, request, response } | error 분기를 확인한 뒤 data 사용 |
+-| 기본 fields, HTTP 실패 | { error, request, response } | try/catch만으로 HTTP 실패를 처리하지 않음 |
+-| responseStyle: 'data', throwOnError: false, HTTP 실패 | undefined | 빈 성공 값과 혼동하지 않음 |
+-| throwOnError: true, HTTP 실패 | factory의 wrapClientError가 Error로 변환 | message만 저장하지 말고 cause의 body/status를 내부에서 분류·redact |
+-| root fetch reject | REST fetch 바깥 catch가 없어 reject 전파 | 네트워크/Abort 예외를 별도로 처리 |
+-| v2 fetch reject | throwOnError false면 error 필드 + response: undefined, data style이면 undefined | HTTP status가 항상 있다고 가정하지 않음 |
+-| response interceptor·JSON parse/validator 예외 | throwOnError false라도 reject 가능 | fields 방식도 최상위 예외 경계 필요 |
+-| JSON 204 또는 Content-Length: 0 | {} (fields면 data: {}) | 선언이 void라고 런타임 undefined를 강제 가정하지 않음 |
+-
+-v2는 200 JSON 빈 body도 {}로 처리한다. root와 v2의 비어 있는 body 처리 구현을 동일하다고
+-일반화하지 않는다. responseStyle 같은 factory 옵션과 generated 메서드의 정적 반환 제네릭이
+-항상 함께 좁혀지는 것도 아니므로 타입과 관측을 따로 확인한다.
+-
+-throwOnError의 Error.message는 body.data.message, body.message, body.name 등의 순서로
+-선택하고, cause는 { body: 원래 오류, status: HTTP status }를 갖는다. 기본 false일 때
+-파싱된 오류 body를 반드시 Error 인스턴스라고 가정해서는 안 된다.
+-
+-HTTP 오류 타입과 assistant의 모델 실행 오류도 다르다. root의 BadRequestError/NotFoundError,
+-native의 _tag 기반 InvalidRequestError 등은 API 실패다. legacy AssistantMessage.error의
+-ProviderAuthError/UnknownError/MessageOutputLengthError/MessageAbortedError/ApiError는
+-메시지 결과의 오류다. native AssistantMessage에 대응하는 SessionMessageAssistant는
+-SessionErrorUnknown을 갖는다. ApiError의 wire name은 APIError다.
++```ts
++const client = OpenCode.make({ baseUrl, headers, fetch })
++const session = await client.session.create({ location: { directory }, title })
++await client.session.prompt({ sessionID: session.id, id, text, files, delivery: 'queue' })
++```
+ 
+-## 4. message / part / tool 타입
++- 메서드는 값을 바로 돌려주고 실패하면 던진다. `{ data, error }`로 감싸지 않는다.
++- 폴더는 `location: { directory }`로 넘긴다. 대화를 만든 뒤에는 `sessionID`만 있으면 된다.
++- 목록 API는 `{ location, data }`를 돌려준다. `session.*`과 `permission.*`은 `data`만 돌려준다.
++- 두 번째 인자의 `signal`로 요청을 취소한다. 취소해도 서버가 이미 시작한 일은 계속된다(`experimental.mcp.connect`에서 잼).
+ 
+-### 4.1 legacy Message와 Part
+-
+-root Message는 role: 'user'인 UserMessage 또는 role: 'assistant'인 AssistantMessage다.
+-메시지 목록/단일 응답은 info와 parts를 분리한다. Part의 id, messageID, sessionID와
+-ToolPart.callID는 서로 다른 식별 축이다.
+-
+-| 타입 | 주요 필드 | Orcinus orca 변환에서 주의할 점 |
+-| --- | --- | --- |
+-| UserMessage | id/sessionID, time.created, agent, model { providerID, modelID }, optional summary/system/tools | 모델 식별자를 Claude model 문자열로 단순 축약하지 않음 |
+-| AssistantMessage | id/sessionID, parentID, providerID/modelID, mode, path, time, cost, tokens, finish?, error? | parentID와 Orcinus orca pending ID 구분; finish/완료 시간/오류를 함께 해석 |
+-| TextPart | type=text, text, synthetic?/ignored?, time? | snapshot과 append delta 구분 |
+-| ReasoningPart | type=reasoning, text, time, metadata? | 사용자 text와 분리; 표시·보존 정책 별도 |
+-| FilePart | type=file, mime, url, filename?, source? | URL/path 권한·첨부 보존; 무조건 로컬 파일로 가정하지 않음 |
+-| ToolPart | type=tool, callID, tool, state, metadata? | part ID와 call ID를 섞지 않고 상태 upsert |
+-| StepStartPart / StepFinishPart | step-start / step-finish; finish는 reason, cost, tokens 등 | step 종료가 전체 turn 종료는 아님 |
+-| SnapshotPart / PatchPart | snapshot / patch | 텍스트가 아닌 작업 공간 변경 정보 |
+-| AgentPart / subtask variant (v2: SubtaskPart) | agent / subtask | root subtask는 Part 안의 inline 타입이며 별도 SubtaskPart export가 아님 |
+-| RetryPart / CompactionPart | retry / compaction | 재시도·컨텍스트 압축 의미를 독립 처리 |
+-
+-위 표는 root/v2 legacy Part union의 type variant를 모두 다룬다. 개별 optional 필드와
+-v2에서 추가된 필드는 각 설치본 Part/Message 선언이 정본이다. 예를 들어 v2 legacy는
+-StructuredOutputError/ContextOverflowError/ContentFilterError 같은 오류와 구조화 출력
+-계약을 추가하지만 root에 그대로 존재한다고 가정하면 안 된다.
+-
+-| legacy ToolState.status | 데이터 |
+-| --- | --- |
+-| pending | input 객체 + raw 문자열 |
+-| running | input 객체, title?/metadata?, time.start |
+-| completed | input, output 문자열, title, metadata, time.start/end, attachments? |
+-| error | input, error 문자열, metadata?, time.start/end |
+-
+-usage는 input/output/reasoning/cache.read/cache.write와 cost를 보존한다. message와 step의
+-수치를 각각 더해 이중 계상하지 말고 후속 mapper에서 누적/증분·완료 기준을 고정해야 한다.
+-
+-### 4.2 native SessionMessage
+-
+-native SessionMessage는 role이 아니라 **type**으로 구분한다. legacy Message/Part를
+-그대로 캐스팅할 수 없다. id/time/metadata와 type별 payload를 갖는다.
+-
+-| type | 내용 |
+-| --- | --- |
+-| agent-switched | agent 전환 |
+-| model-switched | ModelRef 전환 |
+-| user | text, files?, agents? |
+-| synthetic | sessionID, text |
+-| system | text |
+-| shell | callID, command, output, 완료 시간? |
+-| assistant | agent/model, content[], snapshot?, finish?, cost?, tokens?, error? |
+-| compaction | reason(auto/manual), summary, recent |
+-
+-assistant의 content 항목은 text, reasoning, tool이다. text/reasoning은 별도 id를 가지며
+-reasoning에는 providerMetadata/time이 있을 수 있다. tool content는 id/name/provider?,
+-time 및 state를 갖는다.
+-
+-| native tool state | legacy와 다른 점 |
+-| --- | --- |
+-| pending | input이 **문자열**이다 |
+-| running | input 객체, structured, content[] |
+-| completed | input, content[], structured, attachments?/outputPaths?/result? |
+-| error | input, content[], structured, error: SessionErrorUnknown, result? |
+-
+-native content[]는 LlmToolContent로 선언되므로 completed.output 문자열을 요구하는 legacy
+-mapper를 재사용할 수 없다. raw 객체를 stringify하여 본문으로 던지는 것도 손실·민감정보
+-노출 가능성이 있다. 미지원 content의 보존/거절/capability 제외 정책을 먼저 정해야 한다.
+-근거: dist/v2/gen/types.gen.d.ts의 SessionMessage union과 SessionMessageAssistant.
++### 3.1 오류
+ 
+-## 5. 이벤트 계약, 순서와 복구
++| 던져지는 것 | 때 |
++|---|---|
++| `_tag`가 있는 오류(`SessionNotFoundError` · `InvalidRequestError` · `ConflictError` …) | 서버가 알려진 까닭으로 거절함 |
++| `ClientError`의 `Transport` | 접속하지 못했거나 읽는 중에 끊김 |
++| 〃 `UnexpectedStatus` · `UnsupportedContentType` · `MalformedResponse` | 서버가 약속하지 않은 응답을 줌 |
++| 〃 `SseEventTooLarge` | 이벤트 하나가 16 MiB를 넘음 |
+ 
+-### 5.1 envelope를 먼저 분리한다
++서버와 제공자의 원문에는 인증값이 섞일 수 있다. 앱은 `errors.ts`의 `classifyOpenCodeError`로 분류한 정해진 문구만 화면에 보이고, 로그에는 오류의 종류만 적는다.
+ 
+-| 스트림 | decoded data shape | 주요 차이 |
+-| --- | --- | --- |
+-| root /event | Event = { type, properties } union | message.part.updated에 part와 optional delta |
+-| v2 legacy /event | Event = { id, type, properties, ... } union | message.part.delta 등의 확장; root의 타입과 별개 |
+-| native /api/event | V2Event = { id, type, data, metadata?, durable?, location? } union | durable는 { aggregateID, seq, version }; 모든 이벤트에 존재하지 않음 |
++### 3.2 입력
+ 
+-native stream에도 message.part.* 및 session.status/idle 같은 호환 이벤트가 들어갈 수 있다.
+-type/data라는 envelope가 곧 모든 항목이 session.next.*라는 뜻은 아니다. server.connected,
+-catalog/provider/project/file/PTY 등에는 일반 대화의 sessionID가 없거나 의미가 다를 수 있다.
+-전역 이벤트를 무조건 활성 Orcinus orca session에 붙이면 안 된다.
++| 값 | 뜻 |
++|---|---|
++| `id` | 앱이 정하는 메시지 번호(`msg_…`). 같은 번호로 다시 보내도 한 번만 들어간다 |
++| `delivery: 'queue'` | 답변이 끝난 뒤 하나씩 답한다. 앱의 기본값이다 |
++| `delivery: 'steer'` | 다음 모델 호출 앞에 들어간다. 적지 않으면 이것이다 |
++| `resume: false` | 넣기만 하고 답변을 시작하지 않는다 |
++| `files` | `{ uri, name, description }`. `data:`와 `file:` 주소를 받는다 |
+ 
+-| 관심 이벤트 계열 | 변환 시 확인할 계약 |
+-| --- | --- |
+-| message.updated/removed, message.part.updated/removed/delta | info/part snapshot과 field/delta를 분리; root updated.delta와 v2 별도 delta 혼용 금지 |
+-| session.created/updated/deleted/status/idle/error/compacted/diff | 생명주기·상태·오류이며 전체 turn terminal 규칙은 별도 |
+-| session.next.prompted/prompt.admitted/context.updated/synthetic | 입력 입장·context 변화와 assistant 응답을 구분 |
+-| session.next.text.started/delta/ended, reasoning.started/delta/ended | data.sessionID/assistantMessageID/textID 또는 reasoningID 등 실제 식별자를 사용 |
+-| session.next.tool.input.started/delta/ended, tool.called/progress/success/failed | 부분 JSON input과 실행 lifecycle, 실패 payload를 구분 |
+-| session.next.step.started/ended/failed, retried, compaction.*, shell.*, revert.* | step/압축/셸/되돌리기 결과를 turn 완료로 일괄 취급하지 않음 |
+-| permission.* / question.* | 요청별 상관 ID, 답변·거절·취소 경로 (§7) |
+-| server/global, integration/catalog, project/workspace/worktree, file/reference, MCP/LSP/VCS, PTY/TUI 등 | adapter capability와 session scope에 따라 처리; 모르는 이벤트를 성공으로 변환하지 않음 |
++- 보냈다는 답은 대기 목록에 들어갔다는 뜻이다. 대화에 들어간 때는 `session.inbox.delivered`로 안다.
++- `session.inbox.cancel`은 없는 입력에도 성공이라고 답한다. 실제로 뺐는지는 `session.inbox.cancelled`로 안다.
++- `session.command`의 메시지 번호는 서버가 정한다.
+ 
+-목록의 전수 타입 정본은 각각 Event/V2Event union이다. 이 표는 소비 책임별 분류이며 새
+-타입 추가를 조용히 drop해도 된다는 뜻이 아니다.
++## 4. message / part / tool 타입
+ 
+-### 5.2 durable replay와 Orcinus orca history는 별개다
++`message.list`가 돌려주는 메시지는 `type`으로 가른다.
+ 
+-v2 client의 native session 메서드가 다음을 선언한다.
++| `type` | 담는 것 |
++|---|---|
++| `user` | `text` · `files` · `agents` · `skills` |
++| `assistant` | `content`(글 · 생각 · 도구) · `model` · `tokens` · `cost` · `finish` · `error` |
++| `synthetic` | 앱이나 서버가 대신 넣은 글. 백그라운드 작업의 결과(`<background-result …>`)도 이것이다 |
++| `idle` | 답변의 끝. `outcome`이 `succeeded` · `failed` · `interrupted` |
++| `compaction` | 요약. `status`와 `reason`(`auto` · `manual`) |
++| `shell` | 터미널에서 실행한 `!명령`과 결과 |
++| `skill` · `system` · `agent-switched` · `model-switched` · `location-switched` | 스킬 · 안내 · 바꾼 것의 기록 |
+ 
+-| 메서드 | 경로 | d.ts가 선언한 의미 |
+-| --- | --- | --- |
+-| client.v2.session.history({ sessionID, after?, limit? }) | /api/session/{sessionID}/history | after(number) aggregate seq 뒤의 유한 durable event page; 다음 page는 새 event를 볼 수 있음 |
+-| client.v2.session.events({ sessionID, after? }) | /api/session/{sessionID}/event | after(string) aggregate seq 뒤 replay 후 새 durable event 구독 |
+-| client.v2.event.subscribe(...) | /api/event | 전역 native event stream; 세션별 durable cursor와 동치가 아님 |
++- 도구는 `content`의 `type: 'tool'`이고 `state.status`가 `streaming` · `running` · `completed` · `error`다. 입력은 `state.input`에, 결과의 글은 `state.content`에, 부가 정보는 `state.metadata`에 있다. 실패의 까닭은 `state.error`다.
++- 기본은 최신순이다. 첫 쪽에만 `order`를 주고, `cursor.next`가 없을 때까지 읽는다. 한 쪽은 200개까지다.
++- 1.x의 대화는 서버가 처음 뜰 때 뒤에서 옮긴다. 다 옮기기 전에 물으면 `SessionNotFoundError`이므로 `experimental.migration.v1.status`를 먼저 본다.
+ 
+-이는 **배포 타입/주석 확인**이며 실제 server의 보존 기간·누락 복구·순서·restart 동작을
+-검증한 결과가 아니다. SSE Last-Event-ID와 durable.aggregateID/seq 및 history.after는
+-다른 계층의 cursor다. 임의로 서로 대입하지 않는다.
++## 5. 이벤트 계약, 순서와 복구
+ 
+-Orcinus orca 후속 adapter는 backend/session/message/content ID, frame token, durable sequence로
+-중복·늦은 이벤트를 격리하고 gap이면 resync해야 한다. snapshot은 overwrite, delta는 append로
+-분리하며 replay된 사용량/도구 완료를 다시 계상하지 않는다. UI 기록의 SSOT는 Orcinus orca DB로
+-유지하고 OpenCode history는 transport 복구 근거로 다루는 것이 이번 연구의 권고다.
++이벤트는 `{ id, type, data, created, location? }`다. 한 연결로 서버의 모든 폴더와 대화의 것이 온다.
++
++| 이벤트 | 앱이 쓰는 뜻 |
++|---|---|
++| `session.execution.started` · `succeeded` · `failed` · `interrupted` | 답변의 시작과 끝 |
++| `session.inbox.enqueued` · `delivered` · `cancelled` | 입력이 대기함 · 대화에 들어감 · 빠짐 |
++| `session.step.started` · `streamed` · `ended` · `failed` | 모델 호출 하나. 토큰과 비용은 `ended`에 있다 |
++| `session.text.*` · `session.reasoning.*` | 글과 생각 |
++| `session.tool.input.started` · `called` · `progress` · `success` · `failed` | 도구 |
++| `session.retry.scheduled` | 제공자의 오류로 다시 시도함 |
++| `session.compaction.*` | 요약 |
++| `permission.asked` · `permission.replied` | 승인(§7) |
++| `form.created` · `form.replied` · `form.cancelled` | 질문(§7) |
++| `experimental.job.updated` | 백그라운드 작업의 상태 |
++| `mcp.status.changed` · `config.updated` · `plugin.updated` | 목록을 다시 읽을 때 |
++| `location.shutdown` | 폴더를 닫음. 그 폴더에 등록한 MCP도 없어진다 |
++
++- 끊긴 동안의 이벤트를 다시 받는 API는 없다(`experimental.session.log`는 연결한 뒤의 것만 보낸다). 앱은 다시 이은 뒤 `session.active` · `message.list` · `inbox.list` · `permission.list` · `form.list`로 상태를 맞춘다.
++- 대화에 남는 `idle` 메시지의 시각이 끝 이벤트의 시각과 같다. 앞 답변과 새 답변을 이것으로 가른다.
++- 하위 작업의 세션 번호는 `subagent` 호출의 `session.tool.progress`로 안다. 그 세션의 첫 이벤트보다 먼저 온다.
+ 
+ ## 6. SSE와 Electron 네트워크 제약
+ 
+-**1.18.27 root SSE는 configured fetch를 우회한다.** root REST에는 fetch가 주입되지만
+-dist/gen/core/serverSentEvents.gen.js는 fetch(url, options)를 직접 호출하고 request
+-interceptor도 거치지 않는다. 실제 SDK fixture로 이 차이를 관측했다. 따라서 root client에
+-netFetch를 지정했다는 이유만으로 Orcinus orca의 Chromium 단일 네트워크 정책을 충족한다고 말할 수 없다.
+-
+-v2 SSE는 options.fetch ?? globalThis.fetch를 선택하고 onRequest를 통해 request interceptor를
+-적용한다. v2 legacy/native 양쪽을 fake injected fetch로 관측했다. 이 경로가 후속 transport
+-검증의 우선 후보이며 **Electron 호환성 확인 또는 native API 채택 결정은 아니다.**
+-
+-| 동작 | 설치 JS에서 확인한 한계 |
+-| --- | --- |
+-| 시작 | subscribe 결과의 stream은 lazy async generator; 소비 시 fetch 시작 |
+-| parse | data를 JSON.parse 시도하고 실패하면 문자열. TypeScript union은 런타임 validator가 아님 |
+-| event/id/retry | onSseEvent에 전달; iterator는 decoded data를 yield |
+-| retry | catch에서 onSseError 호출; 기본 지연 3000ms, 지수 backoff cap 30000ms, max attempts는 기본 미지정 |
+-| retry 한도 | 한도 도달 시 throw가 아니라 iterator 종료. onSseError와 terminal 상태를 함께 확인 |
+-| 정상 EOF | 재연결 없이 종료. EOF를 모델 turn 성공으로 간주하지 않음 |
+-| abort | reader cancel/다음 loop의 signal 확인. error backoff 도중에는 즉시 반환을 보장하지 않음 |
+-| 정리 | finally에서 abort listener 해제·reader lock 해제; SDK stream close와 서버 session interrupt는 별개 |
+-| 줄바꿈 | v2는 CRLF/CR을 LF로 정규화, root는 LF delimiter 중심 구현 |
+-
+-오류 retry 때 Last-Event-ID를 다시 보내는 것은 클라이언트 동작일 뿐 서버의 replay 보장이
+-아니다. 연결 끊김·중복·순서 역전·외부 abort·정상 EOF를 별개 fixture로 후속 검증해야 한다.
+-
+-directory 설정은 x-opencode-directory를 만들며 GET/HEAD에서 query로 이동한다. v2는
+-experimental_workspaceID도 처리하고 native /api/ 요청에 location[directory] /
+-location[workspace] query를 추가한다. root SSE는 이 interceptor 경계도 동일하지 않다.
+-
+-v2 REST response interceptor는 content-type이 정확히 text/html이면 지원되지 않는 server
+-요청이라는 Error를 던진다. 이것은 완전한 버전 협상/호환성 검사가 아니고 SSE의 HTTP
+-response 처리 전체를 대신하지도 않는다. 앱→OpenCode server의 fetch를 주입하더라도
+-**OpenCode server→model provider의 통신은 별도 프로세스/정책 경계**다.
++- 앱은 Chromium의 `net.fetch`를 `fetch`로 넣는다. 인증 머리글은 모든 요청에 붙는다.
++- Chromium은 한 서버에 동시에 6개까지만 접속한다. 대화마다 이벤트를 따로 구독하면 다른 요청이 막히므로 서버마다 연결 하나를 나눠 쓴다(`event-hub.ts`).
++- 서버는 15초마다 연결 확인을 보낸다. 이벤트로는 오지 않고 `onActivity`로만 안다. 45초 동안 아무것도 없으면 다시 잇는다.
++- 구독자 하나에 4,096개가 밀리면 클라이언트가 그 구독을 끝낸다. 이벤트를 받는 자리에서 기다리지 않는다.
+ 
+ ## 7. permission과 question
+ 
+-승인 요청과 사용자 질문은 별도 API다. reply 성공의 boolean과 승인 선택 enum도 다르다.
++| | 승인 | 질문 |
++|---|---|---|
++| 묻는 이벤트 | `permission.asked` — `action` · `resources` · `metadata` · `source` | `form.created` — `fields` |
++| 답 | `permission.reply({ sessionID, requestID, decision, message? })` | `session.form.reply` · `session.form.cancel` |
++| 값 | `once` · `always` · `reject` | 필드마다의 값 |
+ 
+-| 표면 | 요청/응답 계약 |
+-| --- | --- |
+-| root permission | permission.updated의 id/type/pattern/sessionID/messageID/callID/title/metadata/time; client.postSessionIdPermissionsPermissionId({ path: { id, permissionID }, body: { response } }) |
+-| v2 legacy permission | permission.asked/replied, client.permission.reply({ requestID, reply, ... }) |
+-| native permission | permission.v2.asked/replied 및 PermissionV2Request/PermissionV2Reply; action/resources/save/metadata/source 등 보존 |
+-| v2 question | question.asked/replied/rejected 및 question.v2.*; 질문 순서에 대응하는 answers 배열 사용 |
++- 앱은 `once`와 `reject`만 보낸다. `always`는 OpenCode의 저장된 규칙이 되어 터미널에도 남기 때문이다.
++- `message` 없이 거절하면 답변이 끝난다. 붙이면 모델이 까닭을 읽고 이어서 답한다.
++- 한 번에 부른 도구 가운데 하나를 거절하면 기다리던 다른 요청도 함께 거절된다.
++- 답변을 멈추면 서버가 남은 승인 요청을 없애지만 알리지 않는다. 질문은 `form.cancelled`로 알린다.
++- `execute`(코드 실행)는 묻지 않고 실행되고, 코드가 부른 도구를 그 도구의 이름으로 묻는다. 앱의 규칙은 [보안 문서 §1.10](arch/backend/security.md)에 있다.
+ 
+-root response, v2 legacy reply, PermissionV2Reply는 once / always / reject를 표현한다.
+-body: true/false라는 예전 추측은 틀렸다. PermissionV2Request의 save 관련 정보와 saved
+-permission API가 존재하지만 이를 Claude default/acceptEdits/bypassPermissions/plan과
+-자동 동치로 만들지는 않는다. always의 범위·저장·철회와 기존 vault/permission mode의
+-매핑은 후속 제품 결정이다.
++## 8. 설정·모델·인증·MCP·프로세스
+ 
+-question의 answers는 질문 순서별 선택 문자열 배열, 즉 string[][]다. Orcinus orca에는 이미
+-permission.requested의 action.kind = ask_question 및 AskResult 경로가 있으므로 재사용을
+-검토할 수 있다. 그러나 Orcinus orca의 question-keyed Record와 배열은 동일하지 않다. 중복 질문
+-문자열, 순서, multiple/custom 답변, reject/cancel, 늦은 reply를 검증해야 한다.
+-tool 권한 reject를 session interrupt와 동일하게 처리하면 안 된다.
++### 8.1 서버
+ 
+-정확한 호출의 request scope/session scope와 옵션은 선택한 v2 generated class에서
+-확인해야 한다. native의 전역 request API와 session-scoped API를 한 요청에 혼용하지 않는다.
++- `opencode serve --stdio --hostname 127.0.0.1 --port 0`으로 띄우고 표준 출력의 주소를 읽는다. `--stdio`면 표준 입력을 닫았을 때 스스로 끝난다.
++- 비밀번호는 `OPENCODE_PASSWORD`로 넘긴다. HTTP Basic이고 계정은 늘 `opencode`다.
++- OpenCode의 DB가 아직 없을 때 서버 둘을 함께 띄우면 하나가 종료 코드 1로 끝난다. 앱은 처음 한 번을 차례로 띄운다.
+ 
+-1.18.27의 native 공개 경로는 다음과 같다. 아래는 배포 타입 확인이며 이 작업의 fixture가
+-permission/question 서버 동작을 실행한 것은 아니다.
++### 8.2 설정
+ 
+-| native 경로 | 인수·범위 |
+-| --- | --- |
+-| client.v2.permission.request.list | location?으로 pending 목록 조회; 이 request namespace에 reply는 없음 |
+-| client.v2.session.permission.list/get/create/reply | sessionID로 소유권 지정; reply는 requestID와 reply enum, message? 사용 |
+-| client.v2.permission.saved.list/remove | projectID? 목록, id 삭제; 별도 add 메서드 없음 |
+-| client.v2.question.request.list | location?으로 pending 목록 조회 |
+-| client.v2.session.question.list/reply/reject | sessionID/requestID 사용; reply는 questionV2Reply: { answers: string[][] } |
++설정 문서는 다음 차례로 읽고 뒤의 것이 이긴다. 정책(`policies`)만 앞의 문서가 이긴다.
+ 
+-generated session.permission.reply의 reply? 역시 wire body에서는 필수이므로 생략하지 않는다.
+-legacy client.question.reply의 flat answers와 native questionV2Reply wrapper를 구분한다.
++```text
++전역(~/.config/opencode, OPENCODE_CONFIG_DIR이 있으면 그 폴더)
++→ OPENCODE_CONFIG
++→ 파일 시스템의 루트부터 작업 폴더까지의 opencode.json · opencode.jsonc
++→ 같은 차례의 .opencode/
++→ OPENCODE_CONFIG_CONTENT
++→ 관리자 폴더
++```
+ 
+-## 8. 설정·모델·인증·MCP·프로세스
++| 항목 | 1.x 형식 | 2.x 형식 |
++|---|---|---|
++| MCP 끄기 | `mcp.<이름>.enabled: false` | `mcp.servers.<이름>.disabled: true` |
++| 제공자 | `provider.<이름>` | `providers.<이름>` |
++| 권한 | `permission: { bash: … }` | `permissions: [{ action, resource, effect }]` |
+ 
+-| 관심사 | 확인한 사실 | 후속 Orcinus orca 책임 |
+-| --- | --- | --- |
+-| provider/model | legacy provider/config API와 native model/provider/integration namespace가 별도 | ProviderId/ModelRef/catalog를 분리하고 capability 검증 |
+-| provider credential | root auth.set({ path: { id }, body: { type: 'api', key } }) 같은 타입 존재 | 저장 위치·server 전달·vault·redaction 결정; API 존재가 인증 정책 승인은 아님 |
+-| server 인증 | 공식 server 문서의 OPENCODE_SERVER_PASSWORD 및 optional OPENCODE_SERVER_USERNAME | provider API key와 별개인 server 인증 경계·endpoint 신뢰 검증 |
+-| config | config.get/update, createOpencode의 inline config, OPENCODE_CONFIG_CONTENT 전달 | 디스크 파일만 가능하다고 가정하지 않음; 비밀의 plaintext 기록을 기본값으로 삼지 않음 |
+-| permission | config/rule/reply/saved 관련 API 존재 | Claude mode와 의미·범위·상속이 같은지 검증 |
+-| extensions/MCP | legacy mcp namespace, native integration/skill 등 존재 | Claude plugin directory/skill deploy 포맷을 그대로 재사용하지 않음 |
+-| filesystem/PTY | file/fs·PTY API가 별도 존재 | server가 보는 workspace와 앱이 보는 경로, remote 파일·terminal 권한 경계 구분 |
+-
+-createOpencodeClient는 연결용 client만 만든다. createOpencode/createOpencodeServer는
+-cross-spawn으로 외부 opencode serve를 실행한다. helper 기본 hostname은 127.0.0.1,
+-port는 4096, 시작 대기 timeout은 5000ms다. env에 OPENCODE_CONFIG_CONTENT를 전달하고
+-stdout의 server listening URL을 파싱한다. 시작 실패/timeout/abort와 close는 프로세스
+-정리 경로를 갖지만 Windows 패키징·자식 트리 종료는 실기 확인하지 않았다.
+-
+-createOpencode helper는 생성한 client에 server URL을 넘기며 Orcinus orca의 netFetch를 자동으로
+-연결하지 않는다. 서버 ownership·배포 방식·자격증명·shutdown 정책을 정하기 전에는 앱 boot에
+-직접 넣지 않는다. CLI 바이너리는 npm SDK 설치로 생기지 않으며 이번 작업에서 설치/실행하지 않았다.
++- 2.x는 두 형식을 모두 읽는다. 앱의 엔진 설정은 1.x 형식으로 저장하고 그대로 넘긴다.
++- `config.get`은 `{env:…}`와 `{file:…}`이 풀린 값을 돌려준다. 비밀값이 들어 있으므로 화면과 로그에 싣지 않는다.
++- 잘못 적은 항목이나 문서는 조용히 빠진다. 까닭은 앱이 문서를 읽어 알린다(`configured-resources.ts`).
+ 
+-## 9. 공식 문서와 배포본의 차이
++### 8.3 모델
+ 
+-[공식 SDK 페이지](https://opencode.ai/docs/sdk/) 및 [버전 고정 원문](spec/opencode/sdk.mdx)은
+-입문 자료다. 다음은 1.18.27 배포본과 대조한 차이이며 원문을 편집해서 지우지 않았다.
++이름만 적은 모델에는 서버가 기본값(한도 200,000 · 출력 32,000 · 글과 이미지 · 변형 셋)을 준다. 카탈로그에 있는 모델에 같은 값을 적으면 원래의 한도를 잃으므로, 앱은 카탈로그에 없는 모델에만 값을 채운다(`engine.ts`).
+ 
+-| 원문에서 오해하기 쉬운 점 | 배포 기준 정정 |
+-| --- | --- |
+-| root import 뒤 global.health() | root에는 없음. /v2 import의 legacy global.health와 구분 |
+-| root nested prompt 예제의 body.format | root SessionPromptData에는 없음. v2 legacy의 format/OutputFormat은 존재 |
+-| try/catch만으로 session.get HTTP 실패 처리 | default throwOnError=false는 error 필드를 반환. 네트워크 예외와 HTTP 오류 구분 |
+-| prompt의 noReply이면 UserMessage라는 설명 | root SessionPromptResponses의 선언은 AssistantMessage + Part[]. 실제 noReply 서버 응답은 이번에 미검증 |
+-| custom fetch를 지정하면 모든 요청에 적용된다는 기대 | root SSE는 예외 (§6); v2 주입 경로를 따로 확인 |
+-| /v2 import와 native API를 같은 것으로 해석 | client.session과 client.v2.session은 endpoint·입출력·이벤트가 다름 |
++### 8.4 MCP
+ 
+-Orcinus orca의 예전 문서에 있던 session.send, payload: true/false, ChatEvent 기반 adapter 예제는
+-현재 SDK/orcinus-orca 타입의 근거로 삼지 않는다. 관련 현재 문서는 실제 계약 링크와 설치≠활성
+-표기로 정렬했다.
++- 폴더를 열면 설정에 적힌 MCP가 모두 뜬다. 앱은 `plugins`에 `-opencode.config.mcp`를 넣어 막고, 꺼진 채로 등록한 뒤 켠 것만 연결한다.
++- API로 등록한 것은 폴더가 닫히면 없어진다.
++- 연결 중인 MCP와 같은 이름의 다른 요청은 그 시도가 끝날 때까지 막힌다. 다른 이름은 막히지 않는다.
++- `codemode: false`를 적어야 도구가 모델의 목록에 바로 보인다.
+ 
+-## 10. 검증 범위와 다음 구현의 진입 조건
++### 8.5 도구
+ 
+-[opencode-sdk.test.ts](../app/src/node/adapters/opencode/v1/sdk.test.ts)는 실제 공개 import의
+-root/v2 legacy/native 요청 직렬화, HTTP 성공·오류 envelope, throwOnError, 유한 SSE parser,
+-주입 fetch 경계와 root SSE의 우회 한계를 검사한다. 전역 network guard를 사용해 외부
+-server/model 요청을 차단한다. package typecheck도 이 테스트를 검사한다.
++`plugins`에 `opencode.tool.*`을 적으면 적은 도구만 켜진다. 앱이 켜는 목록은 `server-profile.ts`의 `TOOLS`다. 2.7.0부터 `webfetch` 도구가 없고 `execute`의 코드 안에서 `fetch`로 읽는다.
+ 
+-fixture 통과는 서버 상호운용, 권한 저장, durable replay, 취소의 모델 중단, Electron proxy/TLS,
+-CLI 설치·Windows 종료·패키징의 통과가 아니다. 그 범위는 이번 작업에서 실행하지 않았다.
++## 9. 공식 문서와 배포본의 차이
++
++2.x의 공식 문서 원문은 아직 이 저장소에 없다. 어긋나면 설치된 패키지의 타입과 실제 CLI 시험을 따른다. 잰 것 가운데 타입이나 이름만으로는 알 수 없는 것은 다음과 같다.
+ 
+-후속 plan은 다음을 결정·검증한 뒤 adapter를 등록해야 한다.
++| 이름이 주는 뜻 | 실제 |
++|---|---|
++| `experimental.session.log` — 지난 이벤트 | 연결한 뒤의 것만 온다 |
++| `experimental.job.cancel` — 작업을 멈춤 | 취소됐다는 결과가 대화에 들어가 답변이 한 번 더 시작된다 |
++| 권한의 `execute: ask` — 묻기 | 묻지 않고 실행한다 |
++| `server.info().version` | CLI의 버전이다 |
++| `shell.output` — 명령의 출력 | 명령이 끝나면 `ShellNotFoundError`다 |
+ 
+-1. API 표면과 지원 server version을 고정하고 health/협상 실패를 처리한다.
+-2. netFetch 주입과 SSE 요청의 directory/workspace/auth/signal 전달을 Electron에서 검증한다.
+-3. message/part/native content의 exhaustive mapper와 unsupported 정책을 확정한다.
+-4. ID binding, durable cursor, snapshot/delta, usage 중복, reconnect/cancel/late event를 잠근다.
+-5. permission/question, config/catalog, credentials/MCP를 Orcinus orca 경계별로 설계한다.
+-6. OQ7/OQ10와 server 소유·배포 정책을 사용자 결정으로 닫고 Claude 회귀·rollback을 검증한다.
++## 10. 검증 범위와 다음 구현의 진입 조건
+ 
+-SDK를 올릴 때는 manifest/lock/설치본 버전, exports, generated 타입의 discriminant,
+-HTTP/SSE 구현, 원문 미러와 fixture를 함께 대조한다. 버전명만 바꾸고 이 문서의 한계가
+-해결됐다고 간주하지 않는다.
++- 시험은 이 PC의 모의 모델로 돌린다. 실제 제공자의 스트리밍 · 과금 · 한도 오류는 재지 않았다.
++- 클라이언트의 버전을 올릴 때는 실제 CLI 시험을 두 버전으로 돌리고, 켜는 도구의 목록(`server-profile.ts`의 `TOOLS`)과 화면 이름의 대응(`tools.ts`), `experimental` API의 타입을 다시 본다.
++- 가장 낮은 버전을 올리면 `cli.ts`의 안내와 이 문서의 §8.5를 함께 고친다.
+diff --git a/docs/spec/AGENTS.md b/docs/spec/AGENTS.md
+index a7150ed..3fcb228 100644
+--- a/docs/spec/AGENTS.md
++++ b/docs/spec/AGENTS.md
+@@ -28,7 +28,7 @@
+ |---|---|---|---|---|
+ | Claude (Anthropic) — Claude Code CLI | `claude/{headless,cli-reference}.md` | [code.claude.com/docs/ko](https://code.claude.com/docs/ko/headless) | 2026-05-14 | [`../claude-code-spec.md`](../claude-code-spec.md) |
+ | Claude (Anthropic) — Agent SDK | `claude/agent-sdk/` | [code.claude.com/docs/ko/agent-sdk](https://code.claude.com/docs/ko/agent-sdk/) | 2026-05-18 | [`claude/agent-sdk/INDEX.md`](claude/agent-sdk/INDEX.md) (파일별 인덱스) |
+-| OpenCode — JS/TS SDK·HTTP Server | `opencode/` | [v1.18.27 문서 출처·해시](opencode/INDEX.md) | 2026-09-03 | [`../opencode-sdk-spec.md`](../opencode-sdk-spec.md) |
++| OpenCode — JS/TS SDK·HTTP Server (**1.x**. 2.x의 원문은 아직 받지 않음) | `opencode/` | [v1.18.27 문서 출처·해시](opencode/INDEX.md) | 2026-09-03 | [`../opencode-sdk-spec.md`](../opencode-sdk-spec.md)(2.x) |
+ 
+ > Orcinus orca 는 Claude Code 를 **Agent SDK 의 `query()`** 로 구동한다
+ > (`app/src/main/adapters/claude.ts`). CLI 플래그 문서는 SDK 가 그 CLI 를 감싸므로 여전히
+diff --git a/docs/spec/opencode/INDEX.md b/docs/spec/opencode/INDEX.md
+index c81bbee..eac1721 100644
+--- a/docs/spec/opencode/INDEX.md
++++ b/docs/spec/opencode/INDEX.md
+@@ -1,6 +1,8 @@
+ # OpenCode 공식 문서 원문 미러
+ 
+-이 디렉터리는 공식 저장소의 `v1.18.27` 문서를 수정 없이 보관한다. 가져온 날짜는 **2026-09-03 (KST)**이며, 설치 SDK도 **`@opencode-ai/sdk@1.18.27`**이다.
++> **1.x의 원문이다. 앱은 2.x만 쓴다.** 앱이 쓰는 API는 [해설](../../opencode-sdk-spec.md)에 있다. 2.x의 원문은 아직 받지 않았다.
++
++이 디렉터리는 공식 저장소의 `v1.18.27` 문서를 수정 없이 보관한다. 가져온 날짜는 **2026-09-03 (KST)**이다. 1.x에서 만든 대화와 설정의 형식을 확인할 때만 연다.
+ MDX는 웹사이트의 import·절대 URL·예제를 그대로 포함한다. 독립 렌더링용으로 고치지 않는다.
+ 
+ | 파일 | 고정 원문 | 용도 |
+@@ -9,8 +11,7 @@ MDX는 웹사이트의 import·절대 URL·예제를 그대로 포함한다. 독
+ | [server.mdx](server.mdx) | [v1.18.27 server 문서](https://raw.githubusercontent.com/anomalyco/opencode/v1.18.27/packages/web/src/content/docs/server.mdx) | 공식 HTTP 서버 문서 원문 |
+ | [LICENSE](LICENSE) | [v1.18.27 MIT License](https://raw.githubusercontent.com/anomalyco/opencode/v1.18.27/LICENSE) | 원저작권·복제 허가 고지 |
+ 
+-원문과 설치 패키지가 다르면 버전·import 표면을 먼저 구분한다. 원문의 잘못된 예제를 미러에서 수정하지 말고 [SDK 해설](../../opencode-sdk-spec.md)에 차이와 배포 타입 근거를 기록한다.
+-Orcinus orca 적용 방안은 [마이그레이션 연구](../../etc/study/opencode/orca-migration-guide.md)이며 채택된 제품 계약이 아니다.
++2.x의 원문을 받으면 이 폴더의 파일을 통째로 바꾸고 해설의 §9를 다시 쓴다.
+ 
+ ## 원문 무결성
+ 
