@@ -38,6 +38,8 @@ export interface FakeJob {
   kind: 'shell' | 'subagent'
   sessionID: string
   status: string
+  /** 없으면 이 서버가 시작한 작업이다. 서버를 띄운 때보다 앞서면 앞 서버가 남긴 기록이라 취소해도 그대로다. */
+  time?: { started: number }
   [key: string]: unknown
 }
 
@@ -102,6 +104,8 @@ export class FakeOpenCode {
   readonly end = new AbortController()
   released = 0
   acquired: Data[] = []
+  /** 서버를 띄운 때 */
+  readonly started = Date.now()
   private readonly listeners = new Set<{
     select(event: OpenCodeEvent): boolean
     receive(item: OpenCodeHubItem): void
@@ -507,12 +511,16 @@ export class FakeOpenCode {
       },
       experimental: {
         job: {
-          list: api('job.list', () => this.jobs),
+          list: api('job.list', ({ status }) =>
+            this.jobs
+              .filter((job) => !status || job.status === status)
+              .map((job) => ({ time: { started: this.started }, ...job }))
+          ),
           cancel: api(
             'job.cancel',
             ({ id, quiet }) => {
-              const job = this.jobs.find((it) => it.id === id)
-              if (!job) return
+              const job = this.jobs.find((it) => it.id === id && it.status === 'running')
+              if (!job || (job.time && job.time.started < this.started)) return
               if (job.kind === 'subagent') {
                 this.interrupt(job.id)
                 // `delegate`로 띄운 것은 답변이 끝나면서 알린다
@@ -553,6 +561,7 @@ export class FakeOpenCode {
       await this.before?.('acquire', input)
       return {
         version: '2.6.7',
+        started: this.started,
         client: this.client,
         events: {
           subscribe: (
