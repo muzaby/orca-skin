@@ -1,0 +1,3422 @@
+{
+  "version": 1,
+  "handoff": "0371",
+  "label": "verify9",
+  "kind": "verify",
+  "task": null,
+  "dryRun": false,
+  "head": "26bacca0be0e49b4f8c3a7bcc58f9eb1344801bb",
+  "dirty": false,
+  "roundBase": "73297d16b01c5fa92b03c81e2901e501c0475466",
+  "previous": "verify8",
+  "startedAt": "2026-12-31T10:13:21.953Z",
+  "finishedAt": "2026-12-31T10:18:49.466Z",
+  "elapsedSeconds": 328,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-port.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-port.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-permission.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-permission.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-lifecycle.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-subtask.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-subtask.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-channel.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-channel.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/channel.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/channel.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/conversation.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/conversation.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/fake-server.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/fake-server.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-runtime.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-wiring.contract.test.ts",
+      "target": "app/src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/server.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/folders.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/event-stream.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/event-stream.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/cli.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/cli.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/opencode-v2-boundary.test.mjs",
+      "target": "app/scripts/opencode-v2-boundary.test.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-layout.test.mjs",
+      "target": "app/scripts/execution-layout.test.mjs",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/policy.test.ts src/agent/adapters/opencode/v2/approval.test.ts src/agent/adapters/opencode/v2/mcp-exclusion.test.ts src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1611,
+      "summary": "vitest 70 passed (70)"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/session.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 5471,
+      "summary": "vitest 126 passed (126)"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/events.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts src/agent/adapters/opencode/v2/tools.test.ts src/agent/adapters/opencode/v2/errors.test.ts src/agent/adapters/opencode/v2/background.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 941,
+      "summary": "vitest 71 passed (71)"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/channel.test.ts src/agent/adapters/opencode/v2/choice.test.ts src/agent/adapters/opencode/v2/wait-phase.test.ts src/agent/adapters/opencode/v2/adapter.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3161,
+      "summary": "vitest 83 passed (83)"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-agent-app.test.ts src/agent/adapters/common/registry.test.ts src/agent/features/extensions/common/builder.test.ts src/agent/app/chat-turn/send.agent-profile.test.ts src/agent/app/agent-host/bootstrap.shutdown.test.ts src/main/app/tray-residency.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3543,
+      "summary": "vitest 64 passed (64)"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2027,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2964,
+      "summary": "vitest 1 passed (1)"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs && node scripts/check-ui-thread.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 7987,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/channel.contract.test.ts src/agent/adapters/opencode/v2/fake-server.testfixture.ts src/agent/adapters/opencode/v2/conversation.testfixture.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4966,
+      "summary": "vitest 27 passed (27)"
+    },
+    {
+      "id": "VP-11",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/folders.lifecycle.test.ts src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/cli.contract.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1536,
+      "summary": "vitest 92 passed | 1 skipped (93)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-port.cli.integration.test.ts scripts/e2e/opencode-v2-permission.cli.integration.test.ts scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts scripts/e2e/opencode-v2-subtask.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 61117,
+      "summary": "vitest 71 passed (71)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/opencode/v2/policy.ts",
+      "lines": "25-82",
+      "cite": "AC14 \"정책이 실제로 풀렸으면 질문을 보내지 않고, 답변 중이면 멈춘다\"",
+      "terms": 20,
+      "inRound": 0
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/opencode/v2/approval.ts",
+      "lines": "52-71",
+      "cite": "AC11 \"거부하면 명령을 실행하지 않고 답변이 끝난다\" · AC13 \"이번 질문에서 뺀 MCP의 도구는 자동 수락이어도 거절한다\"",
+      "terms": 8,
+      "inRound": 0
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/opencode/v2/approval.ts",
+      "lines": "107-141",
+      "cite": "AC11 \"멈춘 답변의 요청에는 허용으로 답하지 않는다\" · AC21 \"끊긴 사이의 글 · 승인 요청 · 끝을 온 순서대로 한 번씩 잇는다\"",
+      "terms": 10,
+      "inRound": 0
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/opencode/v2/mcp-exclusion.ts",
+      "lines": "9-32",
+      "cite": "AC13 \"이번 질문에서 뺀 MCP의 도구는 자동 수락이어도 거절한다\"",
+      "terms": 5,
+      "inRound": 0
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+      "lines": "91-93",
+      "cite": "AC15 \"모델에 보이는 내장 도구는 켠 목록과 같다\"",
+      "terms": 5,
+      "inRound": 0
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "400-405",
+      "cite": "AC12 \"다른 대화의 요청에는 답하지 않는다\"",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "217-232",
+      "cite": "AC22 \"넘긴 입력은 답하거나, 돌려주거나, 실패로 알리는 것 가운데 하나로 끝난다\"",
+      "terms": 7,
+      "inRound": 0
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "481-494",
+      "cite": "AC1 \"같은 질문을 두 번 보내도 한 번만 묻는다\" · AC22 \"넘긴 입력은 답하거나, 돌려주거나, 실패로 알리는 것 가운데 하나로 끝난다\"",
+      "terms": 7,
+      "inRound": 0
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "546-557",
+      "cite": "AC22 \"앞 답변의 늦은 끝이 새 답변을 닫지 않는다\"",
+      "terms": 1,
+      "inRound": 0
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "568-574",
+      "cite": "AC11 \"기다리던 질문은 이어서 답한다\" · AC17 \"언제 멈춰도 남는 답변이 없고, 답하지 않은 질문은 돌려준다\"",
+      "terms": 3,
+      "inRound": 1
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "663-719",
+      "cite": "AC17 \"언제 멈춰도 남는 답변이 없고, 답하지 않은 질문은 돌려준다\" · AC18 \"대화를 끝내면 하위 작업과 백그라운드 명령까지 모두 없어진다\" · AC14 \"정책이 실제로 풀렸으면 질문을 보내지 않고, 답변 중이면 멈춘다\"",
+      "terms": 22,
+      "inRound": 0
+    },
+    {
+      "id": "C12",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "736-742",
+      "cite": "AC16 \"답변이 모두 끝나면 대화에 권한 규칙도 지시문도 남지 않는다\"",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C13",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "794-801",
+      "cite": "AC21 \"끊긴 사이의 글 · 승인 요청 · 끝을 온 순서대로 한 번씩 잇는다\"",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "813-818",
+      "cite": "AC21 \"끊긴 사이의 글 · 승인 요청 · 끝을 온 순서대로 한 번씩 잇는다\"",
+      "terms": 1,
+      "inRound": 0
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "474-475",
+      "cite": "AC1 \"앞 입력과 본 질문은 한 번에 답한다\"",
+      "terms": 6,
+      "inRound": 0
+    },
+    {
+      "id": "C16",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "256-273",
+      "cite": "AC26 \"도는 하위 작업 하나를 멈추면 그것이 시작한 명령까지 없어지고, 답변과 다른 하위 작업은 계속 돈다\"",
+      "terms": 2,
+      "inRound": 0
+    },
+    {
+      "id": "C17",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "367-372",
+      "cite": "AC26 \"도는 하위 작업 하나를 멈추면 그것이 시작한 명령까지 없어지고, 답변과 다른 하위 작업은 계속 돈다\"",
+      "terms": 1,
+      "inRound": 0
+    },
+    {
+      "id": "C18",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "423-434",
+      "cite": "AC26 \"멈출 수 있다고 알리는 것은 도는 하위 작업뿐이다\"",
+      "terms": 8,
+      "inRound": 0
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+      "result": "pass",
+      "ms": 721,
+      "summary": "vitest 17 passed (17)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+      "result": "pass",
+      "ms": 1176,
+      "summary": "vitest 28 passed (28)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "result": "pass",
+      "ms": 747,
+      "summary": "vitest 23 passed (23)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트\"",
+      "result": "pass",
+      "ms": 1176,
+      "summary": "vitest 5 passed | 121 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기\"",
+      "result": "pass",
+      "ms": 1686,
+      "summary": "vitest 10 passed | 116 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+      "result": "pass",
+      "ms": 1528,
+      "summary": "vitest 7 passed | 29 skipped (36)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"채널이 끝나거나|없는 에이전트\"",
+      "result": "pass",
+      "ms": 1398,
+      "summary": "vitest 10 passed | 26 skipped (36)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts",
+      "result": "pass",
+      "ms": 1439,
+      "summary": "vitest 16 passed (16)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
+      "result": "pass",
+      "ms": 913,
+      "summary": "vitest 25 passed (25)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 src/agent/features/extensions/common/builder.test.ts",
+      "result": "pass",
+      "ms": 698,
+      "summary": "vitest 7 passed (7)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 src/main/app/tray-residency.test.ts",
+      "result": "pass",
+      "ms": 677,
+      "summary": "vitest 16 passed (16)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+      "result": "pass",
+      "ms": 1537,
+      "summary": "vitest 5 passed | 121 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+      "result": "pass",
+      "ms": 1323,
+      "summary": "vitest 2 passed | 34 skipped (36)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp-exclusion.test.ts",
+      "result": "pass",
+      "ms": 668,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|하위 작업\"",
+      "result": "pass",
+      "ms": 1544,
+      "summary": "vitest 18 passed | 108 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"입력을 넘긴다|기다리던 입력\"",
+      "result": "pass",
+      "ms": 1310,
+      "summary": "vitest 19 passed | 107 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+      "result": "pass",
+      "ms": 1399,
+      "summary": "vitest 18 passed | 108 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|답변의 끝\"",
+      "result": "pass",
+      "ms": 1321,
+      "summary": "vitest 19 passed | 107 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+      "result": "pass",
+      "ms": 1585,
+      "summary": "vitest 32 passed | 94 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+      "result": "pass",
+      "ms": 1843,
+      "summary": "vitest 17 passed | 109 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"지시문\"",
+      "result": "pass",
+      "ms": 1900,
+      "summary": "vitest 18 passed | 108 skipped (126)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
+      "result": "pass",
+      "ms": 1258,
+      "summary": "vitest 8 passed | 118 skipped (126)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 699,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "old": "return reply(behavior === 'allow' ? 'once' : 'reject')",
+        "new": "return reply(behavior === 'allow' ? ('always' as 'once') : 'reject')",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "reason": "AC13 · D-204 — 1.x처럼 서버에 허용이 남아 다른 대화에서 묻지 않는다"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1921,
+      "summary": "vitest 1 failed | 20 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "old": "RELOAD_MS = 5_000",
+        "new": "RELOAD_MS = 60_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "reason": "D-203 — 되돌리지 못한 정책을 1분 기다린다"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 699,
+      "summary": "vitest 1 failed | 6 passed (23)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "old": "[...own('plugins'), ...PLUGINS]",
+        "new": "[...PLUGINS, ...own('plugins')]",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "reason": "자리 맞바꿈 — 엔진 설정의 목록이 앱이 켠 목록을 이긴다(AC15)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1153,
+      "summary": "vitest 1 failed | 1 passed | 121 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "old": "if (name !== 'subagent' || typeof sessionID !== 'string') return",
+        "new": "if (typeof sessionID !== 'string') return",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트\"",
+        "reason": "AC12 · D-205 — 플러그인 도구가 적은 다른 대화를 이 대화의 하위 작업으로 본다"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1355,
+      "summary": "vitest 1 failed | 3 passed | 116 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "old": "SETTLE_MS = 5_000",
+        "new": "SETTLE_MS = 60_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기\"",
+        "reason": "D-202 — 멈추지 않는 답변을 1분 붙든다"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1411,
+      "summary": "vitest 1 failed | 29 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "old": "? 'steer' : 'queue'",
+        "new": "? 'queue' : 'steer'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+        "reason": "자리 맞바꿈 — 앞 입력마다 모델을 따로 부르고, 답변 중에 보낸 질문이 도는 답변에 섞인다(AC1 · D-201)"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1697,
+      "summary": "vitest 1 failed | 4 passed | 26 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "old": "acpPromptUnsentError(retired ? 'restart' : 'retry',",
+        "new": "acpPromptUnsentError(retired ? 'retry' : 'restart',",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"채널이 끝나거나|없는 에이전트\"",
+        "reason": "자리 맞바꿈 — 서버가 끝난 뒤의 질문을 다시 보내지 않는다(AC22)"
+      }
+    },
+    {
+      "id": "M8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2806,
+      "summary": "vitest 1 failed | 14 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "M8",
+        "file": "src/agent/adapters/opencode/v2/adapter.ts",
+        "old": "END_MS = 1_000",
+        "new": "END_MS = 3_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts",
+        "reason": "AC18 · D-207 — 서버를 닫기 전에 셸이 에이전트 호스트를 강제로 끝낸다"
+      }
+    },
+    {
+      "id": "M9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1195,
+      "summary": "vitest 1 failed | 20 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "M9",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "old": "CLOSE_MS = 800",
+        "new": "CLOSE_MS = 3_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
+        "reason": "AC18 · D-207 — 프로세스 트리를 끝내기 전에 셸이 에이전트 호스트를 강제로 끝낸다"
+      }
+    },
+    {
+      "id": "M10",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 850,
+      "summary": "vitest 1 failed | 3 passed (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "M10",
+        "file": "src/agent/features/extensions/common/builder.ts",
+        "old": "shared: joinSections(sections.filter(({ shared }) => shared))",
+        "new": "shared: joinSections(sections)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 src/agent/features/extensions/common/builder.test.ts",
+        "reason": "AC16 · D-206 — 한 대화에만 넣을 지시문이 서버 설정에 남아 모든 대화에 들어간다"
+      }
+    },
+    {
+      "id": "M11",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 884,
+      "summary": "vitest 1 failed | 4 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "M11",
+        "file": "src/main/app/tray-residency.ts",
+        "old": "deps.app.quit()",
+        "new": "void deps.app",
+        "mode": "replace_last",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 src/main/app/tray-residency.test.ts",
+        "reason": "AC24 · D-208 — Windows에서 로그아웃하면 대화를 끝내지 않은 채 꺼진다"
+      }
+    },
+    {
+      "id": "M12",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1500,
+      "summary": "vitest 1 failed | 121 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "M12",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "old": "await Promise.allSettled(stops)",
+        "new": "void Promise.allSettled(stops)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+        "reason": "AC26 · D-212 — 명령보다 하위 작업이 먼저 멈춰, 명령의 결과로 하위 작업이 다시 시작한다"
+      }
+    },
+    {
+      "id": "M13",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1201,
+      "summary": "vitest 1 failed | 121 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "M13",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "old": "const commands = jobs.filter((job) => job.sessionID === sessionID)",
+        "new": "const commands = jobs",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+        "reason": "AC26 · D-212 — 다른 하위 작업과 그 명령까지 멈춘다"
+      }
+    },
+    {
+      "id": "M14",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1299,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "M14",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "old": "'com.orcinus-orca/task': { taskId }",
+        "new": "'com.orcinus-orca/task': { taskId: toolUseId }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "reason": "자리 맞바꿈 — 작업 번호가 아니라 도구 호출의 번호를 알려 앱이 멈출 작업을 찾지 못한다(AC26)"
+      }
+    },
+    {
+      "id": "TM-policy.ts:31-and1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 742,
+      "summary": "vitest 1 failed | 1 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:31-and1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 31,
+        "old": "    ({ path }) => path && openCodePathKey(path) === openCodePathKey(source.path)",
+        "new": "    ({ path }) => openCodePathKey(path) === openCodePathKey(source.path)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:31-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 726,
+      "summary": "vitest 1 failed | 6 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:31-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 31,
+        "old": "    ({ path }) => path && openCodePathKey(path) === openCodePathKey(source.path)",
+        "new": "    ({ path }) => path",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:33-ternary1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 716,
+      "summary": "vitest 1 failed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:33-ternary1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 33,
+        "old": "  const first = source.content === undefined ? at + 1 : Math.max(at, 0)",
+        "new": "  const first = at + 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:33-ternary2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 732,
+      "summary": "vitest 1 failed | 8 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:33-ternary2@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 33,
+        "old": "  const first = source.content === undefined ? at + 1 : Math.max(at, 0)",
+        "new": "  const first = Math.max(at, 0)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:35-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 725,
+      "summary": "vitest 1 failed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:35-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 35,
+        "old": "    for (const { action, resource, effect } of [...(info.policies ?? [])].reverse()) {",
+        "new": "    for (const { action, resource, effect } of [].reverse()) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:35-nullish2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 722,
+      "summary": "vitest 1 failed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:35-nullish2@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 35,
+        "old": "    for (const { action, resource, effect } of [...(info.policies ?? [])].reverse()) {",
+        "new": "    for (const { action, resource, effect } of [...([])].reverse()) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:35-nullish3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 730,
+      "summary": "vitest 1 failed | 5 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:35-nullish3@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 35,
+        "old": "    for (const { action, resource, effect } of [...(info.policies ?? [])].reverse()) {",
+        "new": "    for (const { action, resource, effect } of [...(info.policies)].reverse()) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:36-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 731,
+      "summary": "vitest 1 failed | 15 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:36-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 36,
+        "old": "      if (action !== AUTO) continue",
+        "new": "      if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:37-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 721,
+      "summary": "vitest 1 failed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:37-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 37,
+        "old": "      if (effect === 'deny' && resource === '*') return undefined",
+        "new": "      if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:37-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 722,
+      "summary": "vitest 1 failed | 1 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:37-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 37,
+        "old": "      if (effect === 'deny' && resource === '*') return undefined",
+        "new": "      if (resource === '*') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:37-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 728,
+      "summary": "vitest 1 failed | 14 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:37-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 37,
+        "old": "      if (effect === 'deny' && resource === '*') return undefined",
+        "new": "      if (effect === 'deny') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:38-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 724,
+      "summary": "vitest 1 failed | 1 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:38-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 38,
+        "old": "      if (effect === 'allow' && !HARMLESS.test(resource)) return { path }",
+        "new": "      if (false) return { path }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:38-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 721,
+      "summary": "vitest 1 failed | 14 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:38-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 38,
+        "old": "      if (effect === 'allow' && !HARMLESS.test(resource)) return { path }",
+        "new": "      if (!HARMLESS.test(resource)) return { path }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:38-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 732,
+      "summary": "vitest 1 failed | 13 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:38-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 38,
+        "old": "      if (effect === 'allow' && !HARMLESS.test(resource)) return { path }",
+        "new": "      if (effect === 'allow') return { path }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:63-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 731,
+      "summary": "vitest 1 failed | 18 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:63-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 63,
+        "old": "    if (released)",
+        "new": "    if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:73-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 728,
+      "summary": "vitest 1 failed | 19 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:73-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 73,
+        "old": "      if (released && source.content !== undefined) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:73-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 726,
+      "summary": "vitest 1 failed | 17 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:73-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 73,
+        "old": "      if (released && source.content !== undefined) {",
+        "new": "      if (source.content !== undefined) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:73-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1984,
+      "summary": "vitest 1 failed | 21 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:73-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 73,
+        "old": "      if (released && source.content !== undefined) {",
+        "new": "      if (released) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:76-and1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1720,
+      "summary": "vitest 1 failed | 19 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:76-and1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 76,
+        "old": "        while (released && Date.now() < end) {",
+        "new": "        while (Date.now() < end) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:76-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1963,
+      "summary": "vitest 1 failed | 20 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:76-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 76,
+        "old": "        while (released && Date.now() < end) {",
+        "new": "        while (released) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:56-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 759,
+      "summary": "vitest 1 failed | 3 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:56-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 56,
+        "old": "      if (this.deps.excluded(action)) return reply('reject', EXCLUDED)",
+        "new": "      if (false) return reply('reject', EXCLUDED)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:57-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 753,
+      "summary": "vitest 1 failed | 2 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:57-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 57,
+        "old": "      if (this.deps.autoApprove()) return reply('once')",
+        "new": "      if (false) return reply('once')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:62-candidate1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 730,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:62-candidate1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 62,
+        "old": "          input: { patterns: resources, ...metadata }",
+        "new": "          input: { ...metadata }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:62-spread2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 757,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:62-spread2@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 62,
+        "old": "          input: { patterns: resources, ...metadata }",
+        "new": "          input: { patterns: resources }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:64-nullish1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 748,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:64-nullish1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 64,
+        "old": "        { sessionID, callID: source?.id ?? id },",
+        "new": "        { sessionID, callID: id },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:64-nullish2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 764,
+      "summary": "vitest 1 failed | 4 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:64-nullish2@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 64,
+        "old": "        { sessionID, callID: source?.id ?? id },",
+        "new": "        { sessionID, callID: source?.id },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:69-ternary1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 766,
+      "summary": "vitest 1 failed | 1 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:69-ternary1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 69,
+        "old": "      return reply(behavior === 'allow' ? 'once' : 'reject')",
+        "new": "      return reply('once')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:69-ternary2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 753,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:69-ternary2@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 69,
+        "old": "      return reply(behavior === 'allow' ? 'once' : 'reject')",
+        "new": "      return reply('reject')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:118-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 794,
+      "summary": "vitest 1 failed | 16 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:118-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 118,
+        "old": "    const waiting = new Set([...permissions, ...forms].map(({ id }) => id))",
+        "new": "    const waiting = new Set([...forms].map(({ id }) => id))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:118-spread2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 762,
+      "summary": "vitest 1 failed | 16 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:118-spread2@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 118,
+        "old": "    const waiting = new Set([...permissions, ...forms].map(({ id }) => id))",
+        "new": "    const waiting = new Set([...permissions].map(({ id }) => id))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:120-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 741,
+      "summary": "vitest 1 failed | 16 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:120-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 120,
+        "old": "      if (card.sessionID === sessionID && !waiting.has(id)) this.settled(id)",
+        "new": "      if (false) this.settled(id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:120-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 772,
+      "summary": "vitest 1 failed | 16 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:120-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 120,
+        "old": "      if (card.sessionID === sessionID && !waiting.has(id)) this.settled(id)",
+        "new": "      if (!waiting.has(id)) this.settled(id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:120-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 754,
+      "summary": "vitest 1 failed | 16 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:120-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 120,
+        "old": "      if (card.sessionID === sessionID && !waiting.has(id)) this.settled(id)",
+        "new": "      if (card.sessionID === sessionID) this.settled(id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:130-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 767,
+      "summary": "vitest 1 failed | 4 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:130-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 130,
+        "old": "    if (this.seen.has(id)) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:134-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 789,
+      "summary": "vitest 1 failed | 5 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:134-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 134,
+        "old": "    const signal = AbortSignal.any([card.signal, ...this.deps.signals(sessionID)])",
+        "new": "    const signal = AbortSignal.any([card.signal])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:139-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 746,
+      "summary": "vitest 1 failed | 10 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:139-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 139,
+        "old": "      if (!signal.aborted && !SETTLED.has(openCodeErrorTag(error))) this.deps.failed(error)",
+        "new": "      if (false) this.deps.failed(error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:139-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 772,
+      "summary": "vitest 1 failed | 5 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:139-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 139,
+        "old": "      if (!signal.aborted && !SETTLED.has(openCodeErrorTag(error))) this.deps.failed(error)",
+        "new": "      if (!SETTLED.has(openCodeErrorTag(error))) this.deps.failed(error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-approval.ts:139-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 748,
+      "summary": "vitest 1 failed | 8 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-approval.ts:139-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/approval.ts",
+        "line": 139,
+        "old": "      if (!signal.aborted && !SETTLED.has(openCodeErrorTag(error))) this.deps.failed(error)",
+        "new": "      if (!signal.aborted) this.deps.failed(error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp-exclusion.ts:17-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 711,
+      "summary": "vitest 1 failed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp-exclusion.ts:17-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/mcp-exclusion.ts",
+        "line": 17,
+        "old": "    if (permission.startsWith(prefix) && prefix.length > length) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp-exclusion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp-exclusion.ts:17-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 722,
+      "summary": "vitest 1 failed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp-exclusion.ts:17-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/mcp-exclusion.ts",
+        "line": 17,
+        "old": "    if (permission.startsWith(prefix) && prefix.length > length) {",
+        "new": "    if (prefix.length > length) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp-exclusion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp-exclusion.ts:17-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 696,
+      "summary": "vitest 1 failed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp-exclusion.ts:17-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/mcp-exclusion.ts",
+        "line": 17,
+        "old": "    if (permission.startsWith(prefix) && prefix.length > length) {",
+        "new": "    if (permission.startsWith(prefix)) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp-exclusion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp-exclusion.ts:31-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 688,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp-exclusion.ts:31-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/mcp-exclusion.ts",
+        "line": 31,
+        "old": "  return excluded.has(openCodeMcpServerOf(permission, [...known, ...excluded])!)",
+        "new": "  return excluded.has(openCodeMcpServerOf(permission, [...excluded])!)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp-exclusion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp-exclusion.ts:31-spread2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 708,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp-exclusion.ts:31-spread2@verify8",
+        "file": "src/agent/adapters/opencode/v2/mcp-exclusion.ts",
+        "line": 31,
+        "old": "  return excluded.has(openCodeMcpServerOf(permission, [...known, ...excluded])!)",
+        "new": "  return excluded.has(openCodeMcpServerOf(permission, [...known])!)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp-exclusion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:92-candidate1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 760,
+      "summary": "vitest 1 failed | 5 passed (23)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:92-candidate1@verify8",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 92,
+        "old": "    permissions: [...own('permissions'), { action: 'execute', resource: '*', effect: 'deny' }],\n    plugins: [...own('plugins'), ...PLUGINS],",
+        "new": "    plugins: [...own('plugins'), ...PLUGINS],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:93-candidate1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 756,
+      "summary": "vitest 1 failed | 5 passed (23)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:93-candidate1@verify8",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 93,
+        "old": "    plugins: [...own('plugins'), ...PLUGINS],\n    instructions: [...own('instructions'), ...(instructions ? [instructions.path] : [])]",
+        "new": "    instructions: [...own('instructions'), ...(instructions ? [instructions.path] : [])]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:92-spread2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 739,
+      "summary": "vitest 1 failed | 6 passed (23)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:92-spread2@verify8",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 92,
+        "old": "    permissions: [...own('permissions'), { action: 'execute', resource: '*', effect: 'deny' }],",
+        "new": "    permissions: [{ action: 'execute', resource: '*', effect: 'deny' }],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:93-spread2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 767,
+      "summary": "vitest 1 failed | 6 passed (23)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:93-spread2@verify8",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 93,
+        "old": "    plugins: [...own('plugins'), ...PLUGINS],",
+        "new": "    plugins: [...PLUGINS],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:93-spread3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 748,
+      "summary": "vitest 1 failed | 5 passed (23)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:93-spread3@verify8",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 93,
+        "old": "    plugins: [...own('plugins'), ...PLUGINS],",
+        "new": "    plugins: [...own('plugins')],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:401-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2155,
+      "summary": "vitest 1 failed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:401-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 401,
+        "old": "    if (event.type === 'config.updated') return this.recheck()",
+        "new": "    if (false) return this.recheck()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|하위 작업\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:403-ternary1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1120,
+      "summary": "vitest 1 failed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:403-ternary1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 403,
+        "old": "    const track = id === this.root.sessionID ? this.root : this.children.get(id!)",
+        "new": "    const track = this.root",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|하위 작업\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:403-ternary2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1099,
+      "summary": "vitest 1 failed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:403-ternary2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 403,
+        "old": "    const track = id === this.root.sessionID ? this.root : this.children.get(id!)",
+        "new": "    const track = this.children.get(id!)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|하위 작업\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:405-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1118,
+      "summary": "vitest 1 failed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:405-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 405,
+        "old": "    if (!track) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|하위 작업\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:218-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1106,
+      "summary": "vitest 1 failed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:218-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 218,
+        "old": "      if (this.stopping || this.halted || this.closed) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"입력을 넘긴다|기다리던 입력\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:218-or2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1132,
+      "summary": "vitest 1 failed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:218-or2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 218,
+        "old": "      if (this.stopping || this.halted || this.closed) {",
+        "new": "      if (this.halted || this.closed) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"입력을 넘긴다|기다리던 입력\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:218-or3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1138,
+      "summary": "vitest 1 failed | 1 passed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:218-or3@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 218,
+        "old": "      if (this.stopping || this.halted || this.closed) {",
+        "new": "      if (this.stopping || this.closed) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"입력을 넘긴다|기다리던 입력\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:218-or4@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1203,
+      "summary": "vitest 1 failed | 3 passed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:218-or4@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 218,
+        "old": "      if (this.stopping || this.halted || this.closed) {",
+        "new": "      if (this.stopping || this.halted) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"입력을 넘긴다|기다리던 입력\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:227-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1260,
+      "summary": "vitest 1 failed | 7 passed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:227-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 227,
+        "old": "        if (openCodeErrorTag(error)) this.withdraw(error)",
+        "new": "        if (false) this.withdraw(error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"입력을 넘긴다|기다리던 입력\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:227-if2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1235,
+      "summary": "vitest 1 failed | 7 passed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:227-if2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 227,
+        "old": "        if (openCodeErrorTag(error)) this.withdraw(error)",
+        "new": "        if (true) this.withdraw(error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"입력을 넘긴다|기다리던 입력\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:482-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1254,
+      "summary": "vitest 1 failed | 8 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:482-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 482,
+        "old": "    if (this.find(id) || this.delivered.has(id)) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:482-or2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1215,
+      "summary": "vitest 1 failed | 8 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:482-or2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 482,
+        "old": "    if (this.find(id) || this.delivered.has(id)) return",
+        "new": "    if (this.delivered.has(id)) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:482-or3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1225,
+      "summary": "vitest 1 failed | 8 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:482-or3@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 482,
+        "old": "    if (this.find(id) || this.delivered.has(id)) return",
+        "new": "    if (this.find(id)) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:483-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1238,
+      "summary": "vitest 1 failed | 8 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:483-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 483,
+        "old": "    const command = [...this.handed].find((input) => !input.id)",
+        "new": "    const command = [].find((input) => !input.id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:484-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1235,
+      "summary": "vitest 1 failed | 8 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:484-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 484,
+        "old": "    if (command) command.id = id",
+        "new": "    if (false) command.id = id",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:489-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1325,
+      "summary": "vitest 1 failed | 10 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:489-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 489,
+        "old": "    if (this.delivered.has(id)) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:493-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2174,
+      "summary": "vitest 1 failed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:493-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 493,
+        "old": "    if (input) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:493-if2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2252,
+      "summary": "vitest 1 failed | 9 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:493-if2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 493,
+        "old": "    if (input) {",
+        "new": "    if (true) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:547-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1208,
+      "summary": "vitest 1 failed | 2 passed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:547-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 547,
+        "old": "    if (end.at <= track.since) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|답변의 끝\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:555-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2218,
+      "summary": "vitest 1 failed | 2 passed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:555-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 555,
+        "old": "    if (track === this.root) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|답변의 끝\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:557-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2343,
+      "summary": "vitest 1 failed | 2 passed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:557-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 557,
+        "old": "      if (this.answering) this.conclude(answer, end)",
+        "new": "      if (false) this.conclude(answer, end)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|답변의 끝\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:569-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1243,
+      "summary": "vitest 1 failed | 7 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:569-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 569,
+        "old": "    if (this.stopping || this.halted) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:569-or2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1265,
+      "summary": "vitest 1 failed | 7 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:569-or2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 569,
+        "old": "    if (this.stopping || this.halted) return",
+        "new": "    if (this.halted) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:569-or3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1255,
+      "summary": "vitest 1 failed | 8 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:569-or3@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 569,
+        "old": "    if (this.stopping || this.halted) return",
+        "new": "    if (this.stopping) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:571-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2174,
+      "summary": "vitest 1 failed | 4 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:571-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 571,
+        "old": "    if (end.outcome === 'failed' && !this.answering) this.withdraw(end.error)",
+        "new": "    if (false) this.withdraw(end.error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:571-if2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1097,
+      "summary": "vitest 1 failed | 1 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:571-if2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 571,
+        "old": "    if (end.outcome === 'failed' && !this.answering) this.withdraw(end.error)",
+        "new": "    if (true) this.withdraw(end.error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:571-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1149,
+      "summary": "vitest 1 failed | 3 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:571-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 571,
+        "old": "    if (end.outcome === 'failed' && !this.answering) this.withdraw(end.error)",
+        "new": "    if (!this.answering) this.withdraw(end.error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:571-and4@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1153,
+      "summary": "vitest 1 failed | 2 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:571-and4@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 571,
+        "old": "    if (end.outcome === 'failed' && !this.answering) this.withdraw(end.error)",
+        "new": "    if (end.outcome === 'failed') this.withdraw(end.error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:572-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2113,
+      "summary": "vitest 1 failed | 1 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:572-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 572,
+        "old": "    else if (end.outcome === 'interrupted')",
+        "new": "    else if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:573-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2139,
+      "summary": "vitest 1 failed | 1 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:573-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 573,
+        "old": "      for (const input of this.handed) if (input.waiting) this.resend(input)",
+        "new": "      for (const input of this.handed) if (false) this.resend(input)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:669-ternary1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1563,
+      "summary": "vitest 1 failed | 9 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:669-ternary1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 669,
+        "old": "        everything ? client.session.inbox.list({ sessionID }, { signal }) : []",
+        "new": "        client.session.inbox.list({ sessionID }, { signal })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:669-ternary2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1661,
+      "summary": "vitest 1 failed | 10 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:669-ternary2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 669,
+        "old": "        everything ? client.session.inbox.list({ sessionID }, { signal }) : []",
+        "new": "        []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:672-ternary1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1571,
+      "summary": "vitest 1 failed | 9 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:672-ternary1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 672,
+        "old": "        everything ? this.own.has(id) : id === sessionID",
+        "new": "        this.own.has(id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:672-ternary2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1626,
+      "summary": "vitest 1 failed | 9 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:672-ternary2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 672,
+        "old": "        everything ? this.own.has(id) : id === sessionID",
+        "new": "        id === sessionID",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:674-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2124,
+      "summary": "vitest 1 failed | 2 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:674-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 674,
+        "old": "      const inputs = [...new Set([...this.handed, ...inbox].map(({ id }) => id))]",
+        "new": "      const inputs = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:674-spread2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1421,
+      "summary": "vitest 1 failed | 6 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:674-spread2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 674,
+        "old": "      const inputs = [...new Set([...this.handed, ...inbox].map(({ id }) => id))]",
+        "new": "      const inputs = [...new Set([...inbox].map(({ id }) => id))]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:674-spread3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1673,
+      "summary": "vitest 1 failed | 10 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:674-spread3@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 674,
+        "old": "      const inputs = [...new Set([...this.handed, ...inbox].map(({ id }) => id))]",
+        "new": "      const inputs = [...new Set([...this.handed].map(({ id }) => id))]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:677-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2533,
+      "summary": "vitest 1 failed | 9 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:677-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 677,
+        "old": "        ...jobs.map(({ id }) => client.experimental.job.cancel({ id, quiet: true }, { signal })),\n        ...running.map((sessionID) => client.session.interrupt({ sessionID }, { signal }))",
+        "new": "        ...running.map((sessionID) => client.session.interrupt({ sessionID }, { signal }))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:678-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2482,
+      "summary": "vitest 1 failed | 8 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:678-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 678,
+        "old": "        ...jobs.map(({ id }) => client.experimental.job.cancel({ id, quiet: true }, { signal })),\n        ...running.map((sessionID) => client.session.interrupt({ sessionID }, { signal }))",
+        "new": "        ...jobs.map(({ id }) => client.experimental.job.cancel({ id, quiet: true }, { signal }))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:681-or1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1376,
+      "summary": "vitest 1 failed | 6 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:681-or1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 681,
+        "old": "      return left || (this.root.running && !this.closed)",
+        "new": "      return (this.root.running && !this.closed)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:681-or2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1226,
+      "summary": "vitest 1 failed | 5 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:681-or2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 681,
+        "old": "      return left || (this.root.running && !this.closed)",
+        "new": "      return left",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:681-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2153,
+      "summary": "vitest 1 failed | 5 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:681-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 681,
+        "old": "      return left || (this.root.running && !this.closed)",
+        "new": "      return left || (!this.closed)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:681-and4@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2644,
+      "summary": "vitest 1 failed | 11 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:681-and4@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 681,
+        "old": "      return left || (this.root.running && !this.closed)",
+        "new": "      return left || (this.root.running)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:688-and1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2148,
+      "summary": "vitest 1 failed | 5 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:688-and1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 688,
+        "old": "    for (let quiet = 0; quiet < 3 && !this.deps.signal.aborted;) {",
+        "new": "    for (let quiet = 0; !this.deps.signal.aborted;) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:688-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1143,
+      "summary": "vitest 1 failed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:688-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 688,
+        "old": "    for (let quiet = 0; quiet < 3 && !this.deps.signal.aborted;) {",
+        "new": "    for (let quiet = 0; quiet < 3;) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:699-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1625,
+      "summary": "vitest 1 failed | 9 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:699-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 699,
+        "old": "    for (const job of jobs) if (job.kind === 'subagent') this.own.add(job.childSessionID)",
+        "new": "    for (const job of jobs) if (false) this.own.add(job.childSessionID)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:706-nullish1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1885,
+      "summary": "vitest 1 failed | 15 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:706-nullish1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 706,
+        "old": "    this.checking = (this.checking ?? Promise.resolve()).then(async () => {",
+        "new": "    this.checking = (Promise.resolve()).then(async () => {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:706-nullish2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1118,
+      "summary": "vitest 1 failed | 2 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:706-nullish2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 706,
+        "old": "    this.checking = (this.checking ?? Promise.resolve()).then(async () => {",
+        "new": "    this.checking = (this.checking).then(async () => {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:710-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1825,
+      "summary": "vitest 1 failed | 14 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:710-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 710,
+        "old": "        if (this.quiet) return",
+        "new": "        if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:737-or1@verify8",
+      "origin": "regression",
+      "result": "SKIP",
+      "code": "-",
+      "ms": 0,
+      "summary": "old 원문 없음",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:737-or1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 737,
+        "old": "    const waiting = this.handed.size || this.received.size || this.background.active",
+        "new": "    const waiting = this.received.size || this.background.active",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"지시문\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:737-or2@verify8",
+      "origin": "regression",
+      "result": "SKIP",
+      "code": "-",
+      "ms": 0,
+      "summary": "old 원문 없음",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:737-or2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 737,
+        "old": "    const waiting = this.handed.size || this.received.size || this.background.active",
+        "new": "    const waiting = this.handed.size || this.background.active",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"지시문\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:737-or3@verify8",
+      "origin": "regression",
+      "result": "SKIP",
+      "code": "-",
+      "ms": 0,
+      "summary": "old 원문 없음",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:737-or3@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 737,
+        "old": "    const waiting = this.handed.size || this.received.size || this.background.active",
+        "new": "    const waiting = this.handed.size || this.received.size",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"지시문\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:738-and1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1183,
+      "summary": "vitest 1 failed | 2 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:738-and1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 738,
+        "old": "    return !waiting && !this.tracks().some((track) => track.running)",
+        "new": "    return !this.tracks().some((track) => track.running)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"지시문\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:738-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1125,
+      "summary": "vitest 1 failed | 1 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:738-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 738,
+        "old": "    return !waiting && !this.tracks().some((track) => track.running)",
+        "new": "    return !waiting",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"지시문\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:742-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2099,
+      "summary": "vitest 1 failed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:742-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 742,
+        "old": "    if (this.quiet) this.clearing = this.clear().catch(() => undefined)",
+        "new": "    if (false) this.clearing = this.clear().catch(() => undefined)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"지시문\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:799-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2245,
+      "summary": "vitest 1 failed | 5 passed | 118 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:799-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 799,
+        "old": "      if (track.ended) this.finish(track, track.ended)",
+        "new": "      if (false) this.finish(track, track.ended)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:815-or1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1128,
+      "summary": "vitest 1 failed | 118 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:815-or1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 815,
+        "old": "        more = created > since || (created === since && message.type !== 'idle')",
+        "new": "        more = (created === since && message.type !== 'idle')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:815-or2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1235,
+      "summary": "vitest 1 failed | 4 passed | 118 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:815-or2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 815,
+        "old": "        more = created > since || (created === since && message.type !== 'idle')",
+        "new": "        more = created > since",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:815-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1159,
+      "summary": "vitest 1 failed | 2 passed | 118 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:815-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 815,
+        "old": "        more = created > since || (created === since && message.type !== 'idle')",
+        "new": "        more = created > since || (message.type !== 'idle')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:815-and4@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1193,
+      "summary": "vitest 1 failed | 4 passed | 118 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:815-and4@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 815,
+        "old": "        more = created > since || (created === since && message.type !== 'idle')",
+        "new": "        more = created > since || (created === since)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:816-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1186,
+      "summary": "vitest 1 failed | 2 passed | 118 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:816-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 816,
+        "old": "        if (!more) break",
+        "new": "        if (false) break",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:474-and1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1432,
+      "summary": "vitest 1 failed | 1 passed | 29 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:474-and1@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 474,
+        "old": "  const context = command && recoveredPrompt(history, '')",
+        "new": "  const context = recoveredPrompt(history, '')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:474-and2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1322,
+      "summary": "vitest 1 failed | 29 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:474-and2@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 474,
+        "old": "  const context = command && recoveredPrompt(history, '')",
+        "new": "  const context = command",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:475-ternary1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1304,
+      "summary": "vitest 1 failed | 29 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:475-ternary1@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 475,
+        "old": "  const delivery = group.length > 1 || context ? 'steer' : 'queue'",
+        "new": "  const delivery = 'steer'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:475-ternary2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1404,
+      "summary": "vitest 1 failed | 1 passed | 29 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:475-ternary2@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 475,
+        "old": "  const delivery = group.length > 1 || context ? 'steer' : 'queue'",
+        "new": "  const delivery = 'queue'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:475-or3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1391,
+      "summary": "vitest 1 failed | 2 passed | 29 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:475-or3@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 475,
+        "old": "  const delivery = group.length > 1 || context ? 'steer' : 'queue'",
+        "new": "  const delivery = context ? 'steer' : 'queue'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:475-or4@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1335,
+      "summary": "vitest 1 failed | 1 passed | 29 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:475-or4@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 475,
+        "old": "  const delivery = group.length > 1 || context ? 'steer' : 'queue'",
+        "new": "  const delivery = group.length > 1 ? 'steer' : 'queue'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:257-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1125,
+      "summary": "vitest 1 failed | 121 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:257-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 257,
+        "old": "    const child = [...this.children.values()].find((track) => track.runId === runId)",
+        "new": "    const child = [].find((track) => track.runId === runId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:258-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1563,
+      "summary": "vitest 1 failed | 4 passed | 121 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:258-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 258,
+        "old": "    if (!child) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:270-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2095,
+      "summary": "vitest 1 failed | 121 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:270-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 270,
+        "old": "      if (running) await client.session.interrupt({ sessionID }, { signal })",
+        "new": "      if (false) await client.session.interrupt({ sessionID }, { signal })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:271-or1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1263,
+      "summary": "vitest 1 failed | 1 passed | 121 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:271-or1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 271,
+        "old": "      return running || commands.length > 0",
+        "new": "      return commands.length > 0",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:271-or2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1437,
+      "summary": "vitest 1 failed | 2 passed | 121 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:271-or2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 271,
+        "old": "      return running || commands.length > 0",
+        "new": "      return running",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:369-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1273,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:369-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 369,
+        "old": "        if (child !== undefined) {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:424-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1258,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:424-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 424,
+        "old": "  if (fact.type !== 'background.task' || !fact.patch.agentId) return []",
+        "new": "  if (false) return []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:424-or2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1298,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:424-or2@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 424,
+        "old": "  if (fact.type !== 'background.task' || !fact.patch.agentId) return []",
+        "new": "  if (!fact.patch.agentId) return []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:424-or3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1261,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:424-or3@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 424,
+        "old": "  if (fact.type !== 'background.task' || !fact.patch.agentId) return []",
+        "new": "  if (fact.type !== 'background.task') return []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:427-candidate1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1308,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:427-candidate1@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 427,
+        "old": "    sessionUpdate: 'subagent_update' as const,\n    sessionId: acpChildSession(toolUseId!),",
+        "new": "    sessionId: acpChildSession(toolUseId!),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:428-candidate1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1325,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:428-candidate1@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 428,
+        "old": "    sessionId: acpChildSession(toolUseId!),\n    ...(phase === 'started'",
+        "new": "    ...(phase === 'started'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:429-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1298,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:429-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 429,
+        "old": "    sessionId: acpChildSession(toolUseId!),\n    ...(phase === 'started'\n      ? { capabilities: { cancel: {} }, _meta: { 'com.orcinus-orca/task': { taskId } } }\n      : { capabilities: null })",
+        "new": "    sessionId: acpChildSession(toolUseId!)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:429-ternary2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1402,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:429-ternary2@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 429,
+        "old": "    ...(phase === 'started'\n      ? { capabilities: { cancel: {} }, _meta: { 'com.orcinus-orca/task': { taskId } } }\n      : { capabilities: null })",
+        "new": "    ...({ capabilities: { cancel: {} }, _meta: { 'com.orcinus-orca/task': { taskId } } })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:429-ternary3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1260,
+      "summary": "vitest 1 failed | 34 skipped (36)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:429-ternary3@verify8",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 429,
+        "old": "    ...(phase === 'started'\n      ? { capabilities: { cancel: {} }, _meta: { 'com.orcinus-orca/task': { taskId } } }\n      : { capabilities: null })",
+        "new": "    ...({ capabilities: null })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-policy.ts:67-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 745,
+      "summary": "vitest 1 failed | 18 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-policy.ts:67-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/policy.ts",
+        "line": 67,
+        "old": "    if (released) throw releasedError(source, released)",
+        "new": "    if (false) throw releasedError(source, released)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:217-candidate1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1135,
+      "summary": "vitest 1 failed | 107 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:217-candidate1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 217,
+        "old": "        generated: !input.id,\n        result: Promise.withResolvers<string>()",
+        "new": "        generated: !input.id",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"입력을 넘긴다|기다리던 입력\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:678-ternary1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1586,
+      "summary": "vitest 1 failed | 9 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:678-ternary1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 678,
+        "old": "        everything ? this.jobs(signal) : [],",
+        "new": "        this.jobs(signal),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:678-ternary2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1638,
+      "summary": "vitest 1 failed | 9 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:678-ternary2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 678,
+        "old": "        everything ? this.jobs(signal) : [],",
+        "new": "        [],",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:686-spread1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2095,
+      "summary": "vitest 1 failed | 2 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:686-spread1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 686,
+        "old": "        ...inputs.map((id) => this.remove(id, signal)),\n        ...jobs.map(({ id }) => client.experimental.job.cancel({ id, quiet: true }, { signal })),",
+        "new": "        ...jobs.map(({ id }) => client.experimental.job.cancel({ id, quiet: true }, { signal })),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:700-ternary1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2173,
+      "summary": "vitest 1 failed | 5 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:700-ternary1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 700,
+        "old": "      quiet = left ? 0 : quiet + 1",
+        "new": "      quiet = 0",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:700-ternary2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1266,
+      "summary": "vitest 1 failed | 5 passed | 109 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:700-ternary2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 700,
+        "old": "      quiet = left ? 0 : quiet + 1",
+        "new": "      quiet = quiet + 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:489-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 1286,
+      "summary": "vitest 1 failed | 9 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:489-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 489,
+        "old": "    if (item.type === 'synthetic' && !this.delivered.has(id)) this.received.set(id, item.payload)",
+        "new": "    if (false) this.received.set(id, item.payload)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:489-if2@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2480,
+      "summary": "vitest 1 failed | 17 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:489-if2@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 489,
+        "old": "    if (item.type === 'synthetic' && !this.delivered.has(id)) this.received.set(id, item.payload)",
+        "new": "    if (true) this.received.set(id, item.payload)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:489-and3@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2464,
+      "summary": "vitest 1 failed | 17 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:489-and3@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 489,
+        "old": "    if (item.type === 'synthetic' && !this.delivered.has(id)) this.received.set(id, item.payload)",
+        "new": "    if (!this.delivered.has(id)) this.received.set(id, item.payload)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:489-and4@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2578,
+      "summary": "vitest 1 failed | 17 passed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:489-and4@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 489,
+        "old": "    if (item.type === 'synthetic' && !this.delivered.has(id)) this.received.set(id, item.payload)",
+        "new": "    if (item.type === 'synthetic') this.received.set(id, item.payload)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:492-if1@verify8",
+      "origin": "regression",
+      "result": "red",
+      "code": 1,
+      "ms": 2255,
+      "summary": "vitest 1 failed | 108 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:492-if1@verify8",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 492,
+        "old": "    if (input) this.markWaiting(input, created)",
+        "new": "    if (false) this.markWaiting(input, created)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session.ts:572-if1",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 2473,
+      "summary": "vitest 1 failed | 21 passed | 94 skipped (126)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session.ts:572-if1",
+        "file": "src/agent/adapters/opencode/v2/session.ts",
+        "line": 572,
+        "old": "      if (end.outcome === 'interrupted') for (const id of this.received.keys()) this.paused.add(id)",
+        "new": "      if (false) for (const id of this.received.keys()) this.paused.add(id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}
