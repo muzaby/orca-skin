@@ -1,0 +1,3345 @@
+diff --git a/app/electron.vite.config.ts b/app/electron.vite.config.ts
+index 5d5f225..24f5a7b 100644
+--- a/app/electron.vite.config.ts
++++ b/app/electron.vite.config.ts
+@@ -29,7 +29,7 @@ export default defineConfig({
+   main: {
+     build: {
+       // ESM 전용 SDK 는 CommonJS main 에서 require 하지 않도록 번들에 포함한다(ACP SDK 는 ADR-026).
+-      externalizeDeps: { exclude: ['@opencode-ai/sdk', '@agentclientprotocol/sdk'] },
++      externalizeDeps: { exclude: ['@agentclientprotocol/sdk'] },
+       // 셸 하나와 호스트 둘(0324 D-034) — 셸이 `out/main/<kind>-host.js` 를 utility 프로세스로 띄운다.
+       rollupOptions: {
+         input: {
+diff --git a/app/eslint.config.mjs b/app/eslint.config.mjs
+index 253a34b..09c5d7e 100644
+--- a/app/eslint.config.mjs
++++ b/app/eslint.config.mjs
+@@ -251,8 +251,7 @@ export default defineConfig(
+     ignores: [
+       'src/agent/infra/git/gateway.ts',
+       'src/agent/infra/git/runner.ts',
+-      'src/agent/adapters/opencode/v1/server.ts',
+-      'src/agent/adapters/opencode/v2/server.ts',
++      'src/agent/adapters/opencode/v*/server.ts',
+       'src/*/features/plugins/**',
+       // 예약 shell 명령 — 사용자가 적은 명령을 셸로 실행하는 것이 기능 자체다.
+       // 경계는 docs/arch/backend/security.md §1.10.
+@@ -302,7 +301,7 @@ export default defineConfig(
+       ]
+     }
+   },
+-  // OpenCode SDK와 CLI 프로토콜은 버전마다 그 구현(v1 · v2)에만 둔다. 제품 공통 UI/포트는 SDK를 import하지 않는다.
++  // OpenCode SDK와 CLI 프로토콜은 그 버전의 구현(vN)에만 둔다. 제품 공통 UI/포트는 SDK를 import하지 않는다.
+   {
+     files: ['src/**/*.{ts,tsx}'],
+     ignores: ['**/*.test.ts', '**/*.test.tsx', '**/*.testfixture.ts'],
+diff --git a/app/package-lock.json b/app/package-lock.json
+index d084a3b..3d138b9 100644
+--- a/app/package-lock.json
++++ b/app/package-lock.json
+@@ -14,7 +14,6 @@
+         "@electron-toolkit/preload": "^3.0.2",
+         "@electron-toolkit/utils": "^4.0.0",
+         "@modelcontextprotocol/sdk": "1.29.0",
+-        "@opencode-ai/sdk": "1.18.27",
+         "@tanstack/react-virtual": "^3.14.6",
+         "better-sqlite3": "^12.10.0",
+         "cheerio": "^1.2.0",
+@@ -2029,15 +2028,6 @@
+         "url": "https://paulmillr.com/funding/"
+       }
+     },
+-    "node_modules/@opencode-ai/sdk": {
+-      "version": "1.18.27",
+-      "resolved": "https://registry.npmjs.org/@opencode-ai/sdk/-/sdk-1.18.27.tgz",
+-      "integrity": "sha512-VTfAB9SWaGiMtI2L9rf2xl+0fTYDMHB2pHYKCquWG5OIX3rHvth9oM915d9Z38IuPZUZkmdNMVz2iAdxG4IR+A==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "cross-spawn": "7.0.6"
+-      }
+-    },
+     "node_modules/@opencode/client": {
+       "version": "2.7.0",
+       "resolved": "https://registry.npmjs.org/@opencode/client/-/client-2.7.0.tgz",
+diff --git a/app/package.json b/app/package.json
+index 2ac9a01..13163ed 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -37,7 +37,6 @@
+     "@electron-toolkit/preload": "^3.0.2",
+     "@electron-toolkit/utils": "^4.0.0",
+     "@modelcontextprotocol/sdk": "1.29.0",
+-    "@opencode-ai/sdk": "1.18.27",
+     "@tanstack/react-virtual": "^3.14.6",
+     "better-sqlite3": "^12.10.0",
+     "cheerio": "^1.2.0",
+diff --git a/app/scripts/check-test-budgets.mjs b/app/scripts/check-test-budgets.mjs
+index 4d4d32f..9f9f227 100644
+--- a/app/scripts/check-test-budgets.mjs
++++ b/app/scripts/check-test-budgets.mjs
+@@ -197,30 +197,12 @@ export function analyze(relPath, source) {
+  * 같은 값의 새 자리(새 예산일 수 있다)도, 지운 자리(낡은 항목)도 걸린다.
+  */
+ export const SEMANTIC_DELAYS = [
+-  {
+-    file: 'agent/adapters/opencode/v1/adapter.persistent.test.ts',
+-    value: '2700',
+-    count: 1,
+-    reason: 'SDK transport 의 실제 AbortSignal.timeout(2.5s) 을 넘겨야 하는 대기'
+-  },
+   {
+     file: 'data/features/plugins/mail/sync-manager.test.ts',
+     value: '25_000',
+     count: 1,
+     reason: '가짜 타이머 아래의 느린 서버 응답 자극 — 명령 타임아웃보다 늦어야 한다'
+   },
+-  {
+-    file: 'agent/adapters/opencode/v1/adapter.test.ts',
+-    value: '5_001',
+-    count: 1,
+-    reason: 'vi.setSystemTime 으로 신선도 만료 직후를 만든다'
+-  },
+-  {
+-    file: 'agent/adapters/opencode/v1/adapter.test.ts',
+-    value: '5000',
+-    count: 1,
+-    reason: 'vi.setSystemTime 으로 신선도 만료 경계를 만든다'
+-  },
+   {
+     file: 'agent/infra/git/git-snapshot.test.ts',
+     value: '60_000',
+@@ -290,7 +272,7 @@ export const SEMANTIC_DELAYS = [
+     reason: 'provider 설정 데이터(가져오기 보존)'
+   },
+   {
+-    file: 'renderer/src/features/engine/harnesses/opencode/v1/customProvider.test.ts',
++    file: 'renderer/src/features/engine/harnesses/opencode/customProvider.test.ts',
+     value: '1200',
+     count: 1,
+     reason: 'provider 설정 데이터'
+@@ -303,24 +285,6 @@ export const SEMANTIC_DELAYS = [
+       '실제 서버에 주는 MCP 시작 제한의 설정 데이터 — 서버가 질문을 잡아 두는 2초보다 조금 길어야 한다(0372 AT-01)'
+   },
+   // ΔV2 — now 식 바인딩 해석과 `+=` 형태가 새로 센 자리. 전부 가짜·주입 시계와 데이터다.
+-  {
+-    file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
+-    value: '1001',
+-    count: 9,
+-    reason: '`Date.now` mock 시계(now)를 캐시 신선도 1초 너머로 진행하는 값 — 실시간 대기가 아니다'
+-  },
+-  {
+-    file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
+-    value: '5000',
+-    count: 1,
+-    reason: '`utimes` 로 쓰는 파일 mtime 데이터 — 대기가 아니다'
+-  },
+-  {
+-    file: 'node/adapters/opencode/v1/discovery-cache.test.ts',
+-    value: '1001',
+-    count: 1,
+-    reason: '`Date.now` mock 시계 진행(캐시 만료)'
+-  },
+   {
+     file: 'data/app/deployment/mail.integration.test.ts',
+     value: '299_000',
+diff --git a/app/scripts/check-test-budgets.test.mjs b/app/scripts/check-test-budgets.test.mjs
+index a2029ba..a14d268 100644
+--- a/app/scripts/check-test-budgets.test.mjs
++++ b/app/scripts/check-test-budgets.test.mjs
+@@ -289,7 +289,8 @@ describe('규칙 (H′) — 테스트 소유 실시간 마감 (0294 ΔV1)', () =
+   })
+ 
+   test('의미 대기는 파일·값이 모두 맞을 때만 통과한다 — 다른 파일의 같은 값은 걸린다', () => {
+-    const entry = SEMANTIC_DELAYS.find((item) => item.count === 1)
++    const alone = ({ file }) => SEMANTIC_DELAYS.filter((item) => item.file === file).length === 1
++    const entry = SEMANTIC_DELAYS.find((item) => item.count === 1 && alone(item))
+     const code = `await new Promise((resolve) => setTimeout(resolve, ${entry.value}))`
+     assert.deepEqual(analyzeScale(entry.file, code), [])
+     assert.equal(analyzeScale('main/other.test.ts', code).length, 1)
+diff --git a/app/scripts/e2e/send-progress.testfixture.ts b/app/scripts/e2e/send-progress.testfixture.ts
+index f96ea5b..be6dabd 100644
+--- a/app/scripts/e2e/send-progress.testfixture.ts
++++ b/app/scripts/e2e/send-progress.testfixture.ts
+@@ -20,7 +20,7 @@ import {
+   resetTestTransport
+ } from '../../src/node/infra/ipc/test-transport.testfixture'
+ import { fakeAcpAgent } from '../../src/agent/adapters/common/acp-connection.testfixture'
+-import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v1/adapter'
++import { createOpenCodeAdapter } from '../../src/agent/adapters/opencode'
+ import { registerChatHandlers } from '../../src/agent/app/chat-turn'
+ import { withFakeData } from '../../src/agent/app/context.testfixture'
+ import { createHarnessSettingsService } from '../../src/agent/app/harnesses/registry'
+@@ -214,10 +214,11 @@ export function openDesk(input: {
+   }
+ 
+   // ── 실제 에이전트 쪽 조립(`bootstrap.ts` 와 같은 이음새).
+-  const adapter = new OpenCodeAdapter(
+-    { acquire: vi.fn(), installed: vi.fn(), close: vi.fn() } as never,
+-    vi.fn()
+-  )
++  const adapter = createOpenCodeAdapter({
++    dataDirectory: root,
++    preferences: () => undefined,
++    fetchImpl: vi.fn()
++  })
+   const harnessSettings = createHarnessSettingsService(root)
+   const { harnessRuntime, runtimeModelCatalog } = passthroughRuntimeConfig(harnessSettings)
+   const classifyError = (error: unknown): ReturnType<typeof makeClassifiedError> =>
+diff --git a/app/scripts/git-boundary.test.mjs b/app/scripts/git-boundary.test.mjs
+index ecb49f1..94099aa 100644
+--- a/app/scripts/git-boundary.test.mjs
++++ b/app/scripts/git-boundary.test.mjs
+@@ -54,7 +54,7 @@ const cases = [
+   ],
+   [
+     'arbitrary adapter child_process',
+-    'src/agent/adapters/opencode/v1/adapter.ts',
++    'src/agent/adapters/opencode/v2/adapter.ts',
+     "import { spawn } from 'node:child_process'; void spawn",
+     'no-restricted-imports'
+   ],
+@@ -124,7 +124,7 @@ test('Plugin implementations may directly execute host programs', async () => {
+ 
+ test('Only the OpenCode server owner may spawn its managed process', async () => {
+   const [result] = await eslint.lintText("import { spawn } from 'node:child_process'; void spawn", {
+-    filePath: 'src/agent/adapters/opencode/v1/server.ts'
++    filePath: 'src/agent/adapters/opencode/v2/server.ts'
+   })
+   assert.deepEqual(
+     result.messages.filter((message) =>
+diff --git a/app/scripts/harness-boundary.mjs b/app/scripts/harness-boundary.mjs
+index 921c308..8b48b32 100644
+--- a/app/scripts/harness-boundary.mjs
++++ b/app/scripts/harness-boundary.mjs
+@@ -60,7 +60,7 @@ function owner(file) {
+ }
+ 
+ // SDK 소스 종류를 구분하고 동적 import/require/re-export도 같은 경계로 검사한다.
+-/** OpenCode 패키지 → 그것을 import해도 되는 버전 폴더 */
++/** OpenCode 패키지 → 그것을 import해도 되는 버전 폴더. 1.x의 폴더는 없으므로 1.x SDK는 어디서도 쓸 수 없다. */
+ const OPENCODE_SDKS = [
+   ['@opencode-ai/sdk', 'v1'],
+   ['@opencode/client', 'v2']
+diff --git a/app/scripts/harness-boundary.test.mjs b/app/scripts/harness-boundary.test.mjs
+index a8ca608..8166dfe 100644
+--- a/app/scripts/harness-boundary.test.mjs
++++ b/app/scripts/harness-boundary.test.mjs
+@@ -10,15 +10,15 @@ const virtualEslint = new ESLint({
+   overrideConfig: { rules: { 'import/no-cycle': 'off' } }
+ })
+ const forbiddenSdk = [
+-  "import { createOpencodeClient } from '@opencode-ai/sdk/v2/client'; void createOpencodeClient",
+-  "export { createOpencodeClient } from '@opencode-ai/sdk/v2/client'",
+-  "export * from '@opencode-ai/sdk'",
+-  "void import('@opencode-ai/sdk/v2/client')",
+-  "require('@opencode-ai/sdk/v2/client')",
+-  "export type SDK = import('@opencode-ai/sdk/v2/client').OpencodeClient",
+-  "import sdk = require('@opencode-ai/sdk/v2/client'); void sdk"
++  "import { OpenCode } from '@opencode/client'; void OpenCode",
++  "export { OpenCode } from '@opencode/client'",
++  "export * from '@opencode/client/promise'",
++  "void import('@opencode/client')",
++  "require('@opencode/client')",
++  "export type SDK = import('@opencode/client').OpenCodeClient",
++  "import sdk = require('@opencode/client'); void sdk"
+ ]
+-test('OpenCode SDK imports stay inside v1, including re-exports and dynamic access', async () => {
++test('OpenCode SDK imports stay inside their version folder, including re-exports and dynamic access', async () => {
+   for (const source of forbiddenSdk) {
+     for (const filePath of [
+       'src/agent/adapters/opencode/index.ts',
+@@ -31,7 +31,7 @@ test('OpenCode SDK imports stay inside v1, including re-exports and dynamic acce
+       )
+     }
+     const [allowed] = await eslint.lintText(source, {
+-      filePath: 'src/agent/adapters/opencode/v1/adapter.ts'
++      filePath: 'src/agent/adapters/opencode/v2/adapter.ts'
+     })
+     assert.equal(allowed.messages.filter((m) => m.ruleId === 'harness/sdk-version').length, 0)
+   }
+@@ -39,13 +39,13 @@ test('OpenCode SDK imports stay inside v1, including re-exports and dynamic acce
+ test('harness implementations cannot import their sibling implementation', async () => {
+   const cases = [
+     [
+-      'src/agent/adapters/opencode/v1/adapter.ts',
++      'src/agent/adapters/opencode/v2/adapter.ts',
+       "import { ClaudeAdapter } from '../../claude/adapter'; void ClaudeAdapter",
+       'boundaries/dependencies'
+     ],
+     [
+       'src/agent/adapters/claude/adapter.ts',
+-      "import { OpenCodeAdapter } from '../opencode/v1/adapter'; void OpenCodeAdapter",
++      "import { OpenCodeAdapter } from '../opencode/v2/adapter'; void OpenCodeAdapter",
+       'boundaries/dependencies'
+     ],
+     [
+@@ -71,10 +71,10 @@ test('common ports and same-harness version selection remain allowed', async ()
+   for (const [filePath, source] of [
+     [
+       'src/agent/adapters/opencode/index.ts',
+-      "import { implementation } from './v1'; void implementation"
++      "import { implementation } from './v2'; void implementation"
+     ],
+     [
+-      'src/agent/adapters/opencode/v1/adapter.ts',
++      'src/agent/adapters/opencode/v2/adapter.ts',
+       "import type { SessionAdapter } from '../../common/types'; export type { SessionAdapter }"
+     ],
+     [
+@@ -210,7 +210,7 @@ test('composition, same-harness and neutral contracts remain usable for any harn
+ })
+ 
+ test('renderer aliases cannot bypass the OpenCode version facade', async () => {
+-  for (const source of forms('@renderer/features/chat/harnesses/opencode/v1/toolPresentation')) {
++  for (const source of forms('@renderer/features/chat/harnesses/opencode/v2/toolPresentation')) {
+     const [result] = await eslint.lintText(source, {
+       filePath: 'src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.tsx'
+     })
+@@ -223,16 +223,16 @@ test('renderer aliases cannot bypass the OpenCode version facade', async () => {
+ 
+ test('native version imports require the facade and cannot cross version trees', async () => {
+   for (const [filePath, target] of [
+-    ['src/agent/app/agent-host/bootstrap.ts', '../../adapters/opencode/v1/adapter'],
+-    ['src/agent/adapters/opencode/implementation.ts', './v1/adapter'],
+-    ['src/agent/adapters/opencode/v1/adapter.ts', '../v2/adapter'],
++    ['src/agent/app/agent-host/bootstrap.ts', '../../adapters/opencode/v2/adapter'],
++    ['src/agent/adapters/opencode/implementation.ts', './v2/adapter'],
++    ['src/agent/adapters/opencode/v2/adapter.ts', '../v3/adapter'],
+     [
+       'src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.tsx',
+-      '../v1/toolPresentation'
++      '../v2/toolPresentation'
+     ],
+     [
+-      'src/renderer/src/features/chat/harnesses/opencode/v1/toolPresentation.ts',
+-      '../v2/toolPresentation'
++      'src/renderer/src/features/chat/harnesses/opencode/v2/toolPresentation.ts',
++      '../v3/toolPresentation'
+     ]
+   ]) {
+     for (const source of [
+@@ -255,13 +255,13 @@ test('native version imports require the facade and cannot cross version trees',
+     ],
+     [
+       'src/agent/adapters/opencode/index.ts',
+-      "import {implementation} from './v1'; void implementation"
++      "import {implementation} from './v2'; void implementation"
+     ],
+-    ['src/agent/adapters/opencode/v1/adapter.ts', "import './map'"],
+-    ['src/node/adapters/opencode/config.ts', "export {parseOpenCodeModels} from './v1/settings'"],
++    ['src/agent/adapters/opencode/v2/adapter.ts', "import './channel'"],
++    ['src/node/adapters/opencode/config.ts', "export {parseOpenCodeModels} from './v2/settings'"],
+     [
+       'src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts',
+-      "export {describeTool} from './v1/toolPresentation'"
++      "export {describeTool} from './v2/toolPresentation'"
+     ]
+   ]) {
+     const [result] = await eslint.lintText(source, { filePath })
+diff --git a/app/scripts/policy/acp-only-output.test.ts b/app/scripts/policy/acp-only-output.test.ts
+index 38c038d..4f4c95f 100644
+--- a/app/scripts/policy/acp-only-output.test.ts
++++ b/app/scripts/policy/acp-only-output.test.ts
+@@ -141,7 +141,7 @@ describe('0365 AT-02 어댑터 출력은 ACP 하나 — 코드', () => {
+     for (const path of [
+       'app/src/renderer/src/features/chat/reducer/chatReducer.ts',
+       'app/src/data/features/history/writer.ts',
+-      'app/scripts/smoke-opencode-retention.mjs',
++      'app/scripts/smoke-extension-restart.mjs',
+       'app/scripts/transcript-layout/accepted-failures.mjs'
+     ])
+       expect(readers).toContain(path)
+diff --git a/app/scripts/policy/acp-sdk-connect.test.ts b/app/scripts/policy/acp-sdk-connect.test.ts
+index daf9441..5648305 100644
+--- a/app/scripts/policy/acp-sdk-connect.test.ts
++++ b/app/scripts/policy/acp-sdk-connect.test.ts
+@@ -102,7 +102,7 @@ describe('0366 AT-02 ACP 는 SDK 연결 하나 — 코드', () => {
+       'app/src/agent/adapters/claude/mock.ts',
+       'app/src/agent/features/sessions/session-runtime.ts',
+       'app/src/agent/features/sessions/session-runtime.acp-port.test.ts',
+-      'app/scripts/smoke-opencode-retention.mjs'
++      'app/scripts/smoke-extension-restart.mjs'
+     ])
+       expect(sources).toContain(path)
+     expect(sources.flatMap((path) => identifiers(path, PORT_NAMES))).toEqual([])
+diff --git a/app/scripts/policy/error-report-registry.test.ts b/app/scripts/policy/error-report-registry.test.ts
+index 9af24ec..937d251 100644
+--- a/app/scripts/policy/error-report-registry.test.ts
++++ b/app/scripts/policy/error-report-registry.test.ts
+@@ -160,7 +160,7 @@ const sites = [
+   },
+   {
+     id: 'M24',
+-    file: 'adapters/opencode/v1/channel.ts',
++    file: 'adapters/opencode/v2/channel.ts',
+     event: 'opencode.channel.abort.failed',
+     title: 'engineInternal',
+     method: 'reportError'
+diff --git a/app/scripts/policy/pop3-native-boundary.test.ts b/app/scripts/policy/pop3-native-boundary.test.ts
+index 9ef3f53..0a0d695 100644
+--- a/app/scripts/policy/pop3-native-boundary.test.ts
++++ b/app/scripts/policy/pop3-native-boundary.test.ts
+@@ -8,7 +8,6 @@ import { sourceFiles, toPosix } from '../../src/node/infra/source-scan'
+ const SRC_ROOT = join(__dirname, '..', '..', 'src')
+ const NODE_ROOTS = ['main', 'agent', 'data', 'node'].map((dir) => join(SRC_ROOT, dir))
+ const ALLOWED = 'infra/net/pop3-socket.ts'
+-const PORT_ALLOCATOR = 'infra/net/loopback-port.ts'
+ const NATIVE_MODULES = new Set(['net', 'tls', 'node:net', 'node:tls'])
+ const roots: string[] = []
+ afterEach(() => {
+@@ -24,13 +23,7 @@ function nativeOffenders(input: string | readonly string[]): string[] {
+         const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest)
+         let found = false
+         const native = (node: ts.Node | undefined): boolean =>
+-          !!node &&
+-          ts.isStringLiteralLike(node) &&
+-          NATIVE_MODULES.has(node.text) &&
+-          !(
+-            toPosix(relative(root, file)) === PORT_ALLOCATOR &&
+-            (node.text === 'net' || node.text === 'node:net')
+-          )
++          !!node && ts.isStringLiteralLike(node) && NATIVE_MODULES.has(node.text)
+         const visit = (node: ts.Node): void => {
+           if (ts.isImportDeclaration(node) && native(node.moduleSpecifier)) {
+             const clause = node.importClause
+@@ -77,7 +70,7 @@ function nativeOffenders(input: string | readonly string[]): string[] {
+ }
+ 
+ describe('POP3 native boundary', () => {
+-  it('native transports stay inside their exact infra socket or port-allocation boundaries', () => {
++  it('native transports stay inside their exact infra socket boundary', () => {
+     const offenders = nativeOffenders(NODE_ROOTS)
+     expect(offenders).toEqual([])
+   })
+@@ -139,13 +132,3 @@ describe('POP3 native boundary', () => {
+     expect(declaration).not.toMatch(/['"]DELE['"]/)
+   })
+ })
+-
+-it('permits a loopback allocator net import but rejects TLS at that exact path', () => {
+-  const root = mkdtempSync(join(tmpdir(), 'orcinus-orca-port-boundary-'))
+-  roots.push(root)
+-  mkdirSync(join(root, 'infra/net'), { recursive: true })
+-  writeFileSync(join(root, PORT_ALLOCATOR), "import { createServer } from 'node:net'")
+-  expect(nativeOffenders(root)).toEqual([])
+-  writeFileSync(join(root, PORT_ALLOCATOR), "import { connect } from 'node:tls'")
+-  expect(nativeOffenders(root)).toEqual([PORT_ALLOCATOR])
+-})
+diff --git a/app/scripts/policy/product-identity.test.ts b/app/scripts/policy/product-identity.test.ts
+index e67c14c..78680dc 100644
+--- a/app/scripts/policy/product-identity.test.ts
++++ b/app/scripts/policy/product-identity.test.ts
+@@ -384,7 +384,7 @@ describe('이름 규칙 (0306)', () => {
+ 
+   it('OpenCode 관리 MCP alias 가 snake 꼴 제품 접두사로 시작한다 (N2)', () => {
+     const prefix = PRODUCT_SLUG.replace('-', '_')
+-    expect(read('src', 'agent', 'adapters', 'opencode', 'v1', 'managed-mcp.ts')).toContain(
++    expect(read('src', 'agent', 'adapters', 'opencode', 'v2', 'managed-mcp.ts')).toContain(
+       `return \`${prefix}_\${kind === 'builtin' ? 'b' : 'u'}_`
+     )
+   })
+diff --git a/app/scripts/smoke-extension-restart.mjs b/app/scripts/smoke-extension-restart.mjs
+index 5e3b8ee..35ddba8 100644
+--- a/app/scripts/smoke-extension-restart.mjs
++++ b/app/scripts/smoke-extension-restart.mjs
+@@ -47,7 +47,8 @@ async function verify(root, out) {
+       const content = JSON.stringify(
+         messages.filter((m) => m.role === 'user').at(-1)?.content ?? ''
+       )
+-      const mark = content.match(/OO_RESTART_[A-Z_]+/)?.[0]
++      // 제목을 만드는 요청에도 질문의 글이 들어 있다. 질문만 센다.
++      const mark = content.match(/^"(OO_RESTART_[A-Z_]+)"$/)?.[1]
+       const names = (body.tools ?? []).map((tool) => tool.function.name)
+       const last = messages.map((m) => m.role).lastIndexOf('user')
+       if (mark && names.length) records.push({ mark, names, messages })
+@@ -158,11 +159,6 @@ async function verify(root, out) {
+     await mkdir(dirname(path), { recursive: true })
+     await writeFile(path, JSON.stringify(data))
+   }
+-  // Initialize the harness-owned database before measuring application restarts.
+-  await promisify(execFile)(cli, ['db', 'select count(*) from sqlite_master'], {
+-    cwd: a,
+-    timeout: scaleMs(60000)
+-  })
+   let pair
+   try {
+     const start = async () => {
+@@ -236,7 +232,7 @@ async function verify(root, out) {
+       try {
+         const rows = db
+           .prepare(
+-            `SELECT part.session_id FROM part JOIN message ON message.id=part.message_id WHERE json_extract(part.data,'$.text')=? AND json_extract(message.data,'$.role')='user'`
++            `SELECT session_id FROM session_message WHERE type='user' AND json_extract(data,'$.text')=?`
+           )
+           .all(mark)
+         assert.equal(rows.length, 1, mark)
+diff --git a/app/scripts/stage-d/calculations.ts b/app/scripts/stage-d/calculations.ts
+index 9863e78..ea07287 100644
+--- a/app/scripts/stage-d/calculations.ts
++++ b/app/scripts/stage-d/calculations.ts
+@@ -1,5 +1,5 @@
+ import { validateSettingsJson } from '@renderer/features/engine/common/lib/providerCatalog'
+-import { importedProviders } from '@renderer/features/engine/harnesses/opencode/v1/customProvider'
++import { importedProviders } from '@renderer/features/engine/harnesses/opencode/customProvider'
+ import { aggregateWeekly, fillDailySeries, localDayKey } from '../../src/shared/usage/stats'
+ 
+ interface Sample {
+diff --git a/app/scripts/stage-d/providerFlow.tsx b/app/scripts/stage-d/providerFlow.tsx
+index 0714ae4..56fe2d1 100644
+--- a/app/scripts/stage-d/providerFlow.tsx
++++ b/app/scripts/stage-d/providerFlow.tsx
+@@ -2,7 +2,7 @@ import { flushSync } from 'react-dom'
+ import { createRoot } from 'react-dom/client'
+ import { EngineFormModal } from '@renderer/features/engine/components/EngineFormModal'
+ import { validateSettingsJson } from '@renderer/features/engine/common/lib/providerCatalog'
+-import { importedProviders } from '@renderer/features/engine/harnesses/opencode/v1/customProvider'
++import { importedProviders } from '@renderer/features/engine/harnesses/opencode/customProvider'
+ import { editInput, frame } from './domInput'
+ 
+ export async function measureProviderFlow(comparison = false): Promise<unknown> {
+diff --git a/app/scripts/transcript-layout/accepted-failures.mjs b/app/scripts/transcript-layout/accepted-failures.mjs
+index 19bdbad..b04db76 100644
+--- a/app/scripts/transcript-layout/accepted-failures.mjs
++++ b/app/scripts/transcript-layout/accepted-failures.mjs
+@@ -64,9 +64,12 @@ async function capture(root, out, screen) {
+     const chunks = []
+     for await (const chunk of req) chunks.push(chunk)
+     const body = JSON.parse(Buffer.concat(chunks).toString())
++    // OpenCode의 제목 요청에도 도구 목록과 질문의 글이 들어 있다. 마지막 글이 질문인 것만 센다.
+     if (
+-      (opencode ? body.tools?.length : body.tools?.some((tool) => tool.name === 'Read')) &&
+-      JSON.stringify(body.messages).includes(question)
++      opencode
++        ? body.messages.at(-1).content?.startsWith?.(question)
++        : body.tools?.some((tool) => tool.name === 'Read') &&
++          JSON.stringify(body.messages).includes(question)
+     ) {
+       replies++
+       if (failing) {
+@@ -93,7 +96,7 @@ async function capture(root, out, screen) {
+     const cwd = join(root, 'project')
+     await mkdir(cwd)
+     const base = 'http://127.0.0.1:' + api.address().port
+-    if (opencode) await configureOpenCode(root, base, cwd)
++    if (opencode) await configureOpenCode(root, base)
+     else {
+       const env = {
+         ANTHROPIC_BASE_URL: base,
+diff --git a/app/scripts/transcript-layout/opencode-model.mjs b/app/scripts/transcript-layout/opencode-model.mjs
+index ed34650..62ff3d9 100644
+--- a/app/scripts/transcript-layout/opencode-model.mjs
++++ b/app/scripts/transcript-layout/opencode-model.mjs
+@@ -1,11 +1,8 @@
+ // The real OpenCode CLI uses its OpenAI-compatible provider to reach this local endpoint.
+-import { execFile } from 'node:child_process'
+ import { mkdir, writeFile } from 'node:fs/promises'
+ import { dirname, join } from 'node:path'
+-import { promisify } from 'node:util'
+-import { scaleMs } from '../test-time.mjs'
+ 
+-export async function configureOpenCode(root, base, cwd) {
++export async function configureOpenCode(root, base) {
+   const cli = process.env.ORCINUS_ORCA_TEST_OPENCODE_EXE ?? 'opencode'
+   const config = {
+     model: 'fixture/local',
+@@ -48,10 +45,6 @@ export async function configureOpenCode(root, base, cwd) {
+     await mkdir(dirname(path), { recursive: true })
+     await writeFile(path, JSON.stringify(value))
+   }
+-  await promisify(execFile)(cli, ['db', 'select count(*) from sqlite_master'], {
+-    cwd,
+-    timeout: scaleMs(60_000)
+-  })
+ }
+ 
+ export function finishOpenCode(res, body, result) {
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index 5838cb5..5383ffb 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -128,7 +128,7 @@ export function zoneOf(file, e = ALLOWED.e) {
+   if (rest === null) return zone
+   for (const rule of e.zones) {
+     const dirHit = rule.dirs?.some((dir) => rest.startsWith(dir)) && !rule.except?.includes(rest)
+-    const fileHit = rule.files?.includes(rest)
++    const fileHit = rule.files?.some((f) => (f instanceof RegExp ? f.test(rest) : f === rest))
+     if (dirHit || fileHit) for (const host of rule.hosts) zone.delete(host)
+   }
+   if (root === 'node' && rest.startsWith('app/') && !e.shellUsable.includes(file)) {
+@@ -436,18 +436,6 @@ export const SYNC_REGISTRY = [
+     class: 'single-file',
+     reason: '경로 하나의 stat'
+   },
+-  {
+-    file: `${AGENT}adapters/opencode/v1/server-profile.ts`,
+-    count: 4,
+-    class: 'single-file',
+-    reason: '실행 파일 경로 하나의 존재 확인·stat'
+-  },
+-  {
+-    file: `${AGENT}adapters/opencode/v1/server.ts`,
+-    count: 5,
+-    class: 'single-file',
+-    reason: '실행 파일·설정 경로의 존재 확인'
+-  },
+   {
+     file: `${AGENT}adapters/opencode/v2/cli.ts`,
+     count: 5,
+@@ -455,7 +443,7 @@ export const SYNC_REGISTRY = [
+     reason: '실행 파일 경로 하나의 존재 확인·stat'
+   },
+   {
+-    file: `${NODE}adapters/opencode/v1/settings.ts`,
++    file: `${NODE}adapters/opencode/settings.ts`,
+     count: 3,
+     class: 'single-file',
+     reason: '설정 파일 하나를 읽는다'
+@@ -540,37 +528,6 @@ export const SYNC_REGISTRY = [
+   }
+ ]
+ 
+-const STAGED_REASON =
+-  'OpenCode 2.x 교체를 나누어 넣는 중 — 전환 handoff(0369)가 진입점에 잇고 이 등록을 지운다'
+-const OPENCODE_V2 = [
+-  'adapter',
+-  'approval',
+-  'background',
+-  'catalog',
+-  'channel',
+-  'choice',
+-  'cli',
+-  'client',
+-  'configured-resources',
+-  'descriptor',
+-  'engine',
+-  'errors',
+-  'event-hub',
+-  'events',
+-  'folders',
+-  'history',
+-  'index',
+-  'managed-mcp',
+-  'mcp',
+-  'mcp-exclusion',
+-  'policy',
+-  'server',
+-  'server-profile',
+-  'session',
+-  'text-feed',
+-  'tools',
+-  'wait-phase'
+-]
+ const FORK_EXTENSION_REASON =
+   '포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다'
+ const TOOLING_REASON = '시험 전용 헬퍼(파일 머리 주석) — 런타임 경로에서 부르지 않는다'
+@@ -626,9 +583,7 @@ export const ALLOWED = {
+           'adapters/claude/adapter.ts',
+           'adapters/claude/mock.ts',
+           'adapters/opencode/index.ts',
+-          'adapters/opencode/v1/index.ts',
+-          'adapters/opencode/v1/adapter.ts',
+-          'adapters/opencode/v1/server.ts'
++          /^adapters\/opencode\/v\d+\/(?:index|adapter|server)\.ts$/
+         ]
+       },
+       { id: 'Z8', hosts: ['data'], files: ['infra/shell/shell-runner.ts'] }
+@@ -677,13 +632,12 @@ export const ALLOWED = {
+     childProcess: [
+       `${AGENT}infra/git/runner.ts`,
+       `${NODE}infra/shell/shell-runner.ts`,
+-      `${AGENT}adapters/opencode/v1/server.ts`,
+       `${AGENT}adapters/opencode/v2/server.ts`
+     ],
+     utilityProcess: [`${MAIN}app/shell/host-supervisor.ts`, `${MAIN}app/shell/electron-hosts.ts`]
+   },
+   k: {
+-    files: [`${NODE}infra/db/file-database.ts`, `${NODE}infra/db/warm-file-sqlite.ts`]
++    files: [`${DATA}infra/db/file-database.ts`, `${NODE}infra/db/warm-file-sqlite.ts`]
+   },
+   // (l) `electron-store` 를 열어도 되는 파일 — 모두 `cwd` 를 주입받아 연다.
+   l: {
+@@ -698,11 +652,6 @@ export const ALLOWED = {
+   // (m) 진입점에서 닿지 않는 프로덕션 파일의 등록 표 (0340 D-007).
+   m: {
+     unreached: [
+-      ...OPENCODE_V2.map((name) => ({
+-        file: `src/agent/adapters/opencode/v2/${name}.ts`,
+-        kind: 'staged',
+-        reason: STAGED_REASON
+-      })),
+       {
+         file: 'src/data/features/auth/specs/credential.ts',
+         kind: 'fork-extension',
+@@ -992,10 +941,6 @@ export const ALLOWED = {
+         file: 'scripts/policy/acp-agent-port-adr.test.ts',
+         reason: 'ADR-017 ↔ 목록·라우팅·용어집·정규화 계층 문서의 에이전트 포트 대조(0347 AT-03)'
+       },
+-      {
+-        file: 'scripts/policy/opencode-acp-port-docs.test.ts',
+-        reason: '정규화 계층 문서 ↔ OpenCode 에이전트 포트 대응 경로 대조(0348 AT-02)'
+-      },
+       {
+         file: 'scripts/policy/acp-session-processor-adr.test.ts',
+         reason: 'ADR-018 ↔ 목록·라우팅·정규화 계층 문서의 세션 처리기 대조(0350 AT-02)'
+@@ -1114,15 +1059,6 @@ export const ALLOWED = {
+         reason:
+           '실제 번들 Claude CLI 통합 — ACP v2 백그라운드 셸 terminal/cancel 중지·종료·재중지 거부 실측(0357 AT-01)'
+       },
+-      {
+-        file: 'scripts/e2e/opencode-acp-port.cli.integration.test.ts',
+-        reason:
+-          '실제 OpenCode CLI 통합 — 에이전트 포트의 삽입·상태 갱신과 prompt·cancel 실측(0348 AT-01)'
+-      },
+-      {
+-        file: 'scripts/e2e/opencode-acp-content.cli.integration.test.ts',
+-        reason: '실제 OpenCode CLI 통합 — ACP v2 내용 갱신·완료·유휴 상태 실측(0351 AT-02)'
+-      },
+       {
+         file: 'scripts/e2e/opencode-v2-server.cli.integration.test.ts',
+         reason:
+@@ -1299,10 +1235,6 @@ export const ALLOWED = {
+         file: 'scripts/e2e/claude-mcp-wait.testfixture.ts',
+         reason: '위 두 시험이 함께 쓰는 실제 CLI의 대화와 가짜 MCP(0376)'
+       },
+-      {
+-        file: 'scripts/e2e/managed-mcp.cli.integration.test.ts',
+-        reason: '실제 OpenCode CLI 가 데이터 쪽 관리 MCP 문서를 읽는 통합'
+-      },
+       {
+         file: 'scripts/e2e/session-events-storage.test.ts',
+         reason:
+diff --git a/app/src/agent/adapters/claude/native-resources.ts b/app/src/agent/adapters/claude/native-resources.ts
+index 08d4972..2d286d0 100644
+--- a/app/src/agent/adapters/claude/native-resources.ts
++++ b/app/src/agent/adapters/claude/native-resources.ts
+@@ -1,7 +1,7 @@
+ import type { McpServerStatus, Query } from '@anthropic-ai/claude-agent-sdk'
+ import { join, resolve } from 'node:path'
+ import type { NativeCommand, NativeResource } from '../../../shared/native-resources'
+-import { pluginDescription } from '../../../node/adapters/common/plugin-description'
++import { pluginDescription } from '../common/plugin-description'
+ import { resourceQuery } from '../common/resource-query'
+ import { nativePluginId } from './configured-resources'
+ 
+diff --git a/app/src/agent/adapters/common/harness-event.ts b/app/src/agent/adapters/common/harness-event.ts
+index 0500dd8..e5c0dcd 100644
+--- a/app/src/agent/adapters/common/harness-event.ts
++++ b/app/src/agent/adapters/common/harness-event.ts
+@@ -1,4 +1,4 @@
+-// 하네스 해석의 중간 값 — 두 하네스의 해석기(claude/map · opencode/v1/map 등)가 만들고, 라이브는 내용 대응(acp-content)과
++// 하네스 해석의 중간 값 — 두 하네스의 해석기(claude/map · opencode/v2/events 등)가 만들고, 라이브는 내용 대응(acp-content)과
+ // 하네스 신호 대응이, 원본 이력은 이력 투영(native-history-map · native-history)이 읽는다(0365).
+ //
+ // 어댑터 사설 값이다 — 어댑터 폴더 밖으로 나가지 않는다. 처리기 · 저장 · 창이 받는 값은 ACP 갱신과 세션 이벤트다
+diff --git a/app/src/node/adapters/common/plugin-description.ts b/app/src/agent/adapters/common/plugin-description.ts
+similarity index 100%
+rename from app/src/node/adapters/common/plugin-description.ts
+rename to app/src/agent/adapters/common/plugin-description.ts
+diff --git a/app/src/agent/adapters/common/registry.availability.test.ts b/app/src/agent/adapters/common/registry.availability.test.ts
+index b1717ab..f245ea6 100644
+--- a/app/src/agent/adapters/common/registry.availability.test.ts
++++ b/app/src/agent/adapters/common/registry.availability.test.ts
+@@ -94,7 +94,7 @@ describe('registry availability SSOT', () => {
+     await f.registry.refreshInstallState('opencode')
+     expect(changed).toHaveBeenCalledOnce()
+   })
+-  it('focus probes only a changed missing/failed identity, never a ready/unsupported installation', async () => {
++  it('focus probes any unusable installation whose identity changed, never a ready one', async () => {
+     const f = setup()
+     await f.registry.refreshInstallState()
+     f.registry.focusRecheck()
+@@ -109,9 +109,11 @@ describe('registry availability SSOT', () => {
+     expect(f.executableIdentity).not.toHaveBeenCalled()
+     f.probe.mockResolvedValue({ installed: true, usable: false, reason: 'unsupported' })
+     await f.registry.refreshInstallState()
+-    f.executableIdentity.mockClear()
+     f.registry.focusRecheck()
+-    expect(f.executableIdentity).not.toHaveBeenCalled()
++    expect(f.probe).toHaveBeenCalledTimes(3)
++    f.identity('bin:3')
++    f.registry.focusRecheck()
++    expect(f.probe).toHaveBeenCalledTimes(4)
+   })
+   it('ignores stale identity results and shutdown results', async () => {
+     const f = setup(),
+diff --git a/app/src/agent/adapters/common/registry.ts b/app/src/agent/adapters/common/registry.ts
+index 3eda405..653e9ed 100644
+--- a/app/src/agent/adapters/common/registry.ts
++++ b/app/src/agent/adapters/common/registry.ts
+@@ -42,7 +42,7 @@ export class AdapterRegistry {
+           installed: info.installed,
+           usable,
+           ...(info.installed && info.version !== undefined ? { version: info.version } : {}),
+-          ...(!usable ? { unavailableReason: info.reason ?? 'missing' } : {})
++          ...(!usable ? { unavailableReason: info.reason ?? 'missing', message: info.message } : {})
+         }
+         const previous = this.installState.get(backend)
+         this.identities.set(backend, identity)
+@@ -78,8 +78,7 @@ export class AdapterRegistry {
+   focusRecheck(): void {
+     if (this.closed) return
+     for (const [id, adapter] of this.adapters) {
+-      const reason = this.availability(id).unavailableReason
+-      if (reason !== 'missing' && reason !== 'incomplete' && reason !== 'failed') continue
++      if (this.availability(id).usable) continue
+       let identity: string | undefined
+       try {
+         identity = adapter.executableIdentity?.()
+diff --git a/app/src/agent/adapters/opencode/implementation.ts b/app/src/agent/adapters/opencode/implementation.ts
+index 9671e91..5bd3345 100644
+--- a/app/src/agent/adapters/opencode/implementation.ts
++++ b/app/src/agent/adapters/opencode/implementation.ts
+@@ -1,47 +1,8 @@
+ import type { OpenCodePreferences } from '../../../shared/harness'
+ import type { EngineUserSettingsResult } from '../../../shared/ipc'
+ import type { NativeResource } from '../../../shared/native-resources'
+-import type { openFileDatabase } from '../../../node/infra/db/file-database'
+-import type { HarnessListedModel } from '../common/harness-config'
+ import type { SessionAdapter } from '../../../node/adapters/common/types'
+ 
+-// 앱이 소유하는 수명/전송 포트. SDK client와 버전별 설정 형상은 구현에서만 해석한다.
+-export interface OpenCodeServer {
+-  acquire(
+-    config?: Record<string, unknown>,
+-    env?: Record<string, string>,
+-    cwd?: string,
+-    observer?: { serverStarting?: () => void }
+-  ): Promise<{
+-    url: string
+-    headers: Record<string, string>
+-    /** One acquisition's ownership; idempotent. Absent only on external/test server ports. */
+-    release?: () => void
+-    /** Stop new acquisitions from joining this generation; existing owners remain alive. */
+-    retire?: () => void
+-  }>
+-  executableIdentity?(): string | undefined
+-  installed(): Promise<{
+-    installed: boolean
+-    binPath?: string
+-    version?: string
+-    usable?: boolean
+-    reason?: import('../../../shared/ipc').HarnessUnavailableReason
+-  }>
+-  databasePath?(
+-    config: Record<string, unknown>,
+-    env?: Record<string, string>,
+-    cwd?: string
+-  ): Promise<string>
+-  retireAll(): void
+-  // 호스트 설정 그대로 provider 모델 목록을 읽는다(0291). 서버와 같은 실행 파일·1.x 판정.
+-  listModels(
+-    provider: string,
+-    options: { signal: AbortSignal; env?: Readonly<Record<string, string>> }
+-  ): Promise<HarnessListedModel[]>
+-  close(): void
+-}
+-
+ export interface OpenCodeRuntimeOptions {
+   managedMcp?: import('../../../node/adapters/common/managed-mcp').ManagedMcpRuntime
+   dataDirectory: string
+@@ -49,13 +10,10 @@ export interface OpenCodeRuntimeOptions {
+   /** 모든 대화에 같은 지시문. 2.x에서는 서버의 설정이라, 대화를 보낼 때와 달라지면 서버가 하나 더 뜬다. */
+   instructions?: () => string | undefined
+   fetchImpl: typeof fetch
+-  server?: OpenCodeServer
+-  openDatabase?: typeof openFileDatabase
+   extensionControl?: import('../../../node/adapters/common/extension-control').ExtensionControl
+ }
+ 
+ export interface OpenCodeImplementation {
+-  invalidateDiscovery(): void
+   globalPluginFiles(): string[]
+   globalPluginFingerprint(): Promise<string>
+   projectResources: import('../../../node/adapters/common/project-resources').ProjectResourcePolicy
+diff --git a/app/src/agent/adapters/opencode/index.ts b/app/src/agent/adapters/opencode/index.ts
+index 4cc135d..5508fb1 100644
+--- a/app/src/agent/adapters/opencode/index.ts
++++ b/app/src/agent/adapters/opencode/index.ts
+@@ -1,6 +1,6 @@
+-import { implementation } from './v1'
++import { implementation } from './v2'
+ 
+-// 현재는 1.x만 선택한다. 향후 버전은 동일 중립 계약을 구현해 이 조립점에서 선택한다.
++// 지원하는 버전은 2.x 하나다. 다른 버전은 같은 중립 계약을 구현해 이 조립점에서 고른다.
+ // SDK 비의존 설정·모델 파서·스킬 경로는 데이터 호스트용 `adapters/opencode/config.ts`가 소유한다.
+ export const createOpenCodeAdapter = implementation.createAdapter
+ export const readUserOpenCodeSettings = implementation.readUserSettings
+@@ -8,10 +8,9 @@ export const configuredOpenCodeResources = implementation.configuredResources
+ export const globalOpenCodeResources = implementation.globalResources
+ export const globalOpenCodeResourcePath = implementation.globalResourcePath
+ export const openCodeContextWindow = implementation.contextWindow
+-export type { OpenCodeRuntimeOptions, OpenCodeServer } from './implementation'
++export type { OpenCodeRuntimeOptions } from './implementation'
+ 
+ export const openCodeProjectResources = implementation.projectResources
+ 
+ export const openCodeGlobalConfigFiles = implementation.globalPluginFiles
+ export const openCodeGlobalPluginFingerprint = implementation.globalPluginFingerprint
+-export const invalidateOpenCodeDiscovery = implementation.invalidateDiscovery
+diff --git a/app/src/agent/adapters/opencode/v2/adapter.ts b/app/src/agent/adapters/opencode/v2/adapter.ts
+index 31ff7b1..f54f2e7 100644
+--- a/app/src/agent/adapters/opencode/v2/adapter.ts
++++ b/app/src/agent/adapters/opencode/v2/adapter.ts
+@@ -70,6 +70,11 @@ export class OpenCodeAdapter implements SessionAdapter {
+     this.servers.retireAll()
+   }
+ 
++  /** 앱이 관리하는 MCP가 바뀌면 서버에 다시 등록한다. 대화를 다시 열면 도는 하위 작업이 끊긴다. */
++  restartRevision(): undefined {
++    return undefined
++  }
++
+   /** 앱에서 MCP를 켜고 껐거나 앱이 관리하는 MCP를 고쳤다. */
+   reconcileConnections(): Promise<void> {
+     return this.servers.reconcile()
+diff --git a/app/src/agent/adapters/opencode/v2/index.ts b/app/src/agent/adapters/opencode/v2/index.ts
+index 78426e9..cb99d1b 100644
+--- a/app/src/agent/adapters/opencode/v2/index.ts
++++ b/app/src/agent/adapters/opencode/v2/index.ts
+@@ -13,8 +13,6 @@ import {
+ import { OpenCodeServers } from './server'
+ 
+ export const implementation: OpenCodeImplementation = {
+-  // 설정을 읽은 결과를 보관하지 않는다
+-  invalidateDiscovery: () => undefined,
+   globalPluginFiles: openCodeGlobalConfigFiles,
+   globalPluginFingerprint: openCodeGlobalPluginFingerprint,
+   projectResources: openCodeProjectResources,
+diff --git a/app/src/agent/app/agent-host/bootstrap.ts b/app/src/agent/app/agent-host/bootstrap.ts
+index 415f2f6..ed62c3e 100644
+--- a/app/src/agent/app/agent-host/bootstrap.ts
++++ b/app/src/agent/app/agent-host/bootstrap.ts
+@@ -17,11 +17,7 @@ import type { DebugMockState, SkillInfo } from '../../../shared/ipc'
+ import { resourceQuery } from '../../adapters/common/resource-query'
+ import { loadClaudeSdk } from '../../adapters/claude/sdk'
+ import { claudeNativePaths } from '../../../node/adapters/claude/native-paths'
+-import {
+-  invalidateOpenCodeDiscovery,
+-  openCodeGlobalConfigFiles,
+-  openCodeGlobalPluginFingerprint
+-} from '../../adapters/opencode'
++import { openCodeGlobalConfigFiles, openCodeGlobalPluginFingerprint } from '../../adapters/opencode'
+ import { channelStateOf, sessionPatchOf } from '../../contracts/session-facts'
+ import type { SessionPublisher, TurnEmit } from '../../contracts/session-publisher'
+ import type { ClientRef } from '../../../node/contracts/client'
+@@ -46,7 +42,7 @@ import { createSessionPublisher } from '../../features/sessions/session-publishe
+ import { RuntimeSupervisor } from '../../features/sessions/supervisor'
+ import { WorktreeService } from '../../features/worktrees/service'
+ import { nativeFileMutations } from '../../infra/config/file-mutation'
+-import { FingerprintWatch } from '../../../node/infra/config/fingerprint-watch'
++import { FingerprintWatch } from '../../infra/config/fingerprint-watch'
+ import { managedWorktreesDir, sourcesSkillsDir } from '../../../node/infra/config/paths'
+ import { cleanupLegacyPluginCopies } from '../../infra/config/legacy-plugin-copies'
+ import { errorReportHub, reportError } from '../../../node/infra/error-report'
+@@ -557,7 +553,6 @@ export class AgentBootstrap implements HostAssembly {
+           oo: { activity: snapshot }
+         })
+         this.projectResourceSync?.activityChanged()
+-        this.registry.get('opencode')?.resourceActivityChanged?.()
+       }
+     }))
+     const worktrees = new WorktreeService(
+@@ -732,13 +727,7 @@ export class AgentBootstrap implements HostAssembly {
+           supervisor.runtimeEntries().flatMap(({ sessionId }) => {
+             const target = resolveResourceTarget({ sessionId })
+             return target?.backend === 'opencode' && target.runtime
+-              ? [
+-                  {
+-                    cwd: target.cwd,
+-                    runtime: target.runtime,
+-                    activity: activity.current(sessionId)
+-                  }
+-                ]
++              ? [{ runtime: target.runtime, activity: activity.current(sessionId) }]
+               : []
+           }),
+         changed: () => projectSync.connectionsChanged('opencode')
+@@ -809,11 +798,9 @@ export class AgentBootstrap implements HostAssembly {
+       return
+     }
+     if (this.openCodeGlobalWatch) return
+-    if (!initial) invalidateOpenCodeDiscovery()
+     this.openCodeGlobalWatch = new OpenCodeGlobalWatch({
+       files: openCodeGlobalConfigFiles(),
+       fingerprint: openCodeGlobalPluginFingerprint,
+-      dirty: invalidateOpenCodeDiscovery,
+       changed: () => {
+         this.registry.get('opencode')?.extensionsChanged?.()
+         this.composerPreparation?.invalidate()
+diff --git a/app/src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts b/app/src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts
+index 5a04750..a133d5d 100644
+--- a/app/src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts
++++ b/app/src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts
+@@ -41,7 +41,7 @@ vi.mock('../../adapters/opencode', async () => {
+     openCodeProjectResources: implementation.projectResources,
+     openCodeGlobalConfigFiles: implementation.globalPluginFiles,
+     openCodeGlobalPluginFingerprint: implementation.globalPluginFingerprint,
+-    invalidateOpenCodeDiscovery: implementation.invalidateDiscovery
++    invalidateOpenCodeDiscovery: () => undefined
+   }
+ })
+ vi.mock('../../adapters/opencode/v2/server', async (original) => ({
+diff --git a/app/src/agent/app/chat-turn/context-usage.test.ts b/app/src/agent/app/chat-turn/context-usage.test.ts
+index c9a4c4e..7d7c404 100644
+--- a/app/src/agent/app/chat-turn/context-usage.test.ts
++++ b/app/src/agent/app/chat-turn/context-usage.test.ts
+@@ -1,54 +1,46 @@
+-import { describe, expect, it } from 'vitest'
+-import { OpenCodeEventMapper } from '../../adapters/opencode/v1/map'
+-import { openCodeContextWindow } from '../../adapters/opencode/v1/context-usage'
+-import { assistantMessage, openCodeEvent } from '../../adapters/opencode/v1/adapter.testfixture'
++import { expect, it } from 'vitest'
++import { openCodeContextWindow } from '../../adapters/opencode/v2/choice'
++import type { OpenCodeEvent } from '../../adapters/opencode/v2/client'
++import { OpenCodeAnswer } from '../../adapters/opencode/v2/events'
+ import { USAGE_SAMPLE } from '../../../node/shared/contract-usage.testfixture'
+ 
+-// OpenCode 어댑터가 턴 끝에 내는 사용량 — 같은 표본을 데이터 쪽 `src/data/features/usage/tracker.context-usage.test.ts`
+-// 가 원장에 쓰고 다시 열어 복원한다. 여기서는 마지막 단계 컨텍스트와 청구 합계를 어댑터가 올바르게 만드는지 본다.
+-describe('OpenCode last-step context through persistence', () => {
+-  it('keeps the latest step despite late prior updates, preserves billing totals and restores the donut after reopening', () => {
+-    const mapper = new OpenCodeEventMapper('s1', 'user', {
+-      provider: { 'provider-1': { models: { 'model-1': { limit: { context: 123456 } } } } }
+-    })
+-    const first = { ...assistantMessage('s1', 'user', 'a1'), time: { created: 1 } }
+-    const last = {
+-      ...assistantMessage('s1', 'user', 'a2'),
+-      time: { created: 2 },
+-      tokens: { input: 70, output: 100, reasoning: 0, cache: { read: 20, write: 10 } }
+-    }
+-    for (const info of [first, last, first])
+-      mapper.map(openCodeEvent('message.updated', { sessionID: 's1', info }))
+-    const telemetry = mapper.finish().find((event) => event.type === 'telemetry')!
+-    // 늦게 온 이전 단계 갱신이 마지막 단계의 컨텍스트(100)를 덮지 못하고, 청구 합계는 두 단계를 더한다.
+-    expect(telemetry.usage).toEqual(USAGE_SAMPLE.opencode.turnUsage)
+-  })
+-  it('uses 200k for an absent/invalid selected model limit, without borrowing another provider', () => {
+-    expect(openCodeContextWindow({}, 'a/b')).toBe(200000)
+-    for (const context of [0, -1, '128000', Infinity])
+-      expect(
+-        openCodeContextWindow({ provider: { a: { models: { b: { limit: { context } } } } } }, 'a/b')
+-      ).toBe(200000)
+-    expect(
+-      openCodeContextWindow(
+-        { provider: { other: { models: { b: { limit: { context: 1000 } } } } } },
+-        'a/b'
+-      )
+-    ).toBe(200000)
+-  })
+-  it('persists an explicitly empty latest step instead of resurrecting the previous nonzero context', () => {
+-    // 마지막 단계가 명시적으로 0 이면 어댑터는 컨텍스트 0 을 낸다 — 이전 양수 컨텍스트를 되살리는 일은 저장 쪽 몫이 아니다.
+-    const mapper = new OpenCodeEventMapper('s1', 'user', {})
+-    mapper.map(
+-      openCodeEvent('message.updated', {
+-        sessionID: 's1',
+-        info: {
+-          ...assistantMessage('s1', 'user', 'last'),
+-          tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }
+-        }
+-      })
+-    )
+-    const telemetry = mapper.finish().find((event) => event.type === 'telemetry')!
+-    expect(telemetry.usage).toEqual(USAGE_SAMPLE.opencode.emptyLatestTurnUsage)
++// 어댑터가 답변 끝에 내는 사용량. 같은 표본을 데이터 쪽 `src/data/features/usage/tracker.context-usage.test.ts`가
++// 원장에 쓰고 다시 열어 복원한다.
++const tokens = (input: number, output: number, read: number, write: number): object => ({
++  tokens: { input, output, reasoning: 0, cache: { read, write } }
++})
++const model = { providerID: 'provider-1', id: 'model-1' }
++const settings = {
++  provider: { 'provider-1': { models: { 'model-1': { limit: { context: 123456 } } } } }
++}
++function usage(config: Record<string, unknown>, ...steps: [string, object][]): unknown {
++  const answer = new OpenCodeAnswer({
++    sessionId: 's1',
++    directory: '/w',
++    read: async () => [],
++    emit: () => undefined,
++    progress: () => undefined
+   })
++  const apply = (type: string, assistantMessageID: string, data: object): void =>
++    answer.apply({
++      type: `session.step.${type}`,
++      data: { assistantMessageID, ...data }
++    } as unknown as OpenCodeEvent)
++  for (const [id] of steps) apply('started', id, { model })
++  for (const [id, data] of steps) apply('ended', id, { finish: 'stop', cost: 0.25, ...data })
++  return answer.usage((name) => openCodeContextWindow(config, name))
++}
++
++it('문맥은 마지막 모델 호출의 것이고 토큰과 비용은 모두 더한다', () => {
++  const steps: [string, object][] = [
++    ['a1', tokens(10, 20, 4, 5)],
++    ['a2', tokens(70, 100, 20, 10)]
++  ]
++  expect(usage(settings, ...steps)).toEqual(USAGE_SAMPLE.opencode.turnUsage)
++})
++
++it('마지막 호출의 입력이 0이면 앞의 문맥으로 되살리지 않는다', () => {
++  expect(usage({}, ['last', tokens(0, 0, 0, 0)])).toEqual(
++    USAGE_SAMPLE.opencode.emptyLatestTurnUsage
++  )
+ })
+diff --git a/app/src/agent/app/chat-turn/execution-config.test.ts b/app/src/agent/app/chat-turn/execution-config.test.ts
+index 0bfab1f..2279008 100644
+--- a/app/src/agent/app/chat-turn/execution-config.test.ts
++++ b/app/src/agent/app/chat-turn/execution-config.test.ts
+@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { CHANNELS } from '../../../shared/ipc'
+ import type { SteerFlushBatch, TurnRequest } from '../../adapters/common/turn'
+-import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
++import { OpenCodeAdapter } from '../../adapters/opencode/v2/adapter'
+ import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
+ import { createHarnessSettingsService } from '../harnesses/registry'
+ import { passthroughRuntimeConfig } from '../runtime-config.testfixture'
+@@ -127,10 +127,7 @@ function install(
+     writeFileSync(join(directory, 'settings.json'), JSON.stringify(document))
+   }
+   const acquire = vi.fn()
+-  const adapter = new OpenCodeAdapter(
+-    { acquire, installed: vi.fn(), close: vi.fn() } as never,
+-    vi.fn()
+-  )
++  const adapter = new OpenCodeAdapter({ acquire } as never, () => undefined)
+   // Bootstrap's production services read the engine documents above.
+   const harnessSettings = createHarnessSettingsService(root)
+   // 데이터 호스트의 실행 구성·카탈로그 자리 — 기본 배포는 런타임 모델 기여를 선언하지 않아 settings 를 그대로 통과시킨다.
+diff --git a/app/src/agent/app/chat-turn/managed-mcp-revision.test.ts b/app/src/agent/app/chat-turn/managed-mcp-revision.test.ts
+index 77c6819..db4203c 100644
+--- a/app/src/agent/app/chat-turn/managed-mcp-revision.test.ts
++++ b/app/src/agent/app/chat-turn/managed-mcp-revision.test.ts
+@@ -5,10 +5,9 @@ import type {
+   ManagedMcpSource
+ } from '../../../node/adapters/common/managed-mcp'
+ import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
+-import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
++import { OpenCodeAdapter } from '../../adapters/opencode/v2/adapter'
+ import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
+ import { ExtensionBuilder } from '../../features/extensions/common/builder'
+-import { fakeManagedMcp } from '../../adapters/opencode/v1/managed-mcp.testfixture'
+ import { decideRespawn } from '../../features/sessions/respawn-policy'
+ import { SessionRuntime } from '../../features/sessions/session-runtime'
+ import type { DbQueries } from '../../../data/infra/db'
+@@ -158,9 +157,13 @@ it.each(['opencode', 'claude'] as const)(
+ )
+ 
+ it('applies new revisions to user and continuation turns', async () => {
+-  // 데이터 호스트의 관리 소스 자리 — 저장소가 바뀐 뒤 `refresh()` 를 부르면 새 세대가 선다.
+-  const managed = fakeManagedMcp({ plugin: false })
+-  const source = managed.source
++  let snapshot: ManagedMcpSnapshot = { revision: 1, users: {}, plugins: new Map() }
++  const source: ManagedMcpSource = {
++    snapshot: () => snapshot,
++    peek: () => snapshot,
++    refresh: () => {},
++    subscribe: () => () => {}
++  }
+   const builder = new ExtensionBuilder(
+     {} as DbQueries,
+     () => [],
+@@ -238,8 +241,7 @@ it('applies new revisions to user and continuation turns', async () => {
+     expect(runtime.spawnedManagedMcpRevision).toBe(1)
+     expect((await acquireTurnRuntime(deps, turn, input)).ok).toBe(true)
+     expect(runtime.channelAlive).toBe(true)
+-    managed.define({ next: { command: 'next' } })
+-    source.refresh()
++    snapshot = { ...snapshot, revision: 2, users: { next: { command: 'next' } } }
+     const user = await acquireTurnRuntime(deps, turn, input)
+     expect(user).toMatchObject({ ok: true, extensions: { managedMcp: { revision: 2 } } })
+     expect(runtime.channelAlive).toBe(false)
+diff --git a/app/src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts b/app/src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts
+index 6a7ce7f..5ee5f96 100644
+--- a/app/src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts
++++ b/app/src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts
+@@ -4,7 +4,7 @@ import type { AgentKind } from '../../../shared/agent-kind'
+ import type { AdapterSpawnEnvPatch } from '../../adapters/common/harness-config'
+ import { passthroughRuntimeConfig } from '../runtime-config.testfixture'
+ import { RUNTIME_CATALOG_SAMPLE as SAMPLE } from '../../../node/shared/contract-runtime-catalog.testfixture'
+-import { openCodeCatalog } from '../../adapters/opencode/v1/catalog'
++import { openCodeCatalog } from '../../adapters/opencode/v2/catalog'
+ import { withFakeData } from '../context.testfixture'
+ 
+ vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
+diff --git a/app/src/agent/app/chat-turn/returned-input.test.ts b/app/src/agent/app/chat-turn/returned-input.test.ts
+index e33e8fa..06077b5 100644
+--- a/app/src/agent/app/chat-turn/returned-input.test.ts
++++ b/app/src/agent/app/chat-turn/returned-input.test.ts
+@@ -13,7 +13,7 @@ import type { SessionEvent } from '../../../shared/session-events'
+ import { fakeAcpAgent, type FakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
+ import type { TurnRequest } from '../../adapters/common/turn'
+ import type { LiveTurn } from '../../../node/adapters/common/types'
+-import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
++import { OpenCodeAdapter } from '../../adapters/opencode/v2/adapter'
+ import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
+ import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
+ import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
+@@ -112,10 +112,7 @@ function install() {
+   const directory = join(root, 'sources', 'settings', 'opencode', 'local')
+   mkdirSync(directory, { recursive: true })
+   writeFileSync(join(directory, 'settings.json'), JSON.stringify(document))
+-  const adapter = new OpenCodeAdapter(
+-    { acquire: vi.fn(), installed: vi.fn(), close: vi.fn() } as never,
+-    vi.fn()
+-  )
++  const adapter = new OpenCodeAdapter({ acquire: vi.fn() } as never, () => undefined)
+   const harnessSettings = createHarnessSettingsService(root)
+   // 데이터 호스트의 실행 구성·카탈로그 자리 — 기본 배포는 런타임 모델 기여를 선언하지 않아 settings 를 그대로 통과시킨다.
+   const { harnessRuntime, runtimeModelCatalog } = passthroughRuntimeConfig(harnessSettings)
+diff --git a/app/src/agent/app/composer-catalog.test.ts b/app/src/agent/app/composer-catalog.test.ts
+index dfcf182..de25b05 100644
+--- a/app/src/agent/app/composer-catalog.test.ts
++++ b/app/src/agent/app/composer-catalog.test.ts
+@@ -1,15 +1,17 @@
+ import { randomUUID } from 'node:crypto'
+-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
++import { mkdtemp, rm } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+ import type { ComposerCatalogLease, ComposerCatalogScope } from '../../shared/composer-catalog'
+ import { CHANNELS } from '../../shared/ipc'
+-import { OpenCodeAdapter } from '../adapters/opencode/v1/adapter'
++import type { OpenCodeAdapter } from '../adapters/opencode/v2/adapter'
++import { local } from '../adapters/opencode/v2/mcp.testfixture'
+ import { resolveComposerPreparation } from './composer-catalog'
+ import { createComposerPreparation } from './composer-preparation'
+ import type { AgentContext } from './context'
+ import { withFakeData } from './context.testfixture'
++import { openCodeOnFakes } from './opencode-fakes.testfixture'
+ import { fakeClient } from '../../node/infra/ipc/client.testfixture'
+ import {
+   createTestTransport,
+@@ -54,8 +56,8 @@ function fixture(): {
+   preparation: ReturnType<typeof createComposerPreparation>
+   prepare(scope: ComposerCatalogScope, signal: AbortSignal): Promise<ComposerCatalogLease>
+   adapter: OpenCodeAdapter
+-  fetchImpl: ReturnType<typeof vi.fn<typeof fetch>>
+-  acquire: ReturnType<typeof vi.fn>
++  server: ReturnType<typeof openCodeOnFakes>['server']
++  mcp: ReturnType<typeof openCodeOnFakes>['mcp']
+   ctx: AgentContext
+   scope: ComposerCatalogScope
+   capture: import('vitest').MockInstance<OpenCodeAdapter['prepareComposer']>
+@@ -86,18 +88,7 @@ function fixture(): {
+     last_model: null
+   }
+ } {
+-  const fetchImpl = vi.fn<typeof fetch>()
+-  const acquire = vi.fn(async () => ({ url: 'http://owned.test', headers: {}, release: vi.fn() }))
+-  const adapter = new OpenCodeAdapter(
+-    {
+-      retireAll: () => {},
+-      listModels: async () => [],
+-      acquire,
+-      installed: vi.fn(),
+-      close: vi.fn()
+-    },
+-    fetchImpl
+-  )
++  const { adapter, server, mcp } = openCodeOnFakes(join(tmpdir(), 'composer-draft-project'))
+   const capture = vi.spyOn(adapter, 'prepareComposer').mockResolvedValue({
+     generation: 'native-generation',
+     signal: new AbortController().signal,
+@@ -177,8 +168,8 @@ function fixture(): {
+     getSessionById,
+     saved,
+     adapter,
+-    fetchImpl,
+-    acquire,
++    server,
++    mcp,
+     preparation,
+     prepare
+   }
+@@ -213,56 +204,6 @@ it.each(['configuration', 'acquire'] as const)(
+   }
+ )
+ 
+-it('reads installed plugin metadata using the resolved provider cache environment', async () => {
+-  const root = await mkdtemp(join(tmpdir(), 'orcinus-orca-prepared-plugin-env-'))
+-  const f = fixture()
+-  f.capture.mockRestore()
+-  const cache = join(root, 'provider-cache')
+-  const directory = join(
+-    cache,
+-    'opencode',
+-    'packages',
+-    '@oracle/plugin@1',
+-    'node_modules',
+-    '@oracle/plugin'
+-  )
+-  await mkdir(directory, { recursive: true })
+-  await writeFile(
+-    join(directory, 'package.json'),
+-    JSON.stringify({ description: 'Provider-only metadata' })
+-  )
+-  f.resolve.mockResolvedValue({
+-    key: 'opencode-one',
+-    harnessId: 'opencode',
+-    modelProviderId: 'one',
+-    runtimeEnv: { XDG_CACHE_HOME: cache },
+-    settings: { providerKey: 'opencode-one', provider: 'one', sourceRevision: 'env', settings: {} }
+-  })
+-  f.fetchImpl.mockImplementation(async (input, init) => {
+-    const path = new URL(new Request(input, init).url).pathname
+-    return new Response(
+-      JSON.stringify(path === '/config' ? { plugin: ['@oracle/plugin@1'] } : true),
+-      {
+-        headers: { 'Content-Type': 'application/json' }
+-      }
+-    )
+-  })
+-  try {
+-    expect(process.env.XDG_CACHE_HOME).not.toBe(cache)
+-    const lease = await f.prepare({ ...f.scope, cwd: root }, new AbortController().signal)
+-    try {
+-      expect(await lease.read('plugins', new AbortController().signal)).toEqual([
+-        expect.objectContaining({ name: '@oracle/plugin@1', description: 'Provider-only metadata' })
+-      ])
+-    } finally {
+-      await lease.release()
+-    }
+-  } finally {
+-    f.adapter.close()
+-    await rm(root, { recursive: true, force: true })
+-  }
+-})
+-
+ it('prepares draft and saved directory with the same production settings and env resolution as turns', async () => {
+   const f = fixture(),
+     signal = new AbortController().signal
+@@ -306,69 +247,43 @@ it('prepares draft and saved directory with the same production settings and env
+ it('returns prepared plugin and agent parts through IPC before blocked MCP/models without a session', async () => {
+   const f = fixture()
+   f.capture.mockRestore()
+-  const gates = {
+-    mcp: Promise.withResolvers<Response>(),
+-    provider: Promise.withResolvers<Response>()
++  const plugin = {
++    source: { type: 'package', target: '@dynamic/plugin@1' },
++    state: { status: 'active' }
+   }
+-  const requests: Request[] = []
+-  f.fetchImpl.mockImplementation(async (input, init) => {
+-    const request = new Request(input, init)
+-    requests.push(request)
+-    const path = new URL(request.url).pathname
+-    const json = (value: unknown): Response =>
+-      new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } })
+-    if (path === '/config') return json({ plugin: ['@dynamic/plugin@1'] })
+-    if (path === '/agent') return json([{ name: 'Atlas', mode: 'primary' }])
+-    if (path === '/mcp') return gates.mcp.promise
+-    if (path === '/provider') return gates.provider.promise
+-    throw new Error('unexpected endpoint')
+-  })
++  Object.assign(f.server.client, { plugin: { list: async () => ({ data: [plugin] }) } })
++  f.mcp.engine = { dynamic: local('dynamic') }
++  const connected = Promise.withResolvers<'connected'>()
++  const listed = Promise.withResolvers<void>()
++  f.mcp.outcome = () => connected.promise
++  f.server.before = (name) => (name === 'model.list' ? listed.promise : undefined)
+   const close = f.preparation.close
+   const sender = fakeClient(77)
+   const owner = randomUUID()
+   const read = (part: string, refresh = false): Promise<unknown> =>
+     transport.invoke(CHANNELS.composerCatalog, { owner, scope: f.scope, part, refresh }, sender)
+   try {
+-    const mcp = read('mcp')
+     const models = read('models')
++    expect(await read('mcp')).toMatchObject({ value: [{ id: 'dynamic', status: 'pending' }] })
+     expect(await read('plugins')).toMatchObject({
+       part: 'plugins',
+-      value: [{ name: '@dynamic/plugin@1', kind: 'plugin', status: 'configured' }]
++      value: [{ name: '@dynamic/plugin@1', kind: 'plugin', status: 'enabled' }]
+     })
+-    expect(await read('agents')).toMatchObject({ value: [{ name: 'Atlas' }] })
+-    expect(f.acquire).toHaveBeenCalledOnce()
+-    expect(
+-      requests.every(
+-        (r) =>
+-          new URL(r.url).searchParams.get('directory') === join(tmpdir(), 'composer-draft-project')
+-      )
+-    ).toBe(true)
+-    expect(requests.map((r) => new URL(r.url).pathname).sort()).toEqual([
+-      '/agent',
+-      '/config',
+-      '/mcp',
+-      '/provider'
+-    ])
+-    gates.mcp.resolve(
+-      new Response(JSON.stringify({ dynamic: { status: 'connected' } }), {
+-        headers: { 'Content-Type': 'application/json' }
++    expect(await read('agents')).toMatchObject({ value: [{ name: 'build' }, { name: 'plan' }] })
++    expect(f.server.acquired).toMatchObject([{ cwd: join(tmpdir(), 'composer-draft-project') }])
++    connected.resolve('connected')
++    listed.resolve()
++    expect(await models).toMatchObject({ value: [{ id: 'mock/m1' }, { id: 'mock/m2' }] })
++    await vi.waitFor(async () =>
++      expect(await read('mcp')).toMatchObject({
++        value: [{ id: 'dynamic', kind: 'mcp', status: 'connected', canToggle: false }]
+       })
+     )
+-    gates.provider.resolve(
+-      new Response(JSON.stringify({ all: [], connected: [], default: {} }), {
+-        headers: { 'Content-Type': 'application/json' }
+-      })
+-    )
+-    expect(await mcp).toMatchObject({
+-      value: [{ id: 'dynamic', kind: 'mcp', status: 'connected', canToggle: false }]
+-    })
+-    await models
+-    await read('mcp')
+-    await read('plugins')
+-    expect(requests).toHaveLength(4)
++    expect(f.server.acquired).toHaveLength(1)
++    expect(f.mcp.changes).toEqual(['add dynamic', 'connect dynamic'])
+   } finally {
+-    gates.mcp.resolve(new Response('{}'))
+-    gates.provider.resolve(new Response('{}'))
++    connected.resolve('connected')
++    listed.resolve()
+     f.adapter.close()
+     close()
+   }
+diff --git a/app/src/agent/app/composer-preparation-service.test.ts b/app/src/agent/app/composer-preparation-service.test.ts
+index 966bb15..fb15701 100644
+--- a/app/src/agent/app/composer-preparation-service.test.ts
++++ b/app/src/agent/app/composer-preparation-service.test.ts
+@@ -3,10 +3,11 @@ import { join } from 'node:path'
+ import { withFakeData } from './context.testfixture'
+ import { afterEach, expect, it, vi } from 'vitest'
+ import { CHANNELS } from '../../shared/ipc'
+-import { OpenCodeAdapter } from '../adapters/opencode/v1/adapter'
++import { local } from '../adapters/opencode/v2/mcp.testfixture'
+ import { createComposerPreparation } from './composer-preparation'
+ import { ComposerPreparationService } from './composer-preparation-service'
+ import type { AgentContext, RouterContext } from './context'
++import { openCodeOnFakes } from './opencode-fakes.testfixture'
+ import { registerSessionResourceHandlers } from './handlers/session-resources'
+ import { OpenCodeWarmup } from './harnesses/opencode/warmup'
+ import { invokeChannel } from '../../node/infra/ipc/test-transport.testfixture'
+@@ -19,33 +20,10 @@ afterEach(() => {
+ })
+ it('shares targets across catalog resources and warmup through the production assembly', async () => {
+   const projectDirectory = join(tmpdir(), 'composer-prepared-project')
+-  const requests: string[] = []
+-  const fetchImpl: typeof fetch = async (input, init) => {
+-    const path = new URL(new Request(input, init).url).pathname
+-    requests.push(path)
+-    return new Response(
+-      JSON.stringify(
+-        path === '/agent'
+-          ? [{ name: 'distinct-agent', mode: 'primary' }]
+-          : path === '/provider'
+-            ? { all: [], connected: [], default: {} }
+-            : path === '/mcp'
+-              ? { distinct: { status: 'connected' } }
+-              : {}
+-      ),
+-      { headers: { 'content-type': 'application/json' } }
+-    )
+-  }
+-  const adapter = new OpenCodeAdapter(
+-    {
+-      retireAll: () => {},
+-      listModels: async () => [],
+-      acquire: vi.fn(async () => ({ url: 'http://owned.test', headers: {}, release: vi.fn() })),
+-      close: vi.fn(),
+-      installed: vi.fn()
+-    },
+-    fetchImpl
+-  )
++  const { adapter, server, mcp } = openCodeOnFakes(projectDirectory)
++  server.agents = [{ id: 'distinct-agent', mode: 'primary', hidden: false }]
++  server.models = []
++  mcp.engine = { distinct: local('distinct') }
+   const capture = vi.spyOn(adapter, 'prepareComposer')
+   const resolving = Promise.withResolvers<void>()
+   const resolve = vi.fn(async () => {
+@@ -136,14 +114,15 @@ it('shares targets across catalog resources and warmup through the production as
+   expect(catalog).toMatchObject({ part: 'agents', value: [{ name: 'distinct-agent' }] })
+   expect(resources).toMatchObject({ state: 'connected', items: [] })
+   expect(warm).toMatchObject({ part: 'models', value: [] })
+-  expect(requests.sort()).toEqual(['/agent', '/provider'])
+-  const mcp = await invokeChannel(
++  const lists = (): string[] => server.calls.filter((name) => name.endsWith('.list')).sort()
++  expect(lists()).toEqual(['agent.list', 'model.list'])
++  expect(mcp.changes).toEqual([])
++  const shown = await invokeChannel(
+     CHANNELS.composerCatalog,
+     { owner: 'a4e3dd25-929a-4352-a9d9-b73762c13454', scope, part: 'mcp' },
+     sender
+   )
+-  expect(mcp).toMatchObject({ part: 'mcp', value: [{ id: 'distinct' }] })
+-  expect(requests.filter((path) => path === '/mcp')).toHaveLength(1)
++  expect(shown).toMatchObject({ part: 'mcp', value: [{ id: 'distinct' }] })
+   await assembly.service
+     .owners('warmup')
+     .read(
+@@ -151,7 +130,7 @@ it('shares targets across catalog resources and warmup through the production as
+       { owner: 'a4e3dd25-929a-4352-a9d9-b73762c13454', scope, part: 'mcp' },
+       () => undefined
+     )
+-  expect(requests.filter((path) => path === '/mcp')).toHaveLength(1)
++  expect(mcp.changes).toEqual(['add distinct', 'connect distinct'])
+   await invokeChannel(
+     CHANNELS.composerCatalogRelease,
+     { owner: 'a4e3dd25-929a-4352-a9d9-b73762c13454' },
+@@ -159,13 +138,13 @@ it('shares targets across catalog resources and warmup through the production as
+   )
+   expect(await assembly.resources.read(draft)).toMatchObject({ state: 'connected' })
+   expect(capture).toHaveBeenCalledTimes(1)
+-  const count = requests.filter((path) => path === '/mcp').length
++  expect(server.acquired).toHaveLength(1)
+   await invokeChannel(
+     CHANNELS.sessionNativeResources,
+     { ...draft, cwd: join(tmpdir(), 'composer-passive-only') },
+     sender
+   )
+-  expect(requests.filter((path) => path === '/mcp')).toHaveLength(count)
++  expect(server.acquired).toHaveLength(1)
+   const warmup = new OpenCodeWarmup({
+     service: assembly.service,
+     allowed: () => true,
+@@ -175,7 +154,12 @@ it('shares targets across catalog resources and warmup through the production as
+   })
+   cleanups.push(() => warmup.close())
+   warmup.update()
+-  await vi.waitFor(() => expect(requests.filter((path) => path === '/mcp')).toHaveLength(count + 1))
++  await vi.waitFor(() =>
++    expect(server.acquired.map(({ cwd }) => cwd)).toEqual([
++      projectDirectory,
++      join(tmpdir(), 'composer-warmup-only')
++    ])
++  )
+ })
+ 
+ it('cancels only the leaving waiter and releases a late shared acquisition once', async () => {
+diff --git a/app/src/agent/app/handlers/engine.ipc.test.ts b/app/src/agent/app/handlers/engine.ipc.test.ts
+index f62614a..aa5e9cd 100644
+--- a/app/src/agent/app/handlers/engine.ipc.test.ts
++++ b/app/src/agent/app/handlers/engine.ipc.test.ts
+@@ -4,7 +4,7 @@ import { join } from 'node:path'
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+ import { CHANNELS, type AgentEnvironment, type Backend } from '../../../shared/ipc'
+ import { ClaudeAdapter } from '../../adapters/claude/adapter'
+-import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
++import { OpenCodeAdapter } from '../../adapters/opencode/v2/adapter'
+ import type { BoundAuth } from '../../../data/contracts/auth'
+ import { ooConfigDir } from '../../../node/infra/config/paths'
+ import type { HarnessConfigApiDeps } from '../../../data/app/deployment/harness-runtime'
+@@ -42,7 +42,6 @@ const invoke = async (channel: string, raw?: unknown): Promise<unknown> =>
+   invokeChannel(channel, raw)
+ const deploy = vi.fn(async () => {})
+ const acquire = vi.fn()
+-const fetchImpl = vi.fn()
+ const settingsJson = (backend: Backend, model: string): string =>
+   JSON.stringify(
+     backend === 'claude'
+@@ -95,16 +94,7 @@ beforeEach(() => {
+   const settings = createHarnessSettingsService()
+   const { harnessRuntime, runtimeModelCatalog } = passthroughRuntimeConfig(settings)
+   const claude = new ClaudeAdapter()
+-  const opencode = new OpenCodeAdapter(
+-    {
+-      retireAll: () => {},
+-      listModels: async () => [],
+-      acquire,
+-      installed: vi.fn(),
+-      close: vi.fn()
+-    },
+-    fetchImpl
+-  )
++  const opencode = new OpenCodeAdapter({ acquire } as never, () => undefined)
+   registerEngineHandlers(
+     fakeEngineContext({
+       deployExtensions: deploy,
+@@ -243,7 +233,6 @@ describe('engine IPC registration through the real validator and settings servic
+         ((await invoke(CHANNELS.agentList)) as AgentEnvironment[]).map((agent) => agent.key)
+       ).toEqual([`${other}-shared`])
+       expect(acquire).not.toHaveBeenCalled()
+-      expect(fetchImpl).not.toHaveBeenCalled()
+     }
+   )
+ })
+diff --git a/app/src/agent/app/handlers/engine.opencode.integration.test.ts b/app/src/agent/app/handlers/engine.opencode.integration.test.ts
+index 4cbf258..bd1f8a5 100644
+--- a/app/src/agent/app/handlers/engine.opencode.integration.test.ts
++++ b/app/src/agent/app/handlers/engine.opencode.integration.test.ts
+@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { afterEach, expect, it, vi } from 'vitest'
+ import { CHANNELS, type AgentEnvironment } from '../../../shared/ipc'
+-import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
++import { OpenCodeAdapter } from '../../adapters/opencode/v2/adapter'
+ import type { HarnessSettingsService } from '../../../node/features/harnesses/common/settings'
+ import { resolveTurnProvider } from '../chat-turn/resolve-turn'
+ import { createHarnessSettingsService } from '../harnesses/registry'
+@@ -63,18 +63,8 @@ it('imports fields, saves an independent document and lists/resolves only its mo
+   const globalFile = join(globalRoot, 'opencode', 'opencode.json')
+   writeFileSync(globalFile, source)
+   const acquire = vi.fn(),
+-    fetchImpl = vi.fn(),
+     deployExtensions = vi.fn(async () => {})
+-  const adapter = new OpenCodeAdapter(
+-    {
+-      retireAll: () => {},
+-      listModels: async () => [],
+-      acquire,
+-      installed: vi.fn(),
+-      close: vi.fn()
+-    },
+-    fetchImpl
+-  )
++  const adapter = new OpenCodeAdapter({ acquire } as never, () => undefined)
+   // The production factory registers every harness module's loader and parser, as bootstrap does.
+   const makeSettings = (): HarnessSettingsService => createHarnessSettingsService(fixture.root)
+   let settings = makeSettings()
+@@ -203,6 +193,5 @@ it('imports fields, saves an independent document and lists/resolves only its mo
+   }
+   expect(readFileSync(globalFile, 'utf8')).toBe(source)
+   expect(acquire).not.toHaveBeenCalled()
+-  expect(fetchImpl).not.toHaveBeenCalled()
+   expect(deployExtensions).not.toHaveBeenCalled()
+ })
+diff --git a/app/src/agent/app/handlers/managed-mcp-resources.test.ts b/app/src/agent/app/handlers/managed-mcp-resources.test.ts
+index 9b2f631..8702871 100644
+--- a/app/src/agent/app/handlers/managed-mcp-resources.test.ts
++++ b/app/src/agent/app/handlers/managed-mcp-resources.test.ts
+@@ -1,7 +1,6 @@
+ import { expect, it, vi } from 'vitest'
+ import { CHANNELS } from '../../../shared/ipc'
+-import type { NativeResources } from '../../../shared/native-resources'
+-import { mapManagedMcpResources } from '../../adapters/opencode/v1/managed-mcp'
++import type { NativeResource, NativeResources } from '../../../shared/native-resources'
+ import type { GovernedLiveTurn } from '../../../node/contracts/ports'
+ import { PreparedMcpResources } from '../harnesses/opencode/prepared-mcp-resources'
+ import type { ProjectResourceSync } from '../project-resource-sync'
+@@ -10,32 +9,29 @@ import { invokeChannel } from '../../../node/infra/ipc/test-transport.testfixtur
+ import { fakeClient } from '../../../node/infra/ipc/client.testfixture'
+ 
+ it('preserves source identity through prepared and live views', async () => {
+-  const identities = new Map([
+-    [
+-      'builtin-alias',
+-      { kind: 'builtin' as const, sourceId: 'wiki', name: '문서', mentionId: 'wiki' }
+-    ],
+-    [
+-      'user-alias',
+-      {
+-        kind: 'user' as const,
+-        sourceId: 'stored-user',
+-        name: '사용자 문서',
+-        mentionId: 'user-alias'
+-      }
+-    ]
+-  ])
+-  const items = mapManagedMcpResources(
+-    [...identities.keys()].map((id) => ({
+-      id,
+-      name: id,
+-      kind: 'mcp',
+-      status: 'connected',
+-      enabled: true,
+-      canToggle: false
+-    })),
+-    identities
+-  )
++  const own = {
++    kind: 'mcp',
++    status: 'connected',
++    enabled: true,
++    canToggle: false,
++    origin: 'orcinus-orca'
++  } as const
++  const items: NativeResource[] = [
++    {
++      ...own,
++      id: 'builtin-alias',
++      name: '문서',
++      managedSource: { kind: 'builtin', sourceId: 'wiki' },
++      mentionId: 'wiki'
++    },
++    {
++      ...own,
++      id: 'user-alias',
++      name: '사용자 문서',
++      managedSource: { kind: 'user', sourceId: 'stored-user' },
++      mentionId: 'user-alias'
++    }
++  ]
+   const release = vi.fn(async () => {})
+   const prepared = new PreparedMcpResources({
+     scope: () => ({
+diff --git a/app/src/agent/app/handlers/misc.runtime-catalog.test.ts b/app/src/agent/app/handlers/misc.runtime-catalog.test.ts
+index f825e85..56ba6db 100644
+--- a/app/src/agent/app/handlers/misc.runtime-catalog.test.ts
++++ b/app/src/agent/app/handlers/misc.runtime-catalog.test.ts
+@@ -123,7 +123,7 @@ describe('agent:list runtime catalog wiring', () => {
+   })
+ })
+ 
+-import { openCodeCatalog } from '../../adapters/opencode/v1/catalog'
++import { openCodeCatalog } from '../../adapters/opencode/v2/catalog'
+ 
+ // 0291 EP-06 ③ — OpenCode runtime 행은 runtime 모델과 primary agents 를 함께 유지한다.
+ describe('agent:list OpenCode runtime rows (0291)', () => {
+diff --git a/app/src/agent/app/harnesses/opencode/global-watch.test.ts b/app/src/agent/app/harnesses/opencode/global-watch.test.ts
+index 75a9de0..2d1f1b1 100644
+--- a/app/src/agent/app/harnesses/opencode/global-watch.test.ts
++++ b/app/src/agent/app/harnesses/opencode/global-watch.test.ts
+@@ -11,12 +11,10 @@ const flush = async (): Promise<void> => {
+ it('fans out once per external plugin change and ignores unchanged polls', async () => {
+   let fingerprint = 'original'
+   const changed = vi.fn()
+-  const dirty = vi.fn()
+   const watcher = new OpenCodeGlobalWatch({
+     files: ['a', 'b', 'c'],
+     fingerprint: async () => fingerprint,
+     changed,
+-    dirty,
+     failed: vi.fn()
+   })
+   await watcher.check()
+@@ -29,8 +27,6 @@ it('fans out once per external plugin change and ignores unchanged polls', async
+   callback()
+   await watcher.check()
+   expect(changed).toHaveBeenCalledTimes(1)
+-  // A general config edit still invalidates discovery even when plugin entries are unchanged.
+-  expect(dirty).toHaveBeenCalledTimes(3)
+   fingerprint = 'removed'
+   callback()
+   await watcher.check()
+diff --git a/app/src/agent/app/harnesses/opencode/global-watch.ts b/app/src/agent/app/harnesses/opencode/global-watch.ts
+index 3bd08a4..e40de1e 100644
+--- a/app/src/agent/app/harnesses/opencode/global-watch.ts
++++ b/app/src/agent/app/harnesses/opencode/global-watch.ts
+@@ -1,11 +1,10 @@
+-import { fileFingerprints, FingerprintWatch } from '../../../../node/infra/config/fingerprint-watch'
++import { fileFingerprints, FingerprintWatch } from '../../../infra/config/fingerprint-watch'
+ 
+-/** OpenCode supplies its semantic plugin fingerprint and discovery invalidation barrier. */
++/** 전역 설정 파일을 지켜본다. 플러그인이 바뀐 것과 그 밖의 것을 가려 알린다. */
+ export class OpenCodeGlobalWatch extends FingerprintWatch {
+   constructor(deps: {
+     files: string[]
+     fingerprint(): Promise<string>
+-    dirty?(): void
+     changed(revision: number): void
+     extensionsChanged?(): void
+     failed(error: unknown): void
+diff --git a/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts b/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
+index 6a97741..a9a94cf 100644
+--- a/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
++++ b/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
+@@ -1,570 +1,109 @@
+-import { withFakeData } from '../../context.testfixture'
+-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+-import { tmpdir } from 'node:os'
+-import { join } from 'node:path'
+ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+-import type { ChatActivitySnapshot, Settings } from '../../../../shared/ipc'
+-import { CHANNELS } from '../../../../shared/ipc'
+-import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
+-import { managedMcpAlias } from '../../../adapters/opencode/v1/managed-mcp'
+ import type { GovernedLiveTurn } from '../../../../node/contracts/ports'
+-import { setRootLogger } from '../../../../node/infra/log/registry'
+-import { createComposerPreparation } from '../../composer-preparation'
+-import type { AgentContext, RouterContext } from '../../context'
+-import { extensionControl } from '../../extension-control'
+-import { registerExtensionCatalogHandlers } from '../../handlers/extension-catalog'
+-import { handlePlain } from '../../../../node/infra/ipc/handle'
+-import {
+-  fakeManagedMcp,
+-  type FakeManagedMcp
+-} from '../../../adapters/opencode/v1/managed-mcp.testfixture'
+-import { retentionTransport } from '../../../adapters/opencode/v1/opencode-retention.testfixture'
++import type { ChatActivitySnapshot } from '../../../../shared/ipc'
+ import { OpenCodeMcpReconcile } from './mcp-reconcile'
+-import { OpenCodeWarmup } from './warmup'
+-import { invokeChannel } from '../../../../node/infra/ipc/test-transport.testfixture'
+-import { connectAcp, type AcpTestClient } from '../../../adapters/common/acp-connection.testfixture'
+-const boundary = vi.hoisted(() => ({
+-  root: ''
+-}))
+-vi.mock('../../../../node/infra/config/paths', async (original) => ({
+-  ...(await original<typeof import('../../../../node/infra/config/paths')>()),
+-  ooConfigDir: () => boundary.root,
+-  mcpJsonPath: () => `${boundary.root}/mcp.json`
+-}))
+-vi.mock('../../../../node/infra/config/oo-config', () => ({
+-  appEnv: () => ({}),
+-  secretEnvAllowlist: () => []
+-}))
+-// spawn env 주입점은 폐쇄망 포크가 채운다 — 채워지면 서버 env 가 달라져 프로세스 수 단언이
+-// 배포에 따라 갈린다. 이 테스트는 기본 주입점 없음을 자기 fixture 로 정한다(0294 D-007).
+-vi.mock('../../deployment/spawn-env', () => ({ SPAWN_ENV_INJECTOR: undefined }))
+-vi.mock('../registry', async (original) => {
+-  const { openCodeMainModule } = await import('./module')
+-  return {
+-    ...(await original<typeof import('../registry')>()),
+-    harnessModule: () => openCodeMainModule
+-  }
++
++const IDLE = {
++  foreground: 'idle',
++  queuedCount: 0,
++  deliveryPendingCount: 0,
++  residualCount: 0,
++  backgroundTaskCount: 0
++} as ChatActivitySnapshot
++const peer = (
++  responding: boolean,
++  activity: Partial<ChatActivitySnapshot> = {}
++): { runtime: GovernedLiveTurn; activity: ChatActivitySnapshot } => ({
++  runtime: { responding } as GovernedLiveTurn,
++  activity: { ...IDLE, ...activity }
+ })
+ 
+-let f: ReturnType<typeof retentionTransport>,
+-  managed: FakeManagedMcp,
+-  reconcile: OpenCodeMcpReconcile
+-let preparation: ReturnType<typeof createComposerPreparation>, cwd: string, peerCwd: string
+-let activity: ChatActivitySnapshot, saveFails: boolean
+-const alias = managedMcpAlias('user', 'user')
+-const call = (channel: string, payload: unknown): Promise<unknown> =>
+-  invokeChannel(channel, payload)
+-const toggled = (enabled: boolean): Promise<unknown> =>
+-  call(CHANNELS.mcpUpdate, { id: 'user', enabled })
+-function createTurnWaiter(): { client: AcpTestClient; next: () => Promise<string> } {
+-  const queue: string[] = []
+-  let resolveNext: ((stop: string) => void) | undefined
+-  const client: AcpTestClient = {
+-    update: (note) => {
+-      if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
+-        const stop = note.update.stopReason ?? 'end_turn'
+-        if (resolveNext) {
+-          const fn = resolveNext
+-          resolveNext = undefined
+-          fn(stop)
+-        } else {
+-          queue.push(stop)
+-        }
+-      }
+-    },
+-    extension: () => undefined
+-  }
+-  return {
+-    client,
+-    next: (): Promise<string> => {
+-      if (queue.length > 0) return Promise.resolve(queue.shift()!)
+-      return new Promise((resolve) => {
+-        resolveNext = resolve
+-      })
+-    }
+-  }
++let peers: ReturnType<typeof peer>[]
++let notify: () => void
++let own: OpenCodeMcpReconcile
++const reconcile = vi.fn<() => Promise<void>>()
++const listed = vi.fn(async () => undefined)
++/** 맞춘 수와 목록을 다시 보낸 수 */
++const counts = (): number[] => [reconcile.mock.calls.length, listed.mock.calls.length]
++const after = async (ms: number): Promise<number[]> => {
++  await vi.advanceTimersByTimeAsync(ms)
++  return counts()
+ }
+-beforeEach(async () => {
+-  boundary.root = await mkdtemp(join(tmpdir(), 'orcinus-orca-retention-assembly-'))
+-  cwd = join(boundary.root, 'A')
+-  peerCwd = join(boundary.root, 'B')
+-  await mkdir(cwd)
+-  await mkdir(peerCwd)
+-  await mkdir(join(boundary.root, 'opencode'))
+-  await writeFile(
+-    join(boundary.root, 'opencode', 'opencode.json'),
+-    '{"mcp":{"native":{"type":"local","command":["native"]},"project":{"type":"local","command":["project"]}}}'
+-  )
+-  await writeFile(join(cwd, 'opencode.json'), '{"mcp":{"project":{"enabled":false}}}')
+-  vi.stubEnv('XDG_CONFIG_HOME', boundary.root)
+-  openCodeDiscovery.invalidate()
+-  let settings = { mcpEnabled: {}, mcpMeta: {}, nativeExtensionChoices: {} } as Settings
+-  saveFails = false
+-  const store = {
+-    getAll: () => settings,
+-    patch: (patch: Partial<Settings>) => {
+-      if (saveFails) throw new Error('save failed')
+-      return (settings = { ...settings, ...patch })
+-    }
+-  }
+-  // 데이터 호스트의 MCP 저장소·관리 소스 자리 — 저장된 사용자 서버 하나(꺼짐)와 애플리케이션 플러그인 하나.
+-  managed = fakeManagedMcp({
+-    definitions: { user: { command: 'fixture-user' } },
+-    desired: { user: false }
+-  })
+-  const control = extensionControl({
+-    get: () => settings.nativeExtensionChoices,
+-    setChoice: (backend, key, value) => {
+-      const choices = settings.nativeExtensionChoices
+-      store.patch({
+-        nativeExtensionChoices: { ...choices, [backend]: { ...choices?.[backend], [key]: value } }
+-      })
+-    }
+-  })
+-  f = retentionTransport(managed.runtime, control)
+-  activity = {
+-    sessionId: 'peer',
+-    revision: 1,
+-    foreground: 'idle',
+-    transport: 'ready',
+-    queuedCount: 0,
+-    deliveryPendingCount: 0,
+-    backgroundTaskCount: 0,
+-    residualCount: 0
++
++beforeEach(() => {
++  vi.useFakeTimers()
++  reconcile.mockReset().mockResolvedValue()
++  listed.mockClear()
++  peers = []
++  const adapter = {
++    onResourcesChanged: (listener: () => void) => void (notify = listener),
++    reconcileConnections: reconcile
+   }
+-  reconcile = new OpenCodeMcpReconcile({
+-    adapter: f.adapter,
+-    peers: () => [{ cwd, runtime: { responding: false } as GovernedLiveTurn, activity }],
+-    changed: async () => {}
+-  })
+-  const ctx = {
+-    registry: {
+-      availability: () => ({ id: 'opencode', installed: true, usable: true }),
+-      get: () => f.adapter
+-    },
+-    db: { getSessionById: () => undefined },
+-    getCwd: () => cwd,
+-    harnessSettings: {
+-      list: () => [
+-        { key: 'opencode-test', harnessId: 'opencode', modelProviderId: 'test', models: [] }
+-      ]
+-    },
+-    harnessRuntime: {
+-      resolve: async () => ({
+-        key: 'opencode-test',
+-        harnessId: 'opencode',
+-        modelProviderId: 'test',
+-        runtimeEnv: {},
+-        settings: {
+-          providerKey: 'opencode-test',
+-          provider: 'test',
+-          sourceRevision: 'one',
+-          settings: {}
+-        }
+-      })
+-    },
+-    runtimeModelCatalog: { merge: (value: unknown) => value, isReadOnly: () => false },
+-    mcp: { resolver: () => () => undefined }
+-  } as unknown as RouterContext
+-  preparation = createComposerPreparation(withFakeData(ctx) as unknown as AgentContext)
+-  managed.source.subscribe((_revision, kind) => {
+-    if (kind === 'definitions') {
+-      f.adapter.extensionsChanged()
+-      preparation.service.invalidate()
+-    } else reconcile.changed()
++  own = new OpenCodeMcpReconcile({
++    adapter: adapter as never,
++    peers: () => peers,
++    changed: listed
+   })
+-  // 데이터 호스트의 MCP 갱신 핸들러 자리 — 저장(실패할 수 있다)한 뒤 배포(관리 소스 갱신)한다. 그 핸들러·저장소
+-  // 자체는 데이터 쪽 시험(`managed-mcp.test.ts`)이 본다.
+-  handlePlain(CHANNELS.mcpUpdate, async (raw) => {
+-    const request = raw as { id: string; enabled: boolean }
+-    if (saveFails) throw new Error('save failed')
+-    managed.select(request.id, request.enabled)
+-    managed.source.refresh()
+-  })
+-  registerExtensionCatalogHandlers(control, () => reconcile.changed())
+ })
+-afterEach(async () => {
+-  reconcile?.close()
+-  preparation?.close()
+-  f?.adapter.close()
+-  setRootLogger(null)
+-  openCodeDiscovery.invalidate()
+-  vi.unstubAllEnvs()
++afterEach(() => {
++  own.close()
+   vi.useRealTimers()
+-  await rm(boundary.root, { recursive: true, force: true })
+ })
+ 
+-it('applies saved managed and native choices across idle peers with stable definitions and global precedence', async () => {
+-  const [a, b] = await Promise.all([
+-    f.adapter.client({}, undefined, cwd),
+-    f.adapter.client({}, undefined, peerCwd)
+-  ])
+-  a.activate?.()
+-  b.activate?.()
+-  await Promise.all([a.mcp(new AbortController().signal), b.mcp(new AbortController().signal)])
+-  expect(Object.values(f.configs[0].mcp as object).every((value) => value.enabled === false)).toBe(
+-    true
+-  )
+-  const definition = managed.source.snapshot().definitionRevision
+-  await toggled(true)
+-  await vi.waitFor(() => expect(f.status(cwd, alias)).toBe('connected'))
+-  await vi.waitFor(() => expect(f.status(peerCwd, alias)).toBe('connected'))
+-  expect(managed.source.snapshot().definitionRevision).toBe(definition)
+-  expect(f.children).toHaveLength(1)
+-  expect(
+-    (await a.mcp(new AbortController().signal)).find((item) => item.id === alias)
+-  ).toMatchObject({ origin: 'orcinus-orca', status: 'connected' })
+-  await call(CHANNELS.extensionSetEnabled, {
+-    backend: 'opencode',
+-    id: 'native',
+-    kind: 'mcp',
+-    enabled: false
+-  })
+-  await call(CHANNELS.extensionSetEnabled, {
+-    backend: 'opencode',
+-    id: 'project',
+-    kind: 'mcp',
+-    enabled: true
+-  })
+-  await vi.waitFor(() => expect(f.status(cwd, 'native')).toBe('disabled'))
+-  await vi.waitFor(() => expect(f.status(peerCwd, 'project')).toBe('connected'))
+-  await vi.waitFor(() => expect(f.status(cwd, 'project')).toBe('connected'))
+-  expect(await readFile(join(cwd, 'opencode.json'), 'utf8')).toBe(
+-    '{"mcp":{"project":{"enabled":false}}}'
+-  )
+-  const before = f.requests.length
+-  saveFails = true
+-  await expect(toggled(false)).rejects.toThrow('save failed')
+-  expect(f.requests).toHaveLength(before)
+-  await a.release()
+-  await b.release()
++it('바뀌면 한 번 맞춘 뒤 목록을 다시 보낸다', async () => {
++  own.changed()
++  expect(counts()).toEqual([1, 0])
++  expect(await after(0)).toEqual([1, 1])
++  expect(await after(5000)).toEqual([1, 1])
+ })
+ 
+-it('defers busy/background peers and admits queued input only after successful disconnection mutation', async () => {
+-  await toggled(true)
+-  const a = await f.adapter.client({}, undefined, cwd)
+-  a.activate?.()
+-  await a.mcp(new AbortController().signal)
+-  await vi.waitFor(() => expect(f.status(cwd, alias)).toBe('connected'))
+-  await a.mcpControl!.reconcileChoices()
+-  activity.foreground = 'streaming'
+-  activity.backgroundTaskCount = 1
+-  await toggled(false)
+-  expect(f.status(cwd, alias)).toBe('connected')
+-  expect(await a.mcpControl!.pending()).toBe(true)
+-  const waiter = createTurnWaiter()
+-  const live = connectAcp(
+-    f.adapter.sendMessage({
+-      sessionId: 's1',
+-      cwd,
+-      text: 'first',
+-      extensions: { skills: [], managedMcp: managed.source.snapshot() }
+-    }),
+-    waiter.client
+-  )
+-  const run = live.run().catch(() => undefined)
+-  const first = waiter.next()
+-  await vi.waitFor(() =>
+-    expect(f.requests.some((request) => request.path === '/config')).toBe(true)
+-  )
+-  expect(f.requests.some((request) => request.path.endsWith('/prompt_async'))).toBe(false)
+-  activity.foreground = 'idle'
+-  activity.backgroundTaskCount = 0
+-  activity.queuedCount = 2
+-  activity.deliveryPendingCount = 1
+-  activity.pendingSessionWakeup = true
+-  const unblock = f.holdMutation()
+-  await vi.waitFor(() =>
+-    expect(f.requests.some((request) => request.path === `/mcp/${alias}/disconnect`)).toBe(true)
+-  )
+-  expect(f.requests.some((request) => request.path.endsWith('/prompt_async'))).toBe(false)
+-  unblock()
+-  await vi.waitFor(() =>
+-    expect(f.requests.some((request) => request.path.endsWith('/prompt_async'))).toBe(true)
+-  )
+-  expect(f.status(cwd, alias)).toBe('disabled')
+-  f.finish()
+-  expect(await first).toBe('end_turn')
+-  const prompts = f.requests.filter((request) => request.path.endsWith('/prompt_async')).length
+-  activity.queuedCount = 0
+-  activity.deliveryPendingCount = 0
+-  activity.pendingSessionWakeup = false
+-  await toggled(true)
+-  await vi.waitFor(() => expect(f.status(cwd, alias)).toBe('connected'))
+-  activity.foreground = 'streaming'
+-  await toggled(false)
+-  f.failMutation(true)
+-  activity.foreground = 'idle'
+-  // 0337 D-001: an unconfirmed disconnection no longer withholds the input — it is sent with
+-  // that server excluded, and the next input retries the same selection.
+-  const excludedTurn = waiter.next()
+-  expect(await live.pushTurn!({ text: 'sent without the server' })).toEqual({ kind: 'accepted' })
+-  expect(f.requests.filter((request) => request.path.endsWith('/prompt_async'))).toHaveLength(
+-    prompts + 1
+-  )
+-  expect(await a.mcpControl!.pending()).toBe(true)
+-  f.finish()
+-  await excludedTurn
+-  f.failMutation(false)
+-  const retried = waiter.next()
+-  expect(await live.pushTurn!({ text: 'explicit retry' })).toEqual({ kind: 'accepted' })
+-  expect(f.requests.filter((request) => request.path.endsWith('/prompt_async'))).toHaveLength(
+-    prompts + 2
+-  )
+-  f.finish()
+-  await retried
+-  expect(f.status(cwd, alias)).toBe('disabled')
+-  live.close()
+-  await run
+-  await a.release()
++it.each([
++  ['답변하는 대화', peer(true)],
++  ['백그라운드 작업이 도는 대화', peer(false, { backgroundTaskCount: 1 })]
++])('%s가 있으면 쉴 때까지 0.5초마다 다시 맞춘다', async (_, busy) => {
++  peers = [peer(false), busy]
++  own.changed()
++  expect(await after(499)).toEqual([1, 1])
++  expect(await after(1)).toEqual([2, 2])
++  expect(await after(500)).toEqual([3, 3])
++  peers = [peer(false)]
++  expect(await after(500)).toEqual([4, 4])
++  expect(await after(5000)).toEqual([4, 4])
+ })
+ 
+-it('serializes rapid off/on and keeps the newest choice after a delayed mutation', async () => {
+-  const a = await f.adapter.client({}, undefined, cwd)
+-  a.activate?.()
+-  await a.mcp(new AbortController().signal)
+-  await a.mcpControl!.reconcileChoices()
+-  const unblock = f.holdMutation()
+-  await toggled(true)
+-  await vi.waitFor(() =>
+-    expect(f.requests.some((request) => request.path === `/mcp/${alias}/connect`)).toBe(true)
+-  )
+-  await toggled(false)
+-  await toggled(true)
+-  unblock()
+-  await vi.waitFor(() => expect(f.status(cwd, alias)).toBe('connected'))
+-  await vi.waitFor(async () => expect(await a.mcpControl!.pending()).toBe(false))
+-  expect(f.children).toHaveLength(1)
+-  await a.release()
++it('맞추는 동안 또 바뀌면 끝난 뒤 다시 맞춘다', async () => {
++  const first = Promise.withResolvers<void>()
++  reconcile.mockReturnValueOnce(first.promise)
++  own.changed()
++  own.changed()
++  own.changed()
++  expect(await after(1000)).toEqual([1, 0])
++  first.resolve()
++  expect(await after(0)).toEqual([1, 1])
++  expect(await after(500)).toEqual([2, 2])
++  expect(await after(5000)).toEqual([2, 2])
+ })
+ 
+-it('traces warmup navigation two sends toggle expiry and quit through the real assembly', async () => {
+-  const warmup = new OpenCodeWarmup({
+-    service: preparation.service,
+-    allowed: () => true,
+-    settings: () => ({ lastBackend: 'opencode', lastCwd: cwd }),
+-    cwd: () => cwd,
+-    installed: () => f.adapter.isInstalled()
+-  })
+-  warmup.update()
+-  await vi.waitFor(() =>
+-    expect(
+-      f.requests.filter((request) => ['/agent', '/provider'].includes(request.path))
+-    ).toHaveLength(2)
+-  )
+-  await vi.waitFor(() => expect(f.status(cwd, 'native')).toBe('connected'))
+-  const scope = {
+-    backend: 'opencode' as const,
+-    sessionId: null,
+-    cwd,
+-    projectId: null,
+-    providerKey: null,
+-    agentKind: 'code' as const
+-  }
+-  const owners = preparation.service.owners('catalog')
+-  const initial = await owners.read(1, { owner: 'nav', scope, part: 'models' }, () => {})
+-  await owners.release(1, 'nav')
+-  const reentry = await owners.read(1, { owner: 'return', scope, part: 'models' }, () => {})
+-  expect(reentry).toEqual(initial)
+-  expect(f.requests.filter((request) => request.path === '/provider')).toHaveLength(1)
+-  const waiter2 = createTurnWaiter()
+-  const live = connectAcp(
+-    f.adapter.sendMessage({
+-      sessionId: 's1',
+-      cwd,
+-      text: 'first',
+-      extensions: { skills: [], managedMcp: managed.source.snapshot() }
+-    }),
+-    waiter2.client
+-  )
+-  const run2 = live.run().catch(() => undefined)
+-  const first = waiter2.next()
+-  await vi.waitFor(() =>
+-    expect(f.requests.filter((request) => request.path.endsWith('/prompt_async'))).toHaveLength(1)
+-  )
+-  f.finish()
+-  await first
+-  await toggled(true)
+-  await live.pushTurn!({ text: 'second' })
+-  f.finish()
+-  await waiter2.next()
+-  expect(f.children).toHaveLength(1)
+-  expect(f.traces.filter((entry) => entry.event === 'managed-mcp.bridge.open')).toHaveLength(1)
+-  expect(f.requests.filter((request) => request.path === '/agent')).toHaveLength(1)
+-  live.close()
+-  await run2
+-  await owners.release(1, 'return')
+-  warmup.close()
+-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+-  // Reattach then release while the fake clock owns the sole directory deadline.
+-  const lease = await f.adapter.client({}, undefined, cwd)
+-  await lease.release()
+-  await vi.advanceTimersByTimeAsync(89_999)
+-  expect(f.children[0].kill).not.toHaveBeenCalled()
+-  await vi.advanceTimersByTimeAsync(1)
+-  await vi.waitFor(() => expect(f.children[0].kill).toHaveBeenCalledOnce())
+-  await vi.waitFor(() =>
+-    expect(f.traces.filter((entry) => entry.event === 'managed-mcp.bridge.close')).toHaveLength(1)
+-  )
+-  const order = f.traces.map((entry) => entry.event)
+-  for (const kind of [
+-    'process.start-request',
+-    'process.spawn',
+-    'instance.idle',
+-    'instance.dispose',
+-    'instance.ack',
+-    'instance.event',
+-    'process.terminate-request',
+-    'process.exit'
+-  ])
+-    expect(order).toContain(`opencode.retention.${kind}`)
+-  expect(JSON.stringify(f.traces)).not.toContain(boundary.root)
+-  expect(JSON.stringify(f.traces)).not.toContain('secret-mutation')
+-  expect(f.traces).toEqual(
+-    expect.arrayContaining([
+-      expect.objectContaining({ event: 'composer.owner.attach' }),
+-      expect.objectContaining({ event: 'composer.owner.detach' }),
+-      { event: 'composer.observation.cancelled', data: { reason: 'owner-left' } },
+-      expect.objectContaining({
+-        event: 'opencode.retention.slot.hit',
+-        data: expect.objectContaining({ part: 'models' })
+-      }),
+-      expect.objectContaining({
+-        event: 'opencode.retention.slot.http',
+-        data: expect.objectContaining({ part: 'mcp' })
+-      })
+-    ])
+-  )
+-  const next = await f.adapter.client({}, undefined, cwd)
+-  f.adapter.close()
+-  await next.release()
+-  expect(f.children.map((child) => child.kill.mock.calls.length)).toEqual([1, 1])
++it('맞추지 못하면 되풀이하지 않고 목록만 다시 보낸다', async () => {
++  peers = [peer(true)]
++  reconcile.mockRejectedValueOnce(new Error('연결을 잃었다'))
++  own.changed()
++  expect(await after(5000)).toEqual([1, 1])
+ })
+ 
+-it('holds the first ordinary prompt until explicit global ON succeeds', async () => {
+-  await call(CHANNELS.extensionSetEnabled, {
+-    backend: 'opencode',
+-    kind: 'mcp',
+-    id: 'native',
+-    enabled: true
+-  })
+-  const unblock = f.holdMutation('native')
+-  const updates: string[] = []
+-  const done = Promise.withResolvers<void>()
+-  const live = connectAcp(
+-    f.adapter.sendMessage({
+-      sessionId: 's1',
+-      cwd,
+-      text: 'first without mention',
+-      extensions: { skills: [], managedMcp: managed.source.snapshot() }
+-    }),
+-    {
+-      update: (note) => {
+-        const u = note.update
+-        if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+-          updates.push(u.stopReason ?? 'idle')
+-          done.resolve()
+-        }
+-      },
+-      extension: () => undefined
+-    }
+-  )
+-  const run = live.run().catch(() => undefined)
+-  await vi.waitFor(() =>
+-    expect(f.requests.some((entry) => entry.path === '/mcp/native/connect')).toBe(true)
+-  )
+-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+-  await vi.advanceTimersByTimeAsync(3000)
+-  expect(f.requests.filter((entry) => entry.path.endsWith('/prompt_async'))).toHaveLength(0)
+-  unblock()
+-  await vi.waitFor(() =>
+-    expect(f.requests.filter((entry) => entry.path.endsWith('/prompt_async'))).toHaveLength(1)
+-  )
+-  expect(f.status(cwd, 'native')).toBe('connected')
+-  f.finish()
+-  await done.promise
+-  expect(updates).toContain('end_turn')
+-  live.close()
+-  await run
++it('닫은 뒤에는 맞추지도 보내지도 않는다', async () => {
++  const last = Promise.withResolvers<void>()
++  reconcile.mockReturnValueOnce(last.promise)
++  peers = [peer(true)]
++  own.changed()
++  own.close()
++  last.resolve()
++  own.changed()
++  notify()
++  expect(await after(5000)).toEqual([1, 0])
+ })
+ 
+-it.each(['failed', 'cancelled'] as const)(
+-  'waits for an explicitly mentioned global MCP and handles %s admission',
+-  async (outcome) => {
+-    const unblock = f.holdMutation('native')
+-    const events: string[] = []
+-    const done = Promise.withResolvers<void>()
+-    const live = connectAcp(
+-      f.adapter.sendMessage({
+-        sessionId: 's1',
+-        cwd,
+-        text: 'use @"native" now',
+-        extensions: { skills: [], managedMcp: managed.source.snapshot() }
+-      }),
+-      {
+-        update: (note) => {
+-          const u = note.update
+-          if (u.sessionUpdate === 'session_info_update') events.push('session.updated')
+-          if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+-            if (u.stopReason === 'cancelled') events.push('turn.aborted')
+-            if (
+-              u.stopReason === 'error' ||
+-              Boolean((u._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/error'])
+-            )
+-              events.push('error')
+-            done.resolve()
+-          }
+-        },
+-        extension: () => undefined
+-      }
+-    )
+-    const run = live.run().catch(() => undefined)
+-    await vi.waitFor(() =>
+-      expect(f.requests.some((entry) => entry.path === '/mcp/native/connect')).toBe(true)
+-    )
+-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+-    await vi.advanceTimersByTimeAsync(5000)
+-    expect(f.requests.filter((entry) => entry.path.endsWith('/prompt_async'))).toHaveLength(0)
+-    const prompts = (): number =>
+-      f.requests.filter((entry) => entry.path.endsWith('/prompt_async')).length
+-    if (outcome === 'cancelled') {
+-      await live.interrupt!()
+-    } else {
+-      // 0337 D-001: the failed mentioned server is excluded and the prompt is still sent.
+-      f.failMutation(true)
+-      unblock()
+-      for (let i = 0; i < 100 && prompts() === 0; i++) await vi.advanceTimersByTimeAsync(50)
+-      expect(prompts()).toBe(1)
+-      f.finish()
+-    }
+-    await Promise.race([done.promise, run])
+-    if (outcome === 'cancelled') {
+-      expect(events).not.toContain('error')
+-      expect(events).not.toContain('session.updated')
+-      unblock()
+-      await vi.advanceTimersByTimeAsync(2000)
+-      expect(prompts()).toBe(0)
+-    } else {
+-      expect(events).not.toContain('error')
+-      expect(prompts()).toBe(1)
+-    }
+-    live.close()
+-    await run
+-  }
+-)
+-
+ it('하네스가 스스로 바꾼 것은 맞추지 않고 목록만 다시 보낸다', () => {
+-  let notify = (): void => undefined
+-  const adapter = {
+-    onResourcesChanged: (listener: () => void) => void (notify = listener),
+-    reconcileConnections: vi.fn(async () => undefined)
+-  }
+-  const changed = vi.fn(async () => undefined)
+-  const own = new OpenCodeMcpReconcile({ adapter: adapter as never, peers: () => [], changed })
+-  notify()
+-  expect(changed).toHaveBeenCalledOnce()
+-  expect(adapter.reconcileConnections).not.toHaveBeenCalled()
+-  own.close()
+   notify()
+-  expect(changed).toHaveBeenCalledOnce()
++  expect(counts()).toEqual([0, 1])
+ })
+diff --git a/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts b/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
+index 7425453..d140d3f 100644
+--- a/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
++++ b/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
+@@ -1,10 +1,9 @@
+-import { normalize } from 'node:path'
+ import type { SessionAdapter } from '../../../../node/adapters/common/types'
+ import type { ChatActivitySnapshot } from '../../../../shared/ipc'
+ import { projectResourcesIdle } from '../../project-resource-sync'
+ import type { GovernedLiveTurn } from '../../../../node/contracts/ports'
+ 
+-/** The adapter observes executing channels; the app supplies queue/background activity. */
++/** 켜고 끈 값과 앱이 관리하는 MCP를 서버에 맞춘다. 답변하는 대화가 있으면 끝날 때까지 다시 맞춘다. */
+ export class OpenCodeMcpReconcile {
+   private timer?: ReturnType<typeof setTimeout>
+   private flight?: Promise<void>
+@@ -14,22 +13,10 @@ export class OpenCodeMcpReconcile {
+   constructor(
+     private readonly deps: {
+       adapter: SessionAdapter
+-      peers(): { cwd: string; runtime: GovernedLiveTurn; activity: ChatActivitySnapshot }[]
++      peers(): { runtime: GovernedLiveTurn; activity: ChatActivitySnapshot }[]
+       changed(): Promise<void>
+     }
+   ) {
+-    const key = (cwd: string): string =>
+-      process.platform === 'win32' ? normalize(cwd).toLowerCase() : normalize(cwd)
+-    deps.adapter.configureResourceActivity?.((cwd, beforeSubmit) =>
+-      deps
+-        .peers()
+-        .filter((peer) => key(peer.cwd) === key(cwd))
+-        .every(({ runtime, activity }) =>
+-          beforeSubmit
+-            ? activity.backgroundTaskCount === 0 && activity.residualCount === 0
+-            : projectResourcesIdle(activity, runtime)
+-        )
+-    )
+     // 하네스가 스스로 바꾼 것은 맞출 것이 없다. 목록만 다시 보낸다.
+     deps.adapter.onResourcesChanged?.(() => {
+       if (!this.closed) void deps.changed()
+diff --git a/app/src/agent/app/harnesses/opencode/module.ts b/app/src/agent/app/harnesses/opencode/module.ts
+index 8efdbac..9f6939b 100644
+--- a/app/src/agent/app/harnesses/opencode/module.ts
++++ b/app/src/agent/app/harnesses/opencode/module.ts
+@@ -12,7 +12,6 @@ import {
+   defaultProvider,
+   resolveTitleModel
+ } from '../../../features/harnesses/opencode/model-policy'
+-import { openFileDatabase } from '../../../../node/infra/db/file-database'
+ import type { MainHarnessModule } from '../../../../node/app/harnesses/common/contracts'
+ import { openCodeConfigModule } from '../../../../node/app/harnesses/opencode/config'
+ 
+@@ -26,7 +25,6 @@ export const openCodeMainModule: MainHarnessModule = {
+       ...options,
+       preferences: () => options.preferences('opencode'),
+       instructions: () => options.sharedInstructions?.('opencode'),
+-      openDatabase: openFileDatabase,
+       dataDirectory: join(options.dataDirectory, 'opencode')
+     }),
+   readUserSettings: readUserOpenCodeSettings,
+diff --git a/app/src/agent/app/harnesses/registry.preferences.test.ts b/app/src/agent/app/harnesses/registry.preferences.test.ts
+index a806deb..223d439 100644
+--- a/app/src/agent/app/harnesses/registry.preferences.test.ts
++++ b/app/src/agent/app/harnesses/registry.preferences.test.ts
+@@ -14,16 +14,10 @@ vi.mock('../../adapters/claude/adapter', () => ({
+     }
+   }
+ }))
+-vi.mock('../../adapters/opencode/v1/adapter', () => ({
++vi.mock('../../adapters/opencode/v2/adapter', () => ({
+   OpenCodeAdapter: class {
+     id = 'opencode'
+-    constructor(
+-      _server: unknown,
+-      _fetch: unknown,
+-      _db: unknown,
+-      _control: unknown,
+-      preferences: () => unknown
+-    ) {
++    constructor(_servers: unknown, preferences: () => unknown) {
+       captured.opencode = preferences
+     }
+   }
+diff --git a/app/src/agent/app/native-config-boundaries.test.ts b/app/src/agent/app/native-config-boundaries.test.ts
+index 5929796..1be21d1 100644
+--- a/app/src/agent/app/native-config-boundaries.test.ts
++++ b/app/src/agent/app/native-config-boundaries.test.ts
+@@ -10,7 +10,7 @@ import {
+   readClaudeProjectSettings
+ } from '../adapters/claude/project-settings'
+ import { persistClaudePluginState } from '../adapters/claude/plugin-state'
+-import { configuredOpenCodeResources } from '../../node/adapters/opencode/v1/configured-resources'
++import { configuredOpenCodeResources } from '../adapters/opencode/v2/configured-resources'
+ 
+ let root: string, cwd: string, native: string
+ beforeEach(async () => {
+diff --git a/app/src/agent/app/opencode-connection-deployment.test.ts b/app/src/agent/app/opencode-connection-deployment.test.ts
+index 17eb6ac..97e92cb 100644
+--- a/app/src/agent/app/opencode-connection-deployment.test.ts
++++ b/app/src/agent/app/opencode-connection-deployment.test.ts
+@@ -39,7 +39,7 @@ vi.mock('../../node/infra/config/oo-config', () => ({
+ }))
+ 
+ const { withFakeData } = await import('./context.testfixture')
+-const { openCodeCatalog } = await import('../adapters/opencode/v1/catalog')
++const { openCodeCatalog } = await import('../adapters/opencode/v2/catalog')
+ const { registerMiscHandlers } = await import('./handlers/misc')
+ const { resolveTurnProvider } = await import('./chat-turn/resolve-turn')
+ 
+diff --git a/app/src/agent/app/opencode-fakes.testfixture.ts b/app/src/agent/app/opencode-fakes.testfixture.ts
+new file mode 100644
+index 0000000..c1486b1
+--- /dev/null
++++ b/app/src/agent/app/opencode-fakes.testfixture.ts
+@@ -0,0 +1,23 @@
++import { OpenCodeAdapter } from '../adapters/opencode/v2/adapter'
++import { FakeOpenCode } from '../adapters/opencode/v2/fake-server.testfixture'
++import { FakeMcpServer } from '../adapters/opencode/v2/mcp.testfixture'
++
++/** 가짜 서버에 붙인 실제 어댑터. 플러그인은 없고, `mcp`에 적은 MCP가 폴더에 있다. */
++export function openCodeOnFakes(directory?: string): {
++  adapter: OpenCodeAdapter
++  server: FakeOpenCode
++  mcp: FakeMcpServer
++} {
++  const server = new FakeOpenCode(directory)
++  const mcp = new FakeMcpServer()
++  Object.assign(server.client, { plugin: { list: async () => ({ data: [] }) } })
++  const { acquire } = server.servers
++  server.servers.acquire = async (request) => {
++    const lease = await acquire(request)
++    const folder = lease.folders.acquire
++    lease.folders.acquire = async (...input) =>
++      Object.assign(await folder(...input), { mcp: mcp.open() })
++    return lease
++  }
++  return { adapter: new OpenCodeAdapter(server.servers, () => undefined), server, mcp }
++}
+diff --git a/app/src/agent/app/project-resource-sync.test.ts b/app/src/agent/app/project-resource-sync.test.ts
+index 8145d0a..721c216 100644
+--- a/app/src/agent/app/project-resource-sync.test.ts
++++ b/app/src/agent/app/project-resource-sync.test.ts
+@@ -53,7 +53,6 @@ function fixture(): {
+   emit: ReturnType<typeof vi.fn>
+   owner: ReturnType<typeof vi.fn<(...args: unknown[]) => void>>
+   stopped: ReturnType<typeof vi.fn>
+-  dirty: ReturnType<typeof vi.fn>
+   changed: Array<() => void>
+   peers(): ProjectResourceTarget[]
+   update(value: string): void
+@@ -64,7 +63,6 @@ function fixture(): {
+ } {
+   const changed: Array<() => void> = [],
+     stopped = vi.fn(),
+-    dirty = vi.fn(),
+     emit = vi.fn(),
+     owner = vi.fn()
+   const runtime = {
+@@ -95,7 +93,6 @@ function fixture(): {
+     targets: () => peers,
+     policy: () => ({
+       files: () => ['config'],
+-      dirty,
+       read: async () => {
+         if (fail) throw new Error('private')
+         return { revision }
+@@ -122,7 +119,6 @@ function fixture(): {
+     emit,
+     owner,
+     stopped,
+-    dirty,
+     changed,
+     peers: () => peers,
+     select: (value: string) => {
+@@ -175,7 +171,6 @@ it('shares one watcher, emits immediately while either peer is busy and reconcil
+   f.busy(true)
+   f.update('external')
+   await flush()
+-  expect(f.dirty).toHaveBeenCalledOnce()
+   expect(f.runtime.reconcileNativeResources).not.toHaveBeenCalled()
+   expect(f.emit).toHaveBeenLastCalledWith(
+     'B',
+diff --git a/app/src/agent/app/project-resource-sync.ts b/app/src/agent/app/project-resource-sync.ts
+index 0909802..35ffe89 100644
+--- a/app/src/agent/app/project-resource-sync.ts
++++ b/app/src/agent/app/project-resource-sync.ts
+@@ -5,7 +5,7 @@ import type {
+   ProjectResourcePolicy
+ } from '../../node/adapters/common/project-resources'
+ import type { GovernedLiveTurn } from '../../node/contracts/ports'
+-import { FingerprintWatch } from '../../node/infra/config/fingerprint-watch'
++import { FingerprintWatch } from '../infra/config/fingerprint-watch'
+ 
+ export type ResourceRequest = { sessionId: string } | DraftNativeResourcesRequest
+ export interface ProjectResourceTarget {
+@@ -179,7 +179,6 @@ export class ProjectResourceSync {
+         this.entries.set(key, entry)
+         const current = entry
+         const changed = (): void => {
+-          policy.dirty?.(target.cwd)
+           current.version++
+           void this.refresh(current)
+         }
+diff --git a/app/src/node/infra/config/fingerprint-watch.test.ts b/app/src/agent/infra/config/fingerprint-watch.test.ts
+similarity index 100%
+rename from app/src/node/infra/config/fingerprint-watch.test.ts
+rename to app/src/agent/infra/config/fingerprint-watch.test.ts
+diff --git a/app/src/node/infra/config/fingerprint-watch.ts b/app/src/agent/infra/config/fingerprint-watch.ts
+similarity index 98%
+rename from app/src/node/infra/config/fingerprint-watch.ts
+rename to app/src/agent/infra/config/fingerprint-watch.ts
+index d1357c1..feedd0d 100644
+--- a/app/src/node/infra/config/fingerprint-watch.ts
++++ b/app/src/agent/infra/config/fingerprint-watch.ts
+@@ -44,7 +44,6 @@ export class FingerprintWatch {
+       watch?: Watch
+       fingerprint?(): Promise<string>
+       initialFingerprint?: string
+-      dirty?(): void
+       changed(revision: number): void
+       failed(error: unknown): void
+     }
+@@ -76,7 +75,6 @@ export class FingerprintWatch {
+     if (this.scheduled) clearTimeout(this.scheduled)
+     this.scheduled = undefined
+     if (this.closed) return Promise.resolve()
+-    this.deps.dirty?.()
+     const task = this.tail
+       .catch(() => undefined)
+       .then(async () => {
+diff --git a/app/src/data/app/handlers/session-worktree-display.test.ts b/app/src/data/app/handlers/session-worktree-display.test.ts
+index b591cec..ca79d71 100644
+--- a/app/src/data/app/handlers/session-worktree-display.test.ts
++++ b/app/src/data/app/handlers/session-worktree-display.test.ts
+@@ -15,7 +15,7 @@ import { join } from 'node:path'
+ import { afterEach, describe, expect, it } from 'vitest'
+ 
+ import { applyMigrations } from '../../infra/db/migrate'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from '../../infra/db/file-database'
+ import { DbQueries } from '../../infra/db/queries'
+ 
+ const dirs: string[] = []
+diff --git a/app/src/data/app/managed-mcp.lifecycle.test.ts b/app/src/data/app/managed-mcp.lifecycle.test.ts
+index a881c2b..a13560c 100644
+--- a/app/src/data/app/managed-mcp.lifecycle.test.ts
++++ b/app/src/data/app/managed-mcp.lifecycle.test.ts
+@@ -1,6 +1,5 @@
+-// 관리 MCP 계약 — 생산 측(데이터 호스트). 같은 표본을 에이전트 호스트의 OpenCode 어댑터 시험
+-// (`managed-mcp.lifecycle.test.ts`)이 가짜 런타임으로 소비한다. 여기서는 실제 `createManagedMcp` 가 저장 입력에서
+-// 표본의 스냅샷·임대를 만드는지 본다.
++// 관리 MCP 계약 — 생산 측(데이터 호스트). 실제 `createManagedMcp` 가 저장 입력에서 표본의 스냅샷·임대를 만드는지 본다.
++// 받는 쪽은 에이전트 호스트의 OpenCode 어댑터(`src/agent/adapters/opencode/v2/managed-mcp.ts`)다.
+ import { expect, it } from 'vitest'
+ import type { OoMcpConfig } from '../../node/adapters/common/mcp-config'
+ import { MANAGED_MCP_SAMPLE as SAMPLE } from '../../node/shared/contract-managed-mcp.testfixture'
+diff --git a/app/src/data/app/skill-catalog.test.ts b/app/src/data/app/skill-catalog.test.ts
+index 63de9e8..2e57ef9 100644
+--- a/app/src/data/app/skill-catalog.test.ts
++++ b/app/src/data/app/skill-catalog.test.ts
+@@ -2,7 +2,6 @@ import { readFileSync, readdirSync } from 'node:fs'
+ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+-import { pathToFileURL } from 'node:url'
+ import { afterEach, expect, it, vi } from 'vitest'
+ import { CHANNELS } from '../../shared/ipc'
+ import { registerSkillsHandlers } from './handlers/skills'
+@@ -51,8 +50,7 @@ it('assembles the real catalog from lock, harness and native plugin files withou
+     skill(agents, 'unregistered'),
+     skill(join(claude, 'skills'), 'claude-only'),
+     skill(opencode, 'open-only'),
+-    skill(join(plugin, 'skills'), 'native'),
+-    skill(join(home, 'open-plugin', 'skills'), 'open-plugin-skill')
++    skill(join(plugin, 'skills'), 'native')
+   ])
+   await mkdir(join(claude, 'plugins'), { recursive: true })
+   await mkdir(join(plugin, '.claude-plugin'), { recursive: true })
+@@ -75,12 +73,6 @@ it('assembles the real catalog from lock, harness and native plugin files withou
+   )
+   await symlink(join(agents, 'locked'), join(claude, 'skills', 'alias'), 'junction')
+   await symlink(join(agents, 'unregistered'), join(claude, 'skills', 'unlocked-alias'), 'junction')
+-  await writeFile(
+-    join(home, '.config', 'opencode', 'opencode.json'),
+-    JSON.stringify({
+-      plugin: [pathToFileURL(join(home, 'open-plugin')).href]
+-    })
+-  )
+   const catalog = (): ReturnType<typeof readSkillCatalog> =>
+     readSkillCatalog(
+       [
+@@ -112,8 +104,7 @@ it('assembles the real catalog from lock, harness and native plugin files withou
+     'adapter:claude/claude-only',
+     'adapter:opencode/open-only',
+     'agents/locked',
+-    'plugin:claude/design:native',
+-    'plugin:opencode/open-plugin-skill'
++    'plugin:claude/design:native'
+   ])
+   expect((await catalog()).find((s) => s.name === 'design:native')?.sourceLabel).toBe(
+     'Claude 플러그인'
+@@ -151,12 +142,7 @@ it('assembles the real catalog from lock, harness and native plugin files withou
+         enabled: false,
+         canToggle: false
+       }),
+-      expect.objectContaining({ name: 'design:added-after-boot', enabled: false }),
+-      expect.objectContaining({
+-        sourceId: 'plugin:opencode',
+-        name: 'open-plugin-skill',
+-        canToggle: false
+-      })
++      expect.objectContaining({ name: 'design:added-after-boot', enabled: false })
+     ])
+   )
+   showItemInFolder.mockClear()
+diff --git a/app/src/data/app/skill-catalog.ts b/app/src/data/app/skill-catalog.ts
+index 404f30a..790c1af 100644
+--- a/app/src/data/app/skill-catalog.ts
++++ b/app/src/data/app/skill-catalog.ts
+@@ -3,10 +3,7 @@ import { homedir } from 'node:os'
+ import { isAbsolute, join, relative, sep } from 'node:path'
+ import type { SkillInfo } from '../../shared/ipc'
+ import { readClaudePluginCatalogAsync } from '../../node/adapters/claude/plugin-catalog'
+-import {
+-  openCodePluginSkillDirectories,
+-  openCodeSkillDirectories
+-} from '../../node/adapters/opencode/config'
++import { openCodeSkillDirectories } from '../../node/adapters/opencode/config'
+ import { agentsSkillRoot } from '../features/extensions/common/skills/agents'
+ import { scanSkills, type SkillScanRoot } from '../features/extensions/common/skills/scan'
+ 
+@@ -30,7 +27,6 @@ export async function readSkillCatalog(
+   } catch {
+     // One unavailable native catalog must not erase the other skill sources.
+   }
+-  const pluginDirectories = await openCodePluginSkillDirectories(home, env).catch(() => [])
+   const inventory = await scanSkills(
+     [
+       ...roots,
+@@ -47,12 +43,6 @@ export async function readSkillCatalog(
+         sourceKind: 'adapter',
+         rootDir
+       })),
+-      ...pluginDirectories.map((rootDir): SkillScanRoot => ({
+-        sourceId: 'plugin:opencode',
+-        sourceLabel: 'OpenCode 플러그인',
+-        sourceKind: 'adapter',
+-        rootDir
+-      })),
+       agentsSkillRoot(home, env)
+     ],
+     enabled
+diff --git a/app/src/data/features/artifacts/service.test.ts b/app/src/data/features/artifacts/service.test.ts
+index 870c89d..a5b237a 100644
+--- a/app/src/data/features/artifacts/service.test.ts
++++ b/app/src/data/features/artifacts/service.test.ts
+@@ -14,7 +14,7 @@ import { unlinkSync, writeFileSync } from 'node:fs'
+ import Database from 'better-sqlite3'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import { applyMigrations } from '../../infra/db/migrate'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from '../../infra/db/file-database'
+ import { DbQueries } from '../../infra/db/queries'
+ import { ArtifactService, type ArtifactPublishContext } from './service'
+ import { ArtifactFiles } from '../../../node/features/artifacts/files'
+diff --git a/app/src/data/features/history/last-model.test.ts b/app/src/data/features/history/last-model.test.ts
+index 639e538..5519f23 100644
+--- a/app/src/data/features/history/last-model.test.ts
++++ b/app/src/data/features/history/last-model.test.ts
+@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
+ import { join } from 'node:path'
+ import { tmpdir } from 'node:os'
+ import { expect, it, vi } from 'vitest'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from '../../infra/db/file-database'
+ import { applyMigrations } from '../../infra/db/migrate'
+ import { DbQueries } from '../../infra/db/queries'
+ import type { TurnContext } from '../../../node/contracts/turn'
+diff --git a/app/src/data/features/history/native-sync.opencode.db.test.ts b/app/src/data/features/history/native-sync.opencode.db.test.ts
+index b155cbf..43934d2 100644
+--- a/app/src/data/features/history/native-sync.opencode.db.test.ts
++++ b/app/src/data/features/history/native-sync.opencode.db.test.ts
+@@ -6,12 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+ import type { AppMessagePart, LoadedSession } from '../../../shared/ipc'
+ import type {
+   NativeHistoryMessage,
+-  NativeHistoryRequest,
+   NativeHistoryResult,
+   NativeHistorySnapshot
+ } from '../../../node/adapters/common/native-history'
+-import { NATIVE_HISTORY_SAMPLE } from '../../../node/shared/contract-native-history.testfixture'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from '../../infra/db/file-database'
+ import { applyMigrations } from '../../infra/db/migrate'
+ import { DbQueries } from '../../infra/db/queries'
+ import { refreshNativeHistory } from './native-sync'
+@@ -567,31 +565,6 @@ it('persists the committed cursor after closing and reopening a file database',
+   }
+ })
+ 
+-it('commits the OpenCode reader result and checkpoint through the common transaction', async () => {
+-  // 에이전트 어댑터가 읽어 낸 결과는 계약 표본이다 — 읽기 쪽은 `native-history.contract.test.ts` 가 본다.
+-  const sample = NATIVE_HISTORY_SAMPLE.opencode
+-  const previous: unknown[] = []
+-  const read = async (request?: NativeHistoryRequest['previous']): Promise<NativeHistoryResult> => {
+-    previous.push(request ?? null)
+-    return structuredClone(request ? sample.unchanged : sample.result) as NativeHistoryResult
+-  }
+-  expect(
+-    await refreshNativeHistory('session', { db: queries, isBusy: () => false, read })
+-  ).toMatchObject({ status: 'ready' })
+-  expect(transcriptText()).toEqual(sample.transcript)
+-  expect(JSON.parse(queries.nativeHistory.raw('session')!)).toEqual(sample.result.snapshot.raw)
+-  expect(JSON.parse(queries.nativeHistory.get('session')!.cursor_json!).checkpoint).toMatchObject(
+-    sample.probe
+-  )
+-  expect(await refreshNativeHistory('session', { db: queries, isBusy: () => false, read })).toEqual(
+-    { status: 'unchanged' }
+-  )
+-  // 두 번째 읽기에 에이전트가 받는 이전 스냅샷·커서가 표본이 말한 모양이고, 원본(`raw`)은 지연 읽기 함수다.
+-  expect(previous[0]).toBeNull()
+-  expect(previous[1]).toMatchObject(sample.previous)
+-  expect(typeof (previous[1] as { raw?: unknown }).raw).toBe('function')
+-})
+-
+ it.each(
+   [[{ uuid: 'raw-original' }], { nested: [1, true] }, 'raw-text', 42, false, null].map((raw) => [
+     raw
+diff --git a/app/src/data/features/history/recovery-receipts.db.test.ts b/app/src/data/features/history/recovery-receipts.db.test.ts
+index bd4a4cf..8884c96 100644
+--- a/app/src/data/features/history/recovery-receipts.db.test.ts
++++ b/app/src/data/features/history/recovery-receipts.db.test.ts
+@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+ import type { NativeHistoryResult } from '../../../node/adapters/common/native-history'
+ import { restoreRecoveryResult } from '../../../node/features/history/native-recovery'
+ import type { TurnContext } from '../../../node/contracts/turn'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from '../../infra/db/file-database'
+ import { applyMigrations } from '../../infra/db/migrate'
+ import { DbQueries } from '../../infra/db/queries'
+ import { refreshNativeHistory } from './native-sync'
+diff --git a/app/src/data/features/history/tool-call-payload.opencode.test.ts b/app/src/data/features/history/tool-call-payload.opencode.test.ts
+index 90101fa..3cc6eca 100644
+--- a/app/src/data/features/history/tool-call-payload.opencode.test.ts
++++ b/app/src/data/features/history/tool-call-payload.opencode.test.ts
+@@ -1,28 +1,30 @@
+-// OpenCode 도구 호출 이력 계약 — 소비 측(데이터 호스트). 같은 표본을 에이전트 호스트의
+-// `src/agent/adapters/opencode/v1/map.history.contract.test.ts` 가 생산한다.
+-import { describe, expect, it } from 'vitest'
+-import { NATIVE_HISTORY_SAMPLE } from '../../../node/shared/contract-native-history.testfixture'
++// OpenCode 2.x 도구 호출의 저장과 되읽기. 어댑터에서 화면까지 잇는 길은 `scripts/e2e/opencode-v2-app.testfixture.ts`를 쓰는 시험이 본다.
++import { expect, it } from 'vitest'
+ import { partFromRow } from '../../infra/ipc/dto'
+ import { toolCallPartPayload } from './tool-call-payload'
+ 
+-describe('OpenCode history payload roundtrip', () => {
+-  it('reloads normalized arguments and the exact provider name/input together', () => {
+-    const started = structuredClone(NATIVE_HISTORY_SAMPLE.toolCall.started)
+-    const payload = toolCallPartPayload(started as never)
+-    expect(payload).toEqual(NATIVE_HISTORY_SAMPLE.toolCall.payload)
++it('화면이 쓰는 인자와 서버의 도구 이름 · 입력을 함께 되읽는다', () => {
++  const input = { path: 'src/a.ts', oldString: 'old', newString: 'new' }
++  const call = {
++    toolName: 'Edit',
++    args: { ...input, file_path: '/work/src/a.ts', old_string: 'old', new_string: 'new' },
++    providerTool: { name: 'edit', input }
++  }
++  const started = { type: 'tool.call.started', sessionId: 's1', toolRunId: 'call-1', ...call }
++  const payload = toolCallPartPayload(started as never)
++  expect(payload).toEqual(call)
+ 
+-    const part = partFromRow({
+-      message_id: 1,
+-      message_key: null,
+-      role: 'assistant',
+-      created_at: 1,
+-      complete: 1,
+-      message_idx: 0,
+-      part_idx: 0,
+-      type: 'tool_call',
+-      tool_run_id: started.toolRunId,
+-      payload_json: JSON.stringify(payload)
+-    })
+-    expect(part).toMatchObject(NATIVE_HISTORY_SAMPLE.toolCall.part)
+-  })
++  const row = {
++    message_id: 1,
++    message_key: null,
++    role: 'assistant',
++    created_at: 1,
++    complete: 1,
++    message_idx: 0,
++    part_idx: 0,
++    type: 'tool_call',
++    tool_run_id: 'call-1',
++    payload_json: JSON.stringify(payload)
++  } as const
++  expect(partFromRow(row)).toMatchObject({ type: 'tool_call', toolRunId: 'call-1', ...call })
+ })
+diff --git a/app/src/data/features/history/writer.test.ts b/app/src/data/features/history/writer.test.ts
+index a2d34ca..4f6b174 100644
+--- a/app/src/data/features/history/writer.test.ts
++++ b/app/src/data/features/history/writer.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it, vi } from 'vitest'
+ import Database from 'better-sqlite3'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from '../../infra/db/file-database'
+ import { mkdtempSync, rmSync } from 'node:fs'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+diff --git a/app/src/data/features/plugins/mail/store/index.ts b/app/src/data/features/plugins/mail/store/index.ts
+index 609d4af..bc9f90e 100644
+--- a/app/src/data/features/plugins/mail/store/index.ts
++++ b/app/src/data/features/plugins/mail/store/index.ts
+@@ -2,7 +2,7 @@ import { MAIL_SEARCH_SNIPPET_CHARS, sliceBody } from '../body-window'
+ import { randomUUID } from 'node:crypto'
+ import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
+ import { basename, join } from 'node:path'
+-import { openFileDatabase } from '../../../../../node/infra/db/file-database'
++import { openFileDatabase } from '../../../../infra/db/file-database'
+ import { applyMailMigrations } from './migrate'
+ import { retentionCutoff } from '../retention-window'
+ import { sanitizeAttachmentFilename } from '../../attachment-fs'
+diff --git a/app/src/data/features/plugins/mail/store/migrate.test.ts b/app/src/data/features/plugins/mail/store/migrate.test.ts
+index a3c935d..7edcce6 100644
+--- a/app/src/data/features/plugins/mail/store/migrate.test.ts
++++ b/app/src/data/features/plugins/mail/store/migrate.test.ts
+@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+-import { openFileDatabase } from '../../../../../node/infra/db/file-database'
++import { openFileDatabase } from '../../../../infra/db/file-database'
+ import { warmFileSqlite } from '../../../../../node/infra/db/warm-file-sqlite'
+ import { MAIL_MIGRATIONS, applyMailMigrations, applyMigrationList } from './migrate'
+ 
+diff --git a/app/src/data/features/usage/tracker.context-usage.test.ts b/app/src/data/features/usage/tracker.context-usage.test.ts
+index 53304c3..c175a43 100644
+--- a/app/src/data/features/usage/tracker.context-usage.test.ts
++++ b/app/src/data/features/usage/tracker.context-usage.test.ts
+@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { describe, expect, it } from 'vitest'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from '../../infra/db/file-database'
+ import { USAGE_SAMPLE } from '../../../node/shared/contract-usage.testfixture'
+ import type { TurnContext } from '../../../node/contracts/turn'
+ import { applyMigrations } from '../../infra/db/migrate'
+diff --git a/app/src/data/infra/db/agent-kind.test.ts b/app/src/data/infra/db/agent-kind.test.ts
+index f950c61..cded355 100644
+--- a/app/src/data/infra/db/agent-kind.test.ts
++++ b/app/src/data/infra/db/agent-kind.test.ts
+@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { applyMigrations } from './migrate'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from './file-database'
+ import { DbQueries } from './queries'
+ 
+ it('persists Work across reopen, defaults callers to Code, and preserves birth on conflict', () => {
+diff --git a/app/src/node/infra/db/file-database.test.ts b/app/src/data/infra/db/file-database.test.ts
+similarity index 96%
+rename from app/src/node/infra/db/file-database.test.ts
+rename to app/src/data/infra/db/file-database.test.ts
+index fe51faa..b312f2f 100644
+--- a/app/src/node/infra/db/file-database.test.ts
++++ b/app/src/data/infra/db/file-database.test.ts
+@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+ import { openFileDatabase } from './file-database'
+-import { warmFileSqlite } from './warm-file-sqlite'
++import { warmFileSqlite } from '../../../node/infra/db/warm-file-sqlite'
+ 
+ const roots: string[] = []
+ beforeAll(warmFileSqlite)
+diff --git a/app/src/node/infra/db/file-database.ts b/app/src/data/infra/db/file-database.ts
+similarity index 100%
+rename from app/src/node/infra/db/file-database.ts
+rename to app/src/data/infra/db/file-database.ts
+diff --git a/app/src/data/infra/db/index.ts b/app/src/data/infra/db/index.ts
+index 01555ac..82bbf2c 100644
+--- a/app/src/data/infra/db/index.ts
++++ b/app/src/data/infra/db/index.ts
+@@ -1,6 +1,6 @@
+ import type Database from 'better-sqlite3'
+ import { join } from 'path'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from './file-database'
+ import { applyMigrations, type ApplyMigrationsOptions } from './migrate'
+ import { DbQueries } from './queries'
+ import { PRODUCT_SLUG } from '../../../shared/product'
+diff --git a/app/src/data/infra/db/managed-worktrees.reopen.test.ts b/app/src/data/infra/db/managed-worktrees.reopen.test.ts
+index 135cea6..88654b2 100644
+--- a/app/src/data/infra/db/managed-worktrees.reopen.test.ts
++++ b/app/src/data/infra/db/managed-worktrees.reopen.test.ts
+@@ -9,7 +9,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from './file-database'
+ import { warmFileSqlite } from '../../../node/infra/db/warm-file-sqlite'
+ import { applyMigrations } from './migrate'
+ import { DbQueries } from './queries'
+diff --git a/app/src/data/infra/db/migrate.test.ts b/app/src/data/infra/db/migrate.test.ts
+index 28a9e2b..5515302 100644
+--- a/app/src/data/infra/db/migrate.test.ts
++++ b/app/src/data/infra/db/migrate.test.ts
+@@ -3,7 +3,7 @@ import { join } from 'node:path'
+ import { tmpdir } from 'node:os'
+ import Database from 'better-sqlite3'
+ import { DbQueries } from './queries'
+-import { openFileDatabase } from '../../../node/infra/db/file-database'
++import { openFileDatabase } from './file-database'
+ import { afterEach, describe, expect, it } from 'vitest'
+ import migration0001 from './migrations/0001_initial.sql?raw'
+ import migration0002 from './migrations/0002_projects.sql?raw'
+diff --git a/app/src/node/adapters/common/project-resources.ts b/app/src/node/adapters/common/project-resources.ts
+index 1d8fde1..a551f97 100644
+--- a/app/src/node/adapters/common/project-resources.ts
++++ b/app/src/node/adapters/common/project-resources.ts
+@@ -4,5 +4,4 @@ export interface ProjectResourceConfiguration {
+ export interface ProjectResourcePolicy {
+   files(cwd: string): string[]
+   read(cwd: string): Promise<ProjectResourceConfiguration>
+-  dirty?(cwd: string): void
+ }
+diff --git a/app/src/node/adapters/common/types.ts b/app/src/node/adapters/common/types.ts
+index be55b72..1391641 100644
+--- a/app/src/node/adapters/common/types.ts
++++ b/app/src/node/adapters/common/types.ts
+@@ -78,8 +78,6 @@ export interface CompleteRequest {
+ }
+ 
+ export interface SessionAdapter {
+-  resourceActivityChanged?(): void
+-  configureResourceActivity?(idle: (cwd: string, beforeSubmit: boolean) => boolean): void
+   reconcileConnections?(): Promise<void>
+   restartRevision?(
+     snapshot: import('./managed-mcp').ManagedMcpSnapshot | undefined
+@@ -122,6 +120,8 @@ export interface SessionAdapter {
+     binPath?: string
+     usable?: boolean
+     reason?: import('../../../shared/ipc').HarnessUnavailableReason
++    /** 쓸 수 없을 때 사용자가 할 일 */
++    message?: string
+   }>
+   // 호스트 하네스 CLI 로 provider 의 모델 목록을 읽는다(0291). 호스트 설정을 그대로 쓴다.
+   listProviderModels?(
+diff --git a/app/src/node/adapters/opencode/config.ts b/app/src/node/adapters/opencode/config.ts
+index 5706b9d..f236f95 100644
+--- a/app/src/node/adapters/opencode/config.ts
++++ b/app/src/node/adapters/opencode/config.ts
+@@ -1,14 +1,13 @@
+ // 실행 없이 읽는 OpenCode 구성 — 설정 파일·모델 파서·스킬 폴더 (0324 EP-1 (e3)).
+ //
+ // 데이터 호스트(상태)는 하네스 설정 트리와 스킬 목록을 읽지만 어댑터·서버·SDK 를 번들에 넣지 않는다.
+-// `./index.ts` 는 구현 묶음(`v1` — 어댑터·서버 풀)을 끌어오므로, 실행이 필요 없는 소비자는 여기로 온다.
++// 어댑터의 입구(`src/agent/adapters/opencode/index.ts`)는 서버까지 끌어오므로, 실행이 필요 없는 소비자는 여기로 온다.
+ // 이 파일에 프로세스 기동·SDK 에 닿는 export 를 더하면 가드 (e3) 가 실패한다.
+ export {
+   loadOpenCodeProviderSettings,
+   parseOpenCodeModels,
+   parseOpenCodeRuntimeModels,
+   readUserOpenCodeSettings
+-} from './v1/settings'
+-export { openCodeSkillDirectories, openCodeSkillRoots, withinSkillRoot } from './v1/skill-sources'
+-export { parseConfig as parseOpenCodeConfig } from './v1/openCodePluginConfig'
+-export { configuredOpenCodePluginSkillDirectories as openCodePluginSkillDirectories } from './v1/configured-resources'
++} from './settings'
++export { openCodeSkillDirectories, openCodeSkillRoots, withinSkillRoot } from './skill-sources'
++export { parseOpenCodeConfig } from './jsonc'
+diff --git a/app/src/node/adapters/opencode/jsonc.ts b/app/src/node/adapters/opencode/jsonc.ts
+new file mode 100644
+index 0000000..541021d
+--- /dev/null
++++ b/app/src/node/adapters/opencode/jsonc.ts
+@@ -0,0 +1,12 @@
++/** 주석과 끝 쉼표가 있는 설정 파일을 읽는다. `{env:…}` 같은 변수는 풀지 않는다. */
++export function parseOpenCodeConfig(text: string): unknown {
++  const stringsOrComments = /"(?:\\.|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g
++  const uncommented = text.replace(stringsOrComments, (token) =>
++    token.startsWith('"') ? token : token.replace(/[^\r\n]/g, ' ')
++  )
++  return JSON.parse(
++    uncommented
++      .replace(/"(?:\\.|[^"\\])*"|,\s*(?=[}\]])/g, (token) => (token.startsWith('"') ? token : ''))
++      .replace(/^\uFEFF/, '')
++  )
++}
+diff --git a/app/src/node/adapters/opencode/v1/settings.test.ts b/app/src/node/adapters/opencode/settings.test.ts
+similarity index 100%
+rename from app/src/node/adapters/opencode/v1/settings.test.ts
+rename to app/src/node/adapters/opencode/settings.test.ts
+diff --git a/app/src/node/adapters/opencode/v1/settings.ts b/app/src/node/adapters/opencode/settings.ts
+similarity index 90%
+rename from app/src/node/adapters/opencode/v1/settings.ts
+rename to app/src/node/adapters/opencode/settings.ts
+index e7ed924..98d9667 100644
+--- a/app/src/node/adapters/opencode/v1/settings.ts
++++ b/app/src/node/adapters/opencode/settings.ts
+@@ -1,13 +1,12 @@
+ import { readFileSync } from 'node:fs'
+ import { homedir } from 'node:os'
+ import { join } from 'node:path'
+-import type { AgentModelView, EngineUserSettingsResult } from '../../../../shared/ipc'
+-import { isRecord } from '../../../../shared/obj'
++import type { AgentModelView, EngineUserSettingsResult } from '../../../shared/ipc'
++import { isRecord } from '../../../shared/obj'
+ import type {
+   HarnessRuntimeConfig,
+   HarnessSettingsLoader
+-} from '../../../../agent/adapters/common/harness-config'
+-import { enabledVariantNames } from './model-variants'
++} from '../../../agent/adapters/common/harness-config'
+ 
+ // 전역 설정의 원문만 읽는다. 파싱/저장은 엔진 모달의 기존 편집 흐름이 담당한다.
+ export function readUserOpenCodeSettings(
+@@ -77,6 +76,14 @@ export function parseOpenCodeRuntimeModels(config: HarnessRuntimeConfig): AgentM
+   return models
+ }
+ 
++function enabledVariantNames(value: unknown): string[] {
++  return isRecord(value)
++    ? Object.entries(value)
++        .filter(([, variant]) => !isRecord(variant) || variant.disabled !== true)
++        .map(([name]) => name)
++    : []
++}
++
+ export function parseOpenCodeModels(config: Record<string, unknown>): AgentModelView[] {
+   const models: AgentModelView[] = []
+   if (!isRecord(config.provider)) return models
+diff --git a/app/src/node/adapters/opencode/v1/skill-sources.test.ts b/app/src/node/adapters/opencode/skill-sources.test.ts
+similarity index 69%
+rename from app/src/node/adapters/opencode/v1/skill-sources.test.ts
+rename to app/src/node/adapters/opencode/skill-sources.test.ts
+index 8195cda..97d5a57 100644
+--- a/app/src/node/adapters/opencode/v1/skill-sources.test.ts
++++ b/app/src/node/adapters/opencode/skill-sources.test.ts
+@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { expect, it } from 'vitest'
+-import { openCodeSkillRoots, withinSkillRoot } from './skill-sources'
++import { openCodeSkillDirectories, openCodeSkillRoots, withinSkillRoot } from './skill-sources'
+ 
+ it('matches a canonical skill against an aliased config root while excluding sibling installations', async () => {
+   const root = await mkdtemp(join(tmpdir(), 'orcinus-orca-skill-root-'))
+@@ -23,3 +23,14 @@ it('matches a canonical skill against an aliased config root while excluding sib
+     await rm(root, { recursive: true, force: true })
+   }
+ })
++
++it.each([
++  [{}, join('/home/me', '.config', 'opencode')],
++  [{ XDG_CONFIG_HOME: '/config' }, join('/config', 'opencode')],
++  [{ XDG_CONFIG_HOME: '/config', OPENCODE_CONFIG_DIR: '/other' }, '/other']
++])('reads the global folder that OpenCode reads (%j)', (env, root) => {
++  expect(openCodeSkillDirectories('/home/me', env)).toEqual([
++    join(root, 'skills'),
++    join(root, 'skill')
++  ])
++})
+diff --git a/app/src/node/adapters/opencode/v1/skill-sources.ts b/app/src/node/adapters/opencode/skill-sources.ts
+similarity index 77%
+rename from app/src/node/adapters/opencode/v1/skill-sources.ts
+rename to app/src/node/adapters/opencode/skill-sources.ts
+index 834de40..a9fb307 100644
+--- a/app/src/node/adapters/opencode/v1/skill-sources.ts
++++ b/app/src/node/adapters/opencode/skill-sources.ts
+@@ -2,18 +2,14 @@ import { realpath } from 'node:fs/promises'
+ import { homedir } from 'node:os'
+ import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+ 
++/** 전역 스킬 폴더. `OPENCODE_CONFIG_DIR`을 두면 그 폴더가 기본 폴더를 대신한다. */
+ export function openCodeSkillDirectories(
+   home = homedir(),
+   env: NodeJS.ProcessEnv = process.env
+ ): string[] {
+-  const config = join(env.XDG_CONFIG_HOME || join(home, '.config'), 'opencode')
+-  return [
+-    join(config, 'skills'),
+-    join(config, 'skill'),
+-    ...(env.OPENCODE_CONFIG_DIR
+-      ? [join(env.OPENCODE_CONFIG_DIR, 'skills'), join(env.OPENCODE_CONFIG_DIR, 'skill')]
+-      : [])
+-  ]
++  const config =
++    env.OPENCODE_CONFIG_DIR || join(env.XDG_CONFIG_HOME || join(home, '.config'), 'opencode')
++  return [join(config, 'skills'), join(config, 'skill')]
+ }
+ 
+ export function withinSkillRoot(file: string, root: string): boolean {
+diff --git a/app/src/node/infra/test-environment.hostile.test.ts b/app/src/node/infra/test-environment.hostile.test.ts
+index dd17dbc..ec8854a 100644
+--- a/app/src/node/infra/test-environment.hostile.test.ts
++++ b/app/src/node/infra/test-environment.hostile.test.ts
+@@ -20,10 +20,8 @@ const REPRESENTATIVES = [
+   'src/agent/adapters/claude/adapter.context-policy.test.ts', // ANTHROPIC_MODEL · CLAUDE_CODE_DISABLE_1M_CONTEXT
+   'src/agent/adapters/claude/workspace-guard.test.ts', // CLAUDE_CONFIG_DIR
+   'src/agent/app/handlers/engine.import.test.ts', // CLAUDE_CONFIG_DIR
+-  'src/node/adapters/opencode/v1/discovery-cache.test.ts', // OPENCODE_CONFIG_DIR
+-  'src/agent/app/chat-turn/opencode-runtime.test.ts', // 전역 opencode mcp(disabled)
+-  'src/agent/adapters/opencode/v1/managed-mcp.lifecycle.test.ts', // OPENCODE_CONFIG
+-  'src/node/adapters/opencode/v1/configured-resources.test.ts', // OPENCODE_DISABLE_PROJECT_CONFIG
++  'src/agent/adapters/opencode/v2/server-profile.test.ts', // OPENCODE_CONFIG
++  'src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts', // XDG_CONFIG_HOME(전역 opencode 설정)
+   'src/agent/infra/git/hermetic-config.test.ts', // ~/.gitconfig · GIT_CONFIG_SYSTEM · GIT_CONFIG_COUNT 서명 강제
+   'src/data/features/plugins/confluence/connector.test.ts' // 실제 홈 쓰기
+ ]
+diff --git a/app/src/node/shared/contract-managed-mcp.testfixture.ts b/app/src/node/shared/contract-managed-mcp.testfixture.ts
+index 2230d85..77ec0f1 100644
+--- a/app/src/node/shared/contract-managed-mcp.testfixture.ts
++++ b/app/src/node/shared/contract-managed-mcp.testfixture.ts
+@@ -1,7 +1,6 @@
+ // 관리 MCP 계약 표본(0341) — 데이터 호스트가 만드는 "실행 스냅샷(해석된 사용자 정의 + 플러그인 서버)" 과
+ // "브리지 임대(플러그인 서버마다 루프백 주소 + 일회 토큰)" 의 모양. 아무것도 import 하지 않는다.
+-// 데이터 쪽은 실제 `createManagedMcp` 가 같은 저장 입력에서 이 스냅샷·임대를 만드는지, 에이전트 쪽은 이 스냅샷·임대를
+-// 받아 OpenCode 서버 프로필(환경·구성)을 만들고 자기 임대만 풀어 주는지 본다.
++// 실제 `createManagedMcp` 가 같은 저장 입력에서 이 스냅샷·임대를 만드는지 본다.
+ 
+ export const MANAGED_MCP_SAMPLE = {
+   // 해석기가 모든 `${…}` 를 바꿔 주는 값 — 구성 파일에는 절대 나오지 않고 서버 환경에만 실린다.
+diff --git a/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.tsx b/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.tsx
+index 481fcfb..96c9398 100644
+--- a/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.tsx
++++ b/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.tsx
+@@ -6,6 +6,18 @@ import { Button } from '../../../shared/ui/Button'
+ import { ReadingColumn } from '../../../shared/ui/ReadingColumn'
+ import { reportError } from '../../../shared/errors'
+ 
++/** 백틱으로 감싼 명령은 코드로 보인다. */
++const withCommands = (text: string): React.ReactNode[] =>
++  text.split('`').map((part, index) =>
++    index % 2 ? (
++      <code key={index} className="font-mono">
++        {part}
++      </code>
++    ) : (
++      part
++    )
++  )
++
+ export function HarnessUnavailableNotice({
+   backend,
+   availability
+@@ -41,6 +53,9 @@ export function HarnessUnavailableNotice({
+         >
+           {tr('harnessUnavailable.recheck')}
+         </Button>
++        {availability.message && (
++          <p className="basis-full text-footnote text-ink3">{withCommands(availability.message)}</p>
++        )}
+       </div>
+     </ReadingColumn>
+   )
+diff --git a/app/src/renderer/src/features/engine/harnesses/opencode/v1/configuration.ts b/app/src/renderer/src/features/engine/harnesses/opencode/configuration.ts
+similarity index 74%
+rename from app/src/renderer/src/features/engine/harnesses/opencode/v1/configuration.ts
+rename to app/src/renderer/src/features/engine/harnesses/opencode/configuration.ts
+index 7005dd0..1dd17db 100644
+--- a/app/src/renderer/src/features/engine/harnesses/opencode/v1/configuration.ts
++++ b/app/src/renderer/src/features/engine/harnesses/opencode/configuration.ts
+@@ -1,5 +1,5 @@
+-import type { EngineHarnessConfiguration } from '../../types'
+-// OpenCode 1.x native opencode.json. UI state and import lifetime remain in the common form.
++import type { EngineHarnessConfiguration } from '../types'
++// UI state and import lifetime remain in the common form.
+ export const openCodeEngineConfiguration: EngineHarnessConfiguration = {
+   cardLabel: 'OpenCode',
+   editHarnessChip: null,
+diff --git a/app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.test.ts b/app/src/renderer/src/features/engine/harnesses/opencode/customProvider.test.ts
+similarity index 98%
+rename from app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.test.ts
+rename to app/src/renderer/src/features/engine/harnesses/opencode/customProvider.test.ts
+index 243a9ae..fbfbb14 100644
+--- a/app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.test.ts
++++ b/app/src/renderer/src/features/engine/harnesses/opencode/customProvider.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest'
+-import type { ProviderDraft } from '../providerForm.types'
++import type { ProviderDraft } from './providerForm.types'
+ import {
+   emptyProviderDraft,
+   importedProviders,
+diff --git a/app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.ts b/app/src/renderer/src/features/engine/harnesses/opencode/customProvider.ts
+similarity index 94%
+rename from app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.ts
+rename to app/src/renderer/src/features/engine/harnesses/opencode/customProvider.ts
+index 59ea591..02d0648 100644
+--- a/app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.ts
++++ b/app/src/renderer/src/features/engine/harnesses/opencode/customProvider.ts
+@@ -1,5 +1,5 @@
+-import type { MessageKey } from '../../../../../shared/i18n'
+-import type { ProviderDraft } from '../providerForm.types'
++import type { MessageKey } from '../../../../shared/i18n'
++import type { ProviderDraft } from './providerForm.types'
+ 
+ const npm = '@ai-sdk/openai-compatible'
+ const record = (value: unknown): Record<string, unknown> =>
+@@ -19,7 +19,7 @@ export function emptyProviderDraft(): ProviderDraft {
+   }
+ }
+ 
+-/** Only the 1.x codec interprets native provider/options/models shapes. */
++/** 1.x 형식의 `provider`를 읽는다. 2.x도 이 형식을 읽으므로 새 엔진도 이 형식으로 적는다. */
+ export function importedProviders(json: string): ProviderDraft[] {
+   const source = record(JSON.parse(json))
+   return Object.entries(record(source.provider))
+diff --git a/app/src/renderer/src/features/engine/harnesses/opencode/index.ts b/app/src/renderer/src/features/engine/harnesses/opencode/index.ts
+index 5625203..f4d109e 100644
+--- a/app/src/renderer/src/features/engine/harnesses/opencode/index.ts
++++ b/app/src/renderer/src/features/engine/harnesses/opencode/index.ts
+@@ -1,7 +1,7 @@
+-export { openCodeEngineConfiguration } from './v1/configuration'
++export { openCodeEngineConfiguration } from './configuration'
+ export {
+   emptyProviderDraft,
+   importedProviders,
+   validateProviderDraft,
+   serializeProviderDraft
+-} from './v1/customProvider'
++} from './customProvider'
+diff --git a/app/src/renderer/src/shared/errors/reportSites.registry.test.ts b/app/src/renderer/src/shared/errors/reportSites.registry.test.ts
+index 011ef72..82c80dd 100644
+--- a/app/src/renderer/src/shared/errors/reportSites.registry.test.ts
++++ b/app/src/renderer/src/shared/errors/reportSites.registry.test.ts
+@@ -490,7 +490,7 @@ export const sites: Site[] = [
+     disposition: 'CONSUMED'
+   },
+   {
+-    file: 'features/engine/harnesses/opencode/v1/customProvider.ts',
++    file: 'features/engine/harnesses/opencode/customProvider.ts',
+     ordinal: 0,
+     line: 1,
+     disposition: 'EXCLUDE'
+diff --git a/app/src/shared/ipc.ts b/app/src/shared/ipc.ts
+index 9fa245c..73cc9bd 100644
+--- a/app/src/shared/ipc.ts
++++ b/app/src/shared/ipc.ts
+@@ -831,6 +831,8 @@ export interface HarnessAvailability {
+   version?: string
+   usable: boolean
+   unavailableReason?: HarnessUnavailableReason
++  /** 쓸 수 없을 때 사용자가 할 일. 명령은 백틱으로 감싼다. */
++  message?: string
+ }
+ 
+ export interface BackendListResult {
