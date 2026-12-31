@@ -10,13 +10,13 @@
 | slug | `0372-opencode-v2-catalog` |
 | 작성자 | Claude Code |
 | 일자 | 2026-12-30 |
-| 매핑 | [0369](../0369-opencode-v2-replacement/plan.md) §11의 '목록과 MCP'. 앞은 [0370 서버](../0370-opencode-v2-server/plan.md) · [0371 채널과 권한](../0371-opencode-v2-channel/plan.md), 이것을 기다리는 것은 '코드 실행'과 '전환'이다 |
-| 상태 | READY — **지금 구현할 수 있다.** 0371은 CLOSED로 끝났고, 남은 고침 D19는 이 handoff가 기다리지 않는다(0369 §11) |
+| 매핑 | [0369](../0369-opencode-v2-replacement/plan.md) §11의 '목록과 MCP'. 앞은 [0370 서버](../0370-opencode-v2-server/plan.md) · [0371 채널과 권한](../0371-opencode-v2-channel/plan.md) · [0378 지시문](../0378-opencode-v2-instructions/plan.md), 이것을 기다리는 것은 '코드 실행'과 '전환'이다 |
+| 상태 | READY — **0378이 PASS한 뒤에 구현을 시작한다**(0369 §11) |
 | V mode | `Baseline V` |
-| 기준 V | `none` — 0371이 검증을 마치기 전에 쓴 plan이라 상속하지 않는다. 0370 · 0371의 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
+| 기준 V | `none` — 0371이 검증을 마치기 전에 쓴 plan이라 상속하지 않는다. 0370 · 0371 · 0378의 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
 | 이번 V revision | `V1` |
 | 유효 V | `V1` |
-| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 8파일 + 0371의 5파일 + 0370의 5파일 + 0340의 1파일 · 시간 예산 600초(사용자 PC) |
+| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 8파일 + 앞 handoff의 13파일 · 시간 예산 600초(사용자 PC) |
 | 구현 주체 | **Claude** — 의존성 교체(비기능). 사용자가 바꿀 수 있다 |
 
 # Part I — Product & UX Contract
@@ -186,7 +186,7 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3�
 | R-02 | AC18 | 카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다 | AT-02 · UT | `recognize` → `known` |
 | R-02 | AC19 | OpenCode를 처음 쓰는 PC에서 엔진 둘을 함께 써도 모두 답한다 | AT-02 · UT | `start` → `stored` |
 | AR-01 | AC20 | 앱에서 MCP를 끄면 열린 폴더에서 해제하고, **서버에서 상태가 바뀌면 화면의 목록이 바뀐다** | IT-01 | `OpenCodeMcpReconcile` → `reconcileConnections` · `onResourcesChanged` |
-| AR-03 | AC21 | 지금 앱은 1.x로 돈다 — 새 모듈은 `staged`로만 등록한다. 0370과 0371의 계약은 그대로다 | IT-03 · 0370 · 0371의 ST · IT | `check-ui-thread` |
+| AR-03 | AC21 | 지금 앱은 1.x로 돈다 — 새 모듈은 `staged`로만 등록한다. 0370 · 0371 · 0378의 계약은 그대로다 | IT-03 · 0370 · 0371 · 0378의 ST · IT | `check-ui-thread` |
 
 | 이름 | 보호 시험 원본(`tests/`) | 사본(`app/`) |
 |---|---|---|
@@ -215,7 +215,7 @@ AC가 21건이라 나누지 않는다. MCP와 목록은 같은 서버 · 폴더�
 
 ## 7-A. V / Trace Matrix
 
-- 기준 V: 없음. 0370 · 0371과 같은 트리에 놓이지만 0371이 검증을 마치기 전에 쓴 plan이라 상속하지 않는다. 두 plan의 보호 시험은 `VP-10`이 그대로 다시 돌린다.
+- 기준 V: 없음. 0370 · 0371과 같은 트리에 놓이지만 0371이 검증을 마치기 전에 쓴 plan이라 상속하지 않는다. 두 plan과 0378의 보호 시험은 `VP-10`이 그대로 다시 돌린다.
 - 모든 노드가 `NEW`이거나 앞 handoff의 것을 바꾸는 `CHANGED`다. `INHERITED`는 없다.
 - `NOT_REQUIRED`는 없다. `gate.json`의 pair와 아래 표가 같다.
 
@@ -247,11 +247,11 @@ AC가 21건이라 나누지 않는다. MCP와 목록은 같은 서버 · 폴더�
 | VP-07 | MD-02 ↔ UT | REQUIRED | `config.get` → `desired` → `fit` | UT `mcp` · `managed-mcp` · `folders` | C7 ~ C16 | T2 |
 | VP-08 | MD-03 ↔ UT | REQUIRED | 서버의 목록 · 설정 파일 → 화면의 행 | UT `configured-resources` · `catalog` · `choice` | C17 ~ C21 | T3 |
 | VP-09 | MD-04 ↔ UT | REQUIRED | 채널 · 어댑터 → 목록 · 지시문 | UT `channel` · `adapter` · `builder` · `mcp-reconcile` · `send.agent-profile` | C22 | T4 |
-| VP-10 | 0370 · 0371의 SD · AR ↔ ST · IT | REGRESSION | 0370 §9 · 0371 §9의 경로 | 0371의 보호 IT 셋 · 0370의 보호 ST · IT 넷 | — | T5 |
+| VP-10 | 0370 · 0371 · 0378의 SD · AR ↔ ST · IT | REGRESSION | 0370 §9 · 0371 §9 · 0378 §9의 경로 | 0371의 보호 IT 셋 · 0378의 계약 시험 둘 · 0370의 보호 ST · IT 넷 | — | T5 |
 
 # Part II — Technical Design
 
-> `v2/`와 공통 코드의 좌표는 0370 · 0371을 구현한 `26bacca0`에 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 붙인 트리의 줄이다. `v1/`의 좌표도 `26bacca0`의 것이다. `v1/` · `v2/`는 `app/src/agent/adapters/opencode/` 아래다.
+> `v2/`와 공통 코드의 좌표는 0370 · 0371을 구현한 트리에 0378과 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 차례로 붙인 트리의 줄이다. `v1/`의 좌표는 `26bacca0`의 것이다. `v1/` · `v2/`는 `app/src/agent/adapters/opencode/` 아래다.
 
 ## 8. Research — 현재 코드와 계약
 
@@ -335,7 +335,7 @@ AC가 21건이라 나누지 않는다. MCP와 목록은 같은 서버 · 폴더�
 ### 수치 / 전칭 표현 검산
 
 - "첫 질문은 2초만": `HELD_MS` 2,000은 서버의 값이다. 앱은 그 값으로 시도가 늦었는지만 가른다. 실제로 기다리는 쪽은 서버이고 1.75~1.82초로 쟀다.
-- "비밀값은 앱의 파일에 남지 않는다": 앱이 쓰는 파일은 정책 파일과 지시문 파일 둘이다(`server.ts:274-275`). 엔진 설정과 MCP의 정의는 환경 변수와 요청으로만 간다. AT-02가 앱의 데이터 폴더 전부를 뒤진다.
+- "비밀값은 앱의 파일에 남지 않는다": 앱이 쓰는 파일은 정책 파일과 지시문 파일 둘이다(`server.ts:276-277`). 엔진 설정과 MCP의 정의는 환경 변수와 요청으로만 간다. AT-02가 앱의 데이터 폴더 전부를 뒤진다.
 
 ## 9. Architecture / Data & Control Flow — AS-IS → TO-BE
 
@@ -406,11 +406,11 @@ v2/index.ts  OpenCodeImplementation 10개 항목
 
 | V node / pair | 계약/필드 | SSOT | 누가 | 언제 강제 — 자리 목록 | 자리 검색 · 제외 | 핵심 | 규칙 칸 → UT 입력 칸 | 실패 의미 |
 |---|---|---|---|---|---|---|---|---|
-| MD-01 / VP-06 | 모델의 빈 값 | `openCodeEngine` | 서버 관리자 | `engine.ts:24-53` · `server.ts:163-174` | census C | `C1` · M2 — AC16 · AC17 | 모두 비움 · 일부만 적음 · 모두 적음 · `reasoning: true` · 카탈로그의 모델<br>모델이 객체가 아님 · 제공자에 모델이 없음 | 긴 대화가 요약되거나, 이미지 하나로 대화가 망가진다 |
-| 〃 | 채우면 안 되는 모델 | `recognize` · `known` | 〃 | `server.ts:145-147 · 192-194 · 358-365` | 〃 | `C3` · `C4` · M4 — AC18 | 모르는 모델 · 카탈로그의 모델(한 번 바꿈 → 그 뒤로는 처음부터) · 채운 것 없음 · 폴더 없이 빌림 · 확인하지 못함 | 카탈로그의 한도와 이미지 입력을 잃는다 |
+| MD-01 / VP-06 | 모델의 빈 값 | `openCodeEngine` | 서버 관리자 | `engine.ts:24-53` · `server.ts:165-176` | census C | `C1` · M2 — AC16 · AC17 | 모두 비움 · 일부만 적음 · 모두 적음 · `reasoning: true` · 카탈로그의 모델<br>모델이 객체가 아님 · 제공자에 모델이 없음 | 긴 대화가 요약되거나, 이미지 하나로 대화가 망가진다 |
+| 〃 | 채우면 안 되는 모델 | `recognize` · `known` | 〃 | `server.ts:147-149 · 194-196 · 360-367` | 〃 | `C3` · `C4` · M4 — AC18 | 모르는 모델 · 카탈로그의 모델(한 번 바꿈 → 그 뒤로는 처음부터) · 채운 것 없음 · 폴더 없이 빌림 · 확인하지 못함 | 카탈로그의 한도와 이미지 입력을 잃는다 |
 | 〃 | 제공자 제한의 자리 | `openCodeServerProfile` | 〃 | `server-profile.ts:136-147` | 〃 | `C5` · `C6` — AC15 | `OPENCODE_CONFIG`를 사용자가 씀 / 쓰지 않음 / 빔 × 제한 있음 / 없음 | 프로젝트 설정이 고른 엔진을 막는다 |
 | 〃 | 서버의 MCP 등록을 끔 | `OWN_MCP` | 〃 | `server-profile.ts:96 · 147` | 〃 | `C6` · M1 — AC1 | 앱이 등록함 / 하지 않음 | 열어 보기만 해도 모두 뜬다 |
-| 〃 | 처음 뜨는 서버 | `stored` | 〃 | `server.ts:240-254` | 〃 | M3 — AC19 | 첫 서버가 뜸 · 뜨지 못함 · 그 뒤의 둘 | 처음 쓰는 PC에서 하나가 죽는다 |
+| 〃 | 처음 뜨는 서버 | `stored` | 〃 | `server.ts:242-256` | 〃 | M3 — AC19 | 첫 서버가 뜸 · 뜨지 못함 · 그 뒤의 둘 | 처음 쓰는 PC에서 하나가 죽는다 |
 | 〃 | 끈 변형 | `isOpenCodeVariantOff` | 목록 | `engine.ts:62-64` · `catalog.ts:54` | 〃 | `C2` — AC10 | 끔 · 적지 않음 · 다른 모델의 것 | 고를 수 없는 변형이 보인다 |
 | MD-02 / VP-07 | 설정의 MCP 모으기 | `openCodeMcpDefinitions` | 폴더의 MCP | `mcp.ts:55-79 · 264-266` | census A | `C7` · `C8` · M5 — AC4 · AC14 | 같은 이름을 여러 문서가 적음 · 시간 제한의 기본값 / 서버의 값<br>앱의 파일 있음 / 없음 × 경로 없는 문서가 앞 / 뒤 / 없음 | 프로젝트의 MCP를 전역의 것으로 본다 |
 | 〃 | 켤지 말지 | `desired` | 〃 | `mcp.ts:264-278` | 〃 | `C12` · M9 — AC4 | 전역에만 · 프로젝트가 같게 / 다르게 적음 · 프로젝트에만 × 앱의 값 켬 / 끔 / 없음 | 앱에서 끈 MCP가 켜진다 |
@@ -421,10 +421,10 @@ v2/index.ts  OpenCodeImplementation 10개 항목
 | MD-03 / VP-08 | 설정 파일로 만든 목록 | `declared` | 목록 | `configured-resources.ts:30 · 71-77 · 121-139 · 149-154` | census D | `C17` · `C18` · M11 · M12 — AC14 | 파일의 차례 · 같은 파일 두 번 · 프로젝트 설정을 끔<br>두 형식 × `enabled` / `disabled` · 잘못 적은 항목(앞 파일의 것 있음 / 없음) · 없는 파일 · 망가진 파일 | 대화를 열 때 목록이 바뀐다 |
 | 〃 | 막힌 제공자 | `blockedProvider` | 채널 | `choice.ts:57-60 · 80-101` | 〃 | `C19` · `C20` · M13 — AC15 | 허용 · 금지 · 말하지 않음 · 한 문서에 여러 문장 · `*`<br>앱이 넘긴 문서 · 사용자의 문서(목록 둘 / `policies` / 읽지 못함) | "모델이 없다"로만 보여 고칠 곳을 모른다 |
 | 〃 | 보일 에이전트 | `OpenCodeLists.agents` · `openCodeCatalog` | 목록 | `catalog.ts:37-41 · 107-111` | 자리 하나 | `C21` — AC10 | 기본 · 하위 작업용 · 숨김 · 모델을 정한 것 | 고를 수 없는 에이전트가 보인다 |
-| MD-04 / VP-09 | 대화의 목록 | `resources` | 채널 | `channel.ts:366-408` | 자리 하나 | `C22` — AC13 | 열기 전 · 닫힌 뒤 · 읽는 중에 닫힘 · 서버가 끝남 · 하나만 실패 | 닫은 폴더가 다시 열리거나, 목록이 빈다 |
-| 〃 | 답변 중인지 | `observe` | 〃 | `channel.ts:196 · 358` · `mcp.ts:131-134 · 245` | census A | M16 — AC5 | 답변 중 · 쉬는 중 · 닫힘 | 답변 중인 MCP를 끊는다 |
+| MD-04 / VP-09 | 대화의 목록 | `resources` | 채널 | `channel.ts:369-411` | 자리 하나 | `C22` — AC13 | 열기 전 · 닫힌 뒤 · 읽는 중에 닫힘 · 서버가 끝남 · 하나만 실패 | 닫은 폴더가 다시 열리거나, 목록이 빈다 |
+| 〃 | 답변 중인지 | `observe` | 〃 | `channel.ts:198 · 361` · `mcp.ts:131-134 · 245` | census A | M16 — AC5 | 답변 중 · 쉬는 중 · 닫힘 | 답변 중인 MCP를 끊는다 |
 | AR-01 / VP-03 · VP-09 | 공통 지시문 | `ExtensionBuilder.sharedInstructions` | 앱 · 어댑터 | `builder.ts:46-59` · `send.ts:224-231` · `bootstrap.ts:274` · `module.ts:28` · `adapter.ts:83 · 115 · 140 · 154` | census E | M14 · M15 · M18 · M19 — AC11 · D-308 | 입력란 · 호스트 모델 · 대화 · 제목 · 나누지 않은 지시문 | 엔진마다 서버가 둘 뜬다 |
-| 〃 | 바뀐 것을 알리는 길 | `OpenCodeMcpReconcile` | 〃 | `mcp-reconcile.ts:34-61` · `server.ts:33 · 200 · 307 · 328` · `adapter.ts:71 · 75` · `mcp.ts:120` | 〃 | M17 · M20 — AC20 · D-311 | 앱이 바꿈 · 서버가 바꿈 · 앱을 끄는 중 | 켜고 끈 값이 서버에 가지 않거나, 화면이 옛 상태로 남는다 |
+| 〃 | 바뀐 것을 알리는 길 | `OpenCodeMcpReconcile` | 〃 | `mcp-reconcile.ts:34-61` · `server.ts:33 · 202 · 309 · 330` · `adapter.ts:71 · 75` · `mcp.ts:120` | 〃 | M17 · M20 — AC20 · D-311 | 앱이 바꿈 · 서버가 바꿈 · 앱을 끄는 중 | 켜고 끈 값이 서버에 가지 않거나, 화면이 옛 상태로 남는다 |
 
 - 핵심 자리의 기준: **틀리면 열어 보기만 해도 MCP가 뜨거나, 켜고 끈 것과 다르게 동작하거나, 고른 엔진으로 답하지 못하는 자리**다. 원문 인용(`cite`)은 §7의 문장이고 전부 `gate.json`에 있다.
 - 배선(M10 · M14 ~ M20)은 줄 하나가 계약이라 항 변이 대신 그 줄을 지우거나 바꾸는 변이를 등록했다.
@@ -457,19 +457,19 @@ node $T --search "rg -nH 'definitions|bridge|\bversion\b|stale|\bon\(|mentionId|
   --excluded $V/managed-mcp.ts:36-38
 # C — 엔진 설정 · 서버 얻기
 node $T --search "rg -nH '\bfilled\b|\bknown\b|mistaken|recognize|PROVIDER_LISTS|\bproviders\b|ownMcp|OWN_MCP|openCodeEngine|\bstored\b|VariantOff' $V/engine.ts $V/server.ts $V/server-profile.ts $V/catalog.ts" \
-  --sites $V/engine.ts:24-53,$V/catalog.ts:54,$V/server.ts:145-147,$V/server.ts:163-174,$V/server.ts:192-194,$V/server.ts:240-244,$V/server.ts:358-365,$V/server-profile.ts:96,$V/server-profile.ts:136-147 \
-  --excluded $V/engine.ts:13,$V/engine.ts:21,$V/server.ts:101,$V/server.ts:110,$V/server.ts:354-356,$V/server-profile.ts:38,$V/server-profile.ts:78
+  --sites $V/engine.ts:24-53,$V/catalog.ts:54,$V/server.ts:147-149,$V/server.ts:165-176,$V/server.ts:194-196,$V/server.ts:242-246,$V/server.ts:360-367,$V/server-profile.ts:96,$V/server-profile.ts:136-147 \
+  --excluded $V/engine.ts:13,$V/engine.ts:21,$V/server.ts:103,$V/server.ts:112,$V/server.ts:356-358,$V/server-profile.ts:38,$V/server-profile.ts:78
 # D — 설정 파일 · 막힌 제공자
 node $T --search "rg -nH 'documents\(|ancestors|systemDirectory|isRunnable|isOff|broken|openCodeGlobalConfigFiles|declared\(|provider\.use|blockedProvider|listed\(' $V/configured-resources.ts $V/choice.ts $V/index.ts" \
   --sites $V/configured-resources.ts:30,$V/configured-resources.ts:71-77,$V/configured-resources.ts:121-139,$V/configured-resources.ts:149-154,$V/configured-resources.ts:166,$V/configured-resources.ts:174,$V/configured-resources.ts:179,$V/index.ts:18,$V/choice.ts:58,$V/choice.ts:82,$V/choice.ts:99-100 \
   --excluded $V/configured-resources.ts:56
 # E — 서버 하나를 함께 쓰는 지시문 · 바뀐 것을 알리는 길
 node $T --search "rg -nH '\b(sharedInstructions|withHarnessInstructions|onResourcesChanged|reconcileConnections|reconcile|changed|announce)\b|\binstructions: (\(|session|shared|this)|\binstructions\(\)' $V/adapter.ts $V/server.ts $V/folders.ts $V/mcp.ts $A/app/harnesses/opencode/mcp-reconcile.ts $A/app/harnesses/opencode/module.ts $A/app/agent-host/bootstrap.ts $A/app/chat-turn/send.ts $A/features/extensions/common/builder.ts $A/features/extensions/common/system-header.ts" \
-  --sites $A/app/agent-host/bootstrap.ts:274,$A/app/agent-host/bootstrap.ts:623,$A/app/agent-host/bootstrap.ts:743,$A/app/agent-host/bootstrap.ts:780,$A/app/chat-turn/send.ts:224-231,$A/features/extensions/common/builder.ts:46-59,$A/app/harnesses/opencode/module.ts:28,$A/app/harnesses/opencode/mcp-reconcile.ts:34-61,$V/adapter.ts:71,$V/adapter.ts:75,$V/adapter.ts:83,$V/adapter.ts:115,$V/adapter.ts:140-141,$V/adapter.ts:154,$V/folders.ts:139,$V/mcp.ts:120,$V/mcp.ts:140,$V/mcp.ts:333,$V/server.ts:33,$V/server.ts:200,$V/server.ts:307,$V/server.ts:328 \
-  --excluded $A/features/extensions/common/system-header.ts:102,$V/adapter.ts:39,$V/server.ts:104,$A/app/agent-host/bootstrap.ts:211,$A/app/agent-host/bootstrap.ts:768,$A/app/agent-host/bootstrap.ts:816
+  --sites $A/app/agent-host/bootstrap.ts:274,$A/app/agent-host/bootstrap.ts:623,$A/app/agent-host/bootstrap.ts:743,$A/app/agent-host/bootstrap.ts:780,$A/app/chat-turn/send.ts:224-231,$A/features/extensions/common/builder.ts:46-59,$A/app/harnesses/opencode/module.ts:28,$A/app/harnesses/opencode/mcp-reconcile.ts:34-61,$V/adapter.ts:71,$V/adapter.ts:75,$V/adapter.ts:83,$V/adapter.ts:115,$V/adapter.ts:140-141,$V/adapter.ts:154,$V/folders.ts:139,$V/mcp.ts:120,$V/mcp.ts:140,$V/mcp.ts:333,$V/server.ts:33,$V/server.ts:202,$V/server.ts:309,$V/server.ts:330 \
+  --excluded $A/features/extensions/common/system-header.ts:102,$V/adapter.ts:39,$V/server.ts:106,$A/app/agent-host/bootstrap.ts:211,$A/app/agent-host/bootstrap.ts:768,$A/app/agent-host/bootstrap.ts:816
 ```
 
-제외 사유: A · B · C · D — 상수 · 필드 · 인자의 선언이다. E — 함수 · 인자 · 필드의 선언(`system-header.ts:102` · `adapter.ts:39` · `server.ts:104`)과 이름만 같은 다른 `changed`(엔진 임대 `bootstrap.ts:211`, Claude의 플러그인 `:768`, 앱이 관리하는 MCP의 실행기 `:816`)다.
+제외 사유: A · B · C · D — 상수 · 필드 · 인자의 선언이다. E — 함수 · 인자 · 필드의 선언(`system-header.ts:102` · `adapter.ts:39` · `server.ts:106`)과 이름만 같은 다른 `changed`(엔진 임대 `bootstrap.ts:211`, Claude의 플러그인 `:768`, 앱이 관리하는 MCP의 실행기 `:816`)다.
 
 - **선언 경계**
   - 앱이 등록하지 않은 MCP(사용자의 OpenCode 플러그인이 서버에 직접 등록한 것)는 목록에 보이지 않고 막지도 않는다. 그런 플러그인이 실제로 등록할 수 있는지는 재지 않았다.
@@ -496,10 +496,10 @@ node $T --search "rg -nH '\b(sharedInstructions|withHarnessInstructions|onResour
 규범은 §3 · §5 · §7 · §10이다. [`prototype.patch`](prototype.patch)는 그것을 지키는 한 벌이다 — 생산 23 파일 · UT 13 · 배치와 예산 규칙 2. 보호 사본은 들어 있지 않다.
 
 ```bash
-git apply docs/handoff/0372-opencode-v2-catalog/prototype.patch   # 0370 · 0371을 구현한 26bacca0 위에 그대로 붙는다
+git apply docs/handoff/0372-opencode-v2-catalog/prototype.patch   # 0378의 참조 구현을 붙인 트리에 그대로 붙는다
 ```
 
-0371을 그 뒤에 더 고치면 `v2/{adapter,channel,choice,folders,server,server-profile}.ts` · `builder.ts` · `send.ts` · `ui-thread-rules.mjs`의 부분이 어긋날 수 있다. 그 부분은 앞의 구현을 기준으로 손으로 맞추고 구현 보고에 적는다. 0371의 D19를 먼저 고쳤으면 `git apply --3way`로 붙인다 — 이 패치가 고치는 `session.ts`의 `quiet`에서 가까운 줄을 고치기 때문이다.
+0378의 구현이 참조 구현과 다르면 `v2/{channel,server,session}.ts` · `ui-thread-rules.mjs`의 부분이 어긋날 수 있다. 그 부분은 앞의 구현을 기준으로 손으로 맞추고 구현 보고에 적는다.
 
 | 변경/신규 파일 | 책임 | 변경 내용 | 테스트 seam |
 |---|---|---|---|
@@ -632,7 +632,7 @@ git apply docs/handoff/0372-opencode-v2-catalog/prototype.patch   # 0370 · 0371
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 19/19 · pair 10/10 · red 150 · green 0 · SKIP 0.
 - GitHub의 Windows 러너에서도 같은 게이트를 돌렸다 — PASS, 425초. 보호 19/19 · pair 10/10 · red 150 · green 0 · SKIP 0([실행 52716092192](https://github.com/muzaby/orca-skin/actions/runs/52716092192)). 같은 실행에서 0370 · 0371의 것까지 실제 CLI 시험 124건과 단위 시험 3,109건도 통과했다.
-- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 196초. 보호 19/19 · pair 10/10 · red 149 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 269초([실행 52956563210](https://github.com/muzaby/orca-skin/actions/runs/52956563210)).
+- 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 230초. 보호 21/21 · pair 10/10 · red 149 · green 0 · SKIP 0. GitHub Windows 러너는 이 위에서 아직 돌리지 않았다.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배면 약 506초다.
 - 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 2.1배가 돼도 넘지 않게 나눴다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.
@@ -642,16 +642,16 @@ git apply docs/handoff/0372-opencode-v2-catalog/prototype.patch   # 0370 · 0371
 
 ### gate.json
 
-[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 19(새 8 + 0371 5 + 0370 5 + 0340 1) · pair 10 · 핵심 자리 22 · 등록 변이 20 · 동치 0 · 작업 5.
+[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 21(새 8 + 0378 2 + 0371 5 + 0370 5 + 0340 1) · pair 10 · 핵심 자리 22 · 등록 변이 20 · 동치 0 · 작업 5.
 
 - 현재 코드에는 `mcp.ts`처럼 이번에 만드는 파일이 없어 `--dry-run`이 핵심 자리를 다 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 10 · 핵심 자리 22 · 변이 149.
-- 항 변이는 `base` 뒤에 바뀐 줄에만 생긴다. 0370 · 0371이 만든 파일에서는 이번에 바꾸는 줄만 본다.
+- 항 변이는 `base` 뒤에 바뀐 줄에만 생긴다. 0370 · 0371이 만든 파일에서는 그 뒤에 바뀐 줄만 본다.
 - 작업마다 `--task T1`처럼 따로 돌릴 수 있다. T1 → T5의 순서면 앞의 작업이 뒤의 작업을 기다리지 않는다.
 
 ### 그 밖의 gate
 
 - 적용할 하위 가이드: `app/AGENTS.md §better-sqlite3 ABI · 제약 환경 게이트 가이드`. 게이트는 `node node_modules/vitest/vitest.mjs run`과 `node scripts/opencode-cli.mjs`만 쓴다.
-- 구현 마지막에 한 번: `node scripts/opencode-cli.mjs`에 0370 · 0371의 실제 CLI 시험 다섯(`server` · `port` · `permission` · `lifecycle` · `subtask`)을 넘긴다. 서버 프로필 · 서버 얻기 · 채널을 바꾸므로 함께 본다. CI의 Windows workflow도 돌린다.
+- 구현 마지막에 한 번: `node scripts/opencode-cli.mjs`에 0370 · 0371 · 0378의 실제 CLI 시험 여섯(`server` · `port` · `permission` · `lifecycle` · `subtask` · `instructions`)을 넘긴다. 서버 프로필 · 서버 얻기 · 채널을 바꾸므로 함께 본다. CI의 Windows workflow도 돌린다.
 - 전체 게이트 PASS + `npm run lint && npm run typecheck` + `node scripts/check-ui-thread.mjs` · `node scripts/check-test-budgets.mjs` · `node scripts/check-doc-inventory.mjs --check`.
 - 사람 실기: 없음. 사용자의 실제 MCP와 게이트웨이로 보는 것은 '전환'의 Windows 실기에 넣는다(0369 §7).
 

@@ -17,7 +17,7 @@ index ba6c1a6..4d4d32f 100644
    {
      file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
 diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
-index f23383d..7e05f32 100644
+index 476aa77..0ee2c5e 100644
 --- a/app/scripts/ui-thread-rules.mjs
 +++ b/app/scripts/ui-thread-rules.mjs
 @@ -546,15 +546,21 @@ const OPENCODE_V2 = [
@@ -42,9 +42,9 @@ index f23383d..7e05f32 100644
    'mcp-exclusion',
    'policy',
    'server',
-@@ -1143,6 +1149,28 @@ export const ALLOWED = {
+@@ -1148,6 +1154,28 @@ export const ALLOWED = {
          file: 'scripts/e2e/opencode-v2-channel.testfixture.ts',
-         reason: '위 네 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
+         reason: '위 다섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
        },
 +      {
 +        file: 'scripts/e2e/opencode-v2-mcp.cli.integration.test.ts',
@@ -759,7 +759,7 @@ index 7d2c3dd..58d14ec 100644
 +  })
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/channel.ts b/app/src/agent/adapters/opencode/v2/channel.ts
-index aaf529f..521c6d6 100644
+index abe0b82..91ab077 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.ts
 @@ -5,6 +5,7 @@ import type { LiveTurn } from '../../../../node/adapters/common/types'
@@ -799,7 +799,7 @@ index aaf529f..521c6d6 100644
  }
  
  /** 대화 하나가 쓰는 서버와 폴더 */
-@@ -96,6 +103,7 @@ export function openCodeChannel(
+@@ -98,6 +105,7 @@ export function openCodeChannel(
    let connecting: Promise<OpenCodeConnection> | undefined
    let connection: OpenCodeConnection | undefined
    let session: OpenCodeSession | undefined
@@ -807,7 +807,7 @@ index aaf529f..521c6d6 100644
    let closing: Promise<void> | undefined
    const closed = Promise.withResolvers<void>()
    let retired = false
-@@ -131,8 +139,8 @@ export function openCodeChannel(
+@@ -133,8 +141,8 @@ export function openCodeChannel(
            if (value === ACP_CONFIG_DEFAULT) return true
            if (!connection) return false
            const { client, directory } = connection
@@ -818,7 +818,7 @@ index aaf529f..521c6d6 100644
            return agents.some((agent) => agent.value === value)
          },
          apply: () => undefined
-@@ -185,26 +193,19 @@ export function openCodeChannel(
+@@ -187,26 +195,19 @@ export function openCodeChannel(
        if (session) session.fail(made.signal.reason)
        else ended.reject(made.signal.reason)
      })
@@ -830,11 +830,11 @@ index aaf529f..521c6d6 100644
  
    /** 첫 질문에서 대화를 만들고, 그 뒤로는 고른 에이전트와 모델만 맞춘다. */
 -  const prepare = async (
--    { client, events, directory, policy, signal, mcp }: OpenCodeConnection,
+-    { client, events, directory, policy, started, signal, mcp }: OpenCodeConnection,
 -    title: string
 -  ): Promise<OpenCodeSession> => {
 +  const prepare = async (made: OpenCodeConnection, title: string): Promise<OpenCodeSession> => {
-+    const { client, events, directory, policy, signal, mcp } = made
++    const { client, events, directory, policy, started, signal, mcp } = made
      const options = { signal: abort.signal }
      const existing = !!sessionID
      const current = existing ? await client.session.get({ sessionID }, options) : {}
@@ -849,7 +849,7 @@ index aaf529f..521c6d6 100644
      if (existing) {
        if (agent) await client.session.switchAgent({ sessionID, agent }, options)
        if (model) await client.session.switchModel({ sessionID, model }, options)
-@@ -300,11 +301,11 @@ export function openCodeChannel(
+@@ -303,11 +304,11 @@ export function openCodeChannel(
          recovery?.history,
          control.signal
        )
@@ -863,7 +863,7 @@ index aaf529f..521c6d6 100644
          return session.hand(
            inputs,
            [
-@@ -320,9 +321,8 @@ export function openCodeChannel(
+@@ -323,9 +324,8 @@ export function openCodeChannel(
          )
        }
        waitPhase.admitting()
@@ -874,7 +874,7 @@ index aaf529f..521c6d6 100644
          : await dispatch([])
        waitPhase.accepted()
        const ids = await delivered
-@@ -355,11 +355,58 @@ export function openCodeChannel(
+@@ -358,11 +358,58 @@ export function openCodeChannel(
          detail: null
        })
      }
@@ -933,7 +933,7 @@ index aaf529f..521c6d6 100644
    return {
      agent: acpAgentApp(output, {
        prompt: (request) => prompts.prompt(request),
-@@ -408,6 +455,9 @@ export function openCodeChannel(
+@@ -411,6 +458,9 @@ export function openCodeChannel(
      },
      close,
      closed: closed.promise,
@@ -3269,7 +3269,7 @@ index 0000000..739959f
 +  await until(() => changed.mock.calls.length === 2, '다음 알림')
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
-index 44a84e7..48e4ee2 100644
+index 8c76aad..e16fdce 100644
 --- a/app/src/agent/adapters/opencode/v2/server.ts
 +++ b/app/src/agent/adapters/opencode/v2/server.ts
 @@ -12,8 +12,10 @@ import {
@@ -3293,7 +3293,7 @@ index 44a84e7..48e4ee2 100644
  
  export class OpenCodeUnavailableError extends Error {
    constructor(
-@@ -70,6 +75,8 @@ interface Entry {
+@@ -72,6 +77,8 @@ interface Entry {
    ended: AbortController
    child?: ChildProcess
    ready?: Promise<OpenCodeServer>
@@ -3302,7 +3302,7 @@ index 44a84e7..48e4ee2 100644
    stopping?: Promise<void>
  }
  
-@@ -78,6 +85,8 @@ interface Dependencies {
+@@ -80,6 +87,8 @@ interface Dependencies {
    executablePath: () => string | undefined
    fetchImpl: typeof fetch
    folderIdleMs?: number
@@ -3311,7 +3311,7 @@ index 44a84e7..48e4ee2 100644
  }
  const defaults = { spawnProcess: spawn, readVersion, killTree }
  
-@@ -88,6 +97,17 @@ export class OpenCodeServers {
+@@ -90,6 +99,17 @@ export class OpenCodeServers {
    private readonly alive = new Set<Entry>()
    private readonly latest = new Map<string, Entry>()
    private readonly idle = new OpenCodeIdleFolders()
@@ -3329,7 +3329,7 @@ index 44a84e7..48e4ee2 100644
    private judged?: { identity: string; cli: Promise<OpenCodeCli> }
    private closed?: Promise<void>
    private readonly deps: Dependencies & typeof defaults
-@@ -96,6 +116,11 @@ export class OpenCodeServers {
+@@ -98,6 +118,11 @@ export class OpenCodeServers {
      this.deps = { ...defaults, ...deps }
    }
  
@@ -3341,7 +3341,7 @@ index 44a84e7..48e4ee2 100644
    executableIdentity(): string | undefined {
      const path = findOpenCodeCli(this.deps.executablePath())
      return path && openCodeExecutableIdentity(path)
-@@ -115,17 +140,38 @@ export class OpenCodeServers {
+@@ -117,17 +142,38 @@ export class OpenCodeServers {
      return cli
    }
  
@@ -3383,7 +3383,7 @@ index 44a84e7..48e4ee2 100644
      })
      const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)
      entry.owners++
-@@ -135,15 +181,23 @@ export class OpenCodeServers {
+@@ -137,15 +183,23 @@ export class OpenCodeServers {
      if (!entry.running) request.onStarting?.()
      const server = await entry.ready!
      let released = false
@@ -3415,7 +3415,7 @@ index 44a84e7..48e4ee2 100644
    }
  
    /** 새 대화는 새 서버에서 시작한다. 쓰던 대화가 있는 서버는 그 대화들이 끝나면 닫는다. */
-@@ -183,12 +237,21 @@ export class OpenCodeServers {
+@@ -185,12 +239,21 @@ export class OpenCodeServers {
          reject(signal.reason)
        })
      })
@@ -3438,7 +3438,7 @@ index 44a84e7..48e4ee2 100644
          void this.stop(entry)
          throw error
        }
-@@ -239,17 +302,33 @@ export class OpenCodeServers {
+@@ -241,17 +304,33 @@ export class OpenCodeServers {
      })
      await events.ready()
      clearTimeout(timer)
@@ -3460,7 +3460,7 @@ index 44a84e7..48e4ee2 100644
        .child('opencode')
        .info('opencode.server.started', { version, ms: Date.now() - started })
 -    const policy = { path: profile.environment.OPENCODE_CONFIG!, content: profile.policy?.content }
-     return { version, client, events, folders, policy, signal }
+     return { version, started, client, events, folders, policy, signal }
    }
  
 +  /** 여러 MCP가 함께 이어지면 이벤트도 함께 온다. 모아서 한 번 알린다. */
@@ -3474,7 +3474,7 @@ index 44a84e7..48e4ee2 100644
    private stop(entry: Entry): Promise<void> {
      return (entry.stopping ??= this.finish(entry))
    }
-@@ -269,6 +348,27 @@ export class OpenCodeServers {
+@@ -271,6 +350,27 @@ export class OpenCodeServers {
    }
  }
  
@@ -3503,10 +3503,10 @@ index 44a84e7..48e4ee2 100644
  async function listeningAddress(output: Readable): Promise<string> {
    const line = await new Promise<string>((resolve) =>
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index 48f2ece..22bb163 100644
+index e7baaf4..5aa672b 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
-@@ -753,7 +753,7 @@ export class OpenCodeSession {
+@@ -777,7 +777,7 @@ export class OpenCodeSession {
    }
  
    /** 도는 답변도 이어질 답변도 없다. */

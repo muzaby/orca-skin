@@ -93,6 +93,14 @@
       "target": "app/src/agent/adapters/opencode/v2/channel.contract.test.ts"
     },
     {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/instructions.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/instructions.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/previous-server.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts"
+    },
+    {
       "source": "docs/handoff/0371-opencode-v2-channel/tests/conversation.testfixture.ts",
       "target": "app/src/agent/adapters/opencode/v2/conversation.testfixture.ts"
     },
@@ -206,6 +214,8 @@
       "level": "ST",
       "tests": [
         "src/agent/adapters/opencode/v2/channel.contract.test.ts",
+        "src/agent/adapters/opencode/v2/instructions.contract.test.ts",
+        "src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
         "src/agent/adapters/opencode/v2/conversation.testfixture.ts",
         "src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
         "src/agent/adapters/opencode/v2/mcp.testfixture.ts",
@@ -400,7 +410,7 @@
     {
       "id": "C19",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "361-361",
+      "lines": "384-384",
       "cite": "AC11 \"끝나면 카드에 그 명령의 마지막 출력까지 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 사이에\"",
       "task": "T2"
@@ -408,7 +418,7 @@
     {
       "id": "C20",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "462-462",
+      "lines": "485-485",
       "cite": "AC12 \"하위 작업이 답하는 모델의 이름이 패널에 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"고른 모델만\"",
       "task": "T2"

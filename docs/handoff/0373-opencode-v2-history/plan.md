@@ -16,7 +16,7 @@
 | 기준 V | `none` — 앞의 셋이 모두 PASS하기 전에 쓴 plan이라 상속하지 않는다. 그 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
 | 이번 V revision | `V1` |
 | 유효 V | `V1` |
-| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 9파일 + 앞 handoff의 16파일 · 시간 예산 600초(사용자 PC) |
+| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 9파일 + 앞 handoff의 18파일 · 시간 예산 600초(사용자 PC) |
 | 구현 주체 | **Claude** — 의존성 교체(비기능). 사용자가 바꿀 수 있다 |
 
 # Part I — Product & UX Contract
@@ -226,11 +226,11 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 | VP-03 | AR-01 ↔ IT-01 | REQUIRED | `v2/index.ts` → import 그래프 · `ui-thread-rules.mjs` → 배치 검사 | 보호 IT-01 · 0370의 `opencode-v2-boundary` · 0340의 `execution-layout` | — | T4 |
 | VP-04 | MD-01 ↔ UT | REQUIRED | `projectOpenCodeMessages` → `partsOf` → `normalizeOpenCodeTool` | UT `history` | C8 ~ C12 | T2 |
 | VP-05 | MD-02 · MD-03 ↔ UT | REQUIRED | `readHistory` · `recoverSession` → `acquireReader` → `database` | UT `server.engine` · `server` · `adapter` · `tools` · `errors` · `session` · `events` | C13 ~ C15 | T3 |
-| VP-06 | 0370 ~ 0372의 SD · AR ↔ ST · IT | REGRESSION | 0370 §9 · 0371 §9 · 0372 §9의 경로 | 0370의 보호 ST · IT 넷 · 0371의 보호 셋 · 0372의 보호 둘 | — | T4 |
+| VP-06 | 0370 ~ 0372 · 0378의 SD · AR ↔ ST · IT | REGRESSION | 0370 §9 · 0371 §9 · 0372 §9 · 0378 §9의 경로 | 0370의 보호 ST · IT 넷 · 0371의 보호 셋 · 0372의 보호 둘 · 0378의 계약 시험 둘 | — | T4 |
 
 # Part II — Technical Design
 
-> `v2/`와 공통 코드의 좌표는 0370 · 0371을 구현한 `26bacca0`에 0372와 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 차례로 붙인 트리의 줄이다. `v1/`의 좌표도 `26bacca0`의 것이다. `v1/` · `v2/`는 `app/src/agent/adapters/opencode/` 아래다.
+> `v2/`와 공통 코드의 좌표는 0370 · 0371을 구현한 트리에 0378 · 0372와 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 차례로 붙인 트리의 줄이다. `v1/`의 좌표는 `26bacca0`의 것이다. `v1/` · `v2/`는 `app/src/agent/adapters/opencode/` 아래다.
 
 ## 8. Research — 현재 코드와 계약
 
@@ -383,8 +383,8 @@ v2/history.ts readOpenCodeHistory
 | 〃 | 종류마다 보이는 것 | `partsOf` | 〃 | `history.ts:191-209 · 255-260` | 〃 | `C9` · `C12` — AC8 | 여섯 종류 · 모르는 종류 · 요약의 끝남 / 도는 중 / 실패 · 셸의 도는 중 / 끝남 / 출력 없음 | 터미널에서 더한 것이 보이지 않는다 |
 | 〃 | 사용자의 메시지 | `userParts` | 〃 | `history.ts:212-226` | 〃 | `C10` — AC3 · AC6 | 글 · 첨부(주소 · 이름) · 옮기지 못한 첨부 · 스킬(앱이 넘김 / 글에 적힘) · 글 없음 | 친 글이 달라 보인다 |
 | 〃 | 답변 | `answerParts` | 〃 | `history.ts:228-252 · 262-269` · `events.ts:303-319` | 〃 | `C11` — AC6 | 글 · 추론 · 빈 글 · 도구의 네 상태 · 시작 시각 있음 / 없음 · 결과의 부가 정보<br>오류 · 사용자가 멈춤 | 다시 열면 도구의 결과가 없거나, 멈춘 답변이 실패로 보인다 |
-| MD-02 / VP-05 | 대화와 같은 서버 | `acquireReader` | 서버 관리자 | `server.ts:159-161` · `adapter.ts:156-162 · 234 · 255-266` | census C | `C14` · M4 — AC18 | 대화와 같은 인자 · 모델을 채운 엔진 | 대화를 열 때마다 서버나 폴더가 하나 더 뜬다 |
-| 〃 | 저장 자리 | `openCodeDatabasePath` | 〃 | `server.ts:326-334 · 419-431` · `history.ts:49` | 〃 | `C13` · M5 · M6 — AC14 · AC18 | 절대 경로 · 상대 경로 · `db` 줄 없음 · 두 번 물음 · 한 번 실패 | 1.x의 보관본을 다른 대화로 본다 |
+| MD-02 / VP-05 | 대화와 같은 서버 | `acquireReader` | 서버 관리자 | `server.ts:161-163` · `adapter.ts:156-162 · 234 · 255-266` | census C | `C14` · M4 — AC18 | 대화와 같은 인자 · 모델을 채운 엔진 | 대화를 열 때마다 서버나 폴더가 하나 더 뜬다 |
+| 〃 | 저장 자리 | `openCodeDatabasePath` | 〃 | `server.ts:328-336 · 421-433` · `history.ts:49` | 〃 | `C13` · M5 · M6 — AC14 · AC18 | 절대 경로 · 상대 경로 · `db` 줄 없음 · 두 번 물음 · 한 번 실패 | 1.x의 보관본을 다른 대화로 본다 |
 | MD-03 / VP-05 | 읽지 못한 까닭 | `openCodeErrorReason` · `isOwnError` | 어댑터 | `adapter.ts:163-172` · `errors.ts:23-32` | 〃 | `C15` — AC17 | 앱이 만든 오류 · 서버 API의 오류 · 연결 오류(종류 있음 / 없음) × 서버를 빌리기 전 / 뒤 | 인증값이 화면이나 로그에 남는다 |
 | 〃 | 새 세션 | `recoverSession` | 〃 | `adapter.ts:179-190` | 〃 | M7 — AC10 | 만듦 · 실패 | 복구할 때마다 모델을 한 번 더 부른다 |
 | 〃 | 1.x의 도구 이름 | `normalizeOpenCodeTool` | 도구 이름표 | `tools.ts:1-43` | census B | M8 · M9 — AC3 | `bash` · `task` · `filePath` 셋 | 옮긴 대화의 명령과 하위 작업이 카드로 보이지 않는다 |
@@ -414,11 +414,11 @@ node $T --search "rg -nH '\bupdated\b|\bbusy\b|sourceKey|\bknown\b|\bown\b|check
 # B — 메시지를 화면의 메시지로
 node $T --search "rg -nH 'normalizeOpenCodeTool|receivedInput|\btextOf\b|projectOpenCodeMessages|partsOf|userParts|answerParts|shellParts|toolCall\(|isSplit|sourceIds|\bLOST\b' $V/history.ts $V/tools.ts $V/events.ts $V/session.ts $V/channel.ts $V/approval.ts" \
   --sites $V/history.ts:87,$V/history.ts:151-152,$V/history.ts:163-269,$V/tools.ts:34-43,$V/events.ts:303-319 \
-  --excluded $V/approval.ts:6,$V/approval.ts:61,$V/events.ts:13,$V/events.ts:129,$V/events.ts:226,$V/events.ts:246,$V/session.ts:18,$V/session.ts:527,$V/history.ts:10-14
+  --excluded $V/approval.ts:6,$V/approval.ts:61,$V/events.ts:13,$V/events.ts:129,$V/events.ts:226,$V/events.ts:246,$V/session.ts:18,$V/session.ts:550,$V/history.ts:10-14
 # C — 서버 빌리기 · 저장 위치 · 앱이 부르는 자리
 node $T --search "rg -nH 'acquireReader|readDatabase|openCodeDatabasePath|\bdatabase\b|serverRequest|readOpenCodeHistory|readHistory|recoverSession\b|openCodeErrorReason|isOwnError' $V/server.ts $V/adapter.ts $V/history.ts $V/errors.ts $A/native-history.ts $A/chat-turn/native-session.ts $A/chat-turn/resolve-turn.ts" \
-  --sites $V/server.ts:159-161,$V/server.ts:326-334,$V/server.ts:419-431,$V/adapter.ts:156-190,$V/adapter.ts:234,$V/adapter.ts:255-266,$V/history.ts:31-53,$V/errors.ts:23-32,$A/native-history.ts:24,$A/native-history.ts:38,$A/chat-turn/native-session.ts:28,$A/chat-turn/native-session.ts:54,$A/chat-turn/native-session.ts:61-68,$A/chat-turn/resolve-turn.ts:129 \
-  --excluded $V/server.ts:63,$V/server.ts:93,$V/adapter.ts:18-19,$V/errors.ts:47,$A/chat-turn/native-session.ts:20,$A/chat-turn/resolve-turn.ts:41
+  --sites $V/server.ts:161-163,$V/server.ts:328-336,$V/server.ts:421-433,$V/adapter.ts:156-190,$V/adapter.ts:234,$V/adapter.ts:255-266,$V/history.ts:31-53,$V/errors.ts:23-32,$A/native-history.ts:24,$A/native-history.ts:38,$A/chat-turn/native-session.ts:28,$A/chat-turn/native-session.ts:54,$A/chat-turn/native-session.ts:61-68,$A/chat-turn/resolve-turn.ts:129 \
+  --excluded $V/server.ts:65,$V/server.ts:95,$V/adapter.ts:18-19,$V/errors.ts:47,$A/chat-turn/native-session.ts:20,$A/chat-turn/resolve-turn.ts:41
 # D — 결과의 종류가 앱에서 갈리는 자리
 node $T --search "rg -nH \"status(:| ===| !==) '(busy|missing|unavailable|migration-required|unchanged|ready)'\" $V/history.ts $V/adapter.ts $A/native-history.ts $A/chat-turn/native-session.ts $D/features/history/native-sync.ts $D/features/history/reader.ts $D/app/data-host/session-load.ts $D/app/data-host/session-hooks.ts app/src/node/features/history/native-recovery.ts" \
   --sites $V/history.ts:37-75,$V/history.ts:105-120,$V/adapter.ts:167,$A/chat-turn/native-session.ts:61,$A/chat-turn/native-session.ts:95-106,$D/features/history/native-sync.ts:104,$D/features/history/native-sync.ts:121,$D/features/history/native-sync.ts:155,$D/app/data-host/session-load.ts:100-102,app/src/node/features/history/native-recovery.ts:35 \
@@ -450,7 +450,7 @@ node $T --search "rg -nH \"status(:| ===| !==) '(busy|missing|unavailable|migrat
 규범은 §3 · §5 · §7 · §10이다. [`prototype.patch`](prototype.patch)는 그것을 지키는 한 벌이다 — 생산 7 파일 · UT 6 · 배치 규칙 1. 보호 사본은 들어 있지 않다.
 
 ```bash
-git apply docs/handoff/0373-opencode-v2-history/prototype.patch   # 26bacca0에 0372의 참조 구현을 붙인 트리에 그대로 붙는다
+git apply docs/handoff/0373-opencode-v2-history/prototype.patch   # 0378 · 0372의 참조 구현을 붙인 트리에 그대로 붙는다
 ```
 
 앞의 구현이 참조 구현과 다르면 `v2/{adapter,errors,events,server,session,tools}.ts` · `ui-thread-rules.mjs`의 부분이 어긋날 수 있다. 그 부분은 앞의 구현을 기준으로 손으로 맞추고 구현 보고에 적는다.
@@ -580,7 +580,7 @@ OpenCode의 원본 → v2/history.ts → NativeHistoryResult
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0. 이 PC는 0372를 잴 때보다 약 2배 느린 상태였다.
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 182초. 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0([실행 52734011061](https://github.com/muzaby/orca-skin/actions/runs/52734011061)). 같은 실행에서 실제 CLI 시험 140건과 어댑터 · 에이전트 호스트의 단위 시험 3,186건도 통과했다.
-- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 101초. 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 247초([실행 52956563210](https://github.com/muzaby/orca-skin/actions/runs/52956563210)).
+- 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 115초. 보호 27/27 · pair 6/6 · red 95 · green 0 · SKIP 0. GitHub Windows 러너는 이 위에서 아직 돌리지 않았다.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 550초로 예산 안이다.
 - 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 늘어나도 넘지 않게 나눴다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.
@@ -590,7 +590,7 @@ OpenCode의 원본 → v2/history.ts → NativeHistoryResult
 
 ### gate.json
 
-[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 25(새 9 + 0371 6 + 0370 5 + 0372 3 + 0359 1 + 0340 1) · pair 6 · 핵심 자리 15 · 등록 변이 9 · 동치 0 · 작업 4.
+[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 27(새 9 + 0378 2 + 0371 6 + 0370 5 + 0372 3 + 0359 1 + 0340 1) · pair 6 · 핵심 자리 15 · 등록 변이 9 · 동치 0 · 작업 4.
 
 - 현재 코드에는 `history.ts`가 없어 `--dry-run`이 핵심 자리의 파일을 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 6 · 핵심 자리 15 · 변이 95.
 - 작업마다 `--task T1`처럼 따로 돌릴 수 있다. T1 → T4의 순서면 앞의 작업이 뒤의 작업을 기다리지 않는다.
@@ -599,7 +599,7 @@ OpenCode의 원본 → v2/history.ts → NativeHistoryResult
 
 - 적용할 하위 가이드: `app/AGENTS.md §better-sqlite3 ABI · 제약 환경 게이트 가이드`. 게이트는 `node node_modules/vitest/vitest.mjs run` · `node --test` · `node scripts/opencode-cli.mjs`만 쓴다.
 - **저장 경로 대조**: `app/`에서 `node ../docs/handoff/0373-opencode-v2-history/evidence/opencode-db-path.mjs`. 1.x(1.18.27)와 2.x 두 버전이 같은 저장 위치를 말하는지 본다. Linux와 Windows에서 모두 같았다.
-- 구현 마지막에 한 번: `node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-`로 0370 ~ 0372의 실제 CLI 시험까지 돌린다. CI의 Windows workflow도 돌린다.
+- 구현 마지막에 한 번: `node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-`로 0370 ~ 0372 · 0378의 실제 CLI 시험까지 돌린다. CI의 Windows workflow도 돌린다.
 - 전체 게이트 PASS + `npm run lint && npm run typecheck` + `node scripts/check-ui-thread.mjs` · `node scripts/check-test-budgets.mjs` · `node scripts/check-doc-inventory.mjs --check`.
 - 사람 실기: 없음. 실제로 쓰던 1.x 대화를 여는 것은 '전환'의 Windows 실기에 넣는다(0369 §7).
 

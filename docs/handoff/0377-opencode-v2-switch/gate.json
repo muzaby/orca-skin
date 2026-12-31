@@ -89,6 +89,14 @@
       "target": "app/src/agent/adapters/opencode/v2/channel.contract.test.ts"
     },
     {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/instructions.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/instructions.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/previous-server.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts"
+    },
+    {
       "source": "docs/handoff/0371-opencode-v2-channel/tests/conversation.testfixture.ts",
       "target": "app/src/agent/adapters/opencode/v2/conversation.testfixture.ts"
     },
@@ -192,6 +200,8 @@
       "level": "IT",
       "tests": [
         "src/agent/adapters/opencode/v2/channel.contract.test.ts",
+        "src/agent/adapters/opencode/v2/instructions.contract.test.ts",
+        "src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
         "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
         "src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts",
         "src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts",
@@ -204,7 +214,7 @@
         "src/agent/adapters/opencode/v2/mcp.testfixture.ts",
         "scripts/e2e/send-progress.testfixture.ts"
       ],
-      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/channel.contract.test.ts src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts scripts/e2e/send-progress.test.ts src/renderer/src/features/chat/components/HarnessUnavailableNotice.incomplete.test.ts scripts/policy/acp-only-output.test.ts scripts/policy/acp-sdk-connect.test.ts",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/channel.contract.test.ts src/agent/adapters/opencode/v2/instructions.contract.test.ts src/agent/adapters/opencode/v2/previous-server.contract.test.ts src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts scripts/e2e/send-progress.test.ts src/renderer/src/features/chat/components/HarnessUnavailableNotice.incomplete.test.ts scripts/policy/acp-only-output.test.ts scripts/policy/acp-sdk-connect.test.ts",
       "task": "T1"
     },
     {
@@ -275,7 +285,7 @@
     {
       "id": "C1",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "361-361",
+      "lines": "384-384",
       "cite": "AC3 \"멈춘 답변은 한 번만 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
       "task": "T1"
