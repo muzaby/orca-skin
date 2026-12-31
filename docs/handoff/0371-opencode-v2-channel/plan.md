@@ -859,7 +859,12 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 | D9 | 묶음을 다시 넣는 중에 끊기고 앞 입력의 빼기가 늦으면 차례가 뒤집혀 묶음이 끝나지 않는다(`session.ts:881-884`) | [verify 4](verify.md) · AC22 · AC1 | 고침(구현자) | 닫힘 — [verify 5](verify.md) |
 | N10 | 취소 알림이 다시 읽기보다 늦게 오면 답한 질문이 돌아온다 | [verify 4](verify.md) | 불필요 — 가짜 서버에서만 나왔다. 실제 CLI 16번에 0번 | 닫힘 |
 | N11 | r4가 바꾼 줄의 손 변이 4가 살아남는다 | [verify 4](verify.md) | 불필요 — 핵심 자리 밖이고, 둘은 D9가 바꾸는 줄이다 | 닫힘 |
-| D10 | 거부 뒤 다시 넣는 중에 끊기고 백그라운드 결과가 겹치면, 돌려준 질문에 서버가 답하기도 한다(`session.ts:515 · 904-906`) | [verify 5](verify.md) · AC22 · §5 | 고침(구현자) | 열림 |
-| D11 | 거부 뒤 빼는 사이 백그라운드 결과가 본 질문만 답변에 들이고 다시 넣기가 늦으면 앞 입력이 남아 묶음이 끝나지 않는다(`session.ts:950-956` · `channel.ts:476`) | [verify 5](verify.md) · AC22 · AC1 | 고침(구현자) | 열림 |
+| D10 | 거부 뒤 다시 넣는 중에 끊기고 백그라운드 결과가 겹치면, 돌려준 질문에 서버가 답하기도 한다(`session.ts:515 · 904-906`) | [verify 5](verify.md) · AC22 · §5 | 고침(구현자) | 닫힘 — [verify 6](verify.md) |
+| D11 | 거부 뒤 빼는 사이 백그라운드 결과가 본 질문만 답변에 들이고 다시 넣기가 늦으면 앞 입력이 남아 묶음이 끝나지 않는다(`session.ts:950-956` · `channel.ts:476`) | [verify 5](verify.md) · AC22 · AC1 | 고침(구현자) | 닫힘 — [verify 6](verify.md) |
 | N12 | 다시 읽기의 `tidy`가 막 둔 지시문을 뺄 수 있고, 연달아 부른 `tidy`가 `clearing`을 덮어쓴다 | [verify 5](verify.md) | 불필요 — 가짜 서버에서만 나왔다. 실제 CLI 108번에 0번 | 닫힘 |
 | N13 | 구현자 PC의 게이트가 510 s / 600 s다 | [verify 5](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
+| D12 | 묶음을 넘기는 중에 이벤트 연결이 다시 이어지면, 돌려준 질문에 서버가 답하기도 한다(`session.ts:899-900`) | [verify 6](verify.md) · AC22 · §5 | 고침(구현자) | 열림 |
+| D13 | 다시 읽는 사이에 시작해 끝난 답변이 한 번 더 나오고 답변 중 표시가 끝나지 않는다(`session.ts:434 · 558`) | [verify 6](verify.md) · AC21 | 고침(구현자) | 열림 |
+| D14 | 다시 이어진 직후에 온 백그라운드 결과가 `received`에 남아, 답변이 끝나도 앱의 지시문이 대화에 남는다(`session.ts:488 · 503`) | [verify 6](verify.md) · AC16 · D-206 | 고침(구현자) | 열림 |
+| N14 | r6이 바꾼 줄의 손 변이 5가 살아남는다 | [verify 6](verify.md) | 불필요 — 핵심 자리 밖이다 | 닫힘 |
+| N15 | 구현자 PC의 게이트가 533 s / 600 s다 | [verify 6](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
