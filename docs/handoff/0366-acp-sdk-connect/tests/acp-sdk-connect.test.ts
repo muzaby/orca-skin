@@ -102,7 +102,7 @@ describe('0366 AT-02 ACP 는 SDK 연결 하나 — 코드', () => {
       'app/src/agent/adapters/claude/mock.ts',
       'app/src/agent/features/sessions/session-runtime.ts',
       'app/src/agent/features/sessions/session-runtime.acp-port.test.ts',
-      'app/scripts/smoke-opencode-retention.mjs'
+      'app/scripts/smoke-extension-restart.mjs'
     ])
       expect(sources).toContain(path)
     expect(sources.flatMap((path) => identifiers(path, PORT_NAMES))).toEqual([])

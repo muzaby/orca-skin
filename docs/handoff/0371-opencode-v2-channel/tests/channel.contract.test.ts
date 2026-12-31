@@ -181,10 +181,10 @@ describe('넘긴 입력의 결말', () => {
     await until(() => called('session.prompt').length && server.session().inbox.length)
     await c.live.interrupt()
     expect(await sent).toBe('답변')
-    expect(c.lines).toEqual([
+    // 멈춘 뒤라 조각은 오지 않아도 된다(0377). 서버가 맺은 본문은 온다.
+    expect(c.lines.filter((line) => line !== 'text partial')).toEqual([
       'user 질문',
       'running',
-      'text partial',
       'message partial',
       'idle cancelled'
     ])

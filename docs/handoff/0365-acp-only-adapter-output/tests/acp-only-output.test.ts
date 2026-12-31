@@ -141,7 +141,7 @@ describe('0365 AT-02 어댑터 출력은 ACP 하나 — 코드', () => {
     for (const path of [
       'app/src/renderer/src/features/chat/reducer/chatReducer.ts',
       'app/src/data/features/history/writer.ts',
-      'app/scripts/smoke-opencode-retention.mjs',
+      'app/scripts/smoke-extension-restart.mjs',
       'app/scripts/transcript-layout/accepted-failures.mjs'
     ])
       expect(readers).toContain(path)
