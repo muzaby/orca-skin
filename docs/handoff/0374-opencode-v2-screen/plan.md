@@ -13,7 +13,7 @@
 | 매핑 | [0369](../0369-opencode-v2-replacement/plan.md) §11의 '화면'. 앞은 [0370 서버](../0370-opencode-v2-server/plan.md) · [0371 채널과 권한](../0371-opencode-v2-channel/plan.md) · [0372 목록과 MCP](../0372-opencode-v2-catalog/plan.md) · [0373 이력과 저장소](../0373-opencode-v2-history/plan.md), 이것을 기다리는 것은 '코드 실행'과 '전환'이다 |
 | 상태 | READY — **0373이 PASS한 뒤에 구현을 시작한다** |
 | V mode | `Baseline V` |
-| 기준 V | `none` — 앞의 넷은 아직 구현 전이라 상속하지 않는다. 그 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
+| 기준 V | `none` — 앞의 넷이 모두 PASS하기 전에 쓴 plan이라 상속하지 않는다. 그 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
 | 이번 V revision | `V1` |
 | 유효 V | `V1` |
 | gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 12파일 + 앞 handoff의 23파일 · 시간 예산 600초(사용자 PC) |
@@ -182,7 +182,7 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 
 ### AC 검증 주의사항
 
-- AC1의 기준은 `opencode-1x-screen.golden.json`이다. 바꾸기 전의 화면 코드(`3b52986f`)가 같은 대화를 그린 글이다. 바뀐 뒤의 코드로 다시 만들지 않는다.
+- AC1의 기준은 `opencode-1x-screen.golden.json`이다. 바꾸기 전의 화면 코드(`26bacca0`과 같다)가 같은 대화를 그린 글이다. 바뀐 뒤의 코드로 다시 만들지 않는다.
 - AC1 · AC3은 HTML로 그린 글을 견준다. 색과 자리는 보지 않는다. 시각("N분 전")은 지우고 견준다.
 - AC3은 카드의 종류 · 상태 · 제목을 모두 견주고, 본문은 1.x와 같은 다섯 종류(편집 · 작성 · 검색 · 질문 · 실패한 편집)만 견준다. 나머지는 결과 글이 2.x의 것이다(§5).
 - AC7 ~ AC9는 가짜 DOM에 그린 실제 패널의 버튼을 누른다. 요청은 앱의 처리기(`BackgroundController`)를 거쳐 실제 서버까지 간다.
@@ -192,7 +192,7 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 
 ## 7-A. V / Trace Matrix
 
-- 기준 V: 없음. 0370 ~ 0373과 같은 트리에 놓이지만 그 plan들은 구현 전이라 상속하지 않는다. 그 보호 시험은 `VP-04`와 `VP-07`이 그대로 다시 돌린다.
+- 기준 V: 없음. 0370 ~ 0373과 같은 트리에 놓이지만 모두 PASS하기 전에 쓴 plan이라 상속하지 않는다. 그 보호 시험은 `VP-04`와 `VP-07`이 그대로 다시 돌린다.
 - 모든 노드가 `NEW`이거나 앞의 것을 바꾸는 `CHANGED`다. `INHERITED`는 없다.
 - `NOT_REQUIRED`는 없다. `gate.json`의 pair와 아래 표가 같다.
 
@@ -226,7 +226,7 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 
 # Part II — Technical Design
 
-> 좌표는 0370 ~ 0373과 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 차례로 붙인 트리의 줄이다. "지금 코드"의 좌표는 `3b52986f`다. `v2/`는 `app/src/agent/adapters/opencode/` 아래, `opencode/`는 `app/src/renderer/src/features/chat/harnesses/opencode/`다.
+> 좌표는 0370 · 0371을 구현한 `26bacca0`에 0372 · 0373과 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 차례로 붙인 트리의 줄이다. "지금 코드"의 좌표는 `26bacca0`의 것이다. `v2/`는 `app/src/agent/adapters/opencode/` 아래, `opencode/`는 `app/src/renderer/src/features/chat/harnesses/opencode/`다.
 
 ## 8. Research — 현재 코드와 계약
 
@@ -372,8 +372,8 @@ plugin.list → v2/catalog.ts ──────────┴→ projectCatalo
 | 〃 | 질문 · 할 일 | `questionAnswers` · `readSuccessfulTodos` | 〃 | `toolPresentation.ts:57-100` | census A | — (바꾸지 않았다. AT-01 · AT-02가 본다) | 지금 있는 시험 | 답이나 목록이 비어 보인다 |
 | MD-03 / VP-05 | 이전 필요의 색과 글 | `toggleConnection` | 확장 화면 | `connectionTone.ts:7-16 · 38-45` · `NativeResourceDetail.tsx:30` · `ko.ts:727` · `en.ts:723` | census D | `C12` · M3 — AC13 | 목록의 것 / 대화의 관측 × 관측 없음 · 켬 / 끔 | 실행되지 않는 플러그인이 꺼 둔 것으로 보인다 |
 | MD-04 / VP-06 | 끝난 명령의 출력 | `OpenCodeBackground.result` | 어댑터 | `background.ts:89-95 · 124-145 · 157-182 · 199-204` | census B | `C13` · `C15` · `C16` · `C18` — AC11 · AC6 | 명령 / 하위 작업 / 모르는 번호 · 도는 중 · 끝남 · 닫힘<br>태그 안 · 여는 태그 없음 · 닫는 태그 없음 · 명령에 `>`와 줄바꿈 · 서버가 고쳐 적은 명령 | 마지막 출력이 빠지거나 태그가 보인다 |
-| 〃 | 그 글이 온 자리 | `receive` | 〃 | `session.ts:345-347 · 483 · 496-502 · 521` | 〃 | `C19` · M4 — AC11 | 도는 중에 옴 · 끊긴 사이에 옴 · 같은 글이 다시 옴 | 끊긴 사이에 끝난 명령의 출력이 없다 |
-| 〃 | 하위 작업의 모델 | `OpenCodeBackground.model` | 〃 | `background.ts:105-111 · 175` · `session.ts:445-446` | 〃 | `C14` · `C17` · `C20` — AC12 | 처음 · 같은 모델 · 다른 모델 · 모르는 세션 · 부모의 답변 | 상세의 머리글이 빈다 |
+| 〃 | 그 글이 온 자리 | `receive` | 〃 | `session.ts:361-363 · 500 · 514-520 · 542` | 〃 | `C19` · M4 — AC11 | 도는 중에 옴 · 끊긴 사이에 옴 · 같은 글이 다시 옴 | 끊긴 사이에 끝난 명령의 출력이 없다 |
+| 〃 | 하위 작업의 모델 | `OpenCodeBackground.model` | 〃 | `background.ts:105-111 · 175` · `session.ts:462-463` | 〃 | `C14` · `C17` · `C20` — AC12 | 처음 · 같은 모델 · 다른 모델 · 모르는 세션 · 부모의 답변 | 상세의 머리글이 빈다 |
 | 〃 | 파일의 전체 경로 | `normalizeOpenCodeTool` | 〃 | `tools.ts:22-51` · `events.ts:247` · `history.ts:272` | census C | `C21` · M5 · M6 · M7 — AC5 | 상대 · 위 폴더 · 전체(정리되지 않은 것 포함) · `~/` · `~` · `~a` · 글이 아님 · 경로 없는 도구 | "소스"에서 빠지거나, 앱을 띄운 폴더의 파일로 보인다 |
 | 〃 | 플러그인의 경로 | `locate` · `declaredPlugin` | 〃 | `configured-resources.ts:94-109 · 173-190` | census D | `C22` · `C23` — AC14 | `file://` · `./` · `../` · 전체 경로 · 이름 · 깨진 주소 × 파일 / 폴더 / 없음 | 설정의 것과 서버의 것이 두 줄이 되거나, 이전이 필요한 것을 모른다 |
 | 〃 | 폴더에서 찾는 플러그인 | `folderPlugins` | 〃 | `configured-resources.ts:111-125` | 〃 | `C24` — AC13 | `.ts` · `.js` · 폴더 · 다른 파일 · 끊긴 링크 · 폴더 없음 | 켜진 플러그인이 목록에 없다 |
@@ -405,8 +405,8 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'penCodeActivity|isO
   --excluded $O/activity.ts:6-12,$O/useActivity.ts:4,$O/toolPresentation.ts:3-6,$O/toolPresentation.types.ts:17,$O/rightpanel/model.ts:4-8,$O/rightpanel/AgentRow.tsx:5,$O/rightpanel/AgentViews.tsx:6,$O/rightpanel/tiles.tsx:14,$O/transcript/ToolCard.tsx:7,$O/transcript/ToolGroup.tsx:8,$O/composer/composerCatalogState.ts:156
 # B — 어댑터가 작업의 기록을 만드는 자리
 node $T --search "rg -nH 'background\.(result|model|end|job|tool|sync|close)\(|resultText|run\.(result|output|model)\b|\breceive\(' $V/background.ts $V/session.ts $V/channel.ts" \
-  --sites $V/background.ts:89-111,$V/background.ts:135-145,$V/background.ts:157-204,$V/session.ts:334-338,$V/session.ts:345-347,$V/session.ts:424,$V/session.ts:445-446,$V/session.ts:483,$V/session.ts:496-502,$V/session.ts:521,$V/session.ts:800 \
-  --excluded $V/session.ts:304
+  --sites $V/background.ts:89-111,$V/background.ts:135-145,$V/background.ts:157-204,$V/session.ts:350-354,$V/session.ts:361-363,$V/session.ts:441,$V/session.ts:462-463,$V/session.ts:500,$V/session.ts:514-520,$V/session.ts:542,$V/session.ts:818 \
+  --excluded $V/session.ts:320
 # C — 도구의 이름과 경로를 앱의 것으로 바꾸는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'normalizeOpenCodeTool|file_path|openCodeToolName' $V" \
   --sites $V/tools.ts:22-51,$V/events.ts:247,$V/history.ts:272 \
@@ -417,7 +417,7 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'needs-migration|OLD
   --excluded $K/components/customize/NativeResourceDetail.tsx:8,$K/lib/connectionTone.ts:67
 ```
 
-- 제외한 줄: import와 형 선언 · 주석 · 대화를 닫는 자리(`session.ts:304`) · 이름만 바꾸는 승인(`approval.ts:61`) · 앱이 관리하는 MCP의 대표 상태(`connectionTone.ts:67`, 플러그인이 아니다).
+- 제외한 줄: import와 형 선언 · 주석 · 대화를 닫는 자리(`session.ts:320`) · 이름만 바꾸는 승인(`approval.ts:61`) · 앱이 관리하는 MCP의 대표 상태(`connectionTone.ts:67`, 플러그인이 아니다).
 
 - **선언 경계**
   - 도는 하위 작업에 이어서 지시한 호출은 앞 호출의 줄에만 도는 것으로 보인다. 뒤의 호출은 시작 알림만 받아 "완료"로 보인다. 작업의 기록이 앞 호출에만 붙기 때문이다(0371).
@@ -436,7 +436,7 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'needs-migration|OLD
 규범은 §3 · §5 · §7 · §10이다. [`prototype.patch`](prototype.patch)는 그것을 지키는 한 벌이다 — 생산 21 파일 · UT 19 · 배치 규칙 1 · 문서 4. 보호 사본은 들어 있지 않다.
 
 ```bash
-git apply docs/handoff/0374-opencode-v2-screen/prototype.patch   # 0370 ~ 0373의 참조 구현 위에 그대로 붙는다
+git apply docs/handoff/0374-opencode-v2-screen/prototype.patch   # 26bacca0에 0372 · 0373의 참조 구현을 붙인 트리에 그대로 붙는다
 ```
 
 앞의 구현이 참조 구현과 다르면 `v2/` 아래와 `ui-thread-rules.mjs`의 부분이 어긋날 수 있다. 그 부분은 앞의 구현을 기준으로 손으로 맞추고 구현 보고에 적는다. 화면의 파일 가운데 앞 handoff가 함께 고치는 것은 글 파일(`ko.ts` · `en.ts`, 0370)뿐이다.
@@ -568,6 +568,7 @@ v2/catalog.ts · configured-resources.ts → NativeResource.status ─→ projec
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 35/35 · pair 7/7 · red 127 · green 0 · SKIP 0. 경과 216초다.
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 254초. 보호 35/35 · pair 7/7 · red 127 · green 0 · SKIP 0([실행 52784607854](https://github.com/muzaby/orca-skin/actions/runs/52784607854)). 같은 실행에서 실제 CLI 시험 165건과 어댑터 · 화면의 단위 시험 10,644건도 통과했다.
+- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 149초. 보호 35/35 · pair 7/7 · red 123 · green 0 · SKIP 0.
 - 앞선 두 실행은 실패했고 셋을 고쳤다: 참조 구현이 이미 전체 경로인 값의 구분자를 바꾸던 것 · 상대 경로에서 드라이브가 빠지던 것 · 시험이 파일 찾기 결과의 차례를 보던 것.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 460초로 예산 안이다.
 - 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 늘어나도 넘지 않게 나눴다.
@@ -578,9 +579,9 @@ v2/catalog.ts · configured-resources.ts → NativeResource.status ─→ projec
 
 ### gate.json
 
-[`gate.json`](gate.json)이 정본이다 — `base` `3b52986f` · 보호 35(새 12 + 0373 6 + 0372 4 + 0371 6 + 0370 5 + 0359 1 + 0340 1) · pair 7 · 핵심 자리 26 · 등록 변이 7 · 동치 0 · 작업 3.
+[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 35(새 12 + 0373 6 + 0372 4 + 0371 6 + 0370 5 + 0359 1 + 0340 1) · pair 7 · 핵심 자리 26 · 등록 변이 7 · 동치 0 · 작업 3.
 
-- 현재 코드에는 `v2/`가 없어 `--dry-run`이 핵심 자리의 파일을 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 7 · 핵심 자리 26 · 변이 127.
+- 현재 코드에는 `activity.ts`처럼 이번에 만드는 파일이 없어 `--dry-run`이 핵심 자리를 다 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 7 · 핵심 자리 26 · 변이 123.
 - 작업마다 `--task T1`처럼 따로 돌릴 수 있다. T1 → T3의 순서면 앞의 작업이 뒤의 작업을 기다리지 않는다.
 
 ### 그 밖의 gate

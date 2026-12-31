@@ -11,7 +11,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-29 |
 | 매핑 | 사용자가 첨부한 설계(2026-12-29 · 저장소에는 없음)의 1단계. 이하 "첨부 설계". Claude SDK 교체는 [0368](../0368-sdk-update-0-3-358/plan.md)로 나눴다 |
-| 상태 | **READY** — 하위 handoff 여덟 개(0370 ~ 0377)가 모두 READY다(§11). 구현은 그 번호들이 맡고, 이 문서는 결정 · 정정 · 나눈 까닭의 정본으로 남는다. 여덟이 PASS하고 배포 조건(§6)을 채우면 끝난다 |
+| 상태 | **READY** — 하위 handoff 여덟 개(0370 ~ 0377)의 plan이 모두 있다(§11). 구현은 그 번호들이 맡고 진행은 [보드](../INDEX.md)에 있다. 이 문서는 결정 · 정정 · 나눈 까닭의 정본으로 남는다. 여덟이 PASS하고 배포 조건(§6)을 채우면 끝난다 |
 | 기준 트리 | `52085701`. 하위 plan의 기준은 각자의 `gate.json`에 있다 |
 | V mode | 이 문서는 결정·정정·분할만 갖는다. V·보호 시험·`gate.json`은 하위 handoff(§11)가 각자 갖는다 |
 | 구현 주체 | Claude(의존성 교체 — 비기능). 사용자가 바꿀 수 있다 |
@@ -379,7 +379,7 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 
 ### 서버에 넘기는 설정 — 정정안
 
-지금의 정본은 0370 ~ 0375의 참조 구현(`v2/server-profile.ts`)이다. 이 정정안에서 달라진 것은 셋이다 — 카탈로그에 있는 모델에는 한도를 넣지 않고(C-32), 서버가 설정의 MCP를 스스로 등록하지 못하게 하고(C-30), 2.7.0부터 `execute`를 켠다(0375).
+지금의 정본은 `v2/server-profile.ts`에 0372 ~ 0375의 참조 구현을 붙인 것이다. 이 정정안에서 달라진 것은 셋이다 — 카탈로그에 있는 모델에는 한도를 넣지 않고(C-32), 서버가 설정의 MCP를 스스로 등록하지 못하게 하고(C-30), 2.7.0부터 `execute`를 켠다(0375).
 
 파일은 앱 데이터 폴더에 두고 이름은 내용의 해시로 짓는다. 비밀값은 넣지 않는다. 합친 설정을 2.4.6과 2.6.7에서 돌렸다 — 저장소의 `opencode.json`이 정책을 풀고 다른 제공자만 허용해도 질문이 나가고, 명령을 묻고, 내장 도구는 11개다(probe `corrected`).
 
@@ -408,9 +408,9 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 
 ## 11. 구현 설계 — 하위 handoff 분할
 
-**전환 전까지 앱은 지금의 1.x로 동작한다. 위에서부터 하나씩 구현한다.** 참조 구현이 앞의 것 위에 놓이므로 순서를 바꾸지 않는다. Claude MCP 대기만 언제든 할 수 있다.
+**전환 전까지 앱은 지금의 1.x로 동작한다. 위에서부터 하나씩 구현한다.** 참조 구현이 앞의 것 위에 놓이므로 순서를 바꾸지 않는다(0372의 것은 0370 · 0371을 구현한 `26bacca0` 위에 놓인다). Claude MCP 대기만 언제든 할 수 있다.
 
-| 순서 | 하위 handoff(모두 READY) | 첨부 설계의 번호 | 새 코드(`adapters/opencode/v2/`) | 먼저 PASS할 것 |
+| 순서 | 하위 handoff | 첨부 설계의 번호 | 새 코드(`adapters/opencode/v2/`) | 먼저 PASS할 것 |
 |---|---|---|---|---|
 | 1 | [0370 서버](../0370-opencode-v2-server/plan.md) | 0368 | `cli.ts` · `server-profile.ts` · `client.ts` · `server.ts` · `event-hub.ts` · `text-feed.ts` · `folders.ts` | 없음 |
 | 2 | [0371 채널과 권한](../0371-opencode-v2-channel/plan.md)(V1 + ΔV1) | 0369 | `adapter.ts` · `channel.ts` · `session.ts` · `events.ts` · `tools.ts` · `background.ts` · `approval.ts` · `mcp-exclusion.ts` · `policy.ts` · `choice.ts` · `errors.ts` · `wait-phase.ts` · `descriptor.ts` | 0370 |
@@ -480,7 +480,7 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 고치는 파일의 정본은 하위 plan마다의 §18과 `prototype.patch`다. 아래는 나누기 전에 첨부 설계의 표에서 빠진 것을 찾아 둔 기록이다.
 
 - 앱: `app/src/agent/app/harnesses/opencode/prepared-mcp-resources.ts`(오른쪽 패널의 MCP 목록 — 바꿀 것이 없었다) · `app/src/node/adapters/opencode/v1/sdk.test.ts` · `app/electron.vite.config.ts:32`(1.x SDK만 지운다. `@opencode/client`는 `devDependencies`라 번들에 저절로 들어간다)
-- 계약: `app/src/shared/ipc.ts:827` `HarnessUnavailableReason` — 첨부 설계의 "설치 스크립트 미실행"은 0370이 더한다. 할 일의 글을 담는 칸(`HarnessAvailability`)은 전환이 더한다. `docs/IPC_CONTRACT.md`도 같은 변경에 넣는다
+- 계약: `app/src/shared/ipc.ts:827` `HarnessUnavailableReason` — 첨부 설계의 "설치 스크립트 미실행"은 0370이 `incomplete`로 더했다. 할 일의 글을 담는 칸(`HarnessAvailability`)은 전환이 더한다. `docs/IPC_CONTRACT.md`도 같은 변경에 넣는다
 - 검사·도구: `app/eslint.config.mjs` · `app/scripts/{harness-boundary,ui-thread-rules,check-test-budgets}.mjs` · `app/scripts/{execution-boundary,execution-lint,execution-rules,harness-boundary,git-boundary}.test.mjs` · `app/scripts/policy/` 시험 4개 · `app/scripts/smoke-opencode-{retention,startup}.mjs`(앞의 것은 0365 전부터 고장 — INDEX 후보)
 - 문서: `docs/TRD.md:111` · `docs/arch/backend/{overview,adapters,provider-runtime,security}.md` · `docs/arch/frontend/layers.md:109` · `docs/guides/closed-network-extensions.md:1055` · `docs/guides/release-operations.md`(릴리스 노트) · `docs/opencode-sdk-spec.md` · `docs/spec/opencode/` · `app/src/AGENTS.md` · `app/src/data/AGENTS.md:14`
 
