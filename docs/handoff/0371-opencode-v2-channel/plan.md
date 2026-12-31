@@ -896,8 +896,11 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 | D14 | 다시 이어진 직후에 온 백그라운드 결과가 `received`에 남아, 답변이 끝나도 앱의 지시문이 대화에 남는다(`session.ts:488 · 503`) | [verify 6](verify.md) · AC16 · D-206 | 고침(구현자) | 닫힘 — [verify 7](verify.md) |
 | N14 | r6이 바꾼 줄의 손 변이 5가 살아남는다 | [verify 6](verify.md) | 불필요 — 핵심 자리 밖이다 | 닫힘 |
 | N15 | 구현자 PC의 게이트가 533 s / 600 s다 | [verify 6](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
-| D15 | 다시 읽는 사이에 질문 하나가 끝난 직후 보낸 슬래시 명령이 앞 질문의 번호를 받아 끝나지 않는다(`session.ts:496 · 570 · 928`) | [verify 7](verify.md) · AC22 · AC16 | 고침(구현자) | 열림 |
-| D16 | 다시 읽는 사이에 온 백그라운드 결과가, 답변이 끝나면 화면에 나오지 않는다(`session.ts:928`) | [verify 7](verify.md) · AC21 · AC20 | 고침(구현자) | 열림 |
-| D17 | 다시 읽는 사이에 승인을 거부하면 기다리던 질문이 대기 목록에 남아 끝나지 않는다(`session.ts:492 · 585`) | [verify 7](verify.md) · AC11 · AC22 · §5 | 고침(구현자) | 열림 |
+| D15 | 다시 읽는 사이에 질문 하나가 끝난 직후 보낸 슬래시 명령이 앞 질문의 번호를 받아 끝나지 않는다(`session.ts:496 · 570 · 928`) | [verify 7](verify.md) · AC22 · AC16 | 고침(구현자) | 닫힘 — [verify 8](verify.md) |
+| D16 | 다시 읽는 사이에 온 백그라운드 결과가, 답변이 끝나면 화면에 나오지 않는다(`session.ts:928`) | [verify 7](verify.md) · AC21 · AC20 | 고침(구현자) | 닫힘 — [verify 8](verify.md) |
+| D17 | 다시 읽는 사이에 승인을 거부하면 기다리던 질문이 대기 목록에 남아 끝나지 않는다(`session.ts:492 · 585`) | [verify 7](verify.md) · AC11 · AC22 · §5 | 고침(구현자) | 닫힘 — [verify 8](verify.md) |
 | N16 | 구현자 PC의 게이트가 534 s / 600 s다 | [verify 7](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
 | N17 | 묶음을 넘기는 중에 멈추면 앞 입력은 빠지고 본 질문은 들어갔다가 멈춘 뒤, 묶음이 함께 돌아온다 | [verify 7](verify.md) · §10 | 불필요 — 창 밖의 설계 공백. INDEX 후보 표로 | 닫힘 |
+| D18 | 하위 작업의 결과가 대기 중일 때 답변을 멈추거나 거부하면 앱의 지시문이 대화에 남는다(`session.ts`의 `quiet` · `finish`) | [verify 8](verify.md) · AC16 · D-206 | 고침(구현자) | 열림 |
+| N18 | 멈춤을 섞은 무작위 시험 4/600이 돌려준 묶음의 질문에 답한다 | [verify 8](verify.md) · §10 · N17 | 불필요 — 선언 경계와 N17의 모양이다 | 닫힘 |
+| N19 | 구현자 PC의 게이트가 558 s / 600 s다 | [verify 8](verify.md) | 불필요 — 예산 안이다 | 닫힘 |
