@@ -229,7 +229,7 @@ describe('받는 이벤트', () => {
   it('다시 읽는 동안 온 이벤트는 읽은 것 뒤에 다루고, 읽어서 안 끝은 두 번 알리지 않는다', async () => {
     emit('session.step.started', { ...M, model: MODEL })
     server.disconnect()
-    const at = server.now() + 5
+    const at = server.now()
     const content = [{ type: 'text', text: '놓친 글' }]
     server
       .session(S)
@@ -1294,6 +1294,42 @@ describe('끊긴 뒤 다시 읽기', () => {
     server.job({ ...server.jobs[0], status: 'completed' })
     await pause(20)
     expect(server.session(S).entries.size).toBe(1)
+  })
+
+  it('이미 들어간 자동 결과의 enqueued는 다시 담지 않고, 슬래시 명령은 번호를 잇는다', async () => {
+    const cmd = await hand(
+      [{ content: [{ type: 'text', text: '/hey go' }], send: async () => undefined }],
+      'SESSION'
+    )
+    const at = server.now()
+    emit(
+      'session.inbox.enqueued',
+      { inboxID: 'cmd_1', item: { type: 'user', payload: { text: '/hey go' }, delivery: 'queue' } },
+      at
+    )
+    emit(
+      'session.inbox.enqueued',
+      {
+        inboxID: 'auto',
+        item: { type: 'synthetic', payload: { text: '<결과>' }, delivery: 'steer' }
+      },
+      at + 1
+    )
+    emit('session.inbox.delivered', { inboxID: 'auto' }, at + 2)
+    // 이미 들어간 auto의 enqueued가 같은 답변 중에 다시 도착해도 received에 남지 않아야 한다
+    emit(
+      'session.inbox.enqueued',
+      {
+        inboxID: 'auto',
+        item: { type: 'synthetic', payload: { text: '<결과>' }, delivery: 'steer' }
+      },
+      at + 3
+    )
+    emit('session.inbox.delivered', { inboxID: 'cmd_1' }, at + 4)
+    expect(await cmd.delivered).toEqual(['cmd_1'])
+    emit('session.execution.succeeded', {}, at + 5)
+    await until(() => server.session(S).entries.size === 0)
+    expect(server.session(S).entries.size).toBe(0)
   })
 })
 
@@ -2390,5 +2426,212 @@ describe('verify 5 회귀 (D10 · D11)', () => {
     await until(() => ended.mock.calls.length === 3 && server.session(S).inbox.length === 0)
     expect(seen).toEqual(['첫째', '뒤 <결과>', '앞'])
     await until(() => server.session(S).entries.size === 0)
+  })
+})
+
+describe('verify 6 회귀 (D12~D14)', () => {
+  const steer = (id: string, defaultResume = false): OpenCodeInput => ({
+    id,
+    content: [{ type: 'text', text: id }],
+    send: (signal, resume = defaultResume) =>
+      server.client.session.prompt(
+        { sessionID: S, id, text: id, delivery: 'steer', resume },
+        { signal }
+      )
+  })
+
+  it('D12: 묶음을 넘기는 중 재연결이 시작돼 뒤 입력이 늦게 들어가도 retry로 돌려주지 않고 한 번만 답한다', async () => {
+    const seen: string[] = []
+    server.reply = async (run) => {
+      seen.push(run.texts.join(' '))
+      run.text('답')
+    }
+    const holdFirst = Promise.withResolvers<void>()
+    const holdSecond = Promise.withResolvers<void>()
+    let firstHeld = false
+    let secondHeld = false
+    server.before = (name, input) => {
+      if (name === 'session.prompt' && input.id === '앞' && !firstHeld) {
+        firstHeld = true
+        return holdFirst.promise
+      }
+      if (name === 'session.prompt' && input.id === '뒤' && !secondHeld) {
+        secondHeld = true
+        return holdSecond.promise
+      }
+      return undefined
+    }
+    const handing = hand([steer('앞', false), steer('뒤', true)], 'SESSION')
+    await until(() => firstHeld)
+    server.disconnect()
+    server.reconnect()
+    await pause(10)
+    // beforeRecover가 앞.sent를 기다리는 사이에 앞을 풀어 뒤를 시작한다
+    holdFirst.resolve()
+    await until(() => secondHeld)
+    await pause(15)
+    holdSecond.resolve()
+    const { delivered } = await handing
+    expect(await delivered).toEqual(['앞', '뒤'])
+    await until(() => ended.mock.calls.length === 1 && server.session(S).entries.size === 0)
+    expect(seen).toEqual(['앞 뒤'])
+  })
+
+  it('D12: 앞 질문 재연결 대기 중 새 질문을 넘겨도 retry로 돌려주지 않는다', async () => {
+    const holdFirst = Promise.withResolvers<void>()
+    const holdSecond = Promise.withResolvers<void>()
+    let firstHeld = false
+    let secondHeld = false
+    server.before = (name, input) => {
+      if (name === 'session.prompt' && input.id === '첫째' && !firstHeld) {
+        firstHeld = true
+        return holdFirst.promise
+      }
+      if (name === 'session.prompt' && input.id === '둘째' && !secondHeld) {
+        secondHeld = true
+        return holdSecond.promise
+      }
+      return undefined
+    }
+    const first = hand([prompt('첫째')], 'SESSION')
+    await until(() => firstHeld)
+    server.disconnect()
+    server.reconnect()
+    await pause(10)
+    const second = hand([prompt('둘째')], 'SESSION')
+    await until(() => secondHeld)
+    holdFirst.resolve()
+    await pause(15)
+    holdSecond.resolve()
+    const [r1, r2] = await Promise.all([first, second])
+    expect(await Promise.all([r1.delivered, r2.delivered])).toEqual([['첫째'], ['둘째']])
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D13: 다시 읽는 사이에 답변 하나가 시작해 끝나면 중복 표시 없이 한 번만 끝난다', async () => {
+    const holdList = Promise.withResolvers<void>()
+    let held = false
+    server.before = (name) => {
+      if (name === 'message.list' && !held) {
+        held = true
+        return holdList.promise
+      }
+      return undefined
+    }
+    server.reply = (run) => {
+      run.text('한번만')
+    }
+    server.disconnect()
+    server.reconnect()
+    await until(() => held)
+    server.synthetic(S, '<결과>')
+    await until(() => !server.session(S).running && server.session(S).messages.length >= 2)
+    // 다시 읽기 전에 끝난 답변의 이벤트가 큐에 남은 상태를 재현한다
+    const msg = server.session(S).messages.find((m) => m.type === 'assistant')!
+    const idle = server.session(S).messages.find((m) => m.type === 'idle')!
+    const at = (idle.time as { created: number }).created
+    emit('session.execution.started', {}, at - 1)
+    emit('session.step.started', { assistantMessageID: msg.id, model: MODEL }, at - 1)
+    emit('session.step.streamed', { assistantMessageID: msg.id, delta: '한번만' }, at - 1)
+    emit('session.execution.succeeded', {}, at)
+    holdList.resolve()
+    await until(() => ended.mock.calls.length === 1)
+    await pause(20)
+    expect(ended).toHaveBeenCalledOnce()
+    expect(log().filter((line) => line === 'ended end_turn')).toHaveLength(1)
+    expect(log().filter((line) => line === 'text 한번만')).toHaveLength(1)
+    expect(log().at(-1)).toBe('ended end_turn')
+    await until(() => server.session(S).entries.size === 0)
+  })
+
+  it('D14: 다시 읽기가 이미 들인 백그라운드 결과의 enqueued가 뒤늦게 와도 답변 뒤 지시문이 남지 않는다', async () => {
+    const holdTurn = Promise.withResolvers<void>()
+    const holdList = Promise.withResolvers<void>()
+    let held = false
+    server.before = (name) => {
+      if (name === 'message.list' && !held) {
+        held = true
+        return holdList.promise
+      }
+      return undefined
+    }
+    server.reply = async (run) => {
+      if (run.texts.join(' ').includes('<결과>')) await run.until(holdTurn.promise)
+      run.text('답')
+    }
+    // 지시문을 먼저 두기 위해 첫 질문 완료 없이 바로 진행하거나 먼저 한 턴 돌린다
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    await until(() => server.session(S).entries.size === 0)
+    server.disconnect()
+    server.reconnect()
+    await until(() => held)
+    server.synthetic(S, '<결과>')
+    await until(() => server.session(S).messages.some((m) => m.type === 'synthetic'))
+    const auto = server.session(S).messages.find((m) => m.type === 'synthetic')!
+    const created = (auto.time as { created: number }).created
+    holdList.resolve()
+    await until(() => called('session.active').length >= 1)
+    // 이미 들인 결과의 enqueued/delivered 이벤트가 뒤늦게 도착한다
+    emit(
+      'session.inbox.enqueued',
+      {
+        inboxID: auto.id,
+        item: { type: 'synthetic', payload: { text: '<결과>' }, delivery: 'steer' }
+      },
+      created
+    )
+    emit('session.inbox.delivered', { inboxID: auto.id }, created)
+    holdTurn.resolve()
+    await until(() => !server.session(S).running)
+    await (
+      await hand([prompt('다음')], 'SESSION')
+    ).delivered
+    await until(() => !server.session(S).running && server.session(S).entries.size === 0)
+    expect(server.session(S).entries.size).toBe(0)
+  })
+
+  it('D14: 다시 읽기 중 이미 끝난 백그라운드 결과의 enqueued만 늦게 와도 지시문이 남지 않는다', async () => {
+    const holdList = Promise.withResolvers<void>()
+    let held = false
+    server.before = (name) => {
+      if (name === 'message.list' && !held) {
+        held = true
+        return holdList.promise
+      }
+      return undefined
+    }
+    server.reply = (run) => {
+      run.text('답')
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    await until(() => server.session(S).entries.size === 0)
+    server.disconnect()
+    server.reconnect()
+    await until(() => held)
+    server.synthetic(S, '<결과>')
+    await until(
+      () =>
+        !server.session(S).running && server.session(S).messages.some((m) => m.type === 'synthetic')
+    )
+    const auto = server.session(S).messages.find((m) => m.type === 'synthetic')!
+    const created = (auto.time as { created: number }).created
+    emit(
+      'session.inbox.enqueued',
+      {
+        inboxID: auto.id,
+        item: { type: 'synthetic', payload: { text: '<결과>' }, delivery: 'steer' }
+      },
+      created
+    )
+    holdList.resolve()
+    await (
+      await hand([prompt('다음')], 'SESSION')
+    ).delivered
+    await until(() => !server.session(S).running && server.session(S).entries.size === 0)
+    expect(server.session(S).entries.size).toBe(0)
   })
 })

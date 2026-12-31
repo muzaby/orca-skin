@@ -417,6 +417,7 @@ export class OpenCodeSession {
     const track = id === this.root.sessionID ? this.root : this.children.get(id!)
     // 다른 대화의 것이다
     if (!track) return
+    if ('created' in event && event.created <= track.since && this.stale(event)) return
     switch (event.type) {
       case 'permission.asked':
         return this.approvals.permission(event.data)
@@ -485,7 +486,7 @@ export class OpenCodeSession {
   }
 
   private enqueued(id: string, item: InboxItem): void {
-    if (item.type === 'synthetic') this.received.set(id, item.payload)
+    if (item.type === 'synthetic' && !this.delivered.has(id)) this.received.set(id, item.payload)
     else if (item.type === 'user') this.claim(id)
     const input = this.find(id)
     if (input) input.waiting = true
@@ -896,8 +897,9 @@ export class OpenCodeSession {
   private async beforeRecover(): Promise<Handed[]> {
     await this.resending
     this.syncing = true
-    await Promise.allSettled([...this.handed].map(({ sent }) => sent))
-    return [...this.handed].filter((input) => !this.ready.has(input))
+    const handed = [...this.handed].filter((input) => !this.ready.has(input))
+    await Promise.allSettled(handed.map(({ sent }) => sent))
+    return handed
   }
 
   private async reconcile(handed: Handed[], inbox: { id: string }[]): Promise<void> {
@@ -911,12 +913,24 @@ export class OpenCodeSession {
   }
 
   private missing(input: Handed): void {
-    if (this.ready.has(input)) return
     if (!input.moving) return this.giveBack(input)
     this.dropCancel(input.moving)
     input.moving = undefined
     input.waiting = false
     this.ready.add(input)
+  }
+
+  private stale(event: OpenCodeEvent): boolean {
+    if (event.type === 'session.inbox.delivered') {
+      this.received.delete(event.data.inboxID)
+      return true
+    }
+    if (event.type === 'session.inbox.enqueued') return event.data.item.type === 'synthetic'
+    if (event.type === 'session.inbox.cancelled') return false
+    return (
+      event.type === 'session.execution.started' ||
+      (event.type.startsWith('session.') && !event.type.startsWith('session.execution.'))
+    )
   }
 
   private dropCancel(id: string): void {

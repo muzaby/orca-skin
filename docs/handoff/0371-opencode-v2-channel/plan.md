@@ -833,6 +833,20 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 - CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/channel.ts src/agent/adapters/opencode/v2/session.test.ts src/agent/adapters/opencode/v2/channel.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r6 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r7)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 6의 D12 · D13 · D14와 N14 권고를 불변식 단위로 고쳤다. 보호 시험 사본 16개와 `gate.json`은 바꾸지 않았다.<br>- D12([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `beforeRecover()`가 `await this.resending` 뒤 `this.syncing = true`를 세운 즉시 `handed`를 스냅샷하고(`!this.ready.has(input)`), **그 스냅샷의** `sent`만 기다린 뒤 돌려준다. 기다리는 사이 `hand()`가 새로 넣은 뒤 입력이나 새 질문은 `recover()` 대조 대상에서 빠져, 요청이 대기 목록 조회보다 늦어도 `retry`로 잘못 돌려주지 않는다. N14 권고에 따라 `missing()`의 중복 `if (this.ready.has(input)) return`을 제거했다.<br>- D13([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `handle()`에서 `'created' in event && event.created <= track.since && this.stale(event)`로 다시 읽기가 이미 끝까지 다룬 답변의 이벤트(`session.execution.started` · `session.inbox.delivered` · `session.step.*` · `session.tool.*` · `session.compaction.*` · `session.retry.scheduled`)를 버린다. 끝 이벤트(`session.execution.{succeeded,failed,interrupted}`)는 기존처럼 `finish()`의 `end.at <= track.since` 단일 가드가 처리하도록 남겨 `TM-session.ts:547-if1@verify6`를 유지했다.<br>- D14([`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts)): `enqueued()`에서 이미 `this.delivered.has(id)`인 자동 결과는 `this.received`에 다시 넣지 않고, `stale()`이 `created <= track.since`인 `session.inbox.enqueued`의 `synthetic`과 `session.inbox.delivered`(삭제 병행)를 버려 다시 읽기 전후의 중복·완료된 자동 결과가 `received`에 남아 지시문이 남는 경로를 닫았다.<br>- UT([`session.test.ts`](../../../app/src/agent/adapters/opencode/v2/session.test.ts) +6 → 117케이스): 묶음 넘기는 중 재연결(D12) · 앞 질문 재연결 대기 중 새 질문(D12) · 다시 읽기 중 시작해 끝난 답변의 중복 재생 차단(D13) · 다시 읽기가 들인 자동 결과의 늦은 `enqueued`/`delivered` 뒤 지시문 제거(D14) · 이미 끝난 자동 결과의 `enqueued`만 늦게 온 경우 지시문 제거(D14) · `끊긴 뒤 다시 읽기` 내 이미 들어간 자동 결과와 슬래시 명령 번호 잇기(`C8` `489-if2/and3/and4` red). 기존 `session.test.ts:232`의 앞 답변 끝 시각(`server.now() + 5`)을 `server.now()`로 정정했다. |
+| 게이트 결과 | [`evidence/gate/r7.md`](evidence/gate/r7.md) — **PASS** · 534 s / 600 s · 보호 시험 16/16 동일 · pair 11/11 통과(VP-06 70 · VP-07 117 · VP-08 71 · VP-09 83 · VP-10 64 · VP-03 8 · VP-04 1 · VP-05 fail 0 · VP-02 27 · VP-11 92 passed/1 skipped · VP-01 71) · 변이 154개(red 154 · green 0 · SKIP 0) · 찾은 것 없음.<br>첫 실행에서 `stale()`이 `session.execution.{succeeded,failed,interrupted}`를 가로채 `TM-session.ts:547-if1@verify6`이 살아남고 `C8` oracle 밖의 D14 UT 때문에 `TM-session.ts:489-{if2,and3,and4}`가 살아남았다. `stale()`에서 비-started `session.execution.*`를 제외하고 `끊긴 뒤 다시 읽기`에 시험을 더해 154/154 red · SKIP 0으로 닫았다. |
+| 설계 대비 차이 | 해당 없음 — AC16 · AC21 · AC22 · D-206 · §5 계약을 그대로 지켰고, 등록 변이 문자열과 핵심 자리 18곳도 모두 유지했다. |
+| Product/UX 파생 검토 | 묶음·새 질문을 넘기는 중 재연결이 겹쳐도 돌려준 질문에 서버가 동시에 답하지 않으며, 다시 읽기가 끝낸 답변이 중복 출력되거나 끝나지 않는 현상과 백그라운드 결과 겹침 뒤 지시문이 남는 현상이 사라졌다. 앱 미연결(D-101)이라 기존 화면 변경은 없다. |
+| 발견 | `V2EventServerConnected`에 `created` 속성이 없어 `handle()`에서 `'created' in event`로 좁혔다. |
+
+- 테스트 파일 규칙: 변경 테스트 1파일(`session.test.ts`) — `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled), 지연 리터럴 없음. 보호 사본 16/16 원본 동일.
+- CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/session.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r7 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈
