@@ -565,7 +565,7 @@ CLI ─→ mcpServerStatus {name, status, source} ─→ judge ─→ excludedMc
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 12/12 · pair 7/7 · red 111 · green 0 · SKIP 0. 경과 169초다.
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 288초. 보호 12/12 · pair 7/7 · red 111 · green 0 · SKIP 0([실행 52862507287](https://github.com/muzaby/orca-skin/actions/runs/52862507287)). 같은 실행에서 실제 CLI 시험 44건과 에이전트 쪽 시험 3,961건도 통과했다.
-- `26bacca0` 위에서 다시 돌렸다(2026-12-31) — PASS, 166초. 보호 12/12 · pair 7/7 · red 111 · green 0 · SKIP 0.
+- `26bacca0` 위에서 다시 돌렸다(2026-12-31) — PASS, 166초. 보호 12/12 · pair 7/7 · red 111 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 273초([실행 52956563217](https://github.com/muzaby/orca-skin/actions/runs/52956563217)).
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 355초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간(T1 68초 · T2 80초 · T3 39초)의 2.1배보다 넉넉히 잡았다.
 - 실행 조건: root로 도는 컨테이너에서는 `unshare -U node …gate.mjs 0376 …`으로 돌린다. `claude-input.cli.integration.test.ts`(0333)가 권한 모드를 정해 CLI를 띄우고, 그때 앱이 함께 넘기는 값을 CLI가 root에서 거절한다. Windows와 보통 계정에서는 그대로 돈다.

@@ -591,7 +591,7 @@ ADR-009는 고치지 않는다. 원본이 지워진 대화를 잇는 규칙은 �
 
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 131초(표의 합 129초 + oracle의 기준 실행 5번 5.6초는 T1에 넣었다).
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 237초. 보호 40/40 · pair 6/6 · red 19 · green 0 · SKIP 0([실행 52905630337](https://github.com/muzaby/orca-skin/actions/runs/52905630337)). 같은 실행에서 실제 CLI 시험 215건과 앱 전체 시험 15,409건도 통과했고, 두 호스트를 빌드해 띄웠다.
-- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 113초. 보호 40/40 · pair 6/6 · red 19 · green 0 · SKIP 0.
+- 0371의 실제 구현(`26bacca0`) 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 113초. 보호 40/40 · pair 6/6 · red 19 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 234초([실행 52956563210](https://github.com/muzaby/orca-skin/actions/runs/52956563210)).
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04 ~ 2.1배였다(0371 §19). 2.1배여도 약 275초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간의 2.1배보다 넉넉하게 잡았다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 두고 `node scripts/ensure-sqlite-abi.mjs node`를 돌린다.
