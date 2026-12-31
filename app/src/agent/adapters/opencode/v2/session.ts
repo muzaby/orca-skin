@@ -128,6 +128,8 @@ export class OpenCodeSession {
   private resending?: Promise<void>
   /** 서버가 스스로 넣었고 아직 답변에 들어가지 않은 입력 */
   private readonly received = new Map<string, Synthetic>()
+  /** 멈춤 전에 도착해 다음 질문 전까지 서버가 답하지 않는 결과 */
+  private readonly paused = new Set<string>()
   /** 지금 답변에 들어간 입력과 요약(시작한 때). 다시 읽으면 또 나온다. */
   private readonly delivered = new Set<string | number>()
   /** 하는 중인 요약을 시작한 때. 끝났다는 이벤트에는 메시지 번호가 없다. */
@@ -490,6 +492,7 @@ export class OpenCodeSession {
     else if (item.type === 'user') this.claim(id)
     const input = this.find(id)
     if (input) this.markWaiting(input, created)
+    else if (item.type === 'synthetic') this.pauseStale(id, created)
   }
 
   /** 앱이 만든 ID가 아니면 방금 넘긴 슬래시 명령이다. */
@@ -504,6 +507,7 @@ export class OpenCodeSession {
     if (this.delivered.has(id)) return
     this.delivered.add(id)
     this.received.delete(id)
+    this.paused.delete(id)
     const input = this.find(id)
     if (input) {
       this.handed.delete(input)
@@ -565,6 +569,7 @@ export class OpenCodeSession {
     // 멈춘 답변이 기다리던 승인 요청은 서버가 알리지 않고 버린다
     this.approvals.sync(track.sessionID, [], [])
     if (track === this.root) {
+      if (end.outcome === 'interrupted') for (const id of this.received.keys()) this.paused.add(id)
       this.leftover(end)
       if (this.answering) this.conclude(answer, end)
       this.lastOutcome = end.outcome
@@ -749,7 +754,8 @@ export class OpenCodeSession {
 
   /** 도는 답변도 이어질 답변도 없다. */
   private get quiet(): boolean {
-    const waiting = this.handed.size || this.received.size || this.background.active
+    const received = [...this.received.keys()].some((id) => !this.paused.has(id))
+    const waiting = this.handed.size || received || this.background.active
     return !waiting && !this.tracks().some((track) => track.running)
   }
 
@@ -853,6 +859,7 @@ export class OpenCodeSession {
 
   private cancelInput(id: string): void {
     const had = this.received.delete(id)
+    this.paused.delete(id)
     // 재전송 중 빼기 알림은 번호가 바뀐 뒤 늦게 와도 한 번 넘긴다
     if (this.unmarkMoving(id)) return
     const input = this.find(id)
@@ -912,6 +919,18 @@ export class OpenCodeSession {
       this.resend(input)
   }
 
+  private pauseStale(id: string, created?: number): void {
+    if (
+      this.received.has(id) &&
+      created !== undefined &&
+      created <= this.root.since &&
+      this.lastOutcome === 'interrupted'
+    ) {
+      this.paused.add(id)
+      this.tidy()
+    }
+  }
+
   private async beforeRecover(): Promise<Handed[]> {
     await this.resending
     this.syncing = true
@@ -941,6 +960,7 @@ export class OpenCodeSession {
   private stale(event: OpenCodeEvent): boolean {
     if (event.type === 'session.inbox.delivered') {
       this.received.delete(event.data.inboxID)
+      this.paused.delete(event.data.inboxID)
       return true
     }
     if (event.type === 'session.inbox.enqueued' || event.type === 'session.inbox.cancelled')

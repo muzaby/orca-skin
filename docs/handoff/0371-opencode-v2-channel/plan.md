@@ -861,6 +861,20 @@ git apply docs/handoff/0371-opencode-v2-channel/prototype.patch   # 0370의 참�
 - CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/session.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
 - 대상 커밋: `(r8 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r9)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 8의 D18을 불변식("`interrupted`로 끝난 시점 이전에 대기 중이던 자동 결과는 다음 질문이 들어갈 때까지 서버가 답하지 않으므로 `quiet` 판정에서 이어질 답변으로 세지 않고, 내용은 다음 질문과 함께 보이도록 `received`에 남긴다")으로 고쳤다. 보호 시험 사본 16개와 `gate.json`은 바꾸지 않았다.<br>- [`session.ts`](../../../app/src/agent/adapters/opencode/v2/session.ts): `paused` 집합을 두고, 루트 답변이 `interrupted`로 끝날 때(`finish()`) 현재 `received`에 있는 번호를 `paused`에 넣으며, `quiet`는 `paused`에 없는 `received`만 이어질 답변으로 센다. 형제 경로인 허용 규칙 중단(`recheck()` → `settle(true)` · `interrupted`)과 다시 읽기 뒤 늦게 도착한 지나간 `enqueued`(`created <= this.root.since && this.lastOutcome === 'interrupted'`)도 `markWaiting()`과 대칭인 `pauseStale()` 헬퍼로 `paused`에 넣고 `tidy()`를 호출한다. `recover()`의 `this.received.clear()`는 `paused`를 유지해 멈춤 뒤 다시 읽어도 지시문을 다시 붙들지 않는다. 결과 전달(`enter()` · `stale()`의 `delivered`)·취소(`cancelInput()`)에서 `paused`에서도 지워 상태를 정리한다.<br>- [`session.test.ts`](../../../app/src/agent/adapters/opencode/v2/session.test.ts) (+5 → 126케이스): 대기 중인 결과 상태에서 멈춤(D18 · 다음 질문과 함께 표시), 승인 거부(D18 · `describe('답변의 끝')`에 배치해 C10 `TM-session.ts:572-if1` 잠금), 허용 규칙 풀림 중단(지시문 해제 + 대기 목록 비움), 다시 읽기가 멈춤을 먼저 안 뒤 늦게 온 `enqueued`, 멈춤 뒤 다시 읽기. |
+| 게이트 결과 | [`evidence/gate/r9.md`](evidence/gate/r9.md) — **PASS** · 535 s / 600 s · 보호 시험 16/16 동일 · pair 11/11 통과(VP-06 70 · VP-07 126 · VP-08 71 · VP-09 83 · VP-10 64 · VP-03 8 · VP-04 1 · VP-05 fail 0 · VP-02 27 · VP-11 92 passed/1 skipped · VP-01 71) · 변이 156개(red 153 · green 0 · SKIP 3 — `quiet` 원문 변경으로 인한 `TM-session.ts:737-or1~3@verify8`) · 찾은 것 없음. |
+| 설계 대비 차이 | 해당 없음 — AC16 · D-206 · §5 계약을 그대로 지켰고, 등록 변이 문자열과 핵심 자리 18곳도 모두 유지했다. |
+| Product/UX 파생 검토 | 하위 작업·백그라운드 결과가 대기 중일 때 멈추거나 승인을 거부해도 앱의 지시문이 대화에 남지 않아 터미널에서 이어 쓸 때 영향을 주지 않는다. 대기 중인 결과 내용은 `received`에 보존되어 다음 질문과 함께 화면에 보인다(D16 유지). 앱 미연결(D-101)이라 기존 화면 변경은 없다. |
+| 발견 | 해당 없음 — `TM-session.ts:737-or1~3@verify8` 3건은 `quiet`에서 `this.received.size`를 `paused` 제외 판정으로 바꾼 것에 따른 예상 SKIP이다. |
+
+- 테스트 파일 규칙: 변경 테스트 1파일(`session.test.ts`) — `check-test-budgets.mjs` OK(18 real-git suites ok · all budget sites scaled), 지연 리터럴 없음. 보호 사본 16/16 원본 동일.
+- CI: 로컬 확인 — `npm run typecheck`(node · web · test 통과) · `npx eslint src/agent/adapters/opencode/v2/session.ts src/agent/adapters/opencode/v2/session.test.ts`(0 errors · 0 warnings) · `check-test-budgets.mjs` OK · `check-product-naming.mjs` OK(3340파일 · 허용 7항목) · `check-ui-thread.mjs` OK · `check-doc-inventory.mjs --check` ok · `check-migrations-appendonly.mjs` ok. `ci.yml` · `opencode-2x-windows.yml` · `handoff.yml`은 push 뒤 GitHub Actions에서 확인한다.
+- 대상 커밋: `(r9 구현 — 좌표는 INDEX)`
+
 ---
 
 ## [검증자 기입] 파생 이슈

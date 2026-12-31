@@ -695,6 +695,26 @@ describe('답변의 끝', () => {
     expect(JSON.stringify(outputs)).toContain('429')
     expect(JSON.stringify(outputs)).not.toContain('secret')
   })
+
+  it('D18: 결과가 대기 중일 때 승인을 거부하면 앱의 설정을 빼고 다음 질문과 함께 보여 준다', async () => {
+    const { entries } = server.session(S)
+    await hand([accepted('첫째')], 'SESSION')
+    deliver('첫째')
+    const at = server.now()
+    emit('session.execution.started', {}, at)
+    emit('session.step.started', { ...M, model: MODEL }, at + 1)
+    enqueue('auto_reject', 'synthetic')
+    expect(entries.size).toBe(1)
+    emit('session.execution.interrupted', { reason: 'user' }, at + 2)
+    await until(() => !entries.size)
+    expect(called('instructions.remove')).toHaveLength(1)
+
+    emit('session.execution.started', {}, at + 3)
+    deliver('auto_reject')
+    emit('session.execution.succeeded', {}, at + 4)
+    await until(() => log().includes('inserted auto_reject'))
+    expect(log()).toContain('inserted auto_reject')
+  })
 })
 
 describe('서버가 스스로 넣은 입력', () => {
@@ -2768,5 +2788,124 @@ describe('verify 7 회귀 (D15~D17)', () => {
     enqueue('cmd_new')
     deliver('cmd_new')
     expect(await cmd.delivered).toEqual(['cmd_new'])
+  })
+})
+
+describe('대기 중인 결과 정리', () => {
+  it('D18: 결과가 대기 중일 때 멈추면 앱의 설정을 빼고 다음 질문과 함께 보여 준다', async () => {
+    const { entries } = server.session(S)
+    server.reply = async (run) => {
+      enqueue('auto_stop', 'synthetic')
+      await run.until(new Promise(() => undefined))
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    await until(() => entries.size === 1)
+    await session.stop()
+    await until(() => !entries.size)
+    expect(called('instructions.remove')).toHaveLength(1)
+
+    server.reply = () => {
+      deliver('auto_stop')
+      emit('session.execution.succeeded')
+    }
+    await (
+      await hand([prompt('둘째')], 'SESSION')
+    ).delivered
+    await until(() => log().includes('inserted auto_stop'))
+    await until(() => !entries.size)
+    expect(log()).toContain('inserted auto_stop')
+  })
+
+  it('D18: 결과가 대기 중일 때 허용 규칙이 풀려 멈추면 앱의 설정을 빼고 대기 목록을 비운다', async () => {
+    const { entries, inbox } = server.session(S)
+    const at = server.now()
+    server.reply = async (run) => {
+      emit('session.execution.started', {}, at)
+      emit('session.step.started', { ...M, model: MODEL }, at + 1)
+      enqueue('auto_policy', 'synthetic')
+      inbox.push({
+        id: 'auto_policy',
+        type: 'synthetic',
+        payload: { text: '<결과>' },
+        delivery: 'queue'
+      })
+      await run.until(new Promise(() => undefined))
+    }
+    await (
+      await hand([prompt('첫째')], 'SESSION')
+    ).delivered
+    await until(() => entries.size === 1)
+    check.mockRejectedValueOnce(new Error('허용 규칙이 풀렸다'))
+    listen({ type: 'config.updated', data: {} })
+    await until(() => !entries.size && inbox.length === 0)
+    expect(called('instructions.remove')).toHaveLength(1)
+    expect(inbox).toEqual([])
+  })
+
+  it('D18: 다시 읽기가 멈춤을 먼저 안 뒤 큐에서 온 결과의 알림은 앱의 설정을 붙들지 않는다', async () => {
+    const { entries } = server.session(S)
+    const holdList = Promise.withResolvers<void>()
+    let held = false
+    server.before = (name) => {
+      if (name === 'message.list' && !held) {
+        held = true
+        return holdList.promise
+      }
+      return undefined
+    }
+    const at = server.now()
+    server.session(S).messages.push({
+      id: 'idle_stop',
+      type: 'idle',
+      outcome: 'interrupted',
+      time: { created: at + 5 }
+    })
+    await hand([accepted('첫째')], 'SESSION')
+    deliver('첫째')
+    emit('session.execution.started', {}, at)
+    emit('session.step.started', { ...M, model: MODEL }, at + 1)
+    server.reconnect()
+    await until(() => held)
+    emit(
+      'session.inbox.enqueued',
+      {
+        inboxID: 'auto_late',
+        item: { type: 'synthetic', payload: { text: '<결과>' }, delivery: 'queue' }
+      },
+      at + 4
+    )
+    holdList.resolve()
+    await until(() => !entries.size)
+    expect(called('instructions.remove')).toHaveLength(1)
+  })
+
+  it('D18: 결과가 대기 중일 때 멈춘 뒤 다시 읽어도 앱의 설정을 붙들지 않는다', async () => {
+    const { entries, inbox } = server.session(S)
+    const at = server.now()
+    await hand([accepted('첫째')], 'SESSION')
+    deliver('첫째')
+    emit('session.execution.started', {}, at)
+    emit('session.step.started', { ...M, model: MODEL }, at + 1)
+    inbox.push({
+      id: 'auto_keep',
+      type: 'synthetic',
+      payload: { text: '<결과>' },
+      delivery: 'queue'
+    })
+    emit(
+      'session.inbox.enqueued',
+      {
+        inboxID: 'auto_keep',
+        item: { type: 'synthetic', payload: { text: '<결과>' }, delivery: 'queue' }
+      },
+      at + 2
+    )
+    emit('session.execution.interrupted', { reason: 'user' }, at + 3)
+    await until(() => !entries.size)
+    server.reconnect()
+    await pause(30)
+    expect(entries.size).toBe(0)
   })
 })
