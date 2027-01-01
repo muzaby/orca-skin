@@ -101,6 +101,18 @@
       "target": "app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts"
     },
     {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/waiting.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/waiting.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/virtual-clock.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/opencode-v2-waiting.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts"
+    },
+    {
       "source": "docs/handoff/0371-opencode-v2-channel/tests/conversation.testfixture.ts",
       "target": "app/src/agent/adapters/opencode/v2/conversation.testfixture.ts"
     },
@@ -216,11 +228,14 @@
         "src/agent/adapters/opencode/v2/channel.contract.test.ts",
         "src/agent/adapters/opencode/v2/instructions.contract.test.ts",
         "src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
+        "src/agent/adapters/opencode/v2/waiting.contract.test.ts",
+        "src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts",
         "src/agent/adapters/opencode/v2/conversation.testfixture.ts",
         "src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
         "src/agent/adapters/opencode/v2/mcp.testfixture.ts",
         "src/agent/adapters/opencode/v2/history.contract.test.ts",
         "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
+        "src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts",
         "src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts",
         "src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts",
         "src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
@@ -410,7 +425,7 @@
     {
       "id": "C19",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "384-384",
+      "lines": "396-396",
       "cite": "AC11 \"끝나면 카드에 그 명령의 마지막 출력까지 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 사이에\"",
       "task": "T2"
@@ -418,7 +433,7 @@
     {
       "id": "C20",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "485-485",
+      "lines": "497-497",
       "cite": "AC12 \"하위 작업이 답하는 모델의 이름이 패널에 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"고른 모델만\"",
       "task": "T2"

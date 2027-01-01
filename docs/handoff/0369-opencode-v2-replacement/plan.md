@@ -76,7 +76,7 @@
 - 변경된 기존 결정: §16 표.
 - 언급되지 않았지만 유지되는 결정: 0262 D-005·D-017·D-027·D-044 · 0289 D17·D19·D24 · 0282 D-001·D-017·D-030 · 0250 D-001 · 0293 D-013(자동 수락 기본 켬) · 0337 D-003 · ADR-009.
 - 사용자 턴 10은 새 결정이 아니다. 하위 plan 여섯(0372 ~ 0377)을 모두 만들었고, 거기서 정한 것은 각 plan의 §3에 있다(D-301 ~ D-809).
-- 사용자 턴 11도 새 결정이 아니다. 0371에 남은 고침을 0378로 만들었고, 거기서 정한 것은 그 plan의 §3에 있다(D-901 ~ D-907).
+- 사용자 턴 11도 새 결정이 아니다. 0371에 남은 고침을 0378로 만들었고, 거기서 정한 것은 그 plan의 §3에 있다(D-901 ~ D-917). D-908부터는 verify 2가 설계로 되돌린 뒤의 정정(ΔV2)이 더했다.
 - **OPEN 결정**: 0건. 하위 plan으로 미뤘던 물음 둘은 **지금 결정을 지키는 쪽**으로 닫았다. 바꾸려면 사용자 결정과 그 handoff의 ΔV가 필요하다.
   - 백그라운드 명령에는 멈춤을 두지 않는다(0263 D-03 유지 — [0374](../0374-opencode-v2-screen/plan.md) §3).
   - 코드 실행의 요청도 자동 수락을 따른다(0293 D-013 유지 — [0375](../0375-opencode-v2-code/plan.md) D-610).
@@ -417,7 +417,7 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 |---|---|---|---|---|
 | 1 | [0370 서버](../0370-opencode-v2-server/plan.md) | 0368 | `cli.ts` · `server-profile.ts` · `client.ts` · `server.ts` · `event-hub.ts` · `text-feed.ts` · `folders.ts` | 없음 |
 | 2 | [0371 채널과 권한](../0371-opencode-v2-channel/plan.md)(V1 + ΔV1) — 구현했고 CLOSED로 끝났다 | 0369 | `adapter.ts` · `channel.ts` · `session.ts` · `events.ts` · `tools.ts` · `background.ts` · `approval.ts` · `mcp-exclusion.ts` · `policy.ts` · `choice.ts` · `errors.ts` · `wait-phase.ts` · `descriptor.ts` | 0370 |
-| 3 | [0378 지시문](../0378-opencode-v2-instructions/plan.md) — 0371에 남은 고침(D19) | 없음 | 없음 — `session.ts` · `server.ts` · `channel.ts`를 고친다 | 없음 |
+| 3 | [0378 지시문](../0378-opencode-v2-instructions/plan.md) — 0371에 남은 고침(D19) | 없음 | 없음 — `session.ts` · `server.ts` · `channel.ts` · `client.ts` · `approval.ts`를 고친다 | 없음 |
 | 4 | [0372 목록과 MCP](../0372-opencode-v2-catalog/plan.md) | 0370 | `catalog.ts` · `configured-resources.ts` · `engine.ts` · `index.ts` · `managed-mcp.ts` · `mcp.ts` | 0378 |
 | 5 | [0373 이력과 저장소](../0373-opencode-v2-history/plan.md) | 0371 | `history.ts` | 0372 |
 | 6 | [0374 화면](../0374-opencode-v2-screen/plan.md) | 0372 | 없음 — renderer의 도구 카드 · 하위 작업의 멈춤 버튼 | 0373 |
@@ -425,8 +425,8 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 | 8 | [0377 전환](../0377-opencode-v2-switch/plan.md) — 끝나면 배포 조건(§6)을 확인하고 배포한다 | 0373 | 없음 — 조립점 교체 · `v1/` 삭제 · 공용 파일 셋의 자리 · 문서 · 릴리스 노트 | 0375 |
 | 언제든 | [0376 Claude MCP 대기](../0376-claude-mcp-wait/plan.md) | 0376 | 없음 — `adapters/claude/`(§6) | 없음 |
 
-- **0371은 verify 9회 상한으로 끝났고, 거기 남은 고침(D19)은 0378이 맡는다.** 질문을 넘길 준비를 하는 몇 ms 사이에 앞 답변이나 백그라운드 명령이 끝나면, 그 질문에 앱의 지시문이 빠진다. 같은 원인의 다른 자리와, 조사하다 찾은 비정상 종료의 결함 둘도 0378이 함께 고친다.
-- 0372 ~ 0375와 0377의 참조 구현은 0378의 것 위에 놓인다. 0372 · 0373 · 0374의 패치를 새로 뽑고 게이트를 다시 돌렸다(§19). 0376의 것은 어느 자리에 넣어도 뒤의 패치가 그대로 붙는다.
+- **0371은 verify 9회 상한으로 끝났고, 거기 남은 고침(D19)은 0378이 맡는다.** 질문을 넘길 준비를 하는 몇 ms 사이에 앞 답변이나 백그라운드 명령이 끝나면, 그 질문에 앱의 지시문이 빠진다. 같은 원인의 다른 자리와, 조사하다 찾은 비정상 종료의 결함 둘도 0378이 함께 고친다. 서버가 답하지 않거나 늦거나 일이 겹칠 때의 규칙도 거기서 정한다(ΔV2).
+- 0372 ~ 0375와 0377의 참조 구현은 0378의 것 위에 놓인다. ΔV2 뒤에 0372 · 0375의 패치를 맞추고 게이트를 모두 다시 돌렸다(§19). 0376의 것은 어느 자리에 넣어도 뒤의 패치가 그대로 붙는다.
 - 0372부터의 이름이 첨부 설계의 번호와 겹친다. 이 저장소의 문서에서 번호는 왼쪽 칸의 것이다.
 - 하위 handoff마다 참조 구현(`prototype.patch`)이 있다. 규범은 그 plan과 보호 시험이고, 패치는 그것을 지키는 한 벌이다.
 

@@ -44,7 +44,7 @@ index 476aa77..0ee2c5e 100644
    'server',
 @@ -1148,6 +1154,28 @@ export const ALLOWED = {
          file: 'scripts/e2e/opencode-v2-channel.testfixture.ts',
-         reason: '위 다섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
+         reason: '위 여섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
        },
 +      {
 +        file: 'scripts/e2e/opencode-v2-mcp.cli.integration.test.ts',
@@ -776,7 +776,7 @@ index abe0b82..91ab077 100644
  import type { TurnRequest } from '../../common/turn'
 +import { OpenCodeLists } from './catalog'
  import { openCodeChanges, openCodeContextWindow, type OpenCodeChoice } from './choice'
- import type { OpenCodeClient } from './client'
+ import { answeringOpenCodeClient, type OpenCodeClient } from './client'
  import { classifyOpenCodeError } from './errors'
 @@ -37,7 +39,9 @@ import { OpenCodeWaitPhase } from './wait-phase'
  
