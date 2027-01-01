@@ -59,7 +59,11 @@ jobs:
       fail-fast: false
       matrix:
         handoff: ${{ fromJSON(needs.changed.outputs.handoffs) }}
-        part: [tests, gate, repeat]
+        part: [tests, gate]
+        # 임시(0378) — 아래 마지막 단계와 함께 지운다
+        include:
+          - handoff: '0378'
+            part: repeat
     steps:
       - uses: actions/checkout@v4
         with:
@@ -179,23 +183,37 @@ jobs:
         shell: bash
         run: cat docs/handoff/${{ matrix.handoff }}-*/evidence/gate/windows.md
 
-      # 임시(0378) — 게이트에서 한 번 실패한 회귀 pair의 시험 이름을 찾는다. 찾으면 지운다
-      - name: Repeat the regression pair
-        if: matrix.part == 'repeat' && matrix.handoff == '0378'
+      # 임시(0378) — 게이트에서 한 번 실패한 회귀 pair를 부하를 걸어 돌린다. 시험을 고치기 전과 뒤를 견준다
+      - name: Repeat the regression pair under load
+        if: matrix.part == 'repeat'
         working-directory: app
         shell: bash
+        env:
+          NO_COLOR: '1'
         run: |
           files=$(node -e '
             const gate = JSON.parse(require("node:fs").readFileSync("../docs/handoff/0378-opencode-v2-instructions/gate.json", "utf8"))
             console.log(gate.pairs.find(({ id }) => id === "VP-05").tests.join(" "))
           ')
-          failed=0
-          for i in $(seq 1 90); do
-            if node node_modules/vitest/vitest.mjs run $files > out.txt 2>&1; then
-              echo "$i ok $(grep -a "Duration" out.txt | cut -c1-80)"
-            else
-              failed=$((failed + 1)); echo "$i FAIL"; grep -a -A 45 "Failed Tests" out.txt || tail -60 out.txt
-            fi
-            if [ "$SECONDS" -gt 1500 ]; then break; fi
-          done
-          echo "failed $failed"
+          target=src/agent/adapters/opencode/v2/server.lifecycle.test.ts
+          load() {
+            end=$((SECONDS + $2))
+            for copy in 1 2 3 4 5 6; do
+              (
+                while [ "$SECONDS" -lt "$end" ]; do
+                  if node node_modules/vitest/vitest.mjs run $files > "$1-$copy.txt" 2>&1; then echo ok
+                  else echo failed; grep -a -A 12 ' FAIL ' "$1-$copy.txt" | head -40 || true
+                  fi
+                done > "$1-$copy.log"
+              ) &
+            done
+            wait
+            echo "== $1: ok $(cat "$1"-*.log | grep -c '^ok$') failed $(cat "$1"-*.log | grep -c '^failed$')"
+            cat "$1"-*.log | grep -a ' FAIL ' | sort | uniq -c | sort -rn || true
+            cat "$1"-*.log | grep -a '^[A-Za-z]*Error' | sort | uniq -c | sort -rn || true
+          }
+          cp "$target" fixed.txt
+          git show "a42d5ab21:app/$target" > "$target"
+          load before 360
+          cp fixed.txt "$target"
+          load after 900
