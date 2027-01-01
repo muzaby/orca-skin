@@ -153,6 +153,8 @@ export class OpenCodeSession {
   /** 대화가 쉬는지 물은 횟수. 물은 뒤에 다시 물었으면 앞의 답은 쓰지 않는다. */
   private asked = 0
   private placed = false
+  /** `policy.restore()`가 성공한 횟수. `recheck`가 묻는 사이에 되돌렸으면 멈추지 않는다. */
+  private restored = 0
   private clearing?: Promise<unknown>
   private readonly approvals: OpenCodeApprovals
   private readonly background: OpenCodeBackground
@@ -750,7 +752,9 @@ export class OpenCodeSession {
       try {
         await policy.check()
       } catch (error) {
+        const restored = this.restored
         if (this.quiet && !(await this.pending().catch(() => true))) return
+        if (this.restored !== restored) return
         this.halted = error as Error
         this.giveBackReady()
         // 남은 것을 세기 전에 먼저 멈춘다. 그 사이에 부른 명령은 묻지 않고 실행된다.
@@ -767,7 +771,7 @@ export class OpenCodeSession {
   /** 답변이 도는 동안에만 대화에 앱의 지시문을 둔다. 남겨 두면 터미널에서 이어 쓴 대화에도 적용된다. */
   private async place(instructions: string, signal: AbortSignal): Promise<void> {
     await this.clearing
-    if (!instructions) return this.clear()
+    if (!instructions) return this.clear(signal)
     const { client, sessionID } = this.deps
     this.placed = true
     await client.experimental.session.instructions.entry.put(
@@ -808,14 +812,21 @@ export class OpenCodeSession {
     return Object.keys(await client.session.active({ signal })).some((id) => this.own.has(id))
   }
 
-  private async clear(): Promise<void> {
-    const { client, sessionID, signal } = this.deps
-    if (!this.placed || signal.aborted) return
+  private async clear(caller?: AbortSignal): Promise<void> {
+    const { client, sessionID } = this.deps
+    const signal = caller ? AbortSignal.any([this.deps.signal, caller]) : this.deps.signal
+    if (!this.placed || this.deps.signal.aborted) return
+    caller?.throwIfAborted()
     this.placed = false
-    await client.experimental.session.instructions.entry.remove(
-      { sessionID, key: INSTRUCTIONS },
-      { signal }
-    )
+    try {
+      await client.experimental.session.instructions.entry.remove(
+        { sessionID, key: INSTRUCTIONS },
+        { signal }
+      )
+    } catch (error) {
+      if (caller?.aborted && !this.deps.signal.aborted) this.placed = true
+      throw error
+    }
   }
 
   // ── 끊긴 뒤 다시 읽기
@@ -897,6 +908,7 @@ export class OpenCodeSession {
     try {
       await this.place(instructions, combined)
       await this.deps.policy.restore(combined)
+      this.restored += 1
     } finally {
       this.preparing.delete(prep)
     }

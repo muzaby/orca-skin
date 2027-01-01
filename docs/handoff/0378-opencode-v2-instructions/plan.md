@@ -591,6 +591,22 @@ git apply docs/handoff/0378-opencode-v2-instructions/prototype.patch   # 지금 
 
 ---
 
+## [구현자 기입] 구현 보고 (r2)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | verify 1의 D1·D2를 `session.ts`에서 고치고 재현·후속 UT 3건을 `session.test.ts`에 추가했다. 보호 시험 사본 변경 없음.<br>D1: `restored` 카운터를 추가해 `prepare()`에서 `policy.restore(combined)`가 성공하면 올리고, `recheck()`가 `await this.pending()`을 기다리는 사이에 `this.restored`가 바뀌었으면 멈추지 않는다.<br>D2: `place()`가 `clear(signal)`로 중단 신호를 넘기고, `clear(caller?)`가 `this.deps.signal`과 `caller`를 합쳐 요청에 전달하며 `caller`가 중단됐고 `this.deps.signal`은 살아 있을 때 `this.placed = true`로 되돌려 다음 지시문 없는 질문이 다시 빼게 한다.<br>`gate.json` 핵심 자리 이동 좌표(verify 2 갱신 참고): C1 `202`→`204`, C2 `217-222`→`219-224`, C3 `740-743`→`742-745`, C4 `753`→`756`, C5 `770`→`773`, C6 `788-797`→`791-800`, C7 `806-808`→`809-811`. |
+| 게이트 결과 | [`evidence/gate/r2.md`](evidence/gate/r2.md) — **PASS**, 211s / 600s · 보호 19/19 동일 · pair 6/6 통과(VP-04 167 · VP-03 6 · VP-06 fail 0 · VP-02 11 · VP-05 177/178, 1 skipped · VP-01 85) · 변이 26개(red 25 · green 0 · SKIP 1). `TM-session.ts:770-if1@verify1`은 D2 수정으로 `if (!instructions) return this.clear()`가 `this.clear(signal)`로 바뀌어 원문이 맞지 않아 SKIP됐다. 등록 변이 M1~M12는 모두 원문 그대로이며 12/12 red. |
+| 설계 대비 차이 | 해당 없음(계약 변경 없음). |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열·표시 없음(0367 D-007). D1 수정으로 정책이 복구된 뒤 넘긴 질문이 오판으로 멈추지 않고, D2 수정으로 지시문 제거 요청이 지연될 때 멈춤 즉시 질문이 입력란으로 돌아오며 다음 지시문 없는 질문도 옛 지시문을 다시 제거한다(AC7). |
+| 발견 | `gate.json`의 C1~C7 줄 번호가 앞선 추가 줄만큼 밀렸고 `TM-session.ts:770-if1@verify1`의 원문이 `clear(signal)`로 바뀌었다(위 `구현 보고`·`게이트 결과`에 좌표 기재 — verify 2에서 갱신). |
+
+- 테스트 파일 규칙: 수정된 `app/src/agent/adapters/opencode/v2/session.test.ts` 포함 `check-test-budgets.mjs` 통과(`[test-budgets] 18 real-git suites ok · all budget sites scaled`).
+- CI: push 후 GitHub Actions에서 확인. 로컬 대응으로 `eslint`(수정 2파일, 0 errors), `typecheck`(node/web/test 통과), `check-test-budgets.mjs`, `check-doc-inventory.mjs --check` 통과.
+- 대상 커밋: `(r2 구현 — 검증자 기입)`
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 | 처리 | 상태 |

@@ -1018,6 +1018,52 @@ describe('지시문', () => {
     const calls = server.calls.map((call) => call.split(' ')[0])
     expect(calls.indexOf('instructions.remove')).toBeLessThan(calls.indexOf('session.prompt'))
   })
+
+  it('지시문 없는 질문에서 빼는 요청이 답하지 않을 때 멈추면 바로 돌려준다', async () => {
+    server.session(S).entries.set('orcinus-orca', '옛 지시문')
+    await session.resume()
+    const remove = vi
+      .spyOn(server.client.experimental.session.instructions.entry, 'remove')
+      .mockImplementationOnce(
+        (_input, options) =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener('abort', () => reject(options.signal!.reason), {
+              once: true
+            })
+          })
+      )
+    const handing = hand([prompt('질문')])
+    await until(() => remove.mock.calls.length)
+    await session.stop()
+    expect(await outcome(handing)).toBe('retry')
+  })
+
+  it('멈춤으로 끊긴 빼기 뒤의 지시문 없는 질문은 다시 뺀다', async () => {
+    const { entries } = server.session(S)
+    entries.set('orcinus-orca', '옛 지시문')
+    await session.resume()
+    const remove = vi
+      .spyOn(server.client.experimental.session.instructions.entry, 'remove')
+      .mockImplementationOnce(
+        (_input, options) =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener('abort', () => reject(options.signal!.reason), {
+              once: true
+            })
+          })
+      )
+    const first = hand([prompt('첫째')])
+    await until(() => remove.mock.calls.length === 1)
+    await session.stop()
+    expect(await outcome(first)).toBe('retry')
+    await (
+      await hand([prompt('둘째')])
+    ).delivered
+    expect(remove).toHaveBeenCalledTimes(2)
+    expect(entries.size).toBe(0)
+    const calls = server.calls.map((call) => call.split(' ')[0])
+    expect(calls.indexOf('instructions.remove')).toBeLessThan(calls.indexOf('session.prompt'))
+  })
 })
 
 describe('앞 서버가 남긴 작업의 기록', () => {
@@ -1327,6 +1373,28 @@ describe('쉬는 것처럼 보일 때 정책이 풀렸다', () => {
     vi.spyOn(server.client.experimental.job, 'list').mockRejectedValueOnce(transport())
     emit('config.updated')
     await until(() => called('session.interrupt ses').length)
+  })
+
+  it('남은 일을 묻는 사이에 정책을 되돌리고 넘긴 질문은 멈추지 않는다', async () => {
+    const restoring = Promise.withResolvers<void>()
+    restore.mockReturnValueOnce(restoring.promise)
+    const handing = hand([prompt('질문')], 'SESSION')
+    await until(() => restore.mock.calls.length)
+    server.before = (name) => (name === 'session.active' ? pause(20) : undefined)
+    emit('config.updated')
+    await until(() => called('session.active').length)
+    await pause(3)
+    restoring.resolve()
+    await (
+      await handing
+    ).delivered
+    await until(() => ended.mock.calls.length === 2)
+    await pause(20)
+    expect(log().filter((line) => line.startsWith('ended'))).toEqual([
+      'ended end_turn',
+      'ended end_turn'
+    ])
+    expect(called('session.interrupt')).toEqual([])
   })
 })
 
