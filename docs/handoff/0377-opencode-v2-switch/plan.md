@@ -599,7 +599,8 @@ ADR-009는 고치지 않는다. 원본이 지워진 대화를 잇는 규칙은 �
   - 고친 시험으로 GitHub Windows 러너에서 다시 돌렸다 — 게이트 PASS, 220초. 실제 CLI 시험 237건과 앱 전체 시험 15,576건도 통과했다([실행 53131063619](https://github.com/muzaby/orca-skin/actions/runs/53131063619)).
 - 부하를 걸어 그 시험만 되풀이하면(Windows 러너 셋, 6벌씩) 드물게 실패한다. **둘 다 까닭을 확인하지 못했다.**
   - 시험을 돌리던 프로세스가 갑자기 끝난다 — 432번 중 2번([실행 53135081460](https://github.com/muzaby/orca-skin/actions/runs/53135081460)), 다음 실행에서는 440번 중 0번. vitest는 종료 코드를 남기지 않는다. 두 호스트만 켰다 끄는 것은 Windows에서 2,522번 해도 멀쩡하다.
-  - 시간을 넘긴다 — 440번 중 2번([실행 53138431296](https://github.com/muzaby/orca-skin/actions/runs/53138431296)). 0378의 5초 상한이 까닭일 수 있다([0378 §17](../0378-opencode-v2-instructions/plan.md) "남은 설계 일").
+    - 그다음 실행에서는 385번 중 1번([실행 53146107907](https://github.com/muzaby/orca-skin/actions/runs/53146107907)). 시험 둘이 통과한 약 1초 뒤 종료 코드 0xC0000005로 끝났다.
+  - 시간을 넘긴다 — 440번 중 2번([실행 53138431296](https://github.com/muzaby/orca-skin/actions/runs/53138431296)). 다음 실행의 385번에서는 나오지 않았고 0378의 5초 상한에 걸린 요청도 없었다([0378 §17](../0378-opencode-v2-instructions/plan.md)).
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04 ~ 2.1배였다(0371 §19). 2.1배여도 약 275초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간의 2.1배보다 넉넉하게 잡았다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 두고 `node scripts/ensure-sqlite-abi.mjs node`를 돌린다.
