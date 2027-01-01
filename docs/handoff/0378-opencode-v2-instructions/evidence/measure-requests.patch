@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/opencode-2x-reference.yml b/.github/workflows/opencode-2x-reference.yml
-index 6735693..46e969b 100644
+index 67356931d..94b5a88db 100644
 --- a/.github/workflows/opencode-2x-reference.yml
 +++ b/.github/workflows/opencode-2x-reference.yml
 @@ -51,15 +51,16 @@ jobs:
@@ -23,7 +23,7 @@ index 6735693..46e969b 100644
      steps:
        - uses: actions/checkout@v4
          with:
-@@ -178,3 +179,160 @@ jobs:
+@@ -178,3 +179,191 @@ jobs:
          if: always() && matrix.part == 'gate'
          shell: bash
          run: cat docs/handoff/${{ matrix.handoff }}-*/evidence/gate/windows.md
@@ -71,8 +71,10 @@ index 6735693..46e969b 100644
 +          ])
 +          fs.appendFileSync('src/agent/adapters/opencode/v2/client.ts', `
 +          const note = (line: string): void => {
-+            if (process.env['ANSWERS']) appendFileSync(process.env['ANSWERS'], \`\${new Date().toISOString()} \${line}\\n\`)
++            const test = (globalThis as any).__vitest_worker__?.current?.name ?? '-'
++            if (process.env['ANSWERS']) appendFileSync(process.env['ANSWERS'], \`\${new Date().toISOString()} \${line} \${process.pid} \${test}\\n\`)
 +          }
++          ;(globalThis as any).mark = note
 +          let beat = Date.now()
 +          setInterval(() => {
 +            const now = Date.now()
@@ -80,6 +82,14 @@ index 6735693..46e969b 100644
 +            beat = now
 +          }, 50).unref()
 +          `)
++          // 시험이 요청을 붙든 시작과 끝
++          change('scripts/e2e/opencode-v2-instructions.cli.integration.test.ts', [
++            ['    reached.resolve()\n', "    reached.resolve()\n    ;(globalThis as any).mark?.('test-hold begin config.get')\n"],
++            ['      released.resolve()\n', "      ;(globalThis as any).mark?.('test-hold end config.get')\n      released.resolve()\n"]
++          ])
++          change('scripts/e2e/opencode-v2-waiting.cli.integration.test.ts', [
++            ['            reached.resolve()\n            await passed.promise\n', "            reached.resolve()\n            const held = { GET: 'experimental.job.list', DELETE: 'experimental.session.instructions.entry.remove', PUT: 'experimental.session.instructions.entry.put' }[method] ?? method\n            ;(globalThis as any).mark?.(`test-hold begin ${held}`)\n            await passed.promise\n            ;(globalThis as any).mark?.(`test-hold end ${held}`)\n"]
++          ])
 +          change('scripts/smoke-host-pair.mjs', [
 +            ["import { once } from 'node:events'", "import { once } from 'node:events'\nimport { appendFileSync } from 'node:fs'\nconst record = (value) => process.env.EVENTS && appendFileSync(process.env.EVENTS, `${new Date().toISOString()} ${JSON.stringify(value).slice(0, 900)}\\n`)"],
 +            ['        received.push(message.payload)', '        received.push(message.payload), record(message.payload)'],
@@ -97,10 +107,13 @@ index 6735693..46e969b 100644
 +          const fs = require('node:fs')
 +          const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean) : [])
 +          const names = fs.readdirSync('runs')
-+          const times = {}, how = {}, stalls = [], odd = []
++          const times = {}, how = {}, stalls = [], odd = [], sent = [], holds = {}
 +          for (const line of names.filter((n) => n.endsWith('.answers')).flatMap((n) => read(`runs/${n}`))) {
-+            const [at, name, result, ms] = line.split(' ')
-+            if (name === 'host-stall') { stalls.push(Number(ms)); continue }
++            const [at, name, result, ms, pid, ...test] = line.split(' ')
++            const end = Date.parse(at), entry = { at, name, result, ms: Number(ms), pid, test: test.join(' '), from: end - (Number(ms) || 0), to: end }
++            if (name === 'host-stall') { stalls.push(Number(ms)); sent.push(entry); continue }
++            if (name === 'test-hold') { (holds[`${pid} ${ms}`] ??= []).push({ ...entry, held: ms }); continue }
++            if (!result.startsWith('late')) sent.push(entry)
 +            if (result !== 'ok' && result !== 'error') odd.push(line)
 +            if (result.startsWith('late')) continue
 +            how[result] = (how[result] ?? 0) + 1
@@ -115,6 +128,24 @@ index 6735693..46e969b 100644
 +          for (const [name, list] of Object.entries(times).sort(([, a], [, b]) => Math.max(...b) - Math.max(...a))) console.log(' ', name, row(list))
 +          console.log('host stalls over 300ms:', stalls.length, 'longest', Math.max(0, ...stalls), 'over 2s', stalls.filter((ms) => ms > 2000).length)
 +          console.log(odd.slice(0, 60).join('\n'))
++          // 0.3초를 넘긴 요청: 시험이 붙든 시간(held)과 나머지(rest), 그동안 그 프로세스가 멈춘 시간(stalled)
++          const windows = Object.values(holds).flatMap((list) => list.flatMap((entry, i) => (entry.result === 'begin' ? [{ pid: entry.pid, name: entry.held, from: entry.to, to: list[i + 1]?.result === 'end' ? list[i + 1].to : Infinity }] : [])))
++          const overlap = (a, b) => Math.max(0, Math.min(a.to, b.to) - Math.max(a.from, b.from))
++          const requests = sent.filter(({ name }) => name !== 'host-stall')
++          for (const one of requests) {
++            // 붙든 창은 그 요청이 시작한 뒤에 열린다
++            one.held = Math.max(0, ...windows.filter((hold) => hold.pid === one.pid && hold.name === one.name && hold.from >= one.from - 20 && hold.from <= one.to).map((hold) => overlap(one, hold)))
++            one.rest = one.ms - one.held
++            one.stalled = sent.filter((stall) => stall.name === 'host-stall' && stall.pid === one.pid).reduce((sum, stall) => sum + overlap(one, stall), 0)
++          }
++          const show = (one) => `${one.at} ${one.name} ${one.result} ${one.ms} held=${one.held} rest=${one.rest} stalled=${one.stalled} pid=${one.pid} ${one.test}`
++          console.log(`test holds: ${windows.length}`)
++          console.log('--- over 300ms')
++          console.log(requests.filter(({ ms }) => ms >= 300).sort((a, b) => b.ms - a.ms).slice(0, 60).map(show).join('\n'))
++          console.log('--- slowest without the time a test held it')
++          console.log(requests.filter(({ result }) => result !== 'silent').sort((a, b) => b.rest - a.rest).slice(0, 12).map(show).join('\n'))
++          console.log('--- host stalls')
++          console.log(sent.filter(({ name }) => name === 'host-stall').sort((a, b) => b.ms - a.ms).slice(0, 30).map(({ at, ms, pid, test }) => `${at} ${ms} pid=${pid} ${test}`).join('\n'))
 +          for (const name of names.filter((n) => n.endsWith('.failed')).slice(0, 8)) {
 +            const run = name.slice(0, -7)
 +            console.log(`=== ${run}`)
