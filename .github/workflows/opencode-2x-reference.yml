@@ -51,19 +51,16 @@ jobs:
 
   reference:
     needs: changed
-    if: needs.changed.outputs.handoffs != '[]'
-    name: ${{ matrix.handoff }} reference ${{ matrix.part }}
+    # 임시(0378) — 되풀이만 돌린다. 마지막 단계와 함께 되돌린다
+    name: ${{ matrix.handoff }} reference ${{ matrix.part }} ${{ matrix.copy }}
     runs-on: windows-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        handoff: ${{ fromJSON(needs.changed.outputs.handoffs) }}
-        part: [tests, gate]
-        # 임시(0378) — 아래 마지막 단계와 함께 지운다
-        include:
-          - handoff: '0377'
-            part: repeat
+        handoff: ['0377']
+        part: [repeat]
+        copy: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -183,65 +180,33 @@ jobs:
         shell: bash
         run: cat docs/handoff/${{ matrix.handoff }}-*/evidence/gate/windows.md
 
-      # 임시(0378) — Windows에서 한 번씩 실패한 실제 CLI 시험 둘을 부하를 걸어 되풀이한다.
-      # 뒤의 것은 다시 켠 앱의 서버가 바로 끝났다. 까닭을 보려고 서버마다 오류 출력과 끝난 코드를 남긴다
-      - name: Repeat two real CLI tests under load
+      # 임시(0378) — 부하를 걸면 27번에 한 번 실패한 시험을 되풀이하고, 실패한 실행의 출력을 모두 남긴다
+      - name: Repeat one real CLI test under load
         if: matrix.part == 'repeat'
         working-directory: app
         shell: bash
         env:
           NO_COLOR: '1'
-          HOSTS_SECONDS: '300'
-          OUTSIDE_SECONDS: '1200'
+          SECONDS_EACH: '1200'
         run: |
-          mkdir -p servers
-          cat > instrument.cjs <<'JS'
-          const fs = require('node:fs')
-          const file = 'src/agent/adapters/opencode/v2/server.ts'
-          let text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-          const put = (from, to) => {
-            if (text.split(from).length !== 2) throw new Error(from)
-            text = text.replace(from, () => to)
-          }
-          text = `import * as diag from 'node:fs'\nconst says = new WeakMap<object, (line: string) => void>()\n${text}`
-          put('    const child = this.deps.spawnProcess(', [
-            '    const log = `servers/${Date.now()}-${randomBytes(4).toString("hex")}.txt`',
-            '    const say = (line: string): void => diag.appendFileSync(log, `## ${Date.now()} ${line}\\n`)',
-            '    says.set(entry, say)',
-            '    const child = this.deps.spawnProcess('
-          ].join('\n'))
-          put("'pipe', 'pipe', 'ignore']", "'pipe', 'pipe', diag.openSync(log, 'a')]")
-          put('    entry.child = child\n', [
-            '    entry.child = child',
-            '    say(`spawn ${child.pid} ${profile.environment.USERPROFILE}`)',
-            '    child.once("exit", (code, signal) => say(`exit ${code} ${signal} ${entry.stopping ? "closing" : "UNEXPECTED"}`))',
-            ''
-          ].join('\n'))
-          put('    child.stdin!.end()\n', '    says.get(entry)!("close")\n    child.stdin!.end()\n')
-          put('void this.deps.killTree(child)', 'says.get(entry)!("kill") ?? void this.deps.killTree(child)')
-          fs.writeFileSync(file, text)
-          JS
-          node instrument.cjs
-          load() {
-            end=$((SECONDS + $2))
-            for copy in 1 2 3 4 5 6; do
-              (
-                while [ "$SECONDS" -lt "$end" ]; do
-                  if node scripts/opencode-cli.mjs "$3" -t "$4" > "$1-$copy.txt" 2>&1; then echo ok
-                  else echo failed; grep -a -A 14 ' FAIL ' "$1-$copy.txt" | head -40 || true
-                  fi
-                done > "$1-$copy.log"
-              ) &
-            done
-            wait
-            echo "== $1: ok $(cat "$1"-*.log | grep -c '^ok$') failed $(cat "$1"-*.log | grep -c '^failed$')"
-            cat "$1"-*.log | grep -a -A 14 ' FAIL ' | head -200 || true
-          }
-          load hosts "$HOSTS_SECONDS" scripts/e2e/opencode-v2-hosts-lifecycle.cli.integration.test.ts '백그라운드 명령은 계속 돌고'
-          load outside "$OUTSIDE_SECONDS" scripts/e2e/opencode-v2-outside.cli.integration.test.ts '지워진 대화는'
-          echo "== servers $(ls servers | wc -l) · killed $(grep -la '^## [0-9]* kill' servers/* | wc -l)"
-          for log in $(grep -la UNEXPECTED servers/* || true); do
-            echo "=== $log"; head -c 6000 "$log"
-            home=$(grep -a -m 1 ' spawn ' "$log" | cut -d' ' -f5-)
-            grep -aF "$home" servers/* | cut -d: -f1 | sort -u | while read -r near; do echo "--- $near"; grep -a '^## ' "$near"; done
+          mkdir -p runs
+          end=$((SECONDS + SECONDS_EACH))
+          for copy in 1 2 3 4 5 6; do
+            (
+              i=0
+              while [ "$SECONDS" -lt "$end" ]; do
+                i=$((i + 1)); began=$SECONDS; code=0
+                node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-hosts-lifecycle.cli.integration.test.ts \
+                  -t '백그라운드 명령은 계속 돌고' > "runs/$copy-$i.txt" 2>&1 || code=$?
+                echo "exit $code after $((SECONDS - began))s ($copy-$i)"
+                if [ "$code" = 0 ]; then rm "runs/$copy-$i.txt"; fi
+              done > "runs/$copy.log"
+            ) &
+          done
+          wait
+          cat runs/*.log | cut -d' ' -f1,2 | sort | uniq -c
+          cat runs/*.log | grep -v '^exit 0 ' || true
+          for text in runs/*.txt; do
+            [ -f "$text" ] || continue
+            echo "=== $text ($(wc -l < "$text") lines)"; head -c 30000 "$text"
           done
