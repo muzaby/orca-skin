@@ -55,6 +55,8 @@ export interface OpenCodeConnection {
   /** 서버가 아는 폴더 경로 */
   readonly directory: string
   readonly policy: OpenCodePolicySource
+  /** 서버를 띄운 때 */
+  readonly started: number
   /** 서버가 끝나면 풀린다. */
   readonly signal: AbortSignal
   readonly mcp?: OpenCodeMcp
@@ -192,7 +194,7 @@ export function openCodeChannel(
 
   /** 첫 질문에서 대화를 만들고, 그 뒤로는 고른 에이전트와 모델만 맞춘다. */
   const prepare = async (
-    { client, events, directory, policy, signal, mcp }: OpenCodeConnection,
+    { client, events, directory, policy, started, signal, mcp }: OpenCodeConnection,
     title: string
   ): Promise<OpenCodeSession> => {
     const options = { signal: abort.signal }
@@ -224,6 +226,7 @@ export function openCodeChannel(
       directory,
       sessionID,
       generation: providerGeneration,
+      started,
       signal,
       send: ({ facts = [], events = [], signals = [] }) => {
         const shown = [

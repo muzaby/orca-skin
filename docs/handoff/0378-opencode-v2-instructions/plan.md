@@ -579,15 +579,15 @@ git apply docs/handoff/0378-opencode-v2-instructions/prototype.patch   # 지금 
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | 보호 시험 원본 3개(`opencode-v2-instructions.cli.integration.test.ts` · `instructions.contract.test.ts` · `previous-server.contract.test.ts`)를 바이트 그대로 사본 위치에 복사해 첫 커밋으로 분리했다. `prototype.patch`를 그대로 적용해 `session.ts`(넘기는 중 `handovers` · 서버 잔여 작업 `pending` 및 지수 백오프 `tidy` · `jobs`의 `time.started >= started` 필터 · `resume`의 `this.placed = true` · `place`의 빈 지시문 `clear()` · `recheck`의 `pending()` 확인), `server.ts`(`OpenCodeServer.started`), `channel.ts`(`OpenCodeConnection.started` 전달), `background.ts`(주석), `app/scripts/ui-thread-rules.mjs`(AT-01 허용 등록), `session.test.ts`(규칙 분기 및 `pauseStale` N20 UT)를 반영했다. §10 census 세 벌(A·B·C) 모두 미분류 0 · 목록만 0 확인. |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) — **PASS**, 256s / 600s · 보호 19/19 동일 · pair 6/6 통과(VP-04 164 · VP-03 6 · VP-06 fail 0 · VP-02 11 · VP-05 177/178, 1 skipped · VP-01 85) · 변이 26개(red 26 · green 0 · SKIP 0). 작업별: T1 PASS(129s/240s, pair 2/2, 변이 25/25 red) · T2 PASS(12s/40s, pair 1/1, 변이 1/1 red) · T3 PASS(144s/240s, pair 3/3). |
+| 설계 대비 차이 | 해당 없음 (`prototype.patch`를 수정 없이 적용). |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열·표시 없음(0367 D-007). 실패 경로는 Part I 상태표의 행(묻지 못하면 남은 일로 간주해 다시 묻기, 빼지 못해도 다음 질문 수신, 앞 서버 작업은 건너뛰기, 비정상 종료 시 옛 지시문 덮기/제거)과 일치한다. 늦은 응답은 `asked` 세대 번호로 버리고, 빼는 중인 요청은 `clearing`을 기다린 뒤 새 지시문을 둔다. |
+| 발견 | `npm run lint`(`eslint --cache --fix`)가 본 작업과 무관한 파일 11개를 자동 수정해 되돌렸다. `src/agent/adapters/opencode src/agent/app src/node/adapters` 전체 vitest에서 `v1/native-cursor.test.ts` 7건만 `better_sqlite3.node` 미빌드(제약 환경 `--ignore-scripts`)로 실패했다(나머지 226파일 1990건 통과, 1 skipped). |
 
-- 테스트 파일 규칙:
-- CI:
-- 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
+- 테스트 파일 규칙: 변경/추가된 테스트 4파일(`app/scripts/e2e/opencode-v2-instructions.cli.integration.test.ts`, `app/src/agent/adapters/opencode/v2/instructions.contract.test.ts`, `app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts`, `app/src/agent/adapters/opencode/v2/session.test.ts`) 모두 `check-test-budgets.mjs` 통과(`[test-budgets] 18 real-git suites ok · all budget sites scaled`).
+- CI: push 후 GitHub Actions(`ci.yml` · `handoff.yml` · `opencode-2x-windows.yml`)에서 확인. 로컬 대응으로 `lint`(0 errors, 20 warnings), `typecheck`(node/web/test 통과), `check-test-budgets.mjs`, `check-doc-inventory.mjs --check`, `check-ui-thread.mjs`(VP-06) 통과. `src/agent/adapters/opencode src/agent/app src/node/adapters` vitest는 226/227 통과(실패 1파일 7건 = `v1/native-cursor.test.ts`, `better_sqlite3.node` 미빌드).
+- 대상 커밋: `(r1 구현 — 검증자 기입)`
 
 ---
 

@@ -72,6 +72,8 @@ export interface OpenCodeSessionDeps {
   directory: string
   sessionID: string
   generation: string
+  /** 서버를 띄운 때. 그보다 먼저 시작한 작업은 앞 서버가 비정상 종료하며 남긴 기록이라 멈출 수도 지울 수도 없다. */
+  started: number
   /** 서버가 끝나면 풀린다. */
   signal: AbortSignal
   /** 앱에 알린다. 백그라운드 사실은 함께 온 내용의 것이다. */
@@ -101,6 +103,8 @@ export interface OpenCodeSessionDeps {
 const INSTRUCTIONS = 'orcinus-orca'
 const PAGE = 200
 const SETTLE_MS = 5_000
+/** 대화가 쉬는지 다시 물을 때까지 처음 기다리는 시간 */
+const TIDY_MS = 50
 
 const STOP_REASONS: Record<string, AcpStopReason> = {
   length: 'max_tokens',
@@ -144,6 +148,10 @@ export class OpenCodeSession {
   private checking?: Promise<void>
   private approving = new AbortController()
   private readonly preparing = new Set<AbortController>()
+  /** 넘기는 중인 묶음의 수. 준비를 시작할 때부터 서버가 모두 받을 때까지다. */
+  private handovers = 0
+  /** 대화가 쉬는지 물은 횟수. 물은 뒤에 다시 물었으면 앞의 답은 쓰지 않는다. */
+  private asked = 0
   private placed = false
   private clearing?: Promise<unknown>
   private readonly approvals: OpenCodeApprovals
@@ -190,6 +198,8 @@ export class OpenCodeSession {
 
   /** 쓰던 대화를 연다. 앞서 비정상 종료하며 남긴 입력은 버린다. 두면 다음 질문보다 먼저 답한다. */
   resume(): Promise<void> {
+    // 그때의 지시문도 남아 있을 수 있다
+    this.placed = true
     return this.settle(true).catch((error) => this.reject(error))
   }
 
@@ -202,6 +212,20 @@ export class OpenCodeSession {
   async hand(
     inputs: OpenCodeInput[],
     instructions: string,
+    options: { signal: AbortSignal; handing(): boolean }
+  ): Promise<{ delivered: Promise<string[]> }> {
+    this.handovers += 1
+    try {
+      return await this.handOver(inputs, instructions, options)
+    } finally {
+      this.handovers -= 1
+      this.tidy()
+    }
+  }
+
+  private async handOver(
+    inputs: OpenCodeInput[],
+    instructions: string,
     { signal, handing }: { signal: AbortSignal; handing(): boolean }
   ): Promise<{ delivered: Promise<string[]> }> {
     try {
@@ -211,7 +235,6 @@ export class OpenCodeSession {
       // 멈춤이 늦게 도착해도 넘기기 전에 한 번 더 본다.
       if (!handing()) throw stopped()
     } catch (error) {
-      this.tidy()
       throw this.unsent(error)
     }
     const results: Promise<string>[] = []
@@ -711,12 +734,13 @@ export class OpenCodeSession {
     }
   }
 
+  /** 이 서버가 맡은 작업. 끝났어도 결과를 대화에 넣기 전이면 들어 있다. */
   private async jobs(signal = this.deps.signal): Promise<OpenCodeJob[]> {
-    const { client, sessionID } = this.deps
-    const input = { sessionID, descendants: true, status: 'running' as const }
+    const { client, sessionID, started } = this.deps
+    const input = { sessionID, descendants: true }
     const jobs = await client.experimental.job.list(input, { signal })
     for (const job of jobs) if (job.kind === 'subagent') this.own.add(job.childSessionID)
-    return jobs
+    return jobs.filter(({ time }) => time.started >= started)
   }
 
   /** 설정이 바뀌었다. 명령을 묻지 않고 실행하게 됐으면 하위 작업까지 모두 멈춘다. */
@@ -726,7 +750,7 @@ export class OpenCodeSession {
       try {
         await policy.check()
       } catch (error) {
-        if (this.quiet) return
+        if (this.quiet && !(await this.pending().catch(() => true))) return
         this.halted = error as Error
         this.giveBackReady()
         // 남은 것을 세기 전에 먼저 멈춘다. 그 사이에 부른 명령은 묻지 않고 실행된다.
@@ -743,7 +767,7 @@ export class OpenCodeSession {
   /** 답변이 도는 동안에만 대화에 앱의 지시문을 둔다. 남겨 두면 터미널에서 이어 쓴 대화에도 적용된다. */
   private async place(instructions: string, signal: AbortSignal): Promise<void> {
     await this.clearing
-    if (!instructions) return
+    if (!instructions) return this.clear()
     const { client, sessionID } = this.deps
     this.placed = true
     await client.experimental.session.instructions.entry.put(
@@ -759,8 +783,29 @@ export class OpenCodeSession {
     return !waiting && !this.tracks().some((track) => track.running)
   }
 
+  /** 대화가 쉬면 지시문을 뺀다. 서버에 이어 갈 일이 남았으면 조금씩 늦춰 가며 다시 묻는다. */
   private tidy(): void {
-    if (this.quiet) this.clearing = this.clear().catch(() => undefined)
+    const turn = (this.asked += 1)
+    const resting = (): boolean =>
+      turn === this.asked && this.placed && !this.handovers && !this.closed && this.quiet
+    void (async () => {
+      for (let wait = TIDY_MS; resting(); wait *= 2) {
+        const pending = await this.pending().catch(() => true)
+        if (!pending && resting()) this.clearing = this.clear().catch(() => undefined)
+        else await new Promise((resolve) => setTimeout(resolve, wait))
+      }
+    })()
+  }
+
+  /**
+   * 서버가 이 대화에서 스스로 이어 갈 일이 남았는지. 작업이 끝났다는 알림은 그 결과보다 먼저 올 수 있다.
+   * 작업은 결과가 답변을 깨운 뒤에, 하위 작업의 답변은 띄운 대화를 깨운 뒤에 목록에서 없어진다.
+   * 그래서 작업부터 묻는다.
+   */
+  private async pending(): Promise<boolean> {
+    if ((await this.jobs()).length) return true
+    const { client, signal } = this.deps
+    return Object.keys(await client.session.active({ signal })).some((id) => this.own.has(id))
   }
 
   private async clear(): Promise<void> {

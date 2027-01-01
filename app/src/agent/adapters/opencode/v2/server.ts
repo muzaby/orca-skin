@@ -50,6 +50,8 @@ export interface OpenCodeServerRequest {
 
 export interface OpenCodeServer {
   readonly version: string
+  /** 띄우기 시작한 때 */
+  readonly started: number
   readonly client: OpenCodeClient
   readonly events: OpenCodeEventHub
   readonly folders: OpenCodeFolders
@@ -247,7 +249,7 @@ export class OpenCodeServers {
       .child('opencode')
       .info('opencode.server.started', { version, ms: Date.now() - started })
     const policy = { path: profile.environment.OPENCODE_CONFIG!, content: profile.policy?.content }
-    return { version, client, events, folders, policy, signal }
+    return { version, started, client, events, folders, policy, signal }
   }
 
   private stop(entry: Entry): Promise<void> {

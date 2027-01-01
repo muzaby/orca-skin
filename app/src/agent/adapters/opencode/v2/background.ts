@@ -91,7 +91,7 @@ export class OpenCodeBackground {
     return this.task(run, 'notification', STATUS[String(status)] ?? 'completed')
   }
 
-  /** 이벤트를 놓친 사이에 끝난 작업을 정리한다. `jobs`는 지금 도는 것이다. */
+  /** 이벤트를 놓친 사이에 끝난 작업을 정리한다. 서버가 모르는 작업도 끝난 것이다. */
   sync(jobs: readonly OpenCodeJob[]): BackgroundFact[] {
     const running = new Set(jobs.map((job) => job.id))
     const ended = [...this.runs.keys()].filter((id) => !running.has(id))
