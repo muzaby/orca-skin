@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { backgroundPending } from '../../src/shared/background-task'
 import { scaledBudget } from '../test-time.mjs'
 import {
   alive,
@@ -57,6 +58,12 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
       }
       const first = app.ask('하나')
       await until(() => writing(app), '답변이 보이기 시작')
+      // 앱은 기록을 저장한 뒤에야 명령이 도는 것을 안다. 그 전에 멈추면 대화까지 끝낸다(INDEX 후보 0367 ②)
+      await until(
+        async () =>
+          backgroundPending(await app.call('chatBackgroundState', { sessionId: app.sessionId })),
+        '앱이 도는 명령을 앎'
+      )
       await app.call('chatCancel', { sessionId: app.sessionId })
       hold.resolve()
       const [command, ...args] = app.at.mcp('notes').command

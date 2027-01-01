@@ -425,6 +425,8 @@ xargs git rm -q < docs/handoff/0377-opencode-v2-switch/removed-files.txt
 - 바꿔 끼우는 자리: 가용성은 어댑터를, 안내는 상태 값을, 스킬 폴더는 홈과 환경 변수를 받는다. 모두 기존 자리다.
 - 두 호스트의 시험은 `smoke-host-pair.mjs`(0358)로 번들을 띄운다. 셸이 하는 일(승인 · 창의 채널)은 fixture가 대신한다.
 - 순서를 관측할 지점: 모의 모델이 답을 붙잡아 두고(`hold`), 백그라운드 명령은 파일이 생길 때까지 돈다. 시험이 둘을 놓는 때를 정한다.
+- 멈추는 시험은 앱이 그 명령을 안 뒤에 멈춘다(`chatBackgroundState`). 앱은 기록을 저장한 뒤에야 명령이 도는 것을 안다.
+  - 그 전에 멈추면 앱이 대화까지 끝내고, 이어서 보낸 질문은 대기열에 남는다. 2.x 전부터 있던 공통 코드의 결함이다(INDEX 후보 0367 ②). 이 handoff는 고치지 않는다.
 - 구현자 주의
   - 두 호스트의 시험은 데이터 호스트가 DB를 연다. `better-sqlite3`가 Node의 것이어야 한다 — `node scripts/ensure-sqlite-abi.mjs node`.
   - T1만 끝낸 상태에서는 1.x의 폴더가 남아 `check-ui-thread.mjs`가 실패한다. 그 검사는 T2에 있다.
@@ -592,7 +594,8 @@ ADR-009는 고치지 않는다. 원본이 지워진 대화를 잇는 규칙은 �
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 131초(표의 합 129초 + oracle의 기준 실행 5번 5.6초는 T1에 넣었다).
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 237초. 보호 40/40 · pair 6/6 · red 19 · green 0 · SKIP 0([실행 52905630337](https://github.com/muzaby/orca-skin/actions/runs/52905630337)). 같은 실행에서 실제 CLI 시험 215건과 앱 전체 시험 15,409건도 통과했고, 두 호스트를 빌드해 띄웠다.
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 131초. 보호 42/42 · pair 6/6 · red 19 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 264초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
-- 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 123초. 보호 45/45 · pair 6/6 · red 19 · green 0 · SKIP 0. GitHub Windows 러너는 확인 중이다.
+- 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 121초. 보호 45/45 · pair 6/6 · red 19 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 205초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
+  - 같은 실행의 실제 CLI 시험에서 ST-01 하나가 시간을 넘겼다. 명령이 막 시작했을 때 멈춘 것이 까닭이라 시험을 고쳤다(§11 테스트 가능성). 요청과 이벤트에 무작위 지연을 넣으면 고치기 전에는 120번 중 4번, 고친 뒤에는 0번 실패한다.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04 ~ 2.1배였다(0371 §19). 2.1배여도 약 275초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간의 2.1배보다 넉넉하게 잡았다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 두고 `node scripts/ensure-sqlite-abi.mjs node`를 돌린다.
