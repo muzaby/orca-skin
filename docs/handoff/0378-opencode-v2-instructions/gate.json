@@ -17,6 +17,22 @@
       "target": "app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts"
     },
     {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/opencode-v2-waiting.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-waiting.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/waiting.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/waiting.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/virtual-clock.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/opencode-v2-waiting.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts"
+    },
+    {
       "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-lifecycle.cli.integration.test.ts",
       "target": "app/scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts"
     },
@@ -148,13 +164,49 @@
       ],
       "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-instructions.cli.integration.test.ts scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts scripts/e2e/opencode-v2-permission.cli.integration.test.ts scripts/e2e/opencode-v2-port.cli.integration.test.ts scripts/e2e/opencode-v2-subtask.cli.integration.test.ts",
       "task": "T3"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/client.test.ts",
+        "src/agent/adapters/opencode/v2/approval.test.ts",
+        "src/agent/adapters/opencode/v2/channel.test.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-09",
+      "level": "IT",
+      "tests": [
+        "src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-08",
+      "level": "ST",
+      "tests": [
+        "src/agent/adapters/opencode/v2/waiting.contract.test.ts",
+        "src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/opencode-v2-waiting.cli.integration.test.ts"
+      ],
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-waiting.cli.integration.test.ts",
+      "task": "T3"
     }
   ],
   "coreSites": [
     {
       "id": "C1",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "204-204",
+      "lines": "209-209",
       "cite": "AC7 \"그때의 지시문을 새 질문에 쓰지도, 끝난 뒤 남기지도 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
       "task": "T1"
@@ -162,7 +214,7 @@
     {
       "id": "C2",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "219-224",
+      "lines": "224-229",
       "cite": "AC1 \"그 질문과, 서버가 스스로 이어 가는 답변에 모두 앱의 지시문이 있다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
       "task": "T1"
@@ -170,7 +222,7 @@
     {
       "id": "C3",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "742-745",
+      "lines": "761-764",
       "cite": "AC5 \"끝났지만 결과를 넣지 않은 작업까지 기다려 멈춘다\" · AC6 \"새 질문에만 답하고, 명령을 다시 실행하지 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
       "task": "T1"
@@ -178,23 +230,23 @@
     {
       "id": "C4",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "756-756",
-      "cite": "AC5 \"끝났지만 결과를 넣지 않은 작업까지 기다려 멈춘다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
+      "lines": "777-779",
+      "cite": "AC5 \"끝났지만 결과를 넣지 않은 작업까지 기다려 멈춘다\" · AC15 \"정책을 되돌리고 넘긴 질문은 멈추지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '쉬는 것처럼 보일 때'",
       "task": "T1"
     },
     {
       "id": "C5",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "774-774",
-      "cite": "AC7 \"그때의 지시문을 새 질문에 쓰지도, 끝난 뒤 남기지도 않는다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
+      "lines": "796-804",
+      "cite": "AC7 \"그때의 지시문을 새 질문에 쓰지도, 끝난 뒤 남기지도 않는다\" · AC11 \"멈춘 질문의 지시문은 다음 답변에도 쉬는 대화에도 없다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '지시문'",
       "task": "T1"
     },
     {
       "id": "C6",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "792-801",
+      "lines": "826-835",
       "cite": "AC1 \"그 질문과, 서버가 스스로 이어 가는 답변에 모두 앱의 지시문이 있다\" · AC3 \"서버가 이 대화에서 이어 갈 일이 없어지면 지시문을 뺀다\" · AC4 \"묻는 사이에 새 일이 있었으면 그 답으로 빼지 않는다\" · AC8 \"작업이 오래 돌수록 드물게 묻는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
       "task": "T1"
@@ -202,10 +254,90 @@
     {
       "id": "C7",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "810-812",
+      "lines": "844-846",
       "cite": "AC2 \"그 결과에 답할 때 앱의 지시문이 있다\" · AC3 \"서버가 이 대화에서 이어 갈 일이 없어지면 지시문을 뺀다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
       "task": "T1"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v2/client.ts",
+      "lines": "42-44",
+      "cite": "D-909 \"입력을 넘기는 요청 셋은 상한을 두지 않는다\" · AC9 \"요청 하나에 답이 없어도\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/client.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/opencode/v2/client.ts",
+      "lines": "53-65",
+      "cite": "AC9 \"그 요청은 5초 안에 실패하고 넘기기 전의 질문은 답하거나 이유와 함께 돌아온다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/client.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "340-340",
+      "cite": "AC13 \"서버가 살아 있으면 새 채널에서 되풀이하지 않고 이유를 돌려준다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/channel.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "734-744",
+      "cite": "AC10 \"넘긴 뒤면 5초 안에 끝나고\" · AC12 \"서버가 뒤늦게 받아도 닫힌 뒤에 답하지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "task": "T4"
+    },
+    {
+      "id": "C12",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "752-754",
+      "cite": "AC14 \"멈추는 사이 언제 물어도\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "task": "T4"
+    },
+    {
+      "id": "C13",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "853-858",
+      "cite": "AC11 \"빼는 요청이 실패해도 쉬면 다시 뺀다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '지시문'",
+      "task": "T4"
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "982-989",
+      "cite": "AC10 \"서버가 받은 것을 알면 그 질문은 답하고 끝난다\" · AC12 \"서버가 뒤늦게 받아도 닫힌 뒤에 답하지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "task": "T4"
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/adapters/opencode/v2/approval.ts",
+      "lines": "120-123",
+      "cite": "AC14 \"다시 읽는 사이 언제 물어도\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "C16",
+      "file": "src/agent/adapters/opencode/v2/approval.ts",
+      "lines": "145-145",
+      "cite": "AC14 \"다시 읽는 사이 언제 물어도\" · \"이미 답한 것은 다시 묻지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "C17",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "773-773",
+      "cite": "AC9 \"기다리는 확인은 둘까지다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '정책을 확인한다'",
+      "task": "T4"
     }
   ],
   "mutants": [
@@ -275,10 +407,10 @@
     {
       "id": "M8",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "old": "this.clearing = this.clear().catch(() => undefined)",
-      "new": "void this.clear().catch(() => undefined)",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
-      "reason": "AC1 — 빼는 중에 온 질문이 기다리지 않아 넣은 지시문이 뒤늦게 빠진다",
+      "old": "const work = this.changing.then(request)",
+      "new": "const work = request()",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '지시문'",
+      "reason": "AC1 · AC11 — 지시문을 넣고 빼는 요청이 겹쳐, 빼는 중에 온 질문의 지시문이 뒤늦게 빠진다",
       "task": "T1"
     },
     {
@@ -286,7 +418,7 @@
       "file": "src/agent/adapters/opencode/v2/session.ts",
       "old": "      this.paused.add(id)\n      this.tidy()\n",
       "new": "      this.tidy()\n",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '대기 중인 결과 정리'",
       "reason": "AC5 — 멈춘 답변이 남긴 결과를 도는 일로 보아, 쉬는 대화를 정책이 풀렸다고 멈춘다(0371 N20)",
       "task": "T1"
     },
@@ -295,7 +427,7 @@
       "file": "src/agent/adapters/opencode/v2/session.ts",
       "old": "      created <= this.root.since &&\n      this.lastOutcome === 'interrupted'\n    ) {",
       "new": "      this.lastOutcome === 'interrupted'\n    ) {",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '대기 중인 결과 정리'",
       "reason": "AC2 — 멈춘 뒤에 새로 온 결과에 지시문 없이 답한다(0371 N20)",
       "task": "T1"
     },
@@ -304,7 +436,7 @@
       "file": "src/agent/adapters/opencode/v2/session.ts",
       "old": "      created <= this.root.since &&\n      this.lastOutcome === 'interrupted'\n    ) {",
       "new": "      created <= this.root.since\n    ) {",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '대기 중인 결과 정리'",
       "reason": "AC2 — 다 끝난 답변이 남긴 결과에 지시문 없이 답한다(0371 N20)",
       "task": "T1"
     },
@@ -316,6 +448,204 @@
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
       "reason": "AC6 — 서버를 띄운 때가 세션까지 가지 않아 남은 기록을 끝없이 멈춘다",
       "task": "T2"
+    },
+    {
+      "id": "M13",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "        if (this.restored !== restored) return\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '쉬는 것처럼 보일 때'",
+      "reason": "AC15 — 되돌린 것을 보지 않는다(verify 2의 D3)",
+      "task": "T1"
+    },
+    {
+      "id": "M14",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "this.restored += 1",
+      "new": "this.restored += 0",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '쉬는 것처럼 보일 때'",
+      "reason": "AC15 — 되돌린 것을 세지 않는다(D3)",
+      "task": "T1"
+    },
+    {
+      "id": "M15",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "        const restored = this.restored\n        if (this.quiet && !(await this.pending().catch(() => true))) return\n",
+      "new": "        if (this.quiet && !(await this.pending().catch(() => true))) return\n        const restored = this.restored\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '쉬는 것처럼 보일 때'",
+      "reason": "AC15 — 다 물은 뒤에 세어 그 사이의 일을 모른다(D3)",
+      "task": "T1"
+    },
+    {
+      "id": "M16",
+      "file": "src/agent/adapters/opencode/v2/client.ts",
+      "old": "  'session.command',\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/client.test.ts",
+      "reason": "D-909 — 셸이 5초 넘게 도는 명령을 실패로 돌려준다",
+      "task": "T4"
+    },
+    {
+      "id": "M17",
+      "file": "src/agent/adapters/opencode/v2/client.ts",
+      "old": "Promise.race([sent, silent.promise])",
+      "new": "sent",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/client.test.ts",
+      "reason": "AC9 — 끊어도 끝나지 않는 요청에 질문이 묶인다",
+      "task": "T4"
+    },
+    {
+      "id": "M18",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "old": "client: answeringOpenCodeClient(lease.client)",
+      "new": "client: lease.client",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts",
+      "reason": "AC9 — 채널이 상한을 걸지 않는다",
+      "task": "T4"
+    },
+    {
+      "id": "M19",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "old": "opened.signal.aborted ? 'restart'",
+      "new": "retired ? 'restart'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/channel.test.ts",
+      "reason": "AC13 — 정리에 실패할 때마다 새 채널을 연다",
+      "task": "T4"
+    },
+    {
+      "id": "M20",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "        { signal: server }\n",
+      "new": "        { signal }\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '지시문'",
+      "reason": "AC11 — 멈춤이 끊은 넣기를 서버가 뒤늦게 처리한다",
+      "task": "T1"
+    },
+    {
+      "id": "M21",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "      signal.throwIfAborted()\n      this.placed = true\n",
+      "new": "      this.placed = true\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '지시문'",
+      "reason": "AC11 — 기다리다 멈춘 질문의 지시문을 보낸다",
+      "task": "T1"
+    },
+    {
+      "id": "M22",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "this.changing = work.catch(() => undefined)",
+      "new": "this.changing = work",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '지시문'",
+      "reason": "AC11 — 실패한 지시문 요청 하나가 그 뒤의 질문을 모두 실패시킨다",
+      "task": "T1"
+    },
+    {
+      "id": "M23",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "      await client.experimental.session.instructions.entry.remove(\n        { sessionID, key: INSTRUCTIONS },\n        { signal }\n      )\n      this.placed = false\n",
+      "new": "      this.placed = false\n      await client.experimental.session.instructions.entry.remove(\n        { sessionID, key: INSTRUCTIONS },\n        { signal }\n      )\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '지시문'",
+      "reason": "AC11 — 빼는 요청이 실패하면 뺀 것으로 알고 남긴다",
+      "task": "T1"
+    },
+    {
+      "id": "M24",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": " + this.sending.size > 0",
+      "new": " > 0",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "reason": "AC12 — 넘기던 질문을 세지 않고 닫아, 서버가 뒤늦게 받아 답한다",
+      "task": "T4"
+    },
+    {
+      "id": "M25",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "      for (const request of this.sending) request.abort(error)\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "reason": "AC10 — 기다릴 만큼 기다린 넘기기를 끊지 않는다",
+      "task": "T4"
+    },
+    {
+      "id": "M26",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "      this.sending.clear()\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "reason": "AC10 — 이미 포기한 넘기기를 닫을 때 다시 5초 기다린다",
+      "task": "T4"
+    },
+    {
+      "id": "M27",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "      if (quiet === 3) return\n      await new Promise((resolve) => setTimeout(resolve, 10))\n",
+      "new": "      await new Promise((resolve) => setTimeout(resolve, 10))\n      if (quiet === 3) return\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "reason": "AC14 — 다 멈춘 뒤에 기다리는 사이 온 승인 요청을 버린다",
+      "task": "T4"
+    },
+    {
+      "id": "M28",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "stop(signal).catch(() => true)",
+      "new": "stop(signal)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "reason": "AC12 — 한 번 묻지 못했다고 포기해 넘기던 질문이 닫힌 뒤에 답한다",
+      "task": "T4"
+    },
+    {
+      "id": "M29",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "      await this.changing\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "reason": "AC11 — 보낸 지시문 요청이 닫은 뒤에 처리돼 남는다",
+      "task": "T4"
+    },
+    {
+      "id": "M30",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "      await this.settle(true)\n      await this.clear()\n",
+      "new": "      await this.settle(true).finally(() => this.clear())\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "reason": "D-913 — 멈추지 못한 답변이 지시문 없이 이어진다",
+      "task": "T4"
+    },
+    {
+      "id": "M31",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "AbortSignal.any([this.deps.signal, request.signal])",
+      "new": "AbortSignal.any([this.deps.signal, request.signal, this.ending.signal])",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "reason": "AC12 — 닫을 때 넘기기를 끊어 서버가 받았는지 모른 채 끝낸다",
+      "task": "T4"
+    },
+    {
+      "id": "M32",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "Promise.race([answer, known])",
+      "new": "answer",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t '멈추기와 끝내기'",
+      "reason": "AC10 — 서버가 받은 것을 알려 와도 잃은 답을 기다린다",
+      "task": "T4"
+    },
+    {
+      "id": "M33",
+      "file": "src/agent/adapters/opencode/v2/approval.ts",
+      "old": "        this.seen.delete(id)\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+      "reason": "AC14 — 앱이 닫은 승인 요청을 서버가 아직 기다려도 다시 묻지 않는다",
+      "task": "T4"
+    },
+    {
+      "id": "M34",
+      "file": "src/agent/adapters/opencode/v2/approval.ts",
+      "old": "      if (this.cards.get(id)?.card === card) this.cards.delete(id)",
+      "new": "      this.cards.delete(id)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+      "reason": "AC14 — 앞 카드의 늦은 답이 새 카드의 기록을 지워, 서버가 끝낸 요청의 창이 남는다",
+      "task": "T4"
     }
   ],
   "equivalents": [],
@@ -323,17 +653,22 @@
     {
       "id": "T1",
       "title": "지시문을 두고 빼는 때 · 멈출 때 세는 작업",
-      "budgetSeconds": 240
+      "budgetSeconds": 170
     },
     {
       "id": "T2",
       "title": "서버를 띄운 때를 세션까지 잇기",
-      "budgetSeconds": 40
+      "budgetSeconds": 20
     },
     {
       "id": "T3",
       "title": "실제 CLI 시험 · 0370과 0371 회귀",
-      "budgetSeconds": 240
+      "budgetSeconds": 220
+    },
+    {
+      "id": "T4",
+      "title": "(ΔV2) 기다림의 상한 · 멈추기와 닫기 · 승인 요청",
+      "budgetSeconds": 190
     }
   ]
 }

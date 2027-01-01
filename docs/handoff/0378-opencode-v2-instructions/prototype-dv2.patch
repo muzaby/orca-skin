@@ -1,0 +1,859 @@
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index 476aa7730..5f0498d3b 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -1144,9 +1144,14 @@ export const ALLOWED = {
+         reason:
+           '실제 OpenCode 2.x CLI 통합 — 답변마다 앱의 지시문이 있음·비정상 종료한 대화 잇기 실측(0378 AT-01)'
+       },
++      {
++        file: 'scripts/e2e/opencode-v2-waiting.cli.integration.test.ts',
++        reason:
++          '실제 OpenCode 2.x CLI 통합 — 답이 없거나 늦은 요청 뒤의 질문·멈추기·닫기 실측(0378 AT-02)'
++      },
+       {
+         file: 'scripts/e2e/opencode-v2-channel.testfixture.ts',
+-        reason: '위 다섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
++        reason: '위 여섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
+       },
+       {
+         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
+diff --git a/app/src/agent/adapters/opencode/v2/approval.test.ts b/app/src/agent/adapters/opencode/v2/approval.test.ts
+index fd0ce7909..d333d1ded 100644
+--- a/app/src/agent/adapters/opencode/v2/approval.test.ts
++++ b/app/src/agent/adapters/opencode/v2/approval.test.ts
+@@ -145,6 +145,43 @@ describe('권한', () => {
+     expect(failed).not.toHaveBeenCalled()
+   })
+ 
++  it('앞 답변이 끝나 닫은 요청도 서버가 아직 기다리면 다시 묻는다', async () => {
++    const first = hold()
++    approvals.permission(permission())
++    approvals.sync('s1', [], [])
++    hold()
++    approvals.sync('s1', [permission()], [])
++    expect(ask).toHaveBeenCalledTimes(2)
++    // 앞 카드의 답이 늦게 와도 새 카드는 떠 있다
++    first.resolve(deny)
++    await settle()
++    const [, , signal] = ask.mock.calls[1]
++    expect(signal.aborted).toBe(false)
++    approvals.settled('p1')
++    expect(signal.aborted).toBe(true)
++    expect(reply).not.toHaveBeenCalled()
++  })
++
++  it('이미 답한 요청은 그 답변이 끝난 뒤 늦게 읽은 목록에 있어도 다시 묻지 않는다', async () => {
++    ask.mockResolvedValue(allow)
++    approvals.permission(permission())
++    await settle()
++    approvals.sync('s1', [], [])
++    approvals.sync('s1', [permission()], [])
++    await settle()
++    expect(ask).toHaveBeenCalledOnce()
++    expect(reply).toHaveBeenCalledOnce()
++  })
++
++  it('서버가 끝냈다고 알린 요청은 늦게 읽은 목록에 있어도 다시 묻지 않는다', async () => {
++    hold()
++    approvals.permission(permission())
++    approvals.settled('p1')
++    approvals.sync('s1', [permission()], [])
++    await settle()
++    expect(ask).toHaveBeenCalledOnce()
++  })
++
+   it('멈춘 뒤에 온 요청은 자동 수락이어도 답하지 않는다', async () => {
+     autoApprove = true
+     stop.abort()
+diff --git a/app/src/agent/adapters/opencode/v2/approval.ts b/app/src/agent/adapters/opencode/v2/approval.ts
+index de5466651..6dc512736 100644
+--- a/app/src/agent/adapters/opencode/v2/approval.ts
++++ b/app/src/agent/adapters/opencode/v2/approval.ts
+@@ -117,7 +117,11 @@ export class OpenCodeApprovals {
+   ): void {
+     const waiting = new Set([...permissions, ...forms].map(({ id }) => id))
+     for (const [id, card] of this.cards)
+-      if (card.sessionID === sessionID && !waiting.has(id)) this.settled(id)
++      if (card.sessionID === sessionID && !waiting.has(id)) {
++        this.settled(id)
++        // 앞 답변의 끝을 늦게 읽고 닫았을 수 있다. 서버가 아직 기다리면 다시 묻는다.
++        this.seen.delete(id)
++      }
+     for (const request of permissions) this.permission(request)
+     for (const form of forms) this.form(form)
+   }
+@@ -138,7 +142,7 @@ export class OpenCodeApprovals {
+     } catch (error) {
+       if (!signal.aborted && !SETTLED.has(openCodeErrorTag(error))) this.deps.failed(error)
+     } finally {
+-      this.cards.delete(id)
++      if (this.cards.get(id)?.card === card) this.cards.delete(id)
+     }
+   }
+ }
+diff --git a/app/src/agent/adapters/opencode/v2/channel.test.ts b/app/src/agent/adapters/opencode/v2/channel.test.ts
+index 7d2c3ddf3..8dc1f53da 100644
+--- a/app/src/agent/adapters/opencode/v2/channel.test.ts
++++ b/app/src/agent/adapters/opencode/v2/channel.test.ts
+@@ -480,14 +480,21 @@ it('없는 에이전트를 골랐으면 대화를 만들지 않고 돌려준다'
+   expect(server.sessions.size).toBe(0)
+ })
+ 
+-it('서버에 남은 답변을 멈추지 못해도 채널은 닫히고 기록한다', async () => {
++it('서버에 남은 답변을 멈추지 못해도 채널은 5초 뒤에 닫히고 기록한다', async () => {
+   const c = open()
+   await c.send('질문')
+   await c.idles(1)
+   server.before = (name) => {
+     if (name === 'session.active') throw new Error('멈추지 못했다')
+   }
+-  await c.close()
++  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
++  try {
++    const closing = c.close()
++    await vi.advanceTimersByTimeAsync(5_100)
++    await closing
++  } finally {
++    vi.useRealTimers()
++  }
+   expect(reportError).toHaveBeenCalledWith(
+     expect.objectContaining({ event: 'opencode.channel.abort.failed' })
+   )
+@@ -539,7 +546,7 @@ it('어댑터 함수로는 작업을 멈추거나 권한 모드를 바꾸지 않
+ })
+ 
+ describe('verify 2 회귀 (D4 · D6)', () => {
+-  it('D4: 기존 대화의 정리가 5초를 넘기면 채널을 닫고 restart로 돌려보내 지난 질문을 넘기지 않는다', async () => {
++  it('D4: 기존 대화의 정리가 5초를 넘기면 이유와 함께 돌려주고, 다음 질문은 새 채널로 보내게 한다', async () => {
+     const existing = server.session('old')
+     existing.inbox.push({
+       id: 'leftover',
+@@ -556,7 +563,7 @@ describe('verify 2 회귀 (D4 · D6)', () => {
+       return undefined
+     }
+     const c = open({ sessionId: 'old' })
+-    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
++    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+     try {
+       const first = c.send('새 질문').catch((error) => error)
+       for (let i = 0; i < 20 && !server.calls.includes('session.active'); i++) {
+@@ -565,7 +572,9 @@ describe('verify 2 회귀 (D4 · D6)', () => {
+       expect(server.calls).toContain('session.active')
+       await vi.advanceTimersByTimeAsync(5_100)
+       const err1 = await first
+-      expect(acpPromptUnsent(err1)).toBe('restart')
++      // 새 채널에서도 같은 일이 되풀이되므로 앱이 알아서 다시 보내게 하지 않는다
++      expect(acpPromptUnsent(err1)).toBe('retry')
++      expect(err1.message).toBe('OpenCode가 답변을 멈추지 않았습니다.')
+       const err2 = await c.send('새 질문 둘').catch((error) => error)
+       expect(acpPromptUnsent(err2)).toBe('restart')
+       expect(server.calls.filter((call) => call.startsWith('session.prompt'))).toEqual([])
+@@ -582,7 +591,7 @@ describe('verify 2 회귀 (D4 · D6)', () => {
+     await c.idles(1)
+     server.before = (name) =>
+       name === 'session.prompt' ? new Promise<never>(() => undefined) : undefined
+-    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
++    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+     try {
+       const second = c.send('둘째').catch((error) => error)
+       for (let i = 0; i < 20 && !server.calls.includes('session.prompt 둘째'); i++) {
+diff --git a/app/src/agent/adapters/opencode/v2/channel.ts b/app/src/agent/adapters/opencode/v2/channel.ts
+index abe0b82d7..267edabc6 100644
+--- a/app/src/agent/adapters/opencode/v2/channel.ts
++++ b/app/src/agent/adapters/opencode/v2/channel.ts
+@@ -27,7 +27,7 @@ import {
+ import { acpUserRequester } from '../../common/acp-requests'
+ import type { TurnRequest } from '../../common/turn'
+ import { openCodeChanges, openCodeContextWindow, type OpenCodeChoice } from './choice'
+-import type { OpenCodeClient } from './client'
++import { answeringOpenCodeClient, type OpenCodeClient } from './client'
+ import { classifyOpenCodeError } from './errors'
+ import type { OpenCodeEventHub } from './event-hub'
+ import { isExcludedOpenCodeTool } from './mcp-exclusion'
+@@ -178,7 +178,8 @@ export function openCodeChannel(
+ 
+   const connect = async (): Promise<OpenCodeConnection> => {
+     if (req.forkFrom) throw new Error('OpenCode 세션 분기는 지원하지 않습니다.')
+-    const made = await deps.connect(() => waitPhase.serverStarting(), abort.signal)
++    const lease = await deps.connect(() => waitPhase.serverStarting(), abort.signal)
++    const made = { ...lease, client: answeringOpenCodeClient(lease.client) }
+     connection = made
+     if (closing) made.release()
+     abort.signal.throwIfAborted()
+@@ -335,7 +336,9 @@ export function openCodeChannel(
+       waitPhase.end()
+       if (error instanceof AcpPortError) throw error
+       const { message } = classifyOpenCodeError(error)
+-      throw acpPromptUnsentError(retired ? 'restart' : 'retry', ACP_INTERNAL_ERROR, message, error)
++      // 새 채널에서 다시 보내면 풀리는 것은 서버가 끝난 때뿐이다. 그 밖에는 같은 실패를 되풀이한다
++      const outcome = opened.signal.aborted ? 'restart' : 'retry'
++      throw acpPromptUnsentError(outcome, ACP_INTERNAL_ERROR, message, error)
+     }
+   }
+ 
+diff --git a/app/src/agent/adapters/opencode/v2/client.test.ts b/app/src/agent/adapters/opencode/v2/client.test.ts
+new file mode 100644
+index 000000000..588a0d297
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/client.test.ts
+@@ -0,0 +1,85 @@
++import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
++import { answeringOpenCodeClient } from './client'
++
++beforeEach(() => void vi.useFakeTimers())
++afterEach(() => void vi.useRealTimers())
++
++type Request = (...args: unknown[]) => Promise<unknown>
++/** 답하지 않는 요청. `fetch`처럼 신호가 끊기면 거부한다. */
++const unanswered = (): Mock<Request> =>
++  vi.fn<Request>((...args) => {
++    const { signal } = args.at(-1) as { signal: AbortSignal }
++    return new Promise((_resolve, reject) => {
++      signal.addEventListener('abort', () => reject(new Error('끊겼다')), { once: true })
++    })
++  })
++const settled = vi.fn()
++
++describe('답하지 않는 요청', () => {
++  it.each<[string, unknown[]]>([
++    ['입력과 신호', [{ id: 1 }, { signal: new AbortController().signal }]],
++    ['입력만', [{ id: 1 }]],
++    ['신호만', [{ signal: new AbortController().signal }]],
++    ['빈 신호', [{ id: 1 }, { signal: undefined }]],
++    ['없음', []]
++  ])('5초가 지나면 끊고 실패로 돌려준다 — 인자: %s', async (_name, args) => {
++    const get = unanswered()
++    const client = answeringOpenCodeClient({ session: { get } })
++    const work = client.session.get(...args).catch((error: Error) => error.message)
++    void work.then(settled)
++    settled.mockClear()
++    await vi.advanceTimersByTimeAsync(4_999)
++    expect(settled).not.toHaveBeenCalled()
++    await vi.advanceTimersByTimeAsync(1)
++    expect(await work).toBe('OpenCode가 대답하지 않습니다.')
++    const [sent] = get.mock.calls
++    expect(sent.slice(0, -1)).toEqual(args.filter((arg) => !('signal' in (arg as object))))
++    expect((sent.at(-1) as { signal: AbortSignal }).signal.aborted).toBe(true)
++  })
++
++  it('끊어도 끝나지 않는 요청도 5초가 지나면 실패로 돌려준다', async () => {
++    const client = answeringOpenCodeClient({ session: { get: () => new Promise(() => undefined) } })
++    const work = expect(client.session.get()).rejects.toThrow('OpenCode가 대답하지 않습니다.')
++    await vi.advanceTimersByTimeAsync(5_000)
++    await work
++  })
++
++  it('부른 쪽이 끊으면 그 요청의 오류를 그대로 던진다', async () => {
++    const list = unanswered()
++    const caller = new AbortController()
++    const client = answeringOpenCodeClient({ experimental: { job: { list } } })
++    const work = client.experimental.job.list({}, { signal: caller.signal })
++    caller.abort(new Error('그만'))
++    await expect(work).rejects.toThrow('끊겼다')
++    expect(vi.getTimerCount()).toBe(0)
++  })
++
++  it.each(['prompt', 'command', 'synthetic'] as const)(
++    '입력을 넘기는 session.%s에는 상한이 없다',
++    async (name) => {
++      const send = unanswered()
++      const { signal } = new AbortController()
++      const client = answeringOpenCodeClient({ session: { [name]: send } })
++      void client.session[name]({ text: '질문' }, { signal }).then(settled, settled)
++      settled.mockClear()
++      await vi.advanceTimersByTimeAsync(60_000)
++      expect(settled).not.toHaveBeenCalled()
++      expect(send).toHaveBeenCalledWith({ text: '질문' }, { signal })
++    }
++  )
++})
++
++it('답과 오류는 그대로 돌려주고 시계를 남기지 않는다', async () => {
++  const client = answeringOpenCodeClient({
++    agent: { list: async (input: unknown) => ({ data: [input] }) },
++    model: { list: () => Promise.reject(new Error('거절')) }
++  })
++  expect(await client.agent.list(1)).toEqual({ data: [1] })
++  await expect(client.model.list()).rejects.toThrow('거절')
++  expect(vi.getTimerCount()).toBe(0)
++})
++
++it('약속에 담아 넘겨도 그대로다', async () => {
++  const client = answeringOpenCodeClient({ agent: { list: async () => 1 } })
++  expect(await Promise.resolve(client)).toBe(client)
++})
+diff --git a/app/src/agent/adapters/opencode/v2/client.ts b/app/src/agent/adapters/opencode/v2/client.ts
+index 51c505c07..911cb73d4 100644
+--- a/app/src/agent/adapters/opencode/v2/client.ts
++++ b/app/src/agent/adapters/opencode/v2/client.ts
+@@ -1,7 +1,21 @@
+ import { OpenCode, type OpenCodeClient, type OpenCodeEvent } from '@opencode/client'
++import { isRecord } from '../../../../shared/obj'
++import { OpenCodeChannelError } from './errors'
+ 
+ export type { OpenCodeClient, OpenCodeEvent }
+ 
++/** 요청 하나의 답을 기다리는 시간 */
++const ANSWER_MS = 5_000
++/**
++ * 입력을 넘기는 요청. 포기하면 서버가 받았는지 알 수 없고, 명령은 그 안의 셸이 끝나야 답한다.
++ * 그래서 상한을 두지 않는다. 사용자가 멈추면 끝난다.
++ */
++const HANDING: ReadonlySet<string> = new Set([
++  'session.prompt',
++  'session.command',
++  'session.synthetic'
++])
++
+ /** 앱이 만든 서버의 계정 — 0369 C-09. */
+ export function createOpenCodeClient(options: {
+   url: string
+@@ -15,3 +29,41 @@ export function createOpenCodeClient(options: {
+     fetch: options.fetchImpl
+   })
+ }
++
++/**
++ * 요청에 답이 없으면 실패로 돌려주는 클라이언트. 부르는 쪽은 모두 이미 있는 실패 처리를 따른다.
++ * 이벤트 구독처럼 약속을 돌려주지 않는 요청은 여기로 보내지 않는다.
++ */
++export function answeringOpenCodeClient<T extends object>(client: T, path = ''): T {
++  return new Proxy(client, {
++    get(target, key) {
++      const value: unknown = Reflect.get(target, key)
++      const name = `${path}${String(key)}`
++      if (typeof value === 'function')
++        return HANDING.has(name) ? value : answering(value.bind(target))
++      return isRecord(value) ? answeringOpenCodeClient(value, `${name}.`) : value
++    }
++  })
++}
++
++/** 마지막 인자가 `{ signal }`이면 부른 쪽의 신호도 따른다. */
++const answering =
++  (request: (...args: unknown[]) => Promise<unknown>): typeof request =>
++  async (...args) => {
++    const last = args.at(-1)
++    const options = isRecord(last) && 'signal' in last ? last : undefined
++    const caller = options?.signal as AbortSignal | undefined
++    const limit = new AbortController()
++    const signal = caller ? AbortSignal.any([caller, limit.signal]) : limit.signal
++    const silent = Promise.withResolvers<never>()
++    const timer = setTimeout(() => {
++      silent.reject(new OpenCodeChannelError('OpenCode가 대답하지 않습니다.'))
++      limit.abort()
++    }, ANSWER_MS)
++    try {
++      const sent = request(...(options ? args.slice(0, -1) : args), { signal })
++      return await Promise.race([sent, silent.promise])
++    } finally {
++      clearTimeout(timer)
++    }
++  }
+diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
+index 52b39d640..374a1e670 100644
+--- a/app/src/agent/adapters/opencode/v2/session.test.ts
++++ b/app/src/agent/adapters/opencode/v2/session.test.ts
+@@ -136,6 +136,12 @@ const busy = (run: FakeRun): Promise<void> => {
+ }
+ const emit = (type: string, data: object = {}, created?: number): void =>
+   server.emit(type, { sessionID: S, ...data }, created)
++/** 시험이 풀 때까지 붙드는 약속. 시험이 그 전에 실패해도 끝낼 때는 풀린다. */
++const held = (): PromiseWithResolvers<void> => {
++  const promise = Promise.withResolvers<void>()
++  server.end.signal.addEventListener('abort', () => promise.resolve())
++  return promise
++}
+ const M = { assistantMessageID: 'm1' }
+ const MODEL = { providerID: 'mock', id: 'm1' }
+ /** 끝난 모델 호출의 메시지 */
+@@ -393,8 +399,7 @@ describe('입력을 넘긴다', () => {
+   it('이미 끝낸 세션에는 입력을 보내지 않고 돌려준다', async () => {
+     await session.end()
+     const send = vi.fn()
+-    const { delivered } = await hand([prompt('질문', { send })])
+-    expect(await outcome(delivered)).toBe('retry')
++    expect(await outcome(hand([prompt('질문', { send })]))).toBe('retry')
+     expect(send).not.toHaveBeenCalled()
+   })
+ 
+@@ -1038,31 +1043,75 @@ describe('지시문', () => {
+     expect(await outcome(handing)).toBe('retry')
+   })
+ 
+-  it('멈춤으로 끊긴 빼기 뒤의 지시문 없는 질문은 다시 뺀다', async () => {
+-    const { entries } = server.session(S)
+-    entries.set('orcinus-orca', '옛 지시문')
+-    await session.resume()
+-    const remove = vi
+-      .spyOn(server.client.experimental.session.instructions.entry, 'remove')
+-      .mockImplementationOnce(
+-        (_input, options) =>
+-          new Promise((_resolve, reject) => {
+-            options?.signal?.addEventListener('abort', () => reject(options.signal!.reason), {
+-              once: true
+-            })
+-          })
+-      )
+-    const first = hand([prompt('첫째')])
+-    await until(() => remove.mock.calls.length === 1)
++  it.each([
++    ['넣기', 'put', '새 지시문'],
++    ['빼기', 'remove', '']
++  ] as const)(
++    '멈춰도 보낸 %s는 끊지 않고, 다음 질문의 것은 그 답이 온 뒤에 보낸다',
++    async (_name, method, instructions) => {
++      const entry = server.client.experimental.session.instructions.entry as unknown as Record<
++        typeof method,
++        (input: unknown, options?: { signal?: AbortSignal }) => Promise<unknown>
++      >
++      const { entries } = server.session(S)
++      entries.set('orcinus-orca', '옛 지시문')
++      await session.resume()
++      const late = held()
++      const sent = entry[method]
++      const request = vi.spyOn(entry, method)
++      const signals: (AbortSignal | undefined)[] = []
++      request.mockImplementationOnce(async (input, options) => {
++        signals.push(options?.signal)
++        await late.promise
++        return sent(input, options)
++      })
++      const first = hand([prompt('첫째')], instructions && '첫 지시문')
++      await until(() => request.mock.calls.length)
++      await session.stop()
++      expect(await outcome(first)).toBe('retry')
++      const second = hand([prompt('둘째')], instructions)
++      await pause(30)
++      expect(request).toHaveBeenCalledTimes(1)
++      expect(signals[0]?.aborted).toBe(false)
++      expect(called('session.prompt')).toEqual([])
++      late.resolve()
++      await (
++        await second
++      ).delivered
++      expect([...entries.values()]).toEqual(instructions ? [instructions] : [])
++    }
++  )
++
++  it('앞의 요청을 기다리다 멈춘 질문의 지시문은 보내지 않는다', async () => {
++    const { entry } = server.client.experimental.session.instructions
++    const late = held()
++    const sent = entry.put
++    const put = vi.spyOn(entry, 'put')
++    put.mockImplementationOnce(async (input, options) => {
++      await late.promise
++      return sent(input, options)
++    })
++    const first = hand([prompt('첫째')], '첫 지시문')
++    await until(() => put.mock.calls.length)
+     await session.stop()
+     expect(await outcome(first)).toBe('retry')
++    const second = hand([prompt('둘째')], '둘째 지시문')
++    await pause(10)
++    await session.stop()
++    expect(await outcome(second)).toBe('retry')
++    late.resolve()
++    await until(() => called('instructions.remove').length && !server.session(S).entries.size)
++    expect(put).toHaveBeenCalledTimes(1)
++  })
++
++  it('빼는 요청이 실패하면 쉬는 동안 다시 뺀다', async () => {
++    const remove = vi
++      .spyOn(server.client.experimental.session.instructions.entry, 'remove')
++      .mockRejectedValueOnce(new Error('답이 없다'))
+     await (
+-      await hand([prompt('둘째')])
++      await hand([prompt('질문')], 'SESSION')
+     ).delivered
+-    expect(remove).toHaveBeenCalledTimes(2)
+-    expect(entries.size).toBe(0)
+-    const calls = server.calls.map((call) => call.split(' ')[0])
+-    expect(calls.indexOf('instructions.remove')).toBeLessThan(calls.indexOf('session.prompt'))
++    await until(() => remove.mock.calls.length === 2 && !server.session(S).entries.size)
+   })
+ })
+ 
+@@ -1120,6 +1169,135 @@ describe('멈추기와 끝내기', () => {
+     expect(server.session(S).inbox).toEqual([])
+   })
+ 
++  it('서버가 받는 중인 입력은 끝낼 때도 끊지 않고, 받은 뒤에 뺀다', async () => {
++    const receiving = held()
++    let signal: AbortSignal | undefined
++    const send = (given: AbortSignal): Promise<void> => {
++      signal = given
++      return receiving.promise
++    }
++    const handing = hand([prompt('질문', { send })])
++    await until(() => signal)
++    const ending = session.end()
++    expect(await outcome((await handing).delivered)).toBe('failed')
++    await pause(80)
++    expect(signal!.aborted).toBe(false)
++    const item = { type: 'user' as const, payload: { text: '질문' }, delivery: 'queue' as const }
++    server.session(S).inbox.push({ id: '질문', ...item })
++    receiving.resolve()
++    await ending
++    expect(server.session(S).inbox).toEqual([])
++  })
++
++  it.each([
++    ['답변에 들어갔다고', () => deliver('질문'), '답변'],
++    ['빠졌다고', () => emit('session.inbox.cancelled', { inboxID: '질문' }), 'retry']
++  ])('입력이 %s 알려 오면 요청에 답이 없어도 받은 것으로 본다', async (_name, notice, end) => {
++    const handing = hand([prompt('질문', { send: () => new Promise(() => undefined) })])
++    await pause(5)
++    notice()
++    expect(await outcome((await handing).delivered)).toBe(end)
++    emit('session.execution.succeeded')
++    // 멈출 것도 기다릴 것도 없다
++    server.calls.length = 0
++    await session.stop()
++    expect(server.calls).not.toContain('session.active')
++  })
++
++  it('서버가 받았는지 모르는 입력은 멈추면 5초 뒤에 끝난다', async () => {
++    const send = vi.fn<(signal: AbortSignal) => Promise<unknown>>(
++      () => new Promise(() => undefined)
++    )
++    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
++    try {
++      const handing = hand([prompt('질문', { send })])
++      await vi.advanceTimersByTimeAsync(0)
++      void session.stop()
++      await vi.advanceTimersByTimeAsync(4_900)
++      expect(failed).not.toHaveBeenCalled()
++      await vi.advanceTimersByTimeAsync(200)
++      expect(failed).toHaveBeenCalledOnce()
++      expect(await outcome((await handing).delivered)).toBe('failed')
++      expect(send.mock.calls[0][0].aborted).toBe(true)
++      // 이미 기다렸으므로 끝낼 때 또 기다리지 않는다
++      const ending = session.end()
++      await vi.advanceTimersByTimeAsync(100)
++      await ending
++    } finally {
++      vi.useRealTimers()
++    }
++  })
++
++  it.each([
++    ['멈출', () => session.stop(), 'session.active'],
++    ['끝낼', () => session.end(), 'session.inbox.list']
++  ])('%s 때 확인이 한 번 실패해도 넘기던 입력까지 멈춘다', async (_name, stop, check) => {
++    server.reply = busy
++    const receiving = held()
++    const refused: string[] = []
++    server.before = (name) => {
++      if (name === 'session.prompt') return receiving.promise
++      if (name !== check || refused.push(name) > 1) return undefined
++      throw transport()
++    }
++    const handing = hand([prompt('질문')])
++    await until(() => called('session.prompt').length)
++    const stopping = stop()
++    await pause(50)
++    receiving.resolve()
++    await stopping
++    await (await handing).delivered.catch(() => undefined)
++    expect(refused.length).toBeGreaterThan(1)
++    expect(failed).not.toHaveBeenCalled()
++    expect(server.session(S).inbox).toEqual([])
++    expect(server.session(S).running).toBeUndefined()
++  })
++
++  it('끝낼 때 멈추지 못했으면 지시문을 두고, 보낸 요청이 끝난 뒤에 닫는다', async () => {
++    const putting = held()
++    server.before = (name) => {
++      if (name === 'instructions.put') return putting.promise
++      if (name === 'job.list') throw transport()
++      return undefined
++    }
++    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
++    try {
++      const handing = outcome(hand([prompt('질문')], '지시문'))
++      await vi.advanceTimersByTimeAsync(0)
++      expect(called('instructions.put')).toHaveLength(1)
++      const failure = vi.fn()
++      const ending = session.end().catch(failure)
++      expect(await handing).toBe('retry')
++      await vi.advanceTimersByTimeAsync(5_100)
++      expect(failure).not.toHaveBeenCalled()
++      putting.resolve()
++      await vi.advanceTimersByTimeAsync(10)
++      await ending
++      expect(failure).toHaveBeenCalledOnce()
++      expect(server.session(S).entries.size).toBe(1)
++    } finally {
++      vi.useRealTimers()
++    }
++  })
++
++  it('다 멈춘 것을 확인하면 바로 끝나, 곧바로 이어진 답변의 승인을 묻는다', async () => {
++    server.reply = busy
++    await (
++      await hand([prompt('질문')])
++    ).delivered
++    let checks = 0
++    server.before = (name) => {
++      if (name === 'session.active' && !server.session(S).running && (checks += 1) === 3)
++        setTimeout(() => {
++          emit('session.execution.started')
++          emit('permission.asked', { id: 'p1', action: 'shell', resources: [] })
++        }, 4)
++      return undefined
++    }
++    await session.stop()
++    await until(() => ask.mock.calls.length)
++  })
++
+   it('5초 안에 멈추지 않으면 세션을 더 쓰지 않는다', async () => {
+     vi.useFakeTimers()
+     try {
+@@ -1313,7 +1491,7 @@ describe('작업 하나만 멈추기', () => {
+     server.before = (name) => {
+       if (name === 'session.interrupt') throw refusal('Busy')
+     }
+-    await expect(session.stopChild(child)).rejects.toBeDefined()
++    await expect(session.stopChild(child)).rejects.toMatchObject({ _tag: 'Busy' })
+     expect(failed).not.toHaveBeenCalled()
+     server.before = undefined
+   })
+@@ -1376,6 +1554,11 @@ describe('쉬는 것처럼 보일 때 정책이 풀렸다', () => {
+   })
+ 
+   it('남은 일을 묻는 사이에 정책을 되돌리고 넘긴 질문은 멈추지 않는다', async () => {
++    // 물음의 답이 올 때 답변이 돌고 있어야 한다
++    server.reply = async (run) => {
++      await pause(80)
++      run.text('ok')
++    }
+     const restoring = Promise.withResolvers<void>()
+     restore.mockReturnValueOnce(restoring.promise)
+     const handing = hand([prompt('질문')], 'SESSION')
+@@ -1399,11 +1582,12 @@ describe('쉬는 것처럼 보일 때 정책이 풀렸다', () => {
+ })
+ 
+ describe('정책을 확인한다', () => {
+-  it('한 번에 하나씩 하고, 다 확인한 뒤에 질문을 넘긴다', async () => {
++  it('한 번에 하나씩 하고, 잇달아 바뀌면 마지막 것만 더 본 뒤에 질문을 넘긴다', async () => {
+     const first = Promise.withResolvers<void>()
+     check.mockReturnValueOnce(first.promise)
+     emit('config.updated')
+-    emit('config.updated')
++    await until(() => check.mock.calls.length)
++    for (let edit = 0; edit < 3; edit += 1) emit('config.updated')
+     const handing = hand([prompt('질문')])
+     await pause(20)
+     expect(check).toHaveBeenCalledOnce()
+diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
+index 24fc305f6..3ac8d24d8 100644
+--- a/app/src/agent/adapters/opencode/v2/session.ts
++++ b/app/src/agent/adapters/opencode/v2/session.ts
+@@ -127,6 +127,8 @@ export class OpenCodeSession {
+   /** 더는 앱에 알리지 않는다. */
+   private readonly ending = new AbortController()
+   private readonly handed = new Set<Handed>()
++  /** 서버가 받았는지 아직 모르는 넘기기. 끊어도 서버에는 들어갈 수 있어, 닫을 때도 답을 기다렸다가 치운다. */
++  private readonly sending = new Set<AbortController>()
+   /** 빼기가 끝나 앞 입력 차례를 기다리는 입력 */
+   private readonly ready = new Set<Handed>()
+   private resending?: Promise<void>
+@@ -146,6 +148,8 @@ export class OpenCodeSession {
+   /** 답변을 앱이 멈춘 이유. 사용자가 멈춘 것이 아니다. */
+   private halted?: Error
+   private checking?: Promise<void>
++  /** 설정이 바뀐 횟수 */
++  private changes = 0
+   private approving = new AbortController()
+   private readonly preparing = new Set<AbortController>()
+   /** 넘기는 중인 묶음의 수. 준비를 시작할 때부터 서버가 모두 받을 때까지다. */
+@@ -155,7 +159,8 @@ export class OpenCodeSession {
+   private placed = false
+   /** `policy.restore()`가 성공한 횟수. `recheck`가 묻는 사이에 되돌렸으면 멈추지 않는다. */
+   private restored = 0
+-  private clearing?: Promise<unknown>
++  /** 마지막으로 보낸 지시문 요청 */
++  private changing: Promise<unknown> = Promise.resolve()
+   private readonly approvals: OpenCodeApprovals
+   private readonly background: OpenCodeBackground
+   private readonly unsubscribe: () => void
+@@ -254,7 +259,7 @@ export class OpenCodeSession {
+         this.giveBack(handed)
+         break
+       }
+-      handed.sent = this.transmit(input)
++      handed.sent = this.transmit(handed)
+       try {
+         await handed.sent
+       } catch (error) {
+@@ -313,13 +318,18 @@ export class OpenCodeSession {
+     })
+   }
+ 
+-  /** 하위 작업까지 멈추고 서버에 남은 것이 없는지 확인한 뒤 끝낸다. */
++  /**
++   * 하위 작업까지 멈추고 서버에 남은 것이 없는지 확인한 뒤 끝낸다.
++   * 확인하지 못하면 지시문을 둔다. 이어지는 답변이 있으면 거기에 쓰이고, 다음에 이 대화를 열면 치운다.
++   */
+   async end(): Promise<void> {
+     this.close(stopped())
+     try {
+       await this.settle(true)
+-      await Promise.all([this.clearing, this.clear()])
++      await this.clear()
+     } finally {
++      // 넣는 요청이 뒤늦게 처리되면 다음 채널이 치운 뒤에 남는다
++      await this.changing
+       this.unsubscribe()
+     }
+   }
+@@ -706,7 +716,7 @@ export class OpenCodeSession {
+    */
+   private async settle(everything: boolean): Promise<void> {
+     const { client, sessionID } = this.deps
+-    await this.repeat(async (signal) => {
++    const stop = async (signal: AbortSignal): Promise<boolean> => {
+       const [active, jobs, inbox] = await Promise.all([
+         client.session.active({ signal }),
+         everything ? this.jobs(signal) : [],
+@@ -721,17 +731,26 @@ export class OpenCodeSession {
+         ...jobs.map(({ id }) => client.experimental.job.cancel({ id, quiet: true }, { signal })),
+         ...running.map((sessionID) => client.session.interrupt({ sessionID }, { signal }))
+       ])
+-      const left = running.length + jobs.length + inputs.length > 0
++      const left = running.length + jobs.length + inputs.length + this.sending.size > 0
+       return left || (this.root.running && !this.closed)
+-    })
++    }
++    try {
++      // 한 번 묻지 못했다고 포기하면 넘기던 입력이 그 뒤에 답한다
++      await this.repeat((signal) => stop(signal).catch(() => true))
++    } catch (error) {
++      // 기다릴 만큼 기다렸다
++      for (const request of this.sending) request.abort(error)
++      this.sending.clear()
++      throw error
++    }
+   }
+ 
+-  /** `stop`이 남은 것이 없다고 세 번 이어서 답할 때까지 되풀이한다. */
++  /** `stop`이 남은 것이 없다고 세 번 이어서 답할 때까지 되풀이한다. 마지막 답을 받으면 바로 끝낸다. */
+   private async repeat(stop: (signal: AbortSignal) => Promise<boolean>): Promise<void> {
+     const end = Date.now() + SETTLE_MS
+-    for (let quiet = 0; quiet < 3 && !this.deps.signal.aborted;) {
+-      const left = await settleStep(stop, end, this.deps.signal)
+-      quiet = left ? 0 : quiet + 1
++    for (let quiet = 0; !this.deps.signal.aborted;) {
++      quiet = (await settleStep(stop, end, this.deps.signal)) ? 0 : quiet + 1
++      if (quiet === 3) return
+       await new Promise((resolve) => setTimeout(resolve, 10))
+     }
+   }
+@@ -748,7 +767,10 @@ export class OpenCodeSession {
+   /** 설정이 바뀌었다. 명령을 묻지 않고 실행하게 됐으면 하위 작업까지 모두 멈춘다. */
+   private recheck(): void {
+     const { client, policy, signal } = this.deps
++    const change = (this.changes += 1)
+     this.checking = (this.checking ?? Promise.resolve()).then(async () => {
++      // 확인은 그때의 설정을 읽는다. 잇달아 바뀌면 마지막 확인 하나면 된다
++      if (change !== this.changes) return
+       try {
+         await policy.check()
+       } catch (error) {
+@@ -770,14 +792,26 @@ export class OpenCodeSession {
+ 
+   /** 답변이 도는 동안에만 대화에 앱의 지시문을 둔다. 남겨 두면 터미널에서 이어 쓴 대화에도 적용된다. */
+   private async place(instructions: string, signal: AbortSignal): Promise<void> {
+-    await this.clearing
+-    if (!instructions) return this.clear(signal)
+-    const { client, sessionID } = this.deps
+-    this.placed = true
+-    await client.experimental.session.instructions.entry.put(
+-      { sessionID, key: INSTRUCTIONS, value: instructions },
+-      { signal }
+-    )
++    const { client, sessionID, signal: server } = this.deps
++    const put = async (): Promise<void> => {
++      signal.throwIfAborted()
++      this.placed = true
++      await client.experimental.session.instructions.entry.put(
++        { sessionID, key: INSTRUCTIONS, value: instructions },
++        { signal: server }
++      )
++    }
++    await untilAborted(instructions ? this.change(put) : this.clear(), signal)
++  }
++
++  /**
++   * 지시문을 넣고 빼는 요청은 앞의 것이 끝난 뒤에 보낸다. 겹치면 서버가 처리하는 차례를 알 수 없다.
++   * 멈춰도 보낸 요청은 끊지 않는다. 끊어도 서버는 처리한다.
++   */
++  private change(request: () => Promise<void>): Promise<void> {
++    const work = this.changing.then(request)
++    this.changing = work.catch(() => undefined)
++    return work
+   }
+ 
+   /** 도는 답변도 이어질 답변도 없다. */
+@@ -795,8 +829,8 @@ export class OpenCodeSession {
+     void (async () => {
+       for (let wait = TIDY_MS; resting(); wait *= 2) {
+         const pending = await this.pending().catch(() => true)
+-        if (!pending && resting()) this.clearing = this.clear().catch(() => undefined)
+-        else await new Promise((resolve) => setTimeout(resolve, wait))
++        if (!pending && resting()) await this.clear().catch(() => undefined)
++        if (resting()) await new Promise((resolve) => setTimeout(resolve, wait))
+       }
+     })()
+   }
+@@ -812,21 +846,17 @@ export class OpenCodeSession {
+     return Object.keys(await client.session.active({ signal })).some((id) => this.own.has(id))
+   }
+ 
+-  private async clear(caller?: AbortSignal): Promise<void> {
+-    const { client, sessionID } = this.deps
+-    const signal = caller ? AbortSignal.any([this.deps.signal, caller]) : this.deps.signal
+-    if (!this.placed || this.deps.signal.aborted) return
+-    caller?.throwIfAborted()
+-    this.placed = false
+-    try {
++  /** 서버가 뺐다고 답해야 뺀 것이다. 실패하면 대화가 쉴 때 다시 뺀다. */
++  private clear(): Promise<void> {
++    const { client, sessionID, signal } = this.deps
++    return this.change(async () => {
++      if (!this.placed || signal.aborted) return
+       await client.experimental.session.instructions.entry.remove(
+         { sessionID, key: INSTRUCTIONS },
+         { signal }
+       )
+-    } catch (error) {
+-      if (caller?.aborted && !this.deps.signal.aborted) this.placed = true
+-      throw error
+-    }
++      this.placed = false
++    })
+   }
+ 
+   // ── 끊긴 뒤 다시 읽기
+@@ -947,10 +977,15 @@ export class OpenCodeSession {
+     input.sent.catch((error) => this.fail(error))
+   }
+ 
+-  private transmit(input: OpenCodeInput, resume?: boolean): Promise<unknown> {
+-    const signal = AbortSignal.any([this.deps.signal, this.ending.signal])
+-    const sent = input.send(signal, resume)
+-    sent.catch(() => undefined)
++  private transmit(input: Handed, resume?: boolean): Promise<unknown> {
++    const request = new AbortController()
++    const answer = input.send(AbortSignal.any([this.deps.signal, request.signal]), resume)
++    // 답변에 들어갔거나 빠졌다고 알려 오면 서버가 받은 것이다. 요청의 답은 더 기다리지 않는다
++    const known = input.result.promise.catch(() => (this.closed ? answer : undefined))
++    const sent = Promise.race([answer, known])
++    this.sending.add(request)
++    const answered = (): void => void this.sending.delete(request)
++    sent.then(answered, answered)
+     return untilAborted(sent, this.ending.signal)
+   }
+ 
