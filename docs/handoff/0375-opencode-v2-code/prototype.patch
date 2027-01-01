@@ -1,5 +1,5 @@
 diff --git a/app/package-lock.json b/app/package-lock.json
-index 2c79141..d084a3b 100644
+index 2c79141f..d084a3b8 100644
 --- a/app/package-lock.json
 +++ b/app/package-lock.json
 @@ -42,7 +42,7 @@
@@ -60,7 +60,7 @@ index 2c79141..d084a3b 100644
        "license": "MIT",
        "dependencies": {
 diff --git a/app/package.json b/app/package.json
-index 51cc09f..2ac9a01 100644
+index 51cc09f0..2ac9a014 100644
 --- a/app/package.json
 +++ b/app/package.json
 @@ -65,7 +65,7 @@
@@ -73,10 +73,10 @@ index 51cc09f..2ac9a01 100644
      "@types/better-sqlite3": "^7.6.13",
      "@types/diff": "^7.0.2",
 diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
-index 6ddc2f2..807bbaa 100644
+index a6ed4b3c..b4e49011 100644
 --- a/app/scripts/ui-thread-rules.mjs
 +++ b/app/scripts/ui-thread-rules.mjs
-@@ -1244,6 +1244,23 @@ export const ALLOWED = {
+@@ -1255,6 +1255,23 @@ export const ALLOWED = {
          file: 'scripts/e2e/opencode-v2-fake-app.testfixture.ts',
          reason: '실측한 규칙을 흉내 내는 서버로 여는 앱(0374)'
        },
@@ -101,7 +101,7 @@ index 6ddc2f2..807bbaa 100644
          file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
          reason:
 diff --git a/app/src/agent/adapters/opencode/v2/approval.test.ts b/app/src/agent/adapters/opencode/v2/approval.test.ts
-index fd0ce79..ba3644a 100644
+index 5045ccf5..3fc807ec 100644
 --- a/app/src/agent/adapters/opencode/v2/approval.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/approval.test.ts
 @@ -36,6 +36,7 @@ const question = (extra: object = {}): OpenCodeForm =>
@@ -136,7 +136,7 @@ index fd0ce79..ba3644a 100644
      failed
    })
  })
-@@ -167,6 +172,59 @@ describe('권한', () => {
+@@ -219,6 +224,60 @@ describe('권한', () => {
    })
  })
  
@@ -156,7 +156,7 @@ index fd0ce79..ba3644a 100644
 +      { sessionID: 's1', callID: 'c1' },
 +      expect.any(AbortSignal)
 +    )
-+    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ decision: 'once' }))
++    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ decision: 'once' }), cuttable)
 +    expect(interrupt).not.toHaveBeenCalled()
 +  })
 +
@@ -171,7 +171,8 @@ index fd0ce79..ba3644a 100644
 +        expect.objectContaining({
 +          decision: 'reject',
 +          message: expect.stringContaining('directly')
-+        })
++        }),
++        cuttable
 +      )
 +    }
 +  )
@@ -180,7 +181,7 @@ index fd0ce79..ba3644a 100644
 +    ask.mockResolvedValue(deny)
 +    approvals.permission(permission({ action: 'webfetch' }))
 +    await settle()
-+    expect(interrupt).toHaveBeenCalledExactlyOnceWith({ sessionID: 's1' })
++    expect(interrupt).toHaveBeenCalledExactlyOnceWith({ sessionID: 's1' }, cuttable)
 +    expect(reply).not.toHaveBeenCalled()
 +  })
 +})
@@ -190,14 +191,14 @@ index fd0ce79..ba3644a 100644
 +  approvals.permission(permission({ action: 'opencode_api', source: undefined }))
 +  await settle()
 +  expect(ask).not.toHaveBeenCalled()
-+  expect(reply).toHaveBeenCalledWith(expect.objectContaining({ decision: 'reject' }))
++  expect(reply).toHaveBeenCalledWith(expect.objectContaining({ decision: 'reject' }), cuttable)
 +})
 +
  describe('질문', () => {
    it('질문마다 고를 것을 보이고, 답한 것만 넘긴다', async () => {
      ask.mockResolvedValue({
 diff --git a/app/src/agent/adapters/opencode/v2/approval.ts b/app/src/agent/adapters/opencode/v2/approval.ts
-index dc03206..62edc80 100644
+index 2503a00e..79a41cac 100644
 --- a/app/src/agent/adapters/opencode/v2/approval.ts
 +++ b/app/src/agent/adapters/opencode/v2/approval.ts
 @@ -17,6 +17,10 @@ const SETTLED: ReadonlySet<string | undefined> = new Set([
@@ -222,7 +223,7 @@ index dc03206..62edc80 100644
        }
        /** 묻는다. `callID`는 그 요청을 낸 도구 호출이다. */
        ask(
-@@ -44,29 +50,41 @@ export class OpenCodeApprovals {
+@@ -44,32 +50,42 @@ export class OpenCodeApprovals {
        autoApprove(): boolean
        /** 이번 질문에서 뺀 MCP 서버의 도구. 자동 수락이어도 허용하지 않는다. */
        excluded(action: string): boolean
@@ -239,12 +240,15 @@ index dc03206..62edc80 100644
 +  permission(request: OpenCodePermission): void {
 +    const { id, sessionID, action, resources, metadata, source } = request
 +    const { client, excluded, mcpTool } = this.deps
-     const reply = (decision: 'once' | 'reject', message?: string): Promise<unknown> =>
--      this.deps.client.permission.reply({ sessionID, requestID: id, decision, message })
-+      client.permission.reply({ sessionID, requestID: id, decision, message })
 +    const code = this.deps.codeOf(request)
      void this.open(id, sessionID, async (signal) => {
+       const reply = (decision: 'once' | 'reject', message?: string): Promise<unknown> =>
+-        this.deps.client.permission.reply(
+-          { sessionID, requestID: id, decision, message },
+-          { signal }
+-        )
 -      if (this.deps.excluded(action)) return reply('reject', EXCLUDED)
++        client.permission.reply({ sessionID, requestID: id, decision, message }, { signal })
 +      if (excluded(action)) return reply('reject', EXCLUDED)
 +      // 코드가 부른 셸이나 편집은 화면에 카드로 나오지 않는다. 모델이 바로 부르게 한다.
 +      const allowed = code === undefined || action === 'webfetch' || mcpTool(action)
@@ -266,15 +270,16 @@ index dc03206..62edc80 100644
 -      return reply(behavior === 'allow' ? 'once' : 'reject')
 +      if (behavior === 'allow') return reply('once')
 +      // 거부하면 답변이 멈춘다. 코드는 거부당해도 이어서 돌므로 답 대신 멈춘다.
-+      return code === undefined ? reply('reject') : client.session.interrupt({ sessionID })
++      if (code === undefined) return reply('reject')
++      return client.session.interrupt({ sessionID }, { signal })
      })
    }
  
 diff --git a/app/src/agent/adapters/opencode/v2/channel.test.ts b/app/src/agent/adapters/opencode/v2/channel.test.ts
-index 58d14ec..6a553e9 100644
+index 91e5d89d..b3d54a3e 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.test.ts
-@@ -291,6 +291,31 @@ it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문
+@@ -296,6 +296,31 @@ it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문
    })
  })
  
@@ -307,11 +312,11 @@ index 58d14ec..6a553e9 100644
    /** 도구 호출이 만든 작업의 번호를 알린다. */
    const progress = (sessionID: string, id: string, metadata: object): void => {
 diff --git a/app/src/agent/adapters/opencode/v2/channel.ts b/app/src/agent/adapters/opencode/v2/channel.ts
-index 521c6d6..a6a20a5 100644
+index b5d2790d..65125baf 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.ts
 @@ -32,7 +32,7 @@ import { openCodeChanges, openCodeContextWindow, type OpenCodeChoice } from './c
- import { answeringOpenCodeClient, type OpenCodeClient } from './client'
+ import type { OpenCodeClient } from './client'
  import { classifyOpenCodeError } from './errors'
  import type { OpenCodeEventHub } from './event-hub'
 -import { isExcludedOpenCodeTool } from './mcp-exclusion'
@@ -319,7 +324,7 @@ index 521c6d6..a6a20a5 100644
  import { openCodePolicyGuard, type OpenCodePolicySource } from './policy'
  import { OpenCodeSession, type OpenCodeInput } from './session'
  import { OpenCodeWaitPhase } from './wait-phase'
-@@ -243,6 +243,7 @@ export function openCodeChannel(
+@@ -257,6 +257,7 @@ export function openCodeChannel(
          }))(action, signal, toolCallId),
        autoApprove: deps.autoApprove,
        excluded: (action) => isExcludedOpenCodeTool(action, excluded, mcp?.knownServers() ?? []),
@@ -328,7 +333,7 @@ index 521c6d6..a6a20a5 100644
        policy: openCodePolicyGuard(client, directory, policy, signal),
        contextWindow: (model) => openCodeContextWindow(settings, model),
 diff --git a/app/src/agent/adapters/opencode/v2/cli.ts b/app/src/agent/adapters/opencode/v2/cli.ts
-index f481a17..d68d784 100644
+index f481a174..d68d784e 100644
 --- a/app/src/agent/adapters/opencode/v2/cli.ts
 +++ b/app/src/agent/adapters/opencode/v2/cli.ts
 @@ -6,6 +6,9 @@ import type { HarnessUnavailableReason } from '../../../../shared/ipc'
@@ -342,7 +347,7 @@ index f481a17..d68d784 100644
    | { usable: true; path: string; version: string; reason?: undefined }
    | {
 diff --git a/app/src/agent/adapters/opencode/v2/events.ts b/app/src/agent/adapters/opencode/v2/events.ts
-index 2d9314d..90a4a1f 100644
+index 2d9314da..90a4a1f5 100644
 --- a/app/src/agent/adapters/opencode/v2/events.ts
 +++ b/app/src/agent/adapters/opencode/v2/events.ts
 @@ -98,6 +98,11 @@ export class OpenCodeAnswer {
@@ -358,7 +363,7 @@ index 2d9314d..90a4a1f 100644
      if (this.feed.apply(event)) return
      const { type, data } = event
 diff --git a/app/src/agent/adapters/opencode/v2/mcp.test.ts b/app/src/agent/adapters/opencode/v2/mcp.test.ts
-index 48dbc24..a2f0afb 100644
+index 48dbc24e..a2f0afbd 100644
 --- a/app/src/agent/adapters/opencode/v2/mcp.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/mcp.test.ts
 @@ -135,6 +135,16 @@ describe('켜고 끈 값', () => {
@@ -379,7 +384,7 @@ index 48dbc24..a2f0afb 100644
    ['connected', 'connected'],
    ['failed', 'failed'],
 diff --git a/app/src/agent/adapters/opencode/v2/mcp.ts b/app/src/agent/adapters/opencode/v2/mcp.ts
-index f6348c1..aa9f7e8 100644
+index f6348c18..aa9f7e8f 100644
 --- a/app/src/agent/adapters/opencode/v2/mcp.ts
 +++ b/app/src/agent/adapters/opencode/v2/mcp.ts
 @@ -81,7 +81,12 @@ export function openCodeMcpDefinitions(
@@ -397,7 +402,7 @@ index f6348c1..aa9f7e8 100644
  /**
   * 폴더 하나의 MCP. 설정에 적힌 것과 앱이 관리하는 것을 모두 꺼진 채로 등록하고, 켠 것만 연결한다.
 diff --git a/app/src/agent/adapters/opencode/v2/server-profile.test.ts b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
-index 7f2fb4a..d20832e 100644
+index 7f2fb4a3..d20832e3 100644
 --- a/app/src/agent/adapters/opencode/v2/server-profile.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
 @@ -83,6 +83,30 @@ describe('주입 설정', () => {
@@ -451,7 +456,7 @@ index 7f2fb4a..d20832e 100644
      const names = ['OPENCODE_PASSWORD', 'OPENCODE_SERVER_PASSWORD', 'OPENCODE_SERVER_USERNAME']
      vi.stubEnv(names[0], 'x')
 diff --git a/app/src/agent/adapters/opencode/v2/server-profile.ts b/app/src/agent/adapters/opencode/v2/server-profile.ts
-index ce902c2..e2c9ab9 100644
+index ce902c27..e2c9ab95 100644
 --- a/app/src/agent/adapters/opencode/v2/server-profile.ts
 +++ b/app/src/agent/adapters/opencode/v2/server-profile.ts
 @@ -36,6 +36,18 @@ const PLUGINS = [
@@ -520,7 +525,7 @@ index ce902c2..e2c9ab9 100644
    const cwd = relativeXdg ? source : homedir()
    return {
 diff --git a/app/src/agent/adapters/opencode/v2/server.engine.test.ts b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
-index eeefded..9896aee 100644
+index eeefdedb..9896aeec 100644
 --- a/app/src/agent/adapters/opencode/v2/server.engine.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
 @@ -1,6 +1,6 @@
@@ -590,7 +595,7 @@ index eeefded..9896aee 100644
    it('모르는 모델이면 그 서버를 그대로 쓴다', async () => {
      const [one, two] = await Promise.all([
 diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
-index 44f6780..e092152 100644
+index 58efe9b1..a92e7532 100644
 --- a/app/src/agent/adapters/opencode/v2/server.ts
 +++ b/app/src/agent/adapters/opencode/v2/server.ts
 @@ -7,6 +7,7 @@ import type { HarnessUnavailableReason } from '../../../../shared/ipc'
@@ -601,7 +606,7 @@ index 44f6780..e092152 100644
    judgeOpenCodeCli,
    openCodeExecutableIdentity,
    type OpenCodeCli
-@@ -178,7 +179,8 @@ export class OpenCodeServers {
+@@ -180,7 +181,8 @@ export class OpenCodeServers {
        env: request.env,
        cwd: request.cwd,
        instructions: request.instructions,
@@ -612,18 +617,18 @@ index 44f6780..e092152 100644
      const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)
      entry.owners++
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
-index 82e9a33..7e3939e 100644
+index 068d01c0..18fd3ded 100644
 --- a/app/src/agent/adapters/opencode/v2/session.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -52,6 +52,7 @@ const open = async (client: Partial<OpenCodeClient> = {}): Promise<OpenCodeSessi
+@@ -59,6 +59,7 @@ const open = async (
      ask,
      autoApprove: () => false,
      excluded: () => false,
 +    mcpTool: (action) => action.startsWith('docs_'),
      approvalSignal: () => outer?.signal,
-     policy: { check, restore },
-     contextWindow: () => 1_000,
-@@ -316,6 +317,31 @@ describe('승인', () => {
+     policy: {
+       get released() {
+@@ -359,6 +360,31 @@ describe('승인', () => {
      expect(closed()).toEqual([true, true, true])
    })
  
@@ -655,27 +660,11 @@ index 82e9a33..7e3939e 100644
    it('답변이 끝나면 답하지 않은 요청을 닫는다', () => {
      spawn()
      emit('permission.asked', permission('child', 'p1'))
-@@ -1673,6 +1699,7 @@ describe('verify 1 회귀 (D1~D3)', () => {
-         ask,
-         autoApprove: () => false,
-         excluded: () => false,
-+        mcpTool: () => false,
-         approvalSignal: () => outer?.signal,
-         policy,
-         contextWindow: () => 1_000,
-@@ -1741,6 +1768,7 @@ describe('verify 1 회귀 (D1~D3)', () => {
-         ask,
-         autoApprove: () => false,
-         excluded: () => false,
-+        mcpTool: () => false,
-         approvalSignal: () => outer?.signal,
-         policy,
-         contextWindow: () => 1_000,
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index bb79f43..d5fb679 100644
+index a4f41403..04711946 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
-@@ -91,6 +91,7 @@ export interface OpenCodeSessionDeps {
+@@ -96,6 +96,7 @@ export interface OpenCodeSessionDeps {
    ): Promise<ApprovalResolution>
    autoApprove(): boolean
    excluded(action: string): boolean
@@ -683,7 +672,7 @@ index bb79f43..d5fb679 100644
    /** 답변이 도는 동안 승인 요청을 닫는 바깥 신호 */
    approvalSignal(): AbortSignal | undefined
    policy: OpenCodePolicyGuard
-@@ -179,6 +180,11 @@ export class OpenCodeSession {
+@@ -198,6 +199,11 @@ export class OpenCodeSession {
        },
        autoApprove: () => deps.autoApprove(),
        excluded: (action) => deps.excluded(action),
@@ -695,7 +684,7 @@ index bb79f43..d5fb679 100644
        failed: (error) => this.fail(error)
      })
      const folder = openCodePathKey(directory)
-@@ -331,6 +337,10 @@ export class OpenCodeSession {
+@@ -382,6 +388,10 @@ export class OpenCodeSession {
      return [this.root, ...this.children.values()]
    }
  
@@ -706,10 +695,10 @@ index bb79f43..d5fb679 100644
    private track(sessionID: string, since: number, runId?: string): Track {
      this.own.add(sessionID)
      const track = { sessionID, since, runId, running: false } as Track
-@@ -422,8 +432,7 @@ export class OpenCodeSession {
- 
+@@ -475,8 +485,7 @@ export class OpenCodeSession {
    private handle(event: OpenCodeEvent): void {
-     if (event.type === 'config.updated') return this.recheck()
+     if (event.type === 'config.updated')
+       return void this.deps.policy.check().then(() => this.guard())
 -    const id = sessionOf(event)
 -    const track = id === this.root.sessionID ? this.root : this.children.get(id!)
 +    const track = this.trackOf(sessionOf(event))
@@ -717,7 +706,7 @@ index bb79f43..d5fb679 100644
      if (!track) return
      if ('created' in event && event.created <= track.since && this.stale(event)) return
 diff --git a/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts b/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts
-index 80ef61a..9eaaa6c 100644
+index 80ef61a3..9eaaa6c7 100644
 --- a/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts
 +++ b/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts
 @@ -1,3 +1,4 @@
@@ -747,7 +736,7 @@ index 80ef61a..9eaaa6c 100644
  import {
    installFakeDom,
 diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx b/app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx
-index 03e8cf2..c2f33f8 100644
+index 03e8cf2d..c2f33f83 100644
 --- a/app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx
 +++ b/app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx
 @@ -1,7 +1,16 @@
@@ -777,7 +766,7 @@ index 03e8cf2..c2f33f8 100644
        onAllow={() => chatActions.approveTool(approvalId)}
        onAllowSession={() => chatActions.approveToolForSession(approvalId, toolName)}
 diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts
-index b766c63..71be5b6 100644
+index b766c634..71be5b62 100644
 --- a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts
 +++ b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts
 @@ -50,6 +50,7 @@ describe('OpenCode tool presentation decoder', () => {
@@ -836,7 +825,7 @@ index b766c63..71be5b6 100644
      const input = { todos: [{ content: 'pending', status: 'pending' }] }
      expect(describeTool(call('todowrite', input)).todos).toEqual([
 diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts
-index c40bcb6..a2a208d 100644
+index c40bcb6c..a2a208d9 100644
 --- a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts
 +++ b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts
 @@ -1,10 +1,15 @@
@@ -938,7 +927,7 @@ index c40bcb6..a2a208d 100644
      agent: text(input.subagent_type) || undefined,
      files,
 diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.types.ts b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.types.ts
-index fd951bc..060ba6d 100644
+index fd951bc8..060ba6dd 100644
 --- a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.types.ts
 +++ b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.types.ts
 @@ -8,9 +8,27 @@ export interface OpenCodeFileView {
@@ -980,7 +969,7 @@ index fd951bc..060ba6d 100644
    path?: string
    agent?: string
 diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx
-index b065077..521ccd2 100644
+index b065077c..521ccd21 100644
 --- a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx
 +++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx
 @@ -185,6 +185,18 @@ function FilePanel({
@@ -1040,7 +1029,7 @@ index b065077..521ccd2 100644
          <OutputPanel
            text={content}
 diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts
-index 4c63ab9..dc67a9c 100644
+index 4c63ab92..dc67a9c6 100644
 --- a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts
 +++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts
 @@ -95,6 +95,34 @@ describe('OpenCode tool interaction', () => {
@@ -1079,7 +1068,7 @@ index 4c63ab9..dc67a9c 100644
      const calls = [
        tool('Read', 'r'),
 diff --git a/app/src/renderer/src/shared/i18n/resources/en.ts b/app/src/renderer/src/shared/i18n/resources/en.ts
-index c986d4d..a053f1c 100644
+index c986d4d6..a053f1c4 100644
 --- a/app/src/renderer/src/shared/i18n/resources/en.ts
 +++ b/app/src/renderer/src/shared/i18n/resources/en.ts
 @@ -758,6 +758,7 @@ export const en: typeof ko = {
@@ -1091,7 +1080,7 @@ index c986d4d..a053f1c 100644
          write: 'Write',
          web: 'Web fetch',
 diff --git a/app/src/renderer/src/shared/i18n/resources/ko.ts b/app/src/renderer/src/shared/i18n/resources/ko.ts
-index b33dfc9..620d1d1 100644
+index b33dfc9c..620d1d13 100644
 --- a/app/src/renderer/src/shared/i18n/resources/ko.ts
 +++ b/app/src/renderer/src/shared/i18n/resources/ko.ts
 @@ -762,6 +762,7 @@ export const ko = {
@@ -1104,7 +1093,7 @@ index b33dfc9..620d1d1 100644
          web: '웹 가져오기',
 diff --git a/app/src/shared/history-panels/projection.code.test.ts b/app/src/shared/history-panels/projection.code.test.ts
 new file mode 100644
-index 0000000..f3bc476
+index 00000000..f3bc476b
 --- /dev/null
 +++ b/app/src/shared/history-panels/projection.code.test.ts
 @@ -0,0 +1,70 @@
@@ -1179,7 +1168,7 @@ index 0000000..f3bc476
 +  expect(sources(parts)).toEqual([])
 +})
 diff --git a/app/src/shared/history-panels/projection.ts b/app/src/shared/history-panels/projection.ts
-index 3938ba6..e4bbea1 100644
+index 3938ba6a..e4bbea15 100644
 --- a/app/src/shared/history-panels/projection.ts
 +++ b/app/src/shared/history-panels/projection.ts
 @@ -16,6 +16,7 @@ import type { LoadedMessage as Message } from '../ipc'
@@ -1239,7 +1228,7 @@ index 3938ba6..e4bbea1 100644
            const path = call.input.file_path ?? call.input.path
            if (typeof path !== 'string' || !isAbsolutePath(path) || isFilesystemRoot(path)) continue
 diff --git a/app/src/shared/history-panels/tool.ts b/app/src/shared/history-panels/tool.ts
-index 4a07b21..64579f0 100644
+index 4a07b216..64579f0a 100644
 --- a/app/src/shared/history-panels/tool.ts
 +++ b/app/src/shared/history-panels/tool.ts
 @@ -1,4 +1,5 @@
@@ -1273,7 +1262,7 @@ index 4a07b21..64579f0 100644
    return name === 'Task' || name === 'Agent'
  }
 diff --git a/docs/TRD.md b/docs/TRD.md
-index e65a9ca..1208d5c 100644
+index e65a9cad..1208d5c4 100644
 --- a/docs/TRD.md
 +++ b/docs/TRD.md
 @@ -109,7 +109,7 @@ electron-vite 환경 기준. 표 밖 의존성 추가 시 **사용자 승인 필

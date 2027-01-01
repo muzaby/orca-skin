@@ -361,9 +361,9 @@ execute의 결과(metadata.toolCalls) ─→ 저장 ─→ shared/history-panels
 | 〃 | 읽는 방법 | `READ_WEB` | 〃 | `server-profile.ts:44-52 · 155-156` | 〃 | `C2` · M4 — AC1 · D-013 | 켬 / 끔 × 앱의 지시문 있음 / 없음 | 모델이 서버의 안내대로 `execute`를 부르지 않는다 |
 | 〃 | 실험 기능 | `FLAGS` | 〃 | `server-profile.ts:42 · 154` | 〃 | M3 — AC5 · D-607 | 사용자의 값 있음 / 없음 | 셸과 편집이 모델의 목록에서 없어진다 |
 | 〃 | MCP의 `codemode` | `off` | MCP 등록 | `mcp.ts:85-89` | 〃 | `C3` · M6 — AC8 · D-606 | 적지 않음 / `true` | 켠 MCP의 도구가 모델의 목록에서 없어진다 |
-| MD-02 / VP-05 | 코드가 낸 요청인가 | `codeOf` | 채널 | `events.ts:102-103` · `session.ts:199-202 · 375-377` | census A | `C7` · `C8` · `C9` — AC5 · AC6 | `execute` / 다른 도구 / 번호 없음 × 질문한 대화 / 하위 작업 | 코드가 부른 셸이 카드 없이 실행된다 |
-| 〃 | 코드에서 불러도 되는가 | `OpenCodeApprovals` | 승인 | `approval.ts:64-73` · `channel.ts:250` · `session.ts:198` | 〃 | `C4` · `C10` — AC2 · AC5 | 웹 요청 / MCP / 셸 · 편집 · 하위 작업 · 플러그인의 도구 / 서버의 API × 자동 수락 / 묻기<br>앱이 등록한 MCP / 아닌 것 / MCP를 쓰지 않는 대화 | 〃 |
-| 〃 | 거부 | 〃 | 〃 | `approval.ts:85-87` | 〃 | `C6` — AC6 | 허용 / 거부 × 코드가 냄 / 바로 부름 | 거부한 뒤에도 코드가 다른 곳에 접속한다 |
+| MD-02 / VP-05 | 코드가 낸 요청인가 | `codeOf` | 채널 | `events.ts:102-103` · `session.ts:203-206 · 391-393` | census A | `C7` · `C8` · `C9` — AC5 · AC6 | `execute` / 다른 도구 / 번호 없음 × 질문한 대화 / 하위 작업 | 코드가 부른 셸이 카드 없이 실행된다 |
+| 〃 | 코드에서 불러도 되는가 | `OpenCodeApprovals` | 승인 | `approval.ts:64-73` · `channel.ts:260` · `session.ts:202` | 〃 | `C4` · `C10` — AC2 · AC5 | 웹 요청 / MCP / 셸 · 편집 · 하위 작업 · 플러그인의 도구 / 서버의 API × 자동 수락 / 묻기<br>앱이 등록한 MCP / 아닌 것 / MCP를 쓰지 않는 대화 | 〃 |
+| 〃 | 거부 | 〃 | 〃 | `approval.ts:85-88` | 〃 | `C6` — AC6 | 허용 / 거부 × 코드가 냄 / 바로 부름 | 거부한 뒤에도 코드가 다른 곳에 접속한다 |
 | 〃 | 보낼 곳과 코드 | 〃 | 〃 | `approval.ts:79` | census D | `C5` — AC2 | 부가 정보 있음 / 없음 × 코드 있음 / 없음 | 무엇을 보내는지 모르고 허용한다 |
 | MD-03 / VP-06 | 승인 카드의 글 | `summarize` | 카드 | `composer/ToolApproval.tsx:8-11 · 22` | 〃 | `C18` · M5 — AC2 | 코드 있음 / 없음 · 입력이 객체가 아님 | 〃 |
 | 〃 | 부른 것 | `codeToolCalls` | 카드 · 소스 | `tool.ts:176-186` · `toolPresentation.ts:114-128` · `transcript/ToolBody.tsx:242-260` | census C | `C11` · `C14` · `C19` — AC7 | 완료 / 오류(모르는 상태도 같다) / 멈춤 · 주소가 링크임 / 아님 / 없음 · 입력 없음 · 목록이 아님 · 부가 정보 없음 | 무엇을 불렀는지 보이지 않는다 |
@@ -391,8 +391,8 @@ T=.agents/skills/handoff-verify/scripts/site_census.mjs
 V=app/src/agent/adapters/opencode/v2; O=app/src/renderer/src/features/chat/harnesses/opencode; P=app/src/shared/history-panels
 # A — 코드가 낸 요청을 가르고, 거절하고, 멈추는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'codeOf|mcpTool|trackOf|toolOf\b|SERVER_API|NOT_IN_CODE|excluded\(|permission\.reply|session\.interrupt|\.permission\(' $V" \
-  --sites $V/approval.ts:64-87,$V/approval.ts:143,$V/events.ts:102-103,$V/session.ts:197-202,$V/session.ts:375-377,$V/session.ts:470-476,$V/channel.ts:250 \
-  --excluded $V/approval.ts:20-23,$V/approval.ts:52-56,$V/session.ts:95-96,$V/session.ts:326,$V/session.ts:759,$V/session.ts:811
+  --sites $V/approval.ts:64-88,$V/approval.ts:144,$V/events.ts:102-103,$V/session.ts:201-206,$V/session.ts:391-393,$V/session.ts:488-494,$V/channel.ts:260 \
+  --excluded $V/approval.ts:20-23,$V/approval.ts:52-56,$V/session.ts:98-99,$V/session.ts:343,$V/session.ts:789,$V/session.ts:828
 # B — 코드 실행을 켜고, 읽는 방법을 알리고, MCP를 바로 부르게 두는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'hasOpenCodeWebfetch|NO_CODE|READ_WEB|FLAGS|codemode|\bcode\b' $V/cli.ts $V/server.ts $V/server-profile.ts $V/mcp.ts $V/managed-mcp.ts $V/engine.ts $V/catalog.ts" \
   --sites $V/cli.ts:10,$V/server.ts:185,$V/server-profile.ts:40-52,$V/server-profile.ts:106,$V/server-profile.ts:154-155,$V/mcp.ts:86 \
@@ -403,11 +403,11 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'codeToolCalls|codeC
   --excluded $P/projection.ts:19,$O/toolPresentation.ts:3
 # D — 코드가 승인 요청에서 카드까지 가는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'patterns: resources|input\.code|summarize\(|summarizeToolInput' $V $O/composer" \
-  --sites $V/approval.ts:79,$V/session.ts:201,$O/composer/ToolApproval.tsx:8-11,$O/composer/ToolApproval.tsx:22 \
+  --sites $V/approval.ts:79,$V/session.ts:205,$O/composer/ToolApproval.tsx:8-11,$O/composer/ToolApproval.tsx:22 \
   --excluded $O/composer/ToolApproval.tsx:3
 ```
 
-- 제외한 줄: import와 형 선언 · 거절하는 글과 이름의 상수(`approval.ts:20-23`) · 멈춤 버튼과 닫기가 세션을 멈추는 자리(`session.ts:326 · 759 · 811`, 0371).
+- 제외한 줄: import와 형 선언 · 거절하는 글과 이름의 상수(`approval.ts:20-23`) · 멈춤 버튼과 닫기가 세션을 멈추는 자리(`session.ts:343 · 789 · 828`, 0371).
 
 - **선언 경계**
   - 주소를 골라 금지한 것은 카드에 보이는 주소만 본다. `fetch`의 `unix` · `proxy` 옵션으로 다른 곳에 보내는 것은 코드를 읽어야 안다. `webfetch`를 통째로 금지하면 그 길도 막힌다(AC4).
@@ -556,6 +556,7 @@ tool.success{metadata.toolCalls, metadata.error} → 도구의 결과(structured
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 372초. 보호 41/41 · pair 8/8 · red 79 · green 0 · SKIP 0([실행 52795311488](https://github.com/muzaby/orca-skin/actions/runs/52795311488)). 같은 실행에서 실제 CLI 시험 193건과 어댑터 · 화면의 단위 시험 10,685건도 통과했다.
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 205초. 보호 43/43 · pair 8/8 · red 79 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 395초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
 - 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 171초. 보호 46/46 · pair 8/8 · red 79 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 359초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
+- 0378의 정정(ΔV3) 위로 옮긴 뒤 다시 돌렸다(2027-01-01, Linux) — PASS, 294초. 보호 46/46 · pair 8/8 · red 78 · green 0 · SKIP 0. 다른 게이트와 함께 돌린 시간이라 혼자 돌릴 때보다 길고, 이 PC는 앞줄의 값을 잰 PC보다 느리다(0378 plan §19). GitHub Windows 러너에서는 돌리지 않았다.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 500초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간(T1 67초 · T2 81초 · T3 116초)의 2.1배로 정했다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.

@@ -414,7 +414,7 @@ node $T --search "rg -nH '\bupdated\b|\bbusy\b|sourceKey|\bknown\b|\bown\b|check
 # B — 메시지를 화면의 메시지로
 node $T --search "rg -nH 'normalizeOpenCodeTool|receivedInput|\btextOf\b|projectOpenCodeMessages|partsOf|userParts|answerParts|shellParts|toolCall\(|isSplit|sourceIds|\bLOST\b' $V/history.ts $V/tools.ts $V/events.ts $V/session.ts $V/channel.ts $V/approval.ts" \
   --sites $V/history.ts:87,$V/history.ts:151-152,$V/history.ts:163-269,$V/tools.ts:34-43,$V/events.ts:303-319 \
-  --excluded $V/approval.ts:6,$V/approval.ts:61,$V/events.ts:13,$V/events.ts:129,$V/events.ts:226,$V/events.ts:246,$V/session.ts:18,$V/session.ts:562,$V/history.ts:10-14
+  --excluded $V/approval.ts:6,$V/approval.ts:64,$V/events.ts:13,$V/events.ts:129,$V/events.ts:226,$V/events.ts:246,$V/session.ts:18,$V/session.ts:580,$V/history.ts:10-14
 # C — 서버 빌리기 · 저장 위치 · 앱이 부르는 자리
 node $T --search "rg -nH 'acquireReader|readDatabase|openCodeDatabasePath|\bdatabase\b|serverRequest|readOpenCodeHistory|readHistory|recoverSession\b|openCodeErrorReason|isOwnError' $V/server.ts $V/adapter.ts $V/history.ts $V/errors.ts $A/native-history.ts $A/chat-turn/native-session.ts $A/chat-turn/resolve-turn.ts" \
   --sites $V/server.ts:161-163,$V/server.ts:328-336,$V/server.ts:421-433,$V/adapter.ts:156-190,$V/adapter.ts:234,$V/adapter.ts:255-266,$V/history.ts:31-53,$V/errors.ts:23-32,$A/native-history.ts:24,$A/native-history.ts:38,$A/chat-turn/native-session.ts:28,$A/chat-turn/native-session.ts:54,$A/chat-turn/native-session.ts:61-68,$A/chat-turn/resolve-turn.ts:129 \
@@ -582,6 +582,7 @@ OpenCode의 원본 → v2/history.ts → NativeHistoryResult
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 182초. 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0([실행 52734011061](https://github.com/muzaby/orca-skin/actions/runs/52734011061)). 같은 실행에서 실제 CLI 시험 140건과 어댑터 · 에이전트 호스트의 단위 시험 3,186건도 통과했다.
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 115초. 보호 27/27 · pair 6/6 · red 95 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 238초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
 - 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 110초. 보호 30/30 · pair 6/6 · red 95 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 264초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
+- 0378의 정정(ΔV3) 위로 옮긴 뒤 다시 돌렸다(2027-01-01, Linux) — PASS, 193초. 보호 30/30 · pair 6/6 · red 95 · green 0 · SKIP 0. 다른 게이트와 함께 돌린 시간이라 혼자 돌릴 때보다 길고, 이 PC는 앞줄의 값을 잰 PC보다 느리다(0378 plan §19). GitHub Windows 러너에서는 돌리지 않았다.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 550초로 예산 안이다.
 - 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 늘어나도 넘지 않게 나눴다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.

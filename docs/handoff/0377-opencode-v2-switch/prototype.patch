@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/opencode-2x-windows.yml b/.github/workflows/opencode-2x-windows.yml
-index adf2b11..5b33deb 100644
+index adf2b114..5b33deb9 100644
 --- a/.github/workflows/opencode-2x-windows.yml
 +++ b/.github/workflows/opencode-2x-windows.yml
 @@ -50,6 +50,10 @@ jobs:
@@ -14,7 +14,7 @@ index adf2b11..5b33deb 100644
          run: node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-
  
 diff --git a/app/AGENTS.md b/app/AGENTS.md
-index d5bdff8..7f5b333 100644
+index d5bdff8b..7f5b333f 100644
 --- a/app/AGENTS.md
 +++ b/app/AGENTS.md
 @@ -48,9 +48,9 @@ shared        → shared 내부만                                        (순
@@ -30,7 +30,7 @@ index d5bdff8..7f5b333 100644
  
  > 레이아웃에서 벗어나려면 사용자에게 먼저 확인하고, [ADR-013](../docs/decisions/013-execution-subject-layout.md) 와 코드를 동시에 갱신한다.
 diff --git a/app/electron.vite.config.ts b/app/electron.vite.config.ts
-index 5d5f225..24f5a7b 100644
+index 5d5f2258..24f5a7b2 100644
 --- a/app/electron.vite.config.ts
 +++ b/app/electron.vite.config.ts
 @@ -29,7 +29,7 @@ export default defineConfig({
@@ -43,7 +43,7 @@ index 5d5f225..24f5a7b 100644
        rollupOptions: {
          input: {
 diff --git a/app/eslint.config.mjs b/app/eslint.config.mjs
-index 253a34b..09c5d7e 100644
+index 253a34bf..09c5d7ed 100644
 --- a/app/eslint.config.mjs
 +++ b/app/eslint.config.mjs
 @@ -251,8 +251,7 @@ export default defineConfig(
@@ -66,7 +66,7 @@ index 253a34b..09c5d7e 100644
      files: ['src/**/*.{ts,tsx}'],
      ignores: ['**/*.test.ts', '**/*.test.tsx', '**/*.testfixture.ts'],
 diff --git a/app/package-lock.json b/app/package-lock.json
-index d084a3b..3d138b9 100644
+index d084a3b8..3d138b9a 100644
 --- a/app/package-lock.json
 +++ b/app/package-lock.json
 @@ -14,7 +14,6 @@
@@ -94,7 +94,7 @@ index d084a3b..3d138b9 100644
        "version": "2.7.0",
        "resolved": "https://registry.npmjs.org/@opencode/client/-/client-2.7.0.tgz",
 diff --git a/app/package.json b/app/package.json
-index 2ac9a01..13163ed 100644
+index 2ac9a014..13163ed5 100644
 --- a/app/package.json
 +++ b/app/package.json
 @@ -37,7 +37,6 @@
@@ -106,7 +106,7 @@ index 2ac9a01..13163ed 100644
      "better-sqlite3": "^12.10.0",
      "cheerio": "^1.2.0",
 diff --git a/app/scripts/check-test-budgets.mjs b/app/scripts/check-test-budgets.mjs
-index 4d4d32f..9f9f227 100644
+index 4d4d32f5..9f9f227f 100644
 --- a/app/scripts/check-test-budgets.mjs
 +++ b/app/scripts/check-test-budgets.mjs
 @@ -197,30 +197,12 @@ export function analyze(relPath, source) {
@@ -175,7 +175,7 @@ index 4d4d32f..9f9f227 100644
      file: 'data/app/deployment/mail.integration.test.ts',
      value: '299_000',
 diff --git a/app/scripts/check-test-budgets.test.mjs b/app/scripts/check-test-budgets.test.mjs
-index a2029ba..a14d268 100644
+index a2029ba4..a14d2681 100644
 --- a/app/scripts/check-test-budgets.test.mjs
 +++ b/app/scripts/check-test-budgets.test.mjs
 @@ -289,7 +289,8 @@ describe('규칙 (H′) — 테스트 소유 실시간 마감 (0294 ΔV1)', () =
@@ -189,7 +189,7 @@ index a2029ba..a14d268 100644
      assert.deepEqual(analyzeScale(entry.file, code), [])
      assert.equal(analyzeScale('main/other.test.ts', code).length, 1)
 diff --git a/app/scripts/git-boundary.test.mjs b/app/scripts/git-boundary.test.mjs
-index ecb49f1..94099aa 100644
+index ecb49f1f..94099aa3 100644
 --- a/app/scripts/git-boundary.test.mjs
 +++ b/app/scripts/git-boundary.test.mjs
 @@ -54,7 +54,7 @@ const cases = [
@@ -211,7 +211,7 @@ index ecb49f1..94099aa 100644
    assert.deepEqual(
      result.messages.filter((message) =>
 diff --git a/app/scripts/harness-boundary.mjs b/app/scripts/harness-boundary.mjs
-index 921c308..c9737e4 100644
+index 921c3083..c9737e48 100644
 --- a/app/scripts/harness-boundary.mjs
 +++ b/app/scripts/harness-boundary.mjs
 @@ -60,7 +60,7 @@ function owner(file) {
@@ -233,7 +233,7 @@ index 921c308..c9737e4 100644
              return
            context.report({ node, messageId: 'version' })
 diff --git a/app/scripts/harness-boundary.test.mjs b/app/scripts/harness-boundary.test.mjs
-index a8ca608..546ca83 100644
+index a8ca6084..546ca83f 100644
 --- a/app/scripts/harness-boundary.test.mjs
 +++ b/app/scripts/harness-boundary.test.mjs
 @@ -10,15 +10,15 @@ const virtualEslint = new ESLint({
@@ -353,7 +353,7 @@ index a8ca608..546ca83 100644
      const [result] = await eslint.lintText(source, { filePath })
      assert.equal(result.messages.filter((m) => m.ruleId === 'harness/version-boundary').length, 0)
 diff --git a/app/scripts/policy/error-report-registry.test.ts b/app/scripts/policy/error-report-registry.test.ts
-index 9af24ec..937d251 100644
+index 9af24ec4..937d2515 100644
 --- a/app/scripts/policy/error-report-registry.test.ts
 +++ b/app/scripts/policy/error-report-registry.test.ts
 @@ -160,7 +160,7 @@ const sites = [
@@ -366,7 +366,7 @@ index 9af24ec..937d251 100644
      title: 'engineInternal',
      method: 'reportError'
 diff --git a/app/scripts/policy/pop3-native-boundary.test.ts b/app/scripts/policy/pop3-native-boundary.test.ts
-index 9ef3f53..0a0d695 100644
+index 9ef3f539..0a0d6956 100644
 --- a/app/scripts/policy/pop3-native-boundary.test.ts
 +++ b/app/scripts/policy/pop3-native-boundary.test.ts
 @@ -8,7 +8,6 @@ import { sourceFiles, toPosix } from '../../src/node/infra/source-scan'
@@ -416,7 +416,7 @@ index 9ef3f53..0a0d695 100644
 -  expect(nativeOffenders(root)).toEqual([PORT_ALLOCATOR])
 -})
 diff --git a/app/scripts/policy/product-identity.test.ts b/app/scripts/policy/product-identity.test.ts
-index e67c14c..78680dc 100644
+index e67c14c0..78680dc2 100644
 --- a/app/scripts/policy/product-identity.test.ts
 +++ b/app/scripts/policy/product-identity.test.ts
 @@ -384,7 +384,7 @@ describe('이름 규칙 (0306)', () => {
@@ -429,7 +429,7 @@ index e67c14c..78680dc 100644
      )
    })
 diff --git a/app/scripts/smoke-extension-restart.mjs b/app/scripts/smoke-extension-restart.mjs
-index 5e3b8ee..35ddba8 100644
+index 5e3b8ee8..35ddba81 100644
 --- a/app/scripts/smoke-extension-restart.mjs
 +++ b/app/scripts/smoke-extension-restart.mjs
 @@ -47,7 +47,8 @@ async function verify(root, out) {
@@ -464,7 +464,7 @@ index 5e3b8ee..35ddba8 100644
            .all(mark)
          assert.equal(rows.length, 1, mark)
 diff --git a/app/scripts/stage-d/calculations.ts b/app/scripts/stage-d/calculations.ts
-index 9863e78..ea07287 100644
+index 9863e78b..ea07287a 100644
 --- a/app/scripts/stage-d/calculations.ts
 +++ b/app/scripts/stage-d/calculations.ts
 @@ -1,5 +1,5 @@
@@ -475,7 +475,7 @@ index 9863e78..ea07287 100644
  
  interface Sample {
 diff --git a/app/scripts/stage-d/providerFlow.tsx b/app/scripts/stage-d/providerFlow.tsx
-index 0714ae4..56fe2d1 100644
+index 0714ae45..56fe2d19 100644
 --- a/app/scripts/stage-d/providerFlow.tsx
 +++ b/app/scripts/stage-d/providerFlow.tsx
 @@ -2,7 +2,7 @@ import { flushSync } from 'react-dom'
@@ -488,7 +488,7 @@ index 0714ae4..56fe2d1 100644
  
  export async function measureProviderFlow(comparison = false): Promise<unknown> {
 diff --git a/app/scripts/transcript-layout/accepted-failures.mjs b/app/scripts/transcript-layout/accepted-failures.mjs
-index 19bdbad..b04db76 100644
+index 19bdbad2..b04db763 100644
 --- a/app/scripts/transcript-layout/accepted-failures.mjs
 +++ b/app/scripts/transcript-layout/accepted-failures.mjs
 @@ -64,9 +64,12 @@ async function capture(root, out, screen) {
@@ -516,7 +516,7 @@ index 19bdbad..b04db76 100644
        const env = {
          ANTHROPIC_BASE_URL: base,
 diff --git a/app/scripts/transcript-layout/opencode-model.mjs b/app/scripts/transcript-layout/opencode-model.mjs
-index ed34650..62ff3d9 100644
+index ed34650c..62ff3d93 100644
 --- a/app/scripts/transcript-layout/opencode-model.mjs
 +++ b/app/scripts/transcript-layout/opencode-model.mjs
 @@ -1,11 +1,8 @@
@@ -544,7 +544,7 @@ index ed34650..62ff3d9 100644
  
  export function finishOpenCode(res, body, result) {
 diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
-index 5838cb5..c5de62c 100644
+index cc64df0d..871cab3b 100644
 --- a/app/scripts/ui-thread-rules.mjs
 +++ b/app/scripts/ui-thread-rules.mjs
 @@ -128,7 +128,7 @@ export function zoneOf(file, e = ALLOWED.e) {
@@ -584,7 +584,7 @@ index 5838cb5..c5de62c 100644
      count: 3,
      class: 'single-file',
      reason: '설정 파일 하나를 읽는다'
-@@ -540,37 +528,6 @@ export const SYNC_REGISTRY = [
+@@ -540,38 +528,6 @@ export const SYNC_REGISTRY = [
    }
  ]
  
@@ -608,6 +608,7 @@ index 5838cb5..c5de62c 100644
 -  'folders',
 -  'history',
 -  'index',
+-  'instructions',
 -  'managed-mcp',
 -  'mcp',
 -  'mcp-exclusion',
@@ -622,7 +623,7 @@ index 5838cb5..c5de62c 100644
  const FORK_EXTENSION_REASON =
    '포크 배포가 app/deployment/plugins.ts 의 createPluginBindings 로 배선하는 데이터 호스트 확장 — 기본 배포 진입점에서 닿지 않는다'
  const TOOLING_REASON = '시험 전용 헬퍼(파일 머리 주석) — 런타임 경로에서 부르지 않는다'
-@@ -626,9 +583,7 @@ export const ALLOWED = {
+@@ -627,9 +583,7 @@ export const ALLOWED = {
            'adapters/claude/adapter.ts',
            'adapters/claude/mock.ts',
            'adapters/opencode/index.ts',
@@ -633,7 +634,7 @@ index 5838cb5..c5de62c 100644
          ]
        },
        { id: 'Z8', hosts: ['data'], files: ['infra/shell/shell-runner.ts'] }
-@@ -677,13 +632,12 @@ export const ALLOWED = {
+@@ -678,13 +632,12 @@ export const ALLOWED = {
      childProcess: [
        `${AGENT}infra/git/runner.ts`,
        `${NODE}infra/shell/shell-runner.ts`,
@@ -648,7 +649,7 @@ index 5838cb5..c5de62c 100644
    },
    // (l) `electron-store` 를 열어도 되는 파일 — 모두 `cwd` 를 주입받아 연다.
    l: {
-@@ -698,11 +652,6 @@ export const ALLOWED = {
+@@ -699,11 +652,6 @@ export const ALLOWED = {
    // (m) 진입점에서 닿지 않는 프로덕션 파일의 등록 표 (0340 D-007).
    m: {
      unreached: [
@@ -660,7 +661,7 @@ index 5838cb5..c5de62c 100644
        {
          file: 'src/data/features/auth/specs/credential.ts',
          kind: 'fork-extension',
-@@ -992,10 +941,6 @@ export const ALLOWED = {
+@@ -993,10 +941,6 @@ export const ALLOWED = {
          file: 'scripts/policy/acp-agent-port-adr.test.ts',
          reason: 'ADR-017 ↔ 목록·라우팅·용어집·정규화 계층 문서의 에이전트 포트 대조(0347 AT-03)'
        },
@@ -671,7 +672,7 @@ index 5838cb5..c5de62c 100644
        {
          file: 'scripts/policy/acp-session-processor-adr.test.ts',
          reason: 'ADR-018 ↔ 목록·라우팅·정규화 계층 문서의 세션 처리기 대조(0350 AT-02)'
-@@ -1114,15 +1059,6 @@ export const ALLOWED = {
+@@ -1115,15 +1059,6 @@ export const ALLOWED = {
          reason:
            '실제 번들 Claude CLI 통합 — ACP v2 백그라운드 셸 terminal/cancel 중지·종료·재중지 거부 실측(0357 AT-01)'
        },
@@ -687,7 +688,7 @@ index 5838cb5..c5de62c 100644
        {
          file: 'scripts/e2e/opencode-v2-server.cli.integration.test.ts',
          reason:
-@@ -1261,6 +1197,37 @@ export const ALLOWED = {
+@@ -1272,6 +1207,37 @@ export const ALLOWED = {
          file: 'scripts/e2e/opencode-v2-code.testfixture.ts',
          reason: '위 세 시험이 함께 쓰는 웹 사이트와 코드 실행의 설정(0375)'
        },
@@ -725,7 +726,7 @@ index 5838cb5..c5de62c 100644
        {
          file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
          reason:
-@@ -1299,10 +1266,6 @@ export const ALLOWED = {
+@@ -1310,10 +1276,6 @@ export const ALLOWED = {
          file: 'scripts/e2e/claude-mcp-wait.testfixture.ts',
          reason: '위 두 시험이 함께 쓰는 실제 CLI의 대화와 가짜 MCP(0376)'
        },
@@ -737,7 +738,7 @@ index 5838cb5..c5de62c 100644
          file: 'scripts/e2e/session-events-storage.test.ts',
          reason:
 diff --git a/app/src/AGENTS.md b/app/src/AGENTS.md
-index 96c4817..0c925bd 100644
+index 96c4817b..0c925bd4 100644
 --- a/app/src/AGENTS.md
 +++ b/app/src/AGENTS.md
 @@ -40,8 +40,8 @@ shared        → shared                                               (순수 
@@ -752,7 +753,7 @@ index 96c4817..0c925bd 100644
  | **features** | `src/<주체>/features/<slice>/` (개수는 [생성물](../../docs/generated/inventory.md)) | 수직 슬라이스 — 에이전트 쪽(`chat` · `sessions` · `approvals` · `worktrees` · `orchestration`), 데이터 쪽(`auth` · `gate` · `plugins` · `history` · `usage` · `scheduler` · `scheduled-tasks`), 공유·양쪽(`harnesses` · `extensions`). | **같은 slice** · contracts · adapters · infra · shared |
  | **app (컴포지션 루트)** | `src/<주체>/app/` + `src/main/index.ts` | 프로세스별 조립(`src/main/app/shell/` · `src/agent/app/agent-host/` · `src/data/app/data-host/` · `src/node/app/host-process.ts`), 턴 셋업(`src/agent/app/chat-turn/`), 배포별 concrete(`src/<주체>/app/deployment/`), 도메인 IPC 핸들러(`src/<주체>/app/handlers/`), 부팅 진단(`src/node/app/boot-report.ts`), 자동 업데이트(`src/main/app/updater.ts`). 구체 엔진명 리터럴 허용(1회성 배선). | 전부 |
 diff --git a/app/src/agent/AGENTS.md b/app/src/agent/AGENTS.md
-index 31edbc6..8b479d2 100644
+index 31edbc6d..8b479d2e 100644
 --- a/app/src/agent/AGENTS.md
 +++ b/app/src/agent/AGENTS.md
 @@ -8,10 +8,10 @@ Electron **에이전트 호스트(`agent-host` utilityProcess)** 전용 코드
@@ -769,7 +770,7 @@ index 31edbc6..8b479d2 100644
  - **시험 경계**: 이 주체의 시험은 `src/agent` + `src/node` + `src/shared` 만 참조한다 — 데이터 호스트와의 계약은 `src/node/shared/contract-*.testfixture.ts` 표본으로 맞춘다(규칙 (n), [실행 모델](../../../docs/arch/execution-model.md)).
  
 diff --git a/app/src/agent/adapters/claude/native-resources.ts b/app/src/agent/adapters/claude/native-resources.ts
-index 08d4972..2d286d0 100644
+index 08d49725..2d286d06 100644
 --- a/app/src/agent/adapters/claude/native-resources.ts
 +++ b/app/src/agent/adapters/claude/native-resources.ts
 @@ -1,7 +1,7 @@
@@ -782,7 +783,7 @@ index 08d4972..2d286d0 100644
  import { nativePluginId } from './configured-resources'
  
 diff --git a/app/src/agent/adapters/common/harness-event.ts b/app/src/agent/adapters/common/harness-event.ts
-index 0500dd8..e5c0dcd 100644
+index 0500dd8f..e5c0dcdd 100644
 --- a/app/src/agent/adapters/common/harness-event.ts
 +++ b/app/src/agent/adapters/common/harness-event.ts
 @@ -1,4 +1,4 @@
@@ -796,7 +797,7 @@ similarity index 100%
 rename from app/src/node/adapters/common/plugin-description.ts
 rename to app/src/agent/adapters/common/plugin-description.ts
 diff --git a/app/src/agent/adapters/common/registry.availability.test.ts b/app/src/agent/adapters/common/registry.availability.test.ts
-index b1717ab..ed28cb8 100644
+index b1717ab6..ed28cb82 100644
 --- a/app/src/agent/adapters/common/registry.availability.test.ts
 +++ b/app/src/agent/adapters/common/registry.availability.test.ts
 @@ -48,14 +48,15 @@ describe('registry availability SSOT', () => {
@@ -849,7 +850,7 @@ index b1717ab..ed28cb8 100644
    it('ignores stale identity results and shutdown results', async () => {
      const f = setup(),
 diff --git a/app/src/agent/adapters/common/registry.ts b/app/src/agent/adapters/common/registry.ts
-index 3eda405..653e9ed 100644
+index 3eda405e..653e9ed4 100644
 --- a/app/src/agent/adapters/common/registry.ts
 +++ b/app/src/agent/adapters/common/registry.ts
 @@ -42,7 +42,7 @@ export class AdapterRegistry {
@@ -872,7 +873,7 @@ index 3eda405..653e9ed 100644
        try {
          identity = adapter.executableIdentity?.()
 diff --git a/app/src/agent/adapters/opencode/implementation.ts b/app/src/agent/adapters/opencode/implementation.ts
-index 9671e91..5bd3345 100644
+index 9671e912..5bd33456 100644
 --- a/app/src/agent/adapters/opencode/implementation.ts
 +++ b/app/src/agent/adapters/opencode/implementation.ts
 @@ -1,47 +1,8 @@
@@ -938,7 +939,7 @@ index 9671e91..5bd3345 100644
    globalPluginFingerprint(): Promise<string>
    projectResources: import('../../../node/adapters/common/project-resources').ProjectResourcePolicy
 diff --git a/app/src/agent/adapters/opencode/index.ts b/app/src/agent/adapters/opencode/index.ts
-index 4cc135d..5508fb1 100644
+index 4cc135d7..5508fb1c 100644
 --- a/app/src/agent/adapters/opencode/index.ts
 +++ b/app/src/agent/adapters/opencode/index.ts
 @@ -1,6 +1,6 @@
@@ -963,7 +964,7 @@ index 4cc135d..5508fb1 100644
  export const openCodeGlobalPluginFingerprint = implementation.globalPluginFingerprint
 -export const invalidateOpenCodeDiscovery = implementation.invalidateDiscovery
 diff --git a/app/src/agent/adapters/opencode/v2/adapter.ts b/app/src/agent/adapters/opencode/v2/adapter.ts
-index 31ff7b1..f54f2e7 100644
+index 31ff7b10..f54f2e76 100644
 --- a/app/src/agent/adapters/opencode/v2/adapter.ts
 +++ b/app/src/agent/adapters/opencode/v2/adapter.ts
 @@ -70,6 +70,11 @@ export class OpenCodeAdapter implements SessionAdapter {
@@ -979,7 +980,7 @@ index 31ff7b1..f54f2e7 100644
    reconcileConnections(): Promise<void> {
      return this.servers.reconcile()
 diff --git a/app/src/agent/adapters/opencode/v2/index.ts b/app/src/agent/adapters/opencode/v2/index.ts
-index 78426e9..cb99d1b 100644
+index 78426e92..cb99d1b9 100644
 --- a/app/src/agent/adapters/opencode/v2/index.ts
 +++ b/app/src/agent/adapters/opencode/v2/index.ts
 @@ -13,8 +13,6 @@ import {
@@ -992,10 +993,10 @@ index 78426e9..cb99d1b 100644
    globalPluginFingerprint: openCodeGlobalPluginFingerprint,
    projectResources: openCodeProjectResources,
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
-index 7e3939e..2cbd7fc 100644
+index 18fd3ded..93b0deaa 100644
 --- a/app/src/agent/adapters/opencode/v2/session.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -966,6 +966,26 @@ describe('멈추기와 끝내기', () => {
+@@ -1433,6 +1433,26 @@ describe('멈추기와 끝내기', () => {
      }
    })
  
@@ -1023,10 +1024,10 @@ index 7e3939e..2cbd7fc 100644
      server.reply = busy
      await (
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index d5fb679..8fd40d4 100644
+index 04711946..4f9935a5 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
-@@ -357,6 +357,8 @@ export class OpenCodeSession {
+@@ -408,6 +408,8 @@ export class OpenCodeSession {
        child: runId ? { sessionID: track.sessionID, runId } : undefined,
        read: () => this.read(track),
        emit: (event, call) => {
@@ -1036,7 +1037,7 @@ index d5fb679..8fd40d4 100644
        },
        progress: (call) => {
 diff --git a/app/src/agent/app/agent-host/bootstrap.ts b/app/src/agent/app/agent-host/bootstrap.ts
-index 415f2f6..ed62c3e 100644
+index 415f2f60..ed62c3eb 100644
 --- a/app/src/agent/app/agent-host/bootstrap.ts
 +++ b/app/src/agent/app/agent-host/bootstrap.ts
 @@ -17,11 +17,7 @@ import type { DebugMockState, SkillInfo } from '../../../shared/ipc'
@@ -1097,7 +1098,7 @@ index 415f2f6..ed62c3e 100644
          this.registry.get('opencode')?.extensionsChanged?.()
          this.composerPreparation?.invalidate()
 diff --git a/app/src/agent/app/chat-turn/context-usage.test.ts b/app/src/agent/app/chat-turn/context-usage.test.ts
-index c9a4c4e..7d7c404 100644
+index c9a4c4e7..7d7c404f 100644
 --- a/app/src/agent/app/chat-turn/context-usage.test.ts
 +++ b/app/src/agent/app/chat-turn/context-usage.test.ts
 @@ -1,54 +1,46 @@
@@ -1198,7 +1199,7 @@ index c9a4c4e..7d7c404 100644
 +  )
  })
 diff --git a/app/src/agent/app/chat-turn/execution-config.test.ts b/app/src/agent/app/chat-turn/execution-config.test.ts
-index 0bfab1f..2279008 100644
+index 0bfab1f4..22790086 100644
 --- a/app/src/agent/app/chat-turn/execution-config.test.ts
 +++ b/app/src/agent/app/chat-turn/execution-config.test.ts
 @@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
@@ -1223,7 +1224,7 @@ index 0bfab1f..2279008 100644
    const harnessSettings = createHarnessSettingsService(root)
    // 데이터 호스트의 실행 구성·카탈로그 자리 — 기본 배포는 런타임 모델 기여를 선언하지 않아 settings 를 그대로 통과시킨다.
 diff --git a/app/src/agent/app/chat-turn/managed-mcp-revision.test.ts b/app/src/agent/app/chat-turn/managed-mcp-revision.test.ts
-index 77c6819..db4203c 100644
+index 77c68192..db4203c3 100644
 --- a/app/src/agent/app/chat-turn/managed-mcp-revision.test.ts
 +++ b/app/src/agent/app/chat-turn/managed-mcp-revision.test.ts
 @@ -5,10 +5,9 @@ import type {
@@ -1266,7 +1267,7 @@ index 77c6819..db4203c 100644
      expect(user).toMatchObject({ ok: true, extensions: { managedMcp: { revision: 2 } } })
      expect(runtime.channelAlive).toBe(false)
 diff --git a/app/src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts b/app/src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts
-index 6a7ce7f..5ee5f96 100644
+index 6a7ce7fd..5ee5f96c 100644
 --- a/app/src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts
 +++ b/app/src/agent/app/chat-turn/resolve-turn.runtime-catalog.test.ts
 @@ -4,7 +4,7 @@ import type { AgentKind } from '../../../shared/agent-kind'
@@ -1279,7 +1280,7 @@ index 6a7ce7f..5ee5f96 100644
  
  vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent: vi.fn() }))
 diff --git a/app/src/agent/app/chat-turn/returned-input.test.ts b/app/src/agent/app/chat-turn/returned-input.test.ts
-index e33e8fa..06077b5 100644
+index e33e8fa1..06077b56 100644
 --- a/app/src/agent/app/chat-turn/returned-input.test.ts
 +++ b/app/src/agent/app/chat-turn/returned-input.test.ts
 @@ -13,7 +13,7 @@ import type { SessionEvent } from '../../../shared/session-events'
@@ -1304,7 +1305,7 @@ index e33e8fa..06077b5 100644
    // 데이터 호스트의 실행 구성·카탈로그 자리 — 기본 배포는 런타임 모델 기여를 선언하지 않아 settings 를 그대로 통과시킨다.
    const { harnessRuntime, runtimeModelCatalog } = passthroughRuntimeConfig(harnessSettings)
 diff --git a/app/src/agent/app/composer-catalog.test.ts b/app/src/agent/app/composer-catalog.test.ts
-index dfcf182..de25b05 100644
+index dfcf1821..de25b05b 100644
 --- a/app/src/agent/app/composer-catalog.test.ts
 +++ b/app/src/agent/app/composer-catalog.test.ts
 @@ -1,15 +1,17 @@
@@ -1520,7 +1521,7 @@ index dfcf182..de25b05 100644
      close()
    }
 diff --git a/app/src/agent/app/composer-preparation-service.test.ts b/app/src/agent/app/composer-preparation-service.test.ts
-index 966bb15..fb15701 100644
+index 966bb15a..fb157014 100644
 --- a/app/src/agent/app/composer-preparation-service.test.ts
 +++ b/app/src/agent/app/composer-preparation-service.test.ts
 @@ -3,10 +3,11 @@ import { join } from 'node:path'
@@ -1634,7 +1635,7 @@ index 966bb15..fb15701 100644
  
  it('cancels only the leaving waiter and releases a late shared acquisition once', async () => {
 diff --git a/app/src/agent/app/handlers/engine.ipc.test.ts b/app/src/agent/app/handlers/engine.ipc.test.ts
-index f62614a..aa5e9cd 100644
+index f62614a9..aa5e9cd7 100644
 --- a/app/src/agent/app/handlers/engine.ipc.test.ts
 +++ b/app/src/agent/app/handlers/engine.ipc.test.ts
 @@ -4,7 +4,7 @@ import { join } from 'node:path'
@@ -1681,7 +1682,7 @@ index f62614a..aa5e9cd 100644
    )
  })
 diff --git a/app/src/agent/app/handlers/engine.opencode.integration.test.ts b/app/src/agent/app/handlers/engine.opencode.integration.test.ts
-index 4cbf258..bd1f8a5 100644
+index 4cbf258f..bd1f8a52 100644
 --- a/app/src/agent/app/handlers/engine.opencode.integration.test.ts
 +++ b/app/src/agent/app/handlers/engine.opencode.integration.test.ts
 @@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
@@ -1721,7 +1722,7 @@ index 4cbf258..bd1f8a5 100644
    expect(deployExtensions).not.toHaveBeenCalled()
  })
 diff --git a/app/src/agent/app/handlers/managed-mcp-resources.test.ts b/app/src/agent/app/handlers/managed-mcp-resources.test.ts
-index 9b2f631..8702871 100644
+index 9b2f6311..8702871c 100644
 --- a/app/src/agent/app/handlers/managed-mcp-resources.test.ts
 +++ b/app/src/agent/app/handlers/managed-mcp-resources.test.ts
 @@ -1,7 +1,6 @@
@@ -1790,7 +1791,7 @@ index 9b2f631..8702871 100644
    const prepared = new PreparedMcpResources({
      scope: () => ({
 diff --git a/app/src/agent/app/handlers/misc.runtime-catalog.test.ts b/app/src/agent/app/handlers/misc.runtime-catalog.test.ts
-index f825e85..56ba6db 100644
+index f825e85a..56ba6dbd 100644
 --- a/app/src/agent/app/handlers/misc.runtime-catalog.test.ts
 +++ b/app/src/agent/app/handlers/misc.runtime-catalog.test.ts
 @@ -123,7 +123,7 @@ describe('agent:list runtime catalog wiring', () => {
@@ -1803,7 +1804,7 @@ index f825e85..56ba6db 100644
  // 0291 EP-06 ③ — OpenCode runtime 행은 runtime 모델과 primary agents 를 함께 유지한다.
  describe('agent:list OpenCode runtime rows (0291)', () => {
 diff --git a/app/src/agent/app/harnesses/opencode/global-watch.test.ts b/app/src/agent/app/harnesses/opencode/global-watch.test.ts
-index 75a9de0..2d1f1b1 100644
+index 75a9de03..2d1f1b19 100644
 --- a/app/src/agent/app/harnesses/opencode/global-watch.test.ts
 +++ b/app/src/agent/app/harnesses/opencode/global-watch.test.ts
 @@ -11,12 +11,10 @@ const flush = async (): Promise<void> => {
@@ -1829,7 +1830,7 @@ index 75a9de0..2d1f1b1 100644
    callback()
    await watcher.check()
 diff --git a/app/src/agent/app/harnesses/opencode/global-watch.ts b/app/src/agent/app/harnesses/opencode/global-watch.ts
-index 3bd08a4..e40de1e 100644
+index 3bd08a4b..e40de1e3 100644
 --- a/app/src/agent/app/harnesses/opencode/global-watch.ts
 +++ b/app/src/agent/app/harnesses/opencode/global-watch.ts
 @@ -1,11 +1,10 @@
@@ -1847,7 +1848,7 @@ index 3bd08a4..e40de1e 100644
      extensionsChanged?(): void
      failed(error: unknown): void
 diff --git a/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts b/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
-index 6a97741..a9a94cf 100644
+index 6a977412..a9a94cf0 100644
 --- a/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
 +++ b/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
 @@ -1,570 +1,109 @@
@@ -2506,7 +2507,7 @@ index 6a97741..a9a94cf 100644
 +  expect(counts()).toEqual([0, 1])
  })
 diff --git a/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts b/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
-index 7425453..d140d3f 100644
+index 74254538..d140d3fc 100644
 --- a/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
 +++ b/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
 @@ -1,10 +1,9 @@
@@ -2546,7 +2547,7 @@ index 7425453..d140d3f 100644
      deps.adapter.onResourcesChanged?.(() => {
        if (!this.closed) void deps.changed()
 diff --git a/app/src/agent/app/harnesses/opencode/module.ts b/app/src/agent/app/harnesses/opencode/module.ts
-index 8efdbac..9f6939b 100644
+index 8efdbac0..9f6939bb 100644
 --- a/app/src/agent/app/harnesses/opencode/module.ts
 +++ b/app/src/agent/app/harnesses/opencode/module.ts
 @@ -12,7 +12,6 @@ import {
@@ -2566,7 +2567,7 @@ index 8efdbac..9f6939b 100644
      }),
    readUserSettings: readUserOpenCodeSettings,
 diff --git a/app/src/agent/app/harnesses/registry.preferences.test.ts b/app/src/agent/app/harnesses/registry.preferences.test.ts
-index a806deb..223d439 100644
+index a806debc..223d4399 100644
 --- a/app/src/agent/app/harnesses/registry.preferences.test.ts
 +++ b/app/src/agent/app/harnesses/registry.preferences.test.ts
 @@ -14,16 +14,10 @@ vi.mock('../../adapters/claude/adapter', () => ({
@@ -2589,7 +2590,7 @@ index a806deb..223d439 100644
      }
    }
 diff --git a/app/src/agent/app/native-config-boundaries.test.ts b/app/src/agent/app/native-config-boundaries.test.ts
-index 5929796..1be21d1 100644
+index 59297964..1be21d14 100644
 --- a/app/src/agent/app/native-config-boundaries.test.ts
 +++ b/app/src/agent/app/native-config-boundaries.test.ts
 @@ -10,7 +10,7 @@ import {
@@ -2602,7 +2603,7 @@ index 5929796..1be21d1 100644
  let root: string, cwd: string, native: string
  beforeEach(async () => {
 diff --git a/app/src/agent/app/opencode-connection-deployment.test.ts b/app/src/agent/app/opencode-connection-deployment.test.ts
-index 17eb6ac..97e92cb 100644
+index 17eb6aca..97e92cbb 100644
 --- a/app/src/agent/app/opencode-connection-deployment.test.ts
 +++ b/app/src/agent/app/opencode-connection-deployment.test.ts
 @@ -39,7 +39,7 @@ vi.mock('../../node/infra/config/oo-config', () => ({
@@ -2616,7 +2617,7 @@ index 17eb6ac..97e92cb 100644
  
 diff --git a/app/src/agent/app/opencode-fakes.testfixture.ts b/app/src/agent/app/opencode-fakes.testfixture.ts
 new file mode 100644
-index 0000000..c1486b1
+index 00000000..c1486b1c
 --- /dev/null
 +++ b/app/src/agent/app/opencode-fakes.testfixture.ts
 @@ -0,0 +1,23 @@
@@ -2644,7 +2645,7 @@ index 0000000..c1486b1
 +  return { adapter: new OpenCodeAdapter(server.servers, () => undefined), server, mcp }
 +}
 diff --git a/app/src/agent/app/project-resource-sync.test.ts b/app/src/agent/app/project-resource-sync.test.ts
-index 8145d0a..721c216 100644
+index 8145d0a7..721c2168 100644
 --- a/app/src/agent/app/project-resource-sync.test.ts
 +++ b/app/src/agent/app/project-resource-sync.test.ts
 @@ -53,7 +53,6 @@ function fixture(): {
@@ -2688,7 +2689,7 @@ index 8145d0a..721c216 100644
    expect(f.emit).toHaveBeenLastCalledWith(
      'B',
 diff --git a/app/src/agent/app/project-resource-sync.ts b/app/src/agent/app/project-resource-sync.ts
-index 0909802..35ffe89 100644
+index 09098022..35ffe89e 100644
 --- a/app/src/agent/app/project-resource-sync.ts
 +++ b/app/src/agent/app/project-resource-sync.ts
 @@ -5,7 +5,7 @@ import type {
@@ -2716,7 +2717,7 @@ diff --git a/app/src/node/infra/config/fingerprint-watch.ts b/app/src/agent/infr
 similarity index 98%
 rename from app/src/node/infra/config/fingerprint-watch.ts
 rename to app/src/agent/infra/config/fingerprint-watch.ts
-index d1357c1..feedd0d 100644
+index d1357c13..feedd0d9 100644
 --- a/app/src/node/infra/config/fingerprint-watch.ts
 +++ b/app/src/agent/infra/config/fingerprint-watch.ts
 @@ -44,7 +44,6 @@ export class FingerprintWatch {
@@ -2736,7 +2737,7 @@ index d1357c1..feedd0d 100644
        .catch(() => undefined)
        .then(async () => {
 diff --git a/app/src/data/AGENTS.md b/app/src/data/AGENTS.md
-index f6d1377..2d82929 100644
+index f6d13770..2d82929d 100644
 --- a/app/src/data/AGENTS.md
 +++ b/app/src/data/AGENTS.md
 @@ -9,7 +9,7 @@ Electron **데이터 호스트(`data-host` utilityProcess)** 전용 코드가 
@@ -2749,7 +2750,7 @@ index f6d1377..2d82929 100644
  - **금지 패키지**: `child_process` · `node:child_process` · `@anthropic-ai/claude-agent-sdk` · `@opencode-ai/sdk` · `@opencode/client`.
  
 diff --git a/app/src/data/app/handlers/session-worktree-display.test.ts b/app/src/data/app/handlers/session-worktree-display.test.ts
-index b591cec..ca79d71 100644
+index b591cec4..ca79d713 100644
 --- a/app/src/data/app/handlers/session-worktree-display.test.ts
 +++ b/app/src/data/app/handlers/session-worktree-display.test.ts
 @@ -15,7 +15,7 @@ import { join } from 'node:path'
@@ -2762,7 +2763,7 @@ index b591cec..ca79d71 100644
  
  const dirs: string[] = []
 diff --git a/app/src/data/app/managed-mcp.lifecycle.test.ts b/app/src/data/app/managed-mcp.lifecycle.test.ts
-index a881c2b..a13560c 100644
+index a881c2b4..a13560c6 100644
 --- a/app/src/data/app/managed-mcp.lifecycle.test.ts
 +++ b/app/src/data/app/managed-mcp.lifecycle.test.ts
 @@ -1,6 +1,5 @@
@@ -2775,7 +2776,7 @@ index a881c2b..a13560c 100644
  import type { OoMcpConfig } from '../../node/adapters/common/mcp-config'
  import { MANAGED_MCP_SAMPLE as SAMPLE } from '../../node/shared/contract-managed-mcp.testfixture'
 diff --git a/app/src/data/app/skill-catalog.test.ts b/app/src/data/app/skill-catalog.test.ts
-index 63de9e8..2e57ef9 100644
+index 63de9e82..2e57ef99 100644
 --- a/app/src/data/app/skill-catalog.test.ts
 +++ b/app/src/data/app/skill-catalog.test.ts
 @@ -2,7 +2,6 @@ import { readFileSync, readdirSync } from 'node:fs'
@@ -2834,7 +2835,7 @@ index 63de9e8..2e57ef9 100644
    )
    showItemInFolder.mockClear()
 diff --git a/app/src/data/app/skill-catalog.ts b/app/src/data/app/skill-catalog.ts
-index 404f30a..790c1af 100644
+index 404f30a4..790c1af4 100644
 --- a/app/src/data/app/skill-catalog.ts
 +++ b/app/src/data/app/skill-catalog.ts
 @@ -3,10 +3,7 @@ import { homedir } from 'node:os'
@@ -2871,7 +2872,7 @@ index 404f30a..790c1af 100644
      ],
      enabled
 diff --git a/app/src/data/features/artifacts/service.test.ts b/app/src/data/features/artifacts/service.test.ts
-index 870c89d..a5b237a 100644
+index 870c89d7..a5b237a5 100644
 --- a/app/src/data/features/artifacts/service.test.ts
 +++ b/app/src/data/features/artifacts/service.test.ts
 @@ -14,7 +14,7 @@ import { unlinkSync, writeFileSync } from 'node:fs'
@@ -2884,7 +2885,7 @@ index 870c89d..a5b237a 100644
  import { ArtifactService, type ArtifactPublishContext } from './service'
  import { ArtifactFiles } from '../../../node/features/artifacts/files'
 diff --git a/app/src/data/features/history/last-model.test.ts b/app/src/data/features/history/last-model.test.ts
-index 639e538..5519f23 100644
+index 639e5387..5519f232 100644
 --- a/app/src/data/features/history/last-model.test.ts
 +++ b/app/src/data/features/history/last-model.test.ts
 @@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
@@ -2897,7 +2898,7 @@ index 639e538..5519f23 100644
  import { DbQueries } from '../../infra/db/queries'
  import type { TurnContext } from '../../../node/contracts/turn'
 diff --git a/app/src/data/features/history/native-sync.opencode.db.test.ts b/app/src/data/features/history/native-sync.opencode.db.test.ts
-index b155cbf..43934d2 100644
+index b155cbf0..43934d2b 100644
 --- a/app/src/data/features/history/native-sync.opencode.db.test.ts
 +++ b/app/src/data/features/history/native-sync.opencode.db.test.ts
 @@ -6,12 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -2947,7 +2948,7 @@ index b155cbf..43934d2 100644
    [[{ uuid: 'raw-original' }], { nested: [1, true] }, 'raw-text', 42, false, null].map((raw) => [
      raw
 diff --git a/app/src/data/features/history/recovery-receipts.db.test.ts b/app/src/data/features/history/recovery-receipts.db.test.ts
-index bd4a4cf..8884c96 100644
+index bd4a4cf1..8884c967 100644
 --- a/app/src/data/features/history/recovery-receipts.db.test.ts
 +++ b/app/src/data/features/history/recovery-receipts.db.test.ts
 @@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -2960,7 +2961,7 @@ index bd4a4cf..8884c96 100644
  import { DbQueries } from '../../infra/db/queries'
  import { refreshNativeHistory } from './native-sync'
 diff --git a/app/src/data/features/history/tool-call-payload.opencode.test.ts b/app/src/data/features/history/tool-call-payload.opencode.test.ts
-index 90101fa..3cc6eca 100644
+index 90101fa6..3cc6ecad 100644
 --- a/app/src/data/features/history/tool-call-payload.opencode.test.ts
 +++ b/app/src/data/features/history/tool-call-payload.opencode.test.ts
 @@ -1,28 +1,30 @@
@@ -3018,7 +3019,7 @@ index 90101fa..3cc6eca 100644
 +  expect(partFromRow(row)).toMatchObject({ type: 'tool_call', toolRunId: 'call-1', ...call })
  })
 diff --git a/app/src/data/features/history/writer.test.ts b/app/src/data/features/history/writer.test.ts
-index a2d34ca..4f6b174 100644
+index a2d34ca2..4f6b174d 100644
 --- a/app/src/data/features/history/writer.test.ts
 +++ b/app/src/data/features/history/writer.test.ts
 @@ -1,6 +1,6 @@
@@ -3030,7 +3031,7 @@ index a2d34ca..4f6b174 100644
  import { tmpdir } from 'node:os'
  import { join } from 'node:path'
 diff --git a/app/src/data/features/plugins/mail/store/index.ts b/app/src/data/features/plugins/mail/store/index.ts
-index 609d4af..bc9f90e 100644
+index 609d4afe..bc9f90ef 100644
 --- a/app/src/data/features/plugins/mail/store/index.ts
 +++ b/app/src/data/features/plugins/mail/store/index.ts
 @@ -2,7 +2,7 @@ import { MAIL_SEARCH_SNIPPET_CHARS, sliceBody } from '../body-window'
@@ -3043,7 +3044,7 @@ index 609d4af..bc9f90e 100644
  import { retentionCutoff } from '../retention-window'
  import { sanitizeAttachmentFilename } from '../../attachment-fs'
 diff --git a/app/src/data/features/plugins/mail/store/migrate.test.ts b/app/src/data/features/plugins/mail/store/migrate.test.ts
-index a3c935d..7edcce6 100644
+index a3c935dc..7edcce65 100644
 --- a/app/src/data/features/plugins/mail/store/migrate.test.ts
 +++ b/app/src/data/features/plugins/mail/store/migrate.test.ts
 @@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
@@ -3056,7 +3057,7 @@ index a3c935d..7edcce6 100644
  import { MAIL_MIGRATIONS, applyMailMigrations, applyMigrationList } from './migrate'
  
 diff --git a/app/src/data/features/usage/tracker.context-usage.test.ts b/app/src/data/features/usage/tracker.context-usage.test.ts
-index 53304c3..c175a43 100644
+index 53304c3e..c175a438 100644
 --- a/app/src/data/features/usage/tracker.context-usage.test.ts
 +++ b/app/src/data/features/usage/tracker.context-usage.test.ts
 @@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
@@ -3069,7 +3070,7 @@ index 53304c3..c175a43 100644
  import type { TurnContext } from '../../../node/contracts/turn'
  import { applyMigrations } from '../../infra/db/migrate'
 diff --git a/app/src/data/infra/db/agent-kind.test.ts b/app/src/data/infra/db/agent-kind.test.ts
-index f950c61..cded355 100644
+index f950c610..cded355d 100644
 --- a/app/src/data/infra/db/agent-kind.test.ts
 +++ b/app/src/data/infra/db/agent-kind.test.ts
 @@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
@@ -3085,7 +3086,7 @@ diff --git a/app/src/node/infra/db/file-database.test.ts b/app/src/data/infra/db
 similarity index 96%
 rename from app/src/node/infra/db/file-database.test.ts
 rename to app/src/data/infra/db/file-database.test.ts
-index fe51faa..b312f2f 100644
+index fe51faad..b312f2f5 100644
 --- a/app/src/node/infra/db/file-database.test.ts
 +++ b/app/src/data/infra/db/file-database.test.ts
 @@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
@@ -3102,7 +3103,7 @@ similarity index 100%
 rename from app/src/node/infra/db/file-database.ts
 rename to app/src/data/infra/db/file-database.ts
 diff --git a/app/src/data/infra/db/index.ts b/app/src/data/infra/db/index.ts
-index 01555ac..82bbf2c 100644
+index 01555acd..82bbf2c8 100644
 --- a/app/src/data/infra/db/index.ts
 +++ b/app/src/data/infra/db/index.ts
 @@ -1,6 +1,6 @@
@@ -3114,7 +3115,7 @@ index 01555ac..82bbf2c 100644
  import { DbQueries } from './queries'
  import { PRODUCT_SLUG } from '../../../shared/product'
 diff --git a/app/src/data/infra/db/managed-worktrees.reopen.test.ts b/app/src/data/infra/db/managed-worktrees.reopen.test.ts
-index 135cea6..88654b2 100644
+index 135cea62..88654b20 100644
 --- a/app/src/data/infra/db/managed-worktrees.reopen.test.ts
 +++ b/app/src/data/infra/db/managed-worktrees.reopen.test.ts
 @@ -9,7 +9,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
@@ -3127,7 +3128,7 @@ index 135cea6..88654b2 100644
  import { applyMigrations } from './migrate'
  import { DbQueries } from './queries'
 diff --git a/app/src/data/infra/db/migrate.test.ts b/app/src/data/infra/db/migrate.test.ts
-index 28a9e2b..5515302 100644
+index 28a9e2bf..5515302a 100644
 --- a/app/src/data/infra/db/migrate.test.ts
 +++ b/app/src/data/infra/db/migrate.test.ts
 @@ -3,7 +3,7 @@ import { join } from 'node:path'
@@ -3140,7 +3141,7 @@ index 28a9e2b..5515302 100644
  import migration0001 from './migrations/0001_initial.sql?raw'
  import migration0002 from './migrations/0002_projects.sql?raw'
 diff --git a/app/src/node/AGENTS.md b/app/src/node/AGENTS.md
-index afa15fd..67a7257 100644
+index afa15fd7..67a72573 100644
 --- a/app/src/node/AGENTS.md
 +++ b/app/src/node/AGENTS.md
 @@ -12,5 +12,5 @@ Electron 셸(`src/main/`) · 에이전트 호스트(`src/agent/`) · 데이터 
@@ -3151,7 +3152,7 @@ index afa15fd..67a7257 100644
 +- **호스트 공용 런타임**: 두 호스트 공통 부팅·포트·프로토콜(`src/node/app/host-process.ts` · `src/node/app/boot-report.ts` · `src/node/app/host-port-server.ts`), 중앙 로깅(`src/node/infra/log/`), IPC 프리미티브(`src/node/infra/ipc/`), Chromium 원격 전송(`src/node/infra/net/`), 공용 계약(`src/node/contracts/`), Node 전용 스키마(`src/node/shared/protocol.ts`).
  - **미도달 등록 (`tooling`)**: 앱 진입점에서는 부르지 않지만 개발·시드·테스트 도구가 쓰는 Node 파일(예: `src/node/infra/source-scan.ts` 등)은 `app/scripts/ui-thread-rules.mjs` 의 `ALLOWED.m.unreached` 에 `kind: 'tooling'` 으로 등록한다. 등록 없이 미도달 파일을 두면 `(m)` 가드가 실패한다.
 diff --git a/app/src/node/adapters/common/project-resources.ts b/app/src/node/adapters/common/project-resources.ts
-index 1d8fde1..a551f97 100644
+index 1d8fde1a..a551f97d 100644
 --- a/app/src/node/adapters/common/project-resources.ts
 +++ b/app/src/node/adapters/common/project-resources.ts
 @@ -4,5 +4,4 @@ export interface ProjectResourceConfiguration {
@@ -3161,7 +3162,7 @@ index 1d8fde1..a551f97 100644
 -  dirty?(cwd: string): void
  }
 diff --git a/app/src/node/adapters/common/types.ts b/app/src/node/adapters/common/types.ts
-index be55b72..1391641 100644
+index be55b72d..1391641c 100644
 --- a/app/src/node/adapters/common/types.ts
 +++ b/app/src/node/adapters/common/types.ts
 @@ -78,8 +78,6 @@ export interface CompleteRequest {
@@ -3183,7 +3184,7 @@ index be55b72..1391641 100644
    // 호스트 하네스 CLI 로 provider 의 모델 목록을 읽는다(0291). 호스트 설정을 그대로 쓴다.
    listProviderModels?(
 diff --git a/app/src/node/adapters/opencode/config.ts b/app/src/node/adapters/opencode/config.ts
-index 5706b9d..f236f95 100644
+index 5706b9dd..f236f95f 100644
 --- a/app/src/node/adapters/opencode/config.ts
 +++ b/app/src/node/adapters/opencode/config.ts
 @@ -1,14 +1,13 @@
@@ -3207,7 +3208,7 @@ index 5706b9d..f236f95 100644
 +export { parseOpenCodeConfig } from './jsonc'
 diff --git a/app/src/node/adapters/opencode/jsonc.test.ts b/app/src/node/adapters/opencode/jsonc.test.ts
 new file mode 100644
-index 0000000..4db5000
+index 00000000..4db50007
 --- /dev/null
 +++ b/app/src/node/adapters/opencode/jsonc.test.ts
 @@ -0,0 +1,21 @@
@@ -3234,7 +3235,7 @@ index 0000000..4db5000
 +})
 diff --git a/app/src/node/adapters/opencode/jsonc.ts b/app/src/node/adapters/opencode/jsonc.ts
 new file mode 100644
-index 0000000..541021d
+index 00000000..541021d7
 --- /dev/null
 +++ b/app/src/node/adapters/opencode/jsonc.ts
 @@ -0,0 +1,12 @@
@@ -3258,7 +3259,7 @@ diff --git a/app/src/node/adapters/opencode/v1/settings.ts b/app/src/node/adapte
 similarity index 89%
 rename from app/src/node/adapters/opencode/v1/settings.ts
 rename to app/src/node/adapters/opencode/settings.ts
-index e7ed924..7e2da61 100644
+index e7ed924f..7e2da615 100644
 --- a/app/src/node/adapters/opencode/v1/settings.ts
 +++ b/app/src/node/adapters/opencode/settings.ts
 @@ -1,13 +1,12 @@
@@ -3306,7 +3307,7 @@ diff --git a/app/src/node/adapters/opencode/v1/skill-sources.test.ts b/app/src/n
 similarity index 69%
 rename from app/src/node/adapters/opencode/v1/skill-sources.test.ts
 rename to app/src/node/adapters/opencode/skill-sources.test.ts
-index 8195cda..97d5a57 100644
+index 8195cda8..97d5a579 100644
 --- a/app/src/node/adapters/opencode/v1/skill-sources.test.ts
 +++ b/app/src/node/adapters/opencode/skill-sources.test.ts
 @@ -2,7 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
@@ -3337,7 +3338,7 @@ diff --git a/app/src/node/adapters/opencode/v1/skill-sources.ts b/app/src/node/a
 similarity index 77%
 rename from app/src/node/adapters/opencode/v1/skill-sources.ts
 rename to app/src/node/adapters/opencode/skill-sources.ts
-index 834de40..a9fb307 100644
+index 834de40b..a9fb3073 100644
 --- a/app/src/node/adapters/opencode/v1/skill-sources.ts
 +++ b/app/src/node/adapters/opencode/skill-sources.ts
 @@ -2,18 +2,14 @@ import { realpath } from 'node:fs/promises'
@@ -3364,7 +3365,7 @@ index 834de40..a9fb307 100644
  
  export function withinSkillRoot(file: string, root: string): boolean {
 diff --git a/app/src/node/infra/test-environment.hostile.test.ts b/app/src/node/infra/test-environment.hostile.test.ts
-index dd17dbc..ec8854a 100644
+index dd17dbc1..ec8854a4 100644
 --- a/app/src/node/infra/test-environment.hostile.test.ts
 +++ b/app/src/node/infra/test-environment.hostile.test.ts
 @@ -20,10 +20,8 @@ const REPRESENTATIVES = [
@@ -3381,7 +3382,7 @@ index dd17dbc..ec8854a 100644
    'src/data/features/plugins/confluence/connector.test.ts' // 실제 홈 쓰기
  ]
 diff --git a/app/src/node/shared/contract-managed-mcp.testfixture.ts b/app/src/node/shared/contract-managed-mcp.testfixture.ts
-index 2230d85..77ec0f1 100644
+index 2230d85d..77ec0f1f 100644
 --- a/app/src/node/shared/contract-managed-mcp.testfixture.ts
 +++ b/app/src/node/shared/contract-managed-mcp.testfixture.ts
 @@ -1,7 +1,6 @@
@@ -3394,7 +3395,7 @@ index 2230d85..77ec0f1 100644
  export const MANAGED_MCP_SAMPLE = {
    // 해석기가 모든 `${…}` 를 바꿔 주는 값 — 구성 파일에는 절대 나오지 않고 서버 환경에만 실린다.
 diff --git a/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.test.ts b/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.test.ts
-index 2c768b3..a49324d 100644
+index 2c768b30..a49324df 100644
 --- a/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.test.ts
 +++ b/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.test.ts
 @@ -59,3 +59,23 @@ it.each([
@@ -3422,7 +3423,7 @@ index 2c768b3..a49324d 100644
 +  expect(find(show(), 'p')).toEqual([])
 +})
 diff --git a/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.tsx b/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.tsx
-index 481fcfb..96c9398 100644
+index 481fcfb5..96c93984 100644
 --- a/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.tsx
 +++ b/app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.tsx
 @@ -6,6 +6,18 @@ import { Button } from '../../../shared/ui/Button'
@@ -3458,7 +3459,7 @@ diff --git a/app/src/renderer/src/features/engine/harnesses/opencode/v1/configur
 similarity index 74%
 rename from app/src/renderer/src/features/engine/harnesses/opencode/v1/configuration.ts
 rename to app/src/renderer/src/features/engine/harnesses/opencode/configuration.ts
-index 7005dd0..1dd17db 100644
+index 7005dd00..1dd17db0 100644
 --- a/app/src/renderer/src/features/engine/harnesses/opencode/v1/configuration.ts
 +++ b/app/src/renderer/src/features/engine/harnesses/opencode/configuration.ts
 @@ -1,5 +1,5 @@
@@ -3473,7 +3474,7 @@ diff --git a/app/src/renderer/src/features/engine/harnesses/opencode/v1/customPr
 similarity index 98%
 rename from app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.test.ts
 rename to app/src/renderer/src/features/engine/harnesses/opencode/customProvider.test.ts
-index 243a9ae..fbfbb14 100644
+index 243a9ae2..fbfbb14c 100644
 --- a/app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.test.ts
 +++ b/app/src/renderer/src/features/engine/harnesses/opencode/customProvider.test.ts
 @@ -1,5 +1,5 @@
@@ -3487,7 +3488,7 @@ diff --git a/app/src/renderer/src/features/engine/harnesses/opencode/v1/customPr
 similarity index 94%
 rename from app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.ts
 rename to app/src/renderer/src/features/engine/harnesses/opencode/customProvider.ts
-index 59ea591..02d0648 100644
+index 59ea591a..02d0648e 100644
 --- a/app/src/renderer/src/features/engine/harnesses/opencode/v1/customProvider.ts
 +++ b/app/src/renderer/src/features/engine/harnesses/opencode/customProvider.ts
 @@ -1,5 +1,5 @@
@@ -3508,7 +3509,7 @@ index 59ea591..02d0648 100644
    const source = record(JSON.parse(json))
    return Object.entries(record(source.provider))
 diff --git a/app/src/renderer/src/features/engine/harnesses/opencode/index.ts b/app/src/renderer/src/features/engine/harnesses/opencode/index.ts
-index 5625203..f4d109e 100644
+index 56252031..f4d109ed 100644
 --- a/app/src/renderer/src/features/engine/harnesses/opencode/index.ts
 +++ b/app/src/renderer/src/features/engine/harnesses/opencode/index.ts
 @@ -1,7 +1,7 @@
@@ -3522,7 +3523,7 @@ index 5625203..f4d109e 100644
 -} from './v1/customProvider'
 +} from './customProvider'
 diff --git a/app/src/renderer/src/shared/errors/reportSites.registry.test.ts b/app/src/renderer/src/shared/errors/reportSites.registry.test.ts
-index 011ef72..82c80dd 100644
+index 011ef72d..82c80dde 100644
 --- a/app/src/renderer/src/shared/errors/reportSites.registry.test.ts
 +++ b/app/src/renderer/src/shared/errors/reportSites.registry.test.ts
 @@ -490,7 +490,7 @@ export const sites: Site[] = [
@@ -3535,7 +3536,7 @@ index 011ef72..82c80dd 100644
      line: 1,
      disposition: 'EXCLUDE'
 diff --git a/app/src/shared/ipc.ts b/app/src/shared/ipc.ts
-index 9fa245c..73cc9bd 100644
+index 9fa245cf..73cc9bd0 100644
 --- a/app/src/shared/ipc.ts
 +++ b/app/src/shared/ipc.ts
 @@ -831,6 +831,8 @@ export interface HarnessAvailability {
@@ -3548,7 +3549,7 @@ index 9fa245c..73cc9bd 100644
  
  export interface BackendListResult {
 diff --git a/docs/ARCHITECTURE.md b/docs/ARCHITECTURE.md
-index 239daf8..d42cfdd 100644
+index 239daf86..d42cfdd5 100644
 --- a/docs/ARCHITECTURE.md
 +++ b/docs/ARCHITECTURE.md
 @@ -47,7 +47,7 @@
@@ -3561,7 +3562,7 @@ index 239daf8..d42cfdd 100644
  | [decisions/](./decisions/) | ADR — 왜 그렇게 결정했나 |
  | [generated/inventory.md](./generated/inventory.md) | 코드에서 센 수치 (생성물 — 직접 편집 금지) |
 diff --git a/docs/GLOSSARY.md b/docs/GLOSSARY.md
-index 5e5fcad..786a713 100644
+index 5e5fcade..786a7133 100644
 --- a/docs/GLOSSARY.md
 +++ b/docs/GLOSSARY.md
 @@ -14,7 +14,7 @@
@@ -3589,7 +3590,7 @@ index 5e5fcad..786a713 100644
  
  ## 3. 사용하지 않는 용어 (혼동 방지)
 diff --git a/docs/INDEX.md b/docs/INDEX.md
-index 2b2131e..0c06911 100644
+index 2b2131e3..0c06911e 100644
 --- a/docs/INDEX.md
 +++ b/docs/INDEX.md
 @@ -18,8 +18,8 @@
@@ -3604,7 +3605,7 @@ index 2b2131e..0c06911 100644
  | **OpenCode 첫 입력 전 상태 목록·컴포저 취소/실패 진단** | [`준비 상태와 오류 구분`](handoff/0280-opencode-prepared-status/plan.md) |
  | **Claude Code mods 메커니즘·범용 세션 훅·우측 패널 갱신 조사** (현 훅 구조의 한계 포함) | [`etc/study/claude/mods-hook-mechanism.md`](etc/study/claude/mods-hook-mechanism.md) — 조사 자료, 현재 규칙 아님 |
 diff --git a/docs/IPC_CONTRACT.md b/docs/IPC_CONTRACT.md
-index 2bf2ff8..b442afd 100644
+index 2bf2ff84..b442afd6 100644
 --- a/docs/IPC_CONTRACT.md
 +++ b/docs/IPC_CONTRACT.md
 @@ -90,8 +90,8 @@ Composer의 `dialog`·`drag_drop`·`clipboard` 첨부는 `chat:send` 정규화 
@@ -3655,7 +3656,7 @@ index 2bf2ff8..b442afd 100644
  | ~~`credentials:set` / `credentials:hasKey`~~ | **폐기**              | 자격증명은 `provider` 도메인(§2.13-c)과 Auth vault 가 소유한다 ([arch/backend/security.md](arch/backend/security.md) §1.4) |
  | `skills:reload`                          | **Future**                | 핫리로드 도입 시                                                                 |
 diff --git a/docs/TRD.md b/docs/TRD.md
-index 1208d5c..22563ce 100644
+index 1208d5c4..22563ced 100644
 --- a/docs/TRD.md
 +++ b/docs/TRD.md
 @@ -108,8 +108,7 @@ electron-vite 환경 기준. 표 밖 의존성 추가 시 **사용자 승인 필
@@ -3729,7 +3730,7 @@ index 1208d5c..22563ce 100644
  
  ### 통합 테스트
 diff --git a/docs/arch/backend/adapters.md b/docs/arch/backend/adapters.md
-index 134578c..f1cc30b 100644
+index 134578cb..47ac8c34 100644
 --- a/docs/arch/backend/adapters.md
 +++ b/docs/arch/backend/adapters.md
 @@ -6,7 +6,7 @@
@@ -3741,7 +3742,7 @@ index 134578c..f1cc30b 100644
  
  OpenCode 웜업·로그인 프리 모델 조회·전역 감시·컴포저 준비는 registry의 사용 가능 판정을 소비한다. 사용 불가인 기존 세션도 보관 대화를 표시하고 진행 중 턴의 제어를 유지한다. Claude SDK는 `adapters/claude/sdk.ts`에서 첫 사용에 동적 로드하고, 부팅 완료 뒤 같은 로드를 미리 시작한다.
  
-@@ -23,57 +23,82 @@ Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `feat
+@@ -23,57 +23,83 @@ Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `feat
  
  ### 1.2 등록된 백엔드 (현재 — Phase 3 SDK)
  
@@ -3785,7 +3786,7 @@ index 134578c..f1cc30b 100644
 +| `server.ts` · `server-profile.ts` · `engine.ts` | 서버 프로세스 · 서버에 넘기는 환경과 설정 파일 · 엔진 설정에 빠진 값 |
 +| `event-hub.ts` | 서버마다 하나인 이벤트 연결 |
 +| `folders.ts` · `mcp.ts` · `managed-mcp.ts` | 열린 작업 폴더와 그 폴더의 MCP |
-+| `policy.ts` · `approval.ts` | 승인 정책이 풀렸는지 확인 · 승인과 질문 |
++| `policy.ts` · `approval.ts` · `instructions.ts` | 승인 정책이 풀렸는지 확인 · 승인과 질문 · 이 대화에만 있는 지시문 |
 +| `channel.ts` · `session.ts` · `wait-phase.ts` | ACP 포트 · 서버의 대화 하나 · 기다리는 단계 |
 +| `events.ts` · `text-feed.ts` · `background.ts` · `tools.ts` · `errors.ts` | 서버의 메시지 · 본문 · 백그라운드 작업 · 도구 · 오류를 앱의 모양으로 바꾼다 |
 +| `history.ts` | 원본 대화를 읽는다 |
@@ -3815,7 +3816,8 @@ index 134578c..f1cc30b 100644
 +**질문**: 대화는 첫 질문에서 만든다. 하나면 `queue`, 앞 입력이 있으면 모두 `steer`로 넣어 한 번에 답하게 한다.
 +- 서버가 거절했거나 답변에 들어가기 전에 멈춘 입력은 입력란으로 돌려준다. 넘긴 뒤 결과를 모르는 입력은 다시 보내지 않는다.
 +- 고른 모델·에이전트·변형이 있는지 보내기 전에 확인한다. 이 대화에만 있는 지시문은 답변이 도는 동안에만 서버의 대화에 둔다. 끝났다는 알림이 결과보다 먼저 올 수 있어, 남은 작업과 도는 답변이 없는지 서버에 물은 뒤 뺀다.
-+- 서버에 보내는 요청은 `ANSWER_MS` 안에 답이 없으면 실패한다. 입력을 넘기는 요청만 상한 없이 답이나 이벤트를 기다린다. 멈추면 질문은 바로 돌아오고, 보낸 요청은 끊지 않는다.
++- 서버에 보내는 요청은 시간 상한 없이 답을 기다린다. 넘기기 전에 멈추면 질문은 바로 돌아오고, 다음 질문은 앞의 답 없는 요청을 기다리지 않는다. 답이 필요 없어진 요청은 끊는다 — 앱은 한 서버에 연결을 여섯 개까지 잇는다.
++- 도는 답변을 멈추는 일은 `SETTLE_MS`, 답변 중의 설정 확인은 `RELOAD_MS` 안에 끝낸다. 넘기면 채널을 닫거나 답변을 멈춘다.
 +- 서버가 대화에 넣은 글(`synthetic`)은 다음 답변에 들어간 순서대로 알린다. 앱이 완료 글을 만들어 넣지 않는다.
  
 -Composer 선택지는 첫 제출 전부터 SDK의 agents/providers 응답으로 준비한다. 플러그인이 해석한 visible primary/all 에이전트와 모델 variant 이름만 안전 DTO로 전달한다. directory 세대별로 각 부분의 성공값과 진행 요청을 공유하며 화면 재개방·첫 제출는 이를 재사용한다. 초기 조회는 native 초기화 예산을 포함하고 성공 후 명시 재조회는 짧은 재검증 예산을 사용한다. 한 소비자의 취소가 다른 소비자의 요청을 끊지 않는다. 성공한 빈 목록은 제거로 적용하고 조회 실패에는 같은 세대의 마지막 성공 목록을 보존한다. 기본 입력은 metadata를 기다리지 않으며 명시 agent는 agent 목록만, 명시 variant는 모델 목록도 검증한다. 관측한 목록에 없는 선택은 일반 입력과 native command 모두에서 제외한다.
@@ -3850,7 +3852,7 @@ index 134578c..f1cc30b 100644
  
  ### 1.3 ClaudeCodeAdapter 호출 패턴
  
-@@ -83,13 +108,13 @@ Claude 네이티브 플러그인은 하네스 registry의 현재 설치 경로
+@@ -83,13 +109,13 @@ Claude 네이티브 플러그인은 하네스 registry의 현재 설치 경로
  
  Claude 설정·manifest 읽기는 spawn과 목록이 같은 정책을 쓴다(`claude/native-settings-file.ts`, 빈 내용 규칙은 `infra/config/json-file.ts`의 `parseJsonObject`). 파일이 없거나 내용이 비었으면(0바이트·공백·BOM만·`null`) 설정 없음으로 보고 알리지 않는다. 내용이 있는데 읽거나 파싱할 수 없으면 CLI처럼 그 파일만 빼고 계속하며, `plugin.json`이면 그 플러그인만 실행·목록에서 제외한다. 경로와 사유만 담은 경고 토스트(`claude.native-settings.skipped`)를 같은 파일 상태당 한 번 내고 파일 내용은 싣지 않는다. 쓰기를 지배하는 읽기(`plugin-state.ts`·`project-settings.ts`)는 빈 내용 규칙만 공유하고, 내용이 있는 깨진 파일에서는 저장을 거부해 파일을 덮어쓰지 않는다(0301).
  
@@ -3866,7 +3868,7 @@ index 134578c..f1cc30b 100644
  
  네이티브 파일 저장은 canonical 파일별 비동기 FIFO에서 최신 파일 읽기→키 병합→동일 디렉터리 임시 파일 fsync→원자 rename으로 처리한다. 일시적 Windows 공유 잠금은 제한 시간 안에서 재시도하며, 실패한 요청 뒤에도 큐는 진행한다. 외부 편집을 감지하면 최신 바이트로 재병합한다. 외부 프로세스와의 원자 compare-and-swap은 제공하지 않는다. 정상 종료는 신규 저장을 막고 접수된 저장·배포를 drain한 뒤 runtime과 배포 사본을 정리한다.
  
-@@ -199,13 +224,13 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레
+@@ -199,13 +225,13 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레
  
  | 항목 | 값 |
  |---|---|
@@ -3882,7 +3884,7 @@ index 134578c..f1cc30b 100644
  
  **번들 스킬 시딩 (0078)**: 부팅 시퀀스의 `builtin-skill-seed` 단계에서 `skills/seed.ts` 의 `seedBuiltinSkills(builtinDir, sourcesSkillsDir)` 가 앱에 번들된 스킬을 `sources/skills/` 로 1회 시딩한다. `app/builtin-resources.ts` 가 dev/패키지 빌드의 번들 경로를 해석하고, manifest/marker 버전 게이트로 이미 시딩된(또는 사용자가 수정한) 스킬을 덮어쓰지 않는다.
  
-@@ -223,7 +248,7 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레
+@@ -223,7 +249,7 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레
  | Backend | 예상 경로 |
  |---|---|
  | `claude-code` | `<Claude native 루트>/skills/` (현재 — Orcinus orca `sources/skills` 와 병행) |
@@ -3891,7 +3893,7 @@ index 134578c..f1cc30b 100644
  
  - IPC `oo:skills:list` 의 응답은 활성 어댑터의 경로만 반영 (또는 모든 등록된 어댑터의 경로 통합 — 결정 필요).
  
-@@ -249,7 +274,7 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레
+@@ -249,7 +275,7 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레
  
  | 자산 | 정규 소스 (Tier A, 중립) | claude 어댑트 | opencode 어댑트 | 정규화도 |
  |---|---|---|---|---|
@@ -3901,7 +3903,7 @@ index 134578c..f1cc30b 100644
  | **systemPrompt** | 중립 문자열(프로젝트 지침) | `preset:'claude_code' + append` | opencode system prompt 옵션 | ⏳ |
  | **Hook(런타임)** | **런타임 전용** — 배포 자산 아님 | `options.hooks` SDK 조각 = 어댑터 내부 정책(§3.2) | 네이티브 플러그인 모듈 | ❌ 정규화 안 함(ADR-014) |
 diff --git a/docs/arch/backend/background-tasks.md b/docs/arch/backend/background-tasks.md
-index 7f3990c..c5ee2ec 100644
+index 7f3990c7..c5ee2ec3 100644
 --- a/docs/arch/backend/background-tasks.md
 +++ b/docs/arch/backend/background-tasks.md
 @@ -6,7 +6,7 @@
@@ -3914,7 +3916,7 @@ index 7f3990c..c5ee2ec 100644
  정본 이벤트를 한 번도 내지 않은 세션은 빈 상태다 — 대기 아님, 개수 0, 백그라운드 판정 false이고 중단 확정 대기는 즉시 끝난다. DEV 전용 mock 어댑터(`adapters/claude/mock*.ts`)는 정본 이벤트를 내지 않으므로 그 세션의 백그라운드 시나리오는 빈 상태로 동작한다.
  
 diff --git a/docs/arch/backend/overview.md b/docs/arch/backend/overview.md
-index e5bf14e..e5670e0 100644
+index e5bf14e4..e5670e03 100644
 --- a/docs/arch/backend/overview.md
 +++ b/docs/arch/backend/overview.md
 @@ -32,7 +32,7 @@
@@ -3947,7 +3949,7 @@ index e5bf14e..e5670e0 100644
  | Work / Code 에이전트 종류 (`features/agents`) | Phase 4 | ✅ 완료 (0224·0234·0235) | 고정 프로필 + Work 시스템 프롬프트(`# Agent` 섹션) + 종류별 spawn env(`SessionAdapter.agentSpawnEnv`). 종류는 `sessions.agent_kind`(`code`/`work`) |
  | 백그라운드 작업 (`features/chat/background-controller.ts`) | Phase 4 | ✅ 완료 (0231·0232·0239) | 원본 journal(`background_task_events`)·출력 읽기·중단 정착 — [background-tasks.md](./background-tasks.md) |
 diff --git a/docs/arch/backend/persistence.md b/docs/arch/backend/persistence.md
-index 3746aaa..7dd1546 100644
+index 3746aaa9..7dd15468 100644
 --- a/docs/arch/backend/persistence.md
 +++ b/docs/arch/backend/persistence.md
 @@ -182,10 +182,10 @@ POP3 Mail Plugin은 Core `orcinus-orca.db`와 분리된 계정별 `mail.db`를 `
@@ -3973,7 +3975,7 @@ index 3746aaa..7dd1546 100644
  - `native_session_recovery`는 이전 표시 대화와 local frontier, native ID, 첫 입력의 native message ID·사용자 표시 텍스트·수신 여부를 저장한다. 복구 첫 prompt에만 보관 대화와 새 입력을 함께 전달하고, echo와 원본 재조회는 새 입력만 사용자 버블에 표시한다. 이전 대화는 보관 prefix로 유지하며 기존 native cursor는 폐기한다. 재만료하면 전체 표시 대화를 다시 보관한다.
  - native 생성과 Orcinus orca DB 저장은 분산 transaction이 아니다. 생성 후 DB 경합이 발생하면 빈 native 세션이 남을 수 있으나 보관 대화는 보존한다. 첫 prompt 수신 여부는 원본 message ID로 확인하여 재시작 후 동일 문맥을 반복 전송하지 않는다.
 diff --git a/docs/arch/backend/provider-runtime.md b/docs/arch/backend/provider-runtime.md
-index 6def386..b636aac 100644
+index 6def3867..b636aacc 100644
 --- a/docs/arch/backend/provider-runtime.md
 +++ b/docs/arch/backend/provider-runtime.md
 @@ -8,11 +8,11 @@
@@ -4274,7 +4276,7 @@ index 6def386..b636aac 100644
  - `_meta` 사실 자리(0362): ACP 표준 필드에 자리가 없던 어댑터 사실 넷 — 분류된 실패(`error`·`failure`, idle `state_update`), 세션 확정 패치(`session`, `session_info_update`), 거둔 도구 호출(`retracted`, cancelled `tool_call_update`), 실행 안 됨 오류 여부(`isError`, cancelled `tool_call_update`) — 은 `app/src/agent/adapters/common/acp-oo-meta.ts` 가 `com.orcinus-orca/<이름>` 키와 쓰기·읽기 규칙을 소유한다. 수명 기계(`acp-lifecycle.ts`)의 `failed` 신호는 첫 실패를 구간을 닫는 idle 에, 남은 실패와 idle 중 실패를 끝 사유 없는 idle 에 받은 차례대로 싣는다.
  - 결정 근거: [ADR-017](../../decisions/017-acp-agent-port.md) · [ADR-019](../../decisions/019-acp-content-updates.md) · [ADR-020](../../decisions/020-acp-config-options.md) · [ADR-021](../../decisions/021-acp-prompt-submission.md) · [ADR-022](../../decisions/022-acp-insertion-confirm.md) · [ADR-023](../../decisions/023-acp-user-requests.md) · [ADR-024](../../decisions/024-acp-background-updates.md) · [ADR-025](../../decisions/025-acp-background-control.md) · [ADR-026](../../decisions/026-acp-sdk-adoption.md) · [ADR-030](../../decisions/030-acp-sdk-connect.md) · 상위 규약 [ADR-015](../../decisions/015-acp-v2-session-protocol.md).
 diff --git a/docs/arch/backend/runtime-ipc.md b/docs/arch/backend/runtime-ipc.md
-index 7f90a8e..a2f31fd 100644
+index 7f90a8ec..a2f31fd0 100644
 --- a/docs/arch/backend/runtime-ipc.md
 +++ b/docs/arch/backend/runtime-ipc.md
 @@ -188,4 +188,4 @@ background: 방송 (턴 뒤 백그라운드 갱신, 저장 확인 뒤 공개)
@@ -4284,7 +4286,7 @@ index 7f90a8e..a2f31fd 100644
 -Claude의 서버 정의·MCP 승인 변경·MCP를 가진 플러그인처럼 라이브 재적용을 보장할 수 없는 변경은 기존 LRU/앱 종료까지 보류한다. OpenCode 정의 변경은 idle 준비 세대를 retire하고 active owner는 반납까지 유지한다. OpenCode의 관리 MCP와 native 전역 연결 선택은 별도 directory 직렬 큐에서 재조정하며 제출 직전에는 queued/delivery/wakeup을 자기 대기 조건에서 제외한다. 해제 실패는 pending으로 남고 다음 제출에서 재확인한다. 활성화의 초기 MCP 연결은 독립적으로 진행하며 전송은 명시한 MCP의 정착 이후 나머지 연결을 최대 2초 기다린다. 대기 취소는 해당 전송만 중단하며 공유 연결 시도는 유지한다. 수동 리소스 관측은 MCP를 활성화하지 않는다. 관측기가 runtime을 시작하거나 강제로 폐기하지 않는다. 파일 생성·삭제·원자 교체를 감지하며 owner 해제·창 탐색/종료·앱 종료 때 감시를 정리한다. SDK가 별도 native 설정 루트를 사용하면 해당 runtime의 파일·revision을 따르되 유휴 판정은 작업경로 전체를 공유한다.
 +Claude의 서버 정의·MCP 승인 변경·MCP를 가진 플러그인처럼 라이브 재적용을 보장할 수 없는 변경은 기존 LRU/앱 종료까지 보류한다. OpenCode는 서버의 등록만 바꾸므로 채널을 다시 띄우지 않는다. 설정 파일을 고친 것은 바로, 앱에서 끈 것과 관리 MCP를 더하거나 고친 것은 그 폴더의 답변과 백그라운드 작업이 모두 끝난 뒤 적용하고, 끊지 못한 MCP의 도구는 그 질문에서 뺀다. 보기만 해서는 MCP를 연결하지 않는다. 관측기가 runtime을 시작하거나 강제로 폐기하지 않는다. 파일 생성·삭제·원자 교체를 감지하며 owner 해제·창 탐색/종료·앱 종료 때 감시를 정리한다. SDK가 별도 native 설정 루트를 사용하면 해당 runtime의 파일·revision을 따르되 유휴 판정은 작업경로 전체를 공유한다.
 diff --git a/docs/arch/backend/security.md b/docs/arch/backend/security.md
-index fe9b022..7204080 100644
+index fe9b0229..72040800 100644
 --- a/docs/arch/backend/security.md
 +++ b/docs/arch/backend/security.md
 @@ -69,7 +69,7 @@ new BrowserWindow({
@@ -4348,7 +4350,7 @@ index fe9b022..7204080 100644
  
  ---
 diff --git a/docs/arch/backend/standardization.md b/docs/arch/backend/standardization.md
-index a8c3199..9d498c6 100644
+index a8c31998..9d498c66 100644
 --- a/docs/arch/backend/standardization.md
 +++ b/docs/arch/backend/standardization.md
 @@ -6,7 +6,7 @@
@@ -4385,7 +4387,7 @@ index a8c3199..9d498c6 100644
  > **현행 코드와의 관계**: `app/src/node/adapters/common/types.ts` 의 `SessionAdapter`(`isInstalled`·`install`·`describe`·`complete`·`sendMessage`·`classifyError`·`agentSpawnEnv`)는 **이미 존재하는 인터페이스**지만 현재 **claude 단일 구체** 구현뿐이다([adapters.md §1.1](./adapters.md)). 본 설계는 이를 부정하지 않는다 — `SessionAdapter` 는 세션 실행의 얇은 계약으로 두고, *엔진 전체*(인증·되돌리기·직접 API 등)를 묶는 범용 `BackendAdapter` 추출은 **3번째 엔진까지 미룬다**([adapters.md §1.9](./adapters.md) 새 백엔드 체크리스트와 연계).
  
 diff --git a/docs/arch/execution-model.md b/docs/arch/execution-model.md
-index 3b619c8..1335427 100644
+index 3b619c85..13354272 100644
 --- a/docs/arch/execution-model.md
 +++ b/docs/arch/execution-model.md
 @@ -90,10 +90,10 @@ Orcinus orca 는 한 프로세스가 아니다. 창이 멈추지 않도록 **실
@@ -4403,7 +4405,7 @@ index 3b619c8..1335427 100644
  - 배치 규칙 (m) 은 진입점 다섯에서 값 참조로 닿는 호스트들의 결합(단일 주체 → 그 자리 · node 쪽 둘 이상 → `src/node/` · 창 쪽 섞임 또는 창 쪽 타입 참조 → `src/shared/`)이 파일 위치와 같은지 본다. 진입점에서 닿지 않는 파일은 `ALLOWED.m.unreached` 에 `fork-extension`(→ `src/data/`) · `staged`(→ `src/agent/`) · `tooling`(→ `src/node/`) 중 하나로 등록해야 통과한다(fail-closed).
  
 diff --git a/docs/arch/frontend/layers.md b/docs/arch/frontend/layers.md
-index 9198377..c41d5f2 100644
+index 91983770..c41d5f2b 100644
 --- a/docs/arch/frontend/layers.md
 +++ b/docs/arch/frontend/layers.md
 @@ -106,7 +106,7 @@ src/renderer/
@@ -4416,7 +4418,7 @@ index 9198377..c41d5f2 100644
  > PR #29 로 강제됨 (ESLint `eslint-plugin-boundaries` v6 `boundaries/dependencies` 규칙). 의존 방향: `app/` → `pages/` → `features/` → `shared/`. 위반 시 `npm run lint` 가 차단.
  
 diff --git a/docs/arch/frontend/rendering.md b/docs/arch/frontend/rendering.md
-index 5fe2144..bbb1b9f 100644
+index 5fe21447..bbb1b9fa 100644
 --- a/docs/arch/frontend/rendering.md
 +++ b/docs/arch/frontend/rendering.md
 @@ -12,7 +12,7 @@
@@ -4429,7 +4431,7 @@ index 5fe2144..bbb1b9f 100644
  OpenCode는 하위 작업과 백그라운드 명령을 시작하자마자 도구의 결과를 보낼 수 있다. 그래서 백그라운드 기록이 있는 호출은 도구의 결과 대신 그 기록으로 상태와 출력을 보인다(`harnesses/opencode/activity.ts`) — 카드와 우측 패널이 같은 규칙을 쓴다. 시작했다는 결과 글은 모델에게 쓴 것이라 보이지 않는다. 우측 패널의 하위 작업 줄에는 그 작업만 멈추는 버튼이 있고, 멈추지 못하면 그 줄에 실패를 알린다. 백그라운드 명령에는 멈추는 버튼이 없다.
  
 diff --git a/docs/decisions/010-login-free-host-connection.md b/docs/decisions/010-login-free-host-connection.md
-index 5b70dea..6e2d66e 100644
+index 5b70deac..6e2d66e9 100644
 --- a/docs/decisions/010-login-free-host-connection.md
 +++ b/docs/decisions/010-login-free-host-connection.md
 @@ -1,5 +1,7 @@
@@ -4441,7 +4443,7 @@ index 5b70dea..6e2d66e 100644
  
  폐쇄망 배포는 호스트 PC에 설치된 OpenCode의 연결 설정(사내 provider)을 그대로 Orca의 엔진&모델로
 diff --git a/docs/decisions/017-acp-agent-port.md b/docs/decisions/017-acp-agent-port.md
-index 7b44eb8..003951b 100644
+index 7b44eb87..003951b4 100644
 --- a/docs/decisions/017-acp-agent-port.md
 +++ b/docs/decisions/017-acp-agent-port.md
 @@ -1,6 +1,6 @@
@@ -4453,7 +4455,7 @@ index 7b44eb8..003951b 100644
  - 근거 handoff: [0347](../handoff/0347-acp-agent-port/plan.md) · 하네스 대응 분할 [0348](../handoff/0348-opencode-acp-port/plan.md)
  - 계약: `app/src/agent/adapters/common/acp-port.ts`(포트·확장 키·오류 코드) · 수명 기계 `app/src/agent/adapters/common/acp-lifecycle.ts` · Claude 대응 `app/src/agent/adapters/claude/acp-signals.ts` · 그림자 기록기 `app/src/agent/features/sessions/acp-shadow.ts`
 diff --git a/docs/decisions/019-acp-content-updates.md b/docs/decisions/019-acp-content-updates.md
-index 8a0ce50..eb600c4 100644
+index 8a0ce500..eb600c42 100644
 --- a/docs/decisions/019-acp-content-updates.md
 +++ b/docs/decisions/019-acp-content-updates.md
 @@ -1,6 +1,6 @@
@@ -4465,7 +4467,7 @@ index 8a0ce50..eb600c4 100644
  - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md) · [ADR-017](017-acp-agent-port.md) · [ADR-018](018-acp-session-processor.md)
  
 diff --git a/docs/decisions/021-acp-prompt-submission.md b/docs/decisions/021-acp-prompt-submission.md
-index 7c8900d..9e0378e 100644
+index 7c8900d2..9e0378e7 100644
 --- a/docs/decisions/021-acp-prompt-submission.md
 +++ b/docs/decisions/021-acp-prompt-submission.md
 @@ -1,6 +1,6 @@
@@ -4477,7 +4479,7 @@ index 7c8900d..9e0378e 100644
  - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md) · [ADR-017](017-acp-agent-port.md) · [ADR-018](018-acp-session-processor.md) · [ADR-020](020-acp-config-options.md)
  
 diff --git a/docs/decisions/024-acp-background-updates.md b/docs/decisions/024-acp-background-updates.md
-index 028e2ed..5c392ae 100644
+index 028e2edb..5c392ae4 100644
 --- a/docs/decisions/024-acp-background-updates.md
 +++ b/docs/decisions/024-acp-background-updates.md
 @@ -1,6 +1,6 @@
@@ -4489,7 +4491,7 @@ index 028e2ed..5c392ae 100644
  - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md) · [ADR-017](017-acp-agent-port.md) · [ADR-019](019-acp-content-updates.md)
  
 diff --git a/docs/decisions/025-acp-background-control.md b/docs/decisions/025-acp-background-control.md
-index 53b030b..ec3350e 100644
+index 53b030ba..ec3350ed 100644
 --- a/docs/decisions/025-acp-background-control.md
 +++ b/docs/decisions/025-acp-background-control.md
 @@ -1,6 +1,6 @@
@@ -4502,7 +4504,7 @@ index 53b030b..ec3350e 100644
  
 diff --git a/docs/decisions/032-opencode-2x.md b/docs/decisions/032-opencode-2x.md
 new file mode 100644
-index 0000000..782a037
+index 00000000..11a36c7c
 --- /dev/null
 +++ b/docs/decisions/032-opencode-2x.md
 @@ -0,0 +1,58 @@
@@ -4565,7 +4567,7 @@ index 0000000..782a037
 +- 승인 정책이 듣지 않는 동안에는 질문이 모델에 닿지 않는다 — `app/scripts/e2e/opencode-v2-permission.cli.integration.test.ts`.
 +- 앱을 정상으로 끝내면 서버와 그 아래의 명령이 남지 않는다 — `app/scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts`.
 diff --git a/docs/decisions/README.md b/docs/decisions/README.md
-index a05308b..bc9b419 100644
+index a05308ba..bc9b4194 100644
 --- a/docs/decisions/README.md
 +++ b/docs/decisions/README.md
 @@ -57,6 +57,7 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제
@@ -4577,7 +4579,7 @@ index a05308b..bc9b419 100644
  
  ## 새 ADR 을 쓸 때
 diff --git a/docs/guides/closed-network-extensions.md b/docs/guides/closed-network-extensions.md
-index 9fdbd6a..3abe6b6 100644
+index 9fdbd6ac..3abe6b68 100644
 --- a/docs/guides/closed-network-extensions.md
 +++ b/docs/guides/closed-network-extensions.md
 @@ -1052,7 +1052,7 @@ return [
@@ -4590,7 +4592,7 @@ index 9fdbd6a..3abe6b6 100644
  ### POP3 Mail Plugin 레시피
  
 diff --git a/docs/guides/release-operations.md b/docs/guides/release-operations.md
-index 5ac0d9d..767ae4f 100644
+index 5ac0d9db..767ae4fd 100644
 --- a/docs/guides/release-operations.md
 +++ b/docs/guides/release-operations.md
 @@ -100,6 +100,53 @@ Orcinus orca 의 사내용 릴리스 절차 정본. 파이프라인 구성은 
@@ -4657,7 +4659,7 @@ index 5ac0d9d..767ae4f 100644
  
  1. 앱 종료 → 제어판/설정에서 Orcinus orca 제거 (사용자 데이터 `%APPDATA%/orcinus-orca` 는 유지됨).
 diff --git a/docs/opencode-sdk-spec.md b/docs/opencode-sdk-spec.md
-index 5b3bbf2..5d563d9 100644
+index 5b3bbf2f..5d563d97 100644
 --- a/docs/opencode-sdk-spec.md
 +++ b/docs/opencode-sdk-spec.md
 @@ -1,402 +1,207 @@
@@ -5219,7 +5221,7 @@ index 5b3bbf2..5d563d9 100644
 +- 클라이언트의 버전을 올릴 때는 실제 CLI 시험을 두 버전으로 돌리고, 켜는 도구의 목록(`server-profile.ts`의 `TOOLS`)과 화면 이름의 대응(`tools.ts`), `experimental` API의 타입을 다시 본다.
 +- 가장 낮은 버전을 올리면 `cli.ts`의 안내와 이 문서의 §8.5를 함께 고친다.
 diff --git a/docs/spec/AGENTS.md b/docs/spec/AGENTS.md
-index a7150ed..3fcb228 100644
+index a7150edf..3fcb2289 100644
 --- a/docs/spec/AGENTS.md
 +++ b/docs/spec/AGENTS.md
 @@ -28,7 +28,7 @@
@@ -5232,7 +5234,7 @@ index a7150ed..3fcb228 100644
  > Orcinus orca 는 Claude Code 를 **Agent SDK 의 `query()`** 로 구동한다
  > (`app/src/main/adapters/claude.ts`). CLI 플래그 문서는 SDK 가 그 CLI 를 감싸므로 여전히
 diff --git a/docs/spec/opencode/INDEX.md b/docs/spec/opencode/INDEX.md
-index c81bbee..eac1721 100644
+index c81bbeee..eac17217 100644
 --- a/docs/spec/opencode/INDEX.md
 +++ b/docs/spec/opencode/INDEX.md
 @@ -1,6 +1,8 @@

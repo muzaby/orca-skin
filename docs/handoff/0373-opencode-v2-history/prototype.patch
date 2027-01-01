@@ -1,5 +1,5 @@
 diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
-index 0ee2c5e..a5a83a1 100644
+index c5f68a06..3cf40f65 100644
 --- a/app/scripts/ui-thread-rules.mjs
 +++ b/app/scripts/ui-thread-rules.mjs
 @@ -558,6 +558,7 @@ const OPENCODE_V2 = [
@@ -8,9 +8,9 @@ index 0ee2c5e..a5a83a1 100644
    'folders',
 +  'history',
    'index',
+   'instructions',
    'managed-mcp',
-   'mcp',
-@@ -1176,6 +1177,31 @@ export const ALLOWED = {
+@@ -1182,6 +1183,31 @@ export const ALLOWED = {
          file: 'scripts/e2e/opencode-v2-catalog.testfixture.ts',
          reason: '위 네 시험이 함께 쓰는 실제 어댑터와 가짜 MCP(0372)'
        },
@@ -43,7 +43,7 @@ index 0ee2c5e..a5a83a1 100644
          file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
          reason:
 diff --git a/app/src/agent/adapters/opencode/v2/adapter.test.ts b/app/src/agent/adapters/opencode/v2/adapter.test.ts
-index e3e6a3d..034ead1 100644
+index e3e6a3d3..034ead1f 100644
 --- a/app/src/agent/adapters/opencode/v2/adapter.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/adapter.test.ts
 @@ -1,9 +1,11 @@
@@ -164,7 +164,7 @@ index e3e6a3d..034ead1 100644
 +  })
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/adapter.ts b/app/src/agent/adapters/opencode/v2/adapter.ts
-index 6ba5139..31ff7b1 100644
+index 6ba5139c..31ff7b10 100644
 --- a/app/src/agent/adapters/opencode/v2/adapter.ts
 +++ b/app/src/agent/adapters/opencode/v2/adapter.ts
 @@ -10,16 +10,20 @@ import type {
@@ -286,7 +286,7 @@ index 6ba5139..31ff7b1 100644
 +  instructions
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/errors.test.ts b/app/src/agent/adapters/opencode/v2/errors.test.ts
-index 2b27ba9..0312f97 100644
+index 2b27ba94..0312f977 100644
 --- a/app/src/agent/adapters/opencode/v2/errors.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/errors.test.ts
 @@ -1,5 +1,10 @@
@@ -326,7 +326,7 @@ index 2b27ba9..0312f97 100644
      expect(openCodeErrorTag(api('SessionNotFoundError'))).toBe('SessionNotFoundError')
      expect(openCodeErrorTag(new Error('x'))).toBeUndefined()
 diff --git a/app/src/agent/adapters/opencode/v2/errors.ts b/app/src/agent/adapters/opencode/v2/errors.ts
-index c05624f..a859a22 100644
+index c05624fa..a859a220 100644
 --- a/app/src/agent/adapters/opencode/v2/errors.ts
 +++ b/app/src/agent/adapters/opencode/v2/errors.ts
 @@ -19,6 +19,18 @@ export function openCodeErrorTag(error: unknown): string | undefined {
@@ -359,7 +359,7 @@ index c05624f..a859a22 100644
    const { type, status, message, response } = isRecord(error) ? error : {}
    if (status === 403 && isRestrictedFreeTier(message, response))
 diff --git a/app/src/agent/adapters/opencode/v2/events.ts b/app/src/agent/adapters/opencode/v2/events.ts
-index 7a0143e..caf39a8 100644
+index 7a0143eb..caf39a8e 100644
 --- a/app/src/agent/adapters/opencode/v2/events.ts
 +++ b/app/src/agent/adapters/opencode/v2/events.ts
 @@ -1,4 +1,6 @@
@@ -394,7 +394,7 @@ index 7a0143e..caf39a8 100644
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/history.test.ts b/app/src/agent/adapters/opencode/v2/history.test.ts
 new file mode 100644
-index 0000000..ab14c9c
+index 00000000..ab14c9c1
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/history.test.ts
 @@ -0,0 +1,259 @@
@@ -659,7 +659,7 @@ index 0000000..ab14c9c
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/history.ts b/app/src/agent/adapters/opencode/v2/history.ts
 new file mode 100644
-index 0000000..350b152
+index 00000000..350b1520
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/history.ts
 @@ -0,0 +1,270 @@
@@ -934,7 +934,7 @@ index 0000000..350b152
 +  return { type: 'tool_call', toolRunId, toolName: name, args: input, providerTool }
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/server.engine.test.ts b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
-index 739959f..eeefded 100644
+index 739959f1..eeefdedb 100644
 --- a/app/src/agent/adapters/opencode/v2/server.engine.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
 @@ -7,7 +7,7 @@ import { PassThrough } from 'node:stream'
@@ -1015,7 +1015,7 @@ index 739959f..eeefded 100644
 +  })
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
-index e16fdce..58efe9b 100644
+index e16fdceb..58efe9b1 100644
 --- a/app/src/agent/adapters/opencode/v2/server.ts
 +++ b/app/src/agent/adapters/opencode/v2/server.ts
 @@ -1,6 +1,6 @@
@@ -1119,10 +1119,10 @@ index e16fdce..58efe9b 100644
  function killTree(child: ChildProcess): Promise<void> {
    if (process.platform !== 'win32') {
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
-index 58b54a9..00d4f12 100644
+index abca4a23..4f545543 100644
 --- a/app/src/agent/adapters/opencode/v2/session.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
-@@ -633,7 +633,11 @@ describe('답변의 끝', () => {
+@@ -679,7 +679,11 @@ describe('답변의 끝', () => {
      await until(() => ended.mock.calls.length)
      const last = server.session(S).messages.findLast(({ type }) => type === 'assistant')!
      expect(errors()).toMatchObject([
@@ -1136,7 +1136,7 @@ index 58b54a9..00d4f12 100644
      expect(outputs.at(-1)!.signals).toMatchObject([
        { kind: 'ended', stopReason: 'error', error: { message: expect.stringMatching(/인증/) } }
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index 5aa672b..3cd8c9c 100644
+index 18f94313..290f9574 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
 @@ -1,7 +1,6 @@
@@ -1148,7 +1148,7 @@ index 5aa672b..3cd8c9c 100644
    ACP_INTERNAL_ERROR,
    ACP_REQUEST_CANCELLED,
 @@ -14,7 +13,12 @@ import { OpenCodeBackground, type OpenCodeJob } from './background'
- import type { OpenCodeClient, OpenCodeEvent } from './client'
+ import { untilAborted, type OpenCodeClient, type OpenCodeEvent } from './client'
  import { classifyOpenCodeError, OpenCodeChannelError, openCodeErrorTag } from './errors'
  import type { OpenCodeEventHub, OpenCodeHubItem } from './event-hub'
 -import { OpenCodeAnswer, type OpenCodeEventOf, type OpenCodeToolCall } from './events'
@@ -1158,10 +1158,10 @@ index 5aa672b..3cd8c9c 100644
 +  type OpenCodeEventOf,
 +  type OpenCodeToolCall
 +} from './events'
+ import { OpenCodeInstructions } from './instructions'
  import type { OpenCodePolicyGuard } from './policy'
  import { openCodePathKey } from './server-profile'
- import type { OpenCodeMessage } from './text-feed'
-@@ -542,8 +546,8 @@ export class OpenCodeSession {
+@@ -572,8 +576,8 @@ export class OpenCodeSession {
        input.result.resolve(id)
        if (this.ready.size) void this.flushReady()
      } else if (payload) {
@@ -1172,7 +1172,7 @@ index 5aa672b..3cd8c9c 100644
        const facts = this.background.end(
          String(metadata?.shellID ?? metadata?.childID),
          metadata?.state
-@@ -552,8 +556,8 @@ export class OpenCodeSession {
+@@ -582,8 +586,8 @@ export class OpenCodeSession {
        this.inserted({
          messageId: id,
          nativeMessageId: id,
@@ -1183,8 +1183,8 @@ index 5aa672b..3cd8c9c 100644
        })
      }
    }
-@@ -1128,7 +1132,3 @@ async function settleStep(
-     if (onAbort) parent.removeEventListener('abort', onAbort)
+@@ -1221,7 +1225,3 @@ async function settleStep(
+     clearTimeout(timer)
    }
  }
 -
@@ -1192,7 +1192,7 @@ index 5aa672b..3cd8c9c 100644
 -const failedResult = (text: string): string =>
 -  text.replace(/>\n[\s\S]*\n</, '>\n하위 작업이 실패했습니다.\n<')
 diff --git a/app/src/agent/adapters/opencode/v2/tools.test.ts b/app/src/agent/adapters/opencode/v2/tools.test.ts
-index 2b47b31..7856413 100644
+index 2b47b312..78564130 100644
 --- a/app/src/agent/adapters/opencode/v2/tools.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/tools.test.ts
 @@ -21,6 +21,12 @@ it.each([
@@ -1209,7 +1209,7 @@ index 2b47b31..7856413 100644
    ['grep', {}, 'Grep', {}],
    ['webfetch', {}, 'WebFetch', {}],
 diff --git a/app/src/agent/adapters/opencode/v2/tools.ts b/app/src/agent/adapters/opencode/v2/tools.ts
-index 6edba63..5cb2cc3 100644
+index 6edba630..5cb2cc39 100644
 --- a/app/src/agent/adapters/opencode/v2/tools.ts
 +++ b/app/src/agent/adapters/opencode/v2/tools.ts
 @@ -1,25 +1,28 @@
