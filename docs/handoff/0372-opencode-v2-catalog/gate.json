@@ -49,6 +49,18 @@
       "target": "app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts"
     },
     {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/waiting.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/waiting.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/virtual-clock.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/opencode-v2-waiting.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts"
+    },
+    {
       "source": "docs/handoff/0371-opencode-v2-channel/tests/conversation.testfixture.ts",
       "target": "app/src/agent/adapters/opencode/v2/conversation.testfixture.ts"
     },
@@ -166,9 +178,12 @@
         "src/agent/adapters/opencode/v2/channel.contract.test.ts",
         "src/agent/adapters/opencode/v2/instructions.contract.test.ts",
         "src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
+        "src/agent/adapters/opencode/v2/waiting.contract.test.ts",
+        "src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts",
         "src/agent/adapters/opencode/v2/fake-server.testfixture.ts",
         "src/agent/adapters/opencode/v2/conversation.testfixture.ts",
         "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
+        "src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts",
         "src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts",
         "src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
         "src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
@@ -371,7 +386,7 @@
     {
       "id": "C22",
       "file": "src/agent/adapters/opencode/v2/channel.ts",
-      "lines": "374-383",
+      "lines": "377-386",
       "cite": "AC13 \"목록 하나를 읽지 못하면 앞서 읽은 것을 보이고 일부만 읽었다고 알린다. 닫힌 대화는 서버에 묻지 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
       "task": "T4"

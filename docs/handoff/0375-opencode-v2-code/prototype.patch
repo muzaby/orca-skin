@@ -311,7 +311,7 @@ index 521c6d6..a6a20a5 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.ts
 @@ -32,7 +32,7 @@ import { openCodeChanges, openCodeContextWindow, type OpenCodeChoice } from './c
- import type { OpenCodeClient } from './client'
+ import { answeringOpenCodeClient, type OpenCodeClient } from './client'
  import { classifyOpenCodeError } from './errors'
  import type { OpenCodeEventHub } from './event-hub'
 -import { isExcludedOpenCodeTool } from './mcp-exclusion'

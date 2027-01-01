@@ -16,7 +16,7 @@
 | 기준 V | `none` — 앞의 셋이 모두 PASS하기 전에 쓴 plan이라 상속하지 않는다. 그 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
 | 이번 V revision | `V1` |
 | 유효 V | `V1` |
-| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 9파일 + 앞 handoff의 18파일 · 시간 예산 600초(사용자 PC) |
+| gate | [`gate.json`](gate.json) · 보호 시험 [`tests/`](tests/) 9파일 + 앞 handoff의 21파일 · 시간 예산 600초(사용자 PC) |
 | 구현 주체 | **Claude** — 의존성 교체(비기능). 사용자가 바꿀 수 있다 |
 
 # Part I — Product & UX Contract
@@ -226,7 +226,7 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 | VP-03 | AR-01 ↔ IT-01 | REQUIRED | `v2/index.ts` → import 그래프 · `ui-thread-rules.mjs` → 배치 검사 | 보호 IT-01 · 0370의 `opencode-v2-boundary` · 0340의 `execution-layout` | — | T4 |
 | VP-04 | MD-01 ↔ UT | REQUIRED | `projectOpenCodeMessages` → `partsOf` → `normalizeOpenCodeTool` | UT `history` | C8 ~ C12 | T2 |
 | VP-05 | MD-02 · MD-03 ↔ UT | REQUIRED | `readHistory` · `recoverSession` → `acquireReader` → `database` | UT `server.engine` · `server` · `adapter` · `tools` · `errors` · `session` · `events` | C13 ~ C15 | T3 |
-| VP-06 | 0370 ~ 0372 · 0378의 SD · AR ↔ ST · IT | REGRESSION | 0370 §9 · 0371 §9 · 0372 §9 · 0378 §9의 경로 | 0370의 보호 ST · IT 넷 · 0371의 보호 셋 · 0372의 보호 둘 · 0378의 계약 시험 둘 | — | T4 |
+| VP-06 | 0370 ~ 0372 · 0378의 SD · AR ↔ ST · IT | REGRESSION | 0370 §9 · 0371 §9 · 0372 §9 · 0378 §9의 경로 | 0370의 보호 ST · IT 넷 · 0371의 보호 셋 · 0372의 보호 둘 · 0378의 계약 시험 넷 | — | T4 |
 
 # Part II — Technical Design
 
@@ -414,7 +414,7 @@ node $T --search "rg -nH '\bupdated\b|\bbusy\b|sourceKey|\bknown\b|\bown\b|check
 # B — 메시지를 화면의 메시지로
 node $T --search "rg -nH 'normalizeOpenCodeTool|receivedInput|\btextOf\b|projectOpenCodeMessages|partsOf|userParts|answerParts|shellParts|toolCall\(|isSplit|sourceIds|\bLOST\b' $V/history.ts $V/tools.ts $V/events.ts $V/session.ts $V/channel.ts $V/approval.ts" \
   --sites $V/history.ts:87,$V/history.ts:151-152,$V/history.ts:163-269,$V/tools.ts:34-43,$V/events.ts:303-319 \
-  --excluded $V/approval.ts:6,$V/approval.ts:61,$V/events.ts:13,$V/events.ts:129,$V/events.ts:226,$V/events.ts:246,$V/session.ts:18,$V/session.ts:550,$V/history.ts:10-14
+  --excluded $V/approval.ts:6,$V/approval.ts:61,$V/events.ts:13,$V/events.ts:129,$V/events.ts:226,$V/events.ts:246,$V/session.ts:18,$V/session.ts:562,$V/history.ts:10-14
 # C — 서버 빌리기 · 저장 위치 · 앱이 부르는 자리
 node $T --search "rg -nH 'acquireReader|readDatabase|openCodeDatabasePath|\bdatabase\b|serverRequest|readOpenCodeHistory|readHistory|recoverSession\b|openCodeErrorReason|isOwnError' $V/server.ts $V/adapter.ts $V/history.ts $V/errors.ts $A/native-history.ts $A/chat-turn/native-session.ts $A/chat-turn/resolve-turn.ts" \
   --sites $V/server.ts:161-163,$V/server.ts:328-336,$V/server.ts:421-433,$V/adapter.ts:156-190,$V/adapter.ts:234,$V/adapter.ts:255-266,$V/history.ts:31-53,$V/errors.ts:23-32,$A/native-history.ts:24,$A/native-history.ts:38,$A/chat-turn/native-session.ts:28,$A/chat-turn/native-session.ts:54,$A/chat-turn/native-session.ts:61-68,$A/chat-turn/resolve-turn.ts:129 \
@@ -581,6 +581,7 @@ OpenCode의 원본 → v2/history.ts → NativeHistoryResult
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0. 이 PC는 0372를 잴 때보다 약 2배 느린 상태였다.
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 182초. 보호 25/25 · pair 6/6 · red 95 · green 0 · SKIP 0([실행 52734011061](https://github.com/muzaby/orca-skin/actions/runs/52734011061)). 같은 실행에서 실제 CLI 시험 140건과 어댑터 · 에이전트 호스트의 단위 시험 3,186건도 통과했다.
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 115초. 보호 27/27 · pair 6/6 · red 95 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 238초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
+- 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 110초. 보호 30/30 · pair 6/6 · red 95 · green 0 · SKIP 0. GitHub Windows 러너는 확인 중이다.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 550초로 예산 안이다.
 - 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 늘어나도 넘지 않게 나눴다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.
@@ -590,7 +591,7 @@ OpenCode의 원본 → v2/history.ts → NativeHistoryResult
 
 ### gate.json
 
-[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 27(새 9 + 0378 2 + 0371 6 + 0370 5 + 0372 3 + 0359 1 + 0340 1) · pair 6 · 핵심 자리 15 · 등록 변이 9 · 동치 0 · 작업 4.
+[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 30(새 9 + 0378 5 + 0371 6 + 0370 5 + 0372 3 + 0359 1 + 0340 1) · pair 6 · 핵심 자리 15 · 등록 변이 9 · 동치 0 · 작업 4.
 
 - 현재 코드에는 `history.ts`가 없어 `--dry-run`이 핵심 자리의 파일을 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 6 · 핵심 자리 15 · 변이 95.
 - 작업마다 `--task T1`처럼 따로 돌릴 수 있다. T1 → T4의 순서면 앞의 작업이 뒤의 작업을 기다리지 않는다.
