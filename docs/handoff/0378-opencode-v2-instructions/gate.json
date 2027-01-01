@@ -232,7 +232,7 @@
       "file": "src/agent/adapters/opencode/v2/session.ts",
       "lines": "777-779",
       "cite": "AC5 \"끝났지만 결과를 넣지 않은 작업까지 기다려 멈춘다\" · AC15 \"정책을 되돌리고 넘긴 질문은 멈추지 않는다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"쉬는 것처럼 보일 때\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"정책이 풀렸다\"",
       "task": "T1"
     },
     {
@@ -454,7 +454,7 @@
       "file": "src/agent/adapters/opencode/v2/session.ts",
       "old": "        if (this.restored !== restored) return\n",
       "new": "",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"쉬는 것처럼 보일 때\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"정책이 풀렸다\"",
       "reason": "AC15 — 되돌린 것을 보지 않는다(verify 2의 D3)",
       "task": "T1"
     },
@@ -463,7 +463,7 @@
       "file": "src/agent/adapters/opencode/v2/session.ts",
       "old": "this.restored += 1",
       "new": "this.restored += 0",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"쉬는 것처럼 보일 때\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"정책이 풀렸다\"",
       "reason": "AC15 — 되돌린 것을 세지 않는다(D3)",
       "task": "T1"
     },
@@ -472,7 +472,7 @@
       "file": "src/agent/adapters/opencode/v2/session.ts",
       "old": "        const restored = this.restored\n        if (this.quiet && !(await this.pending().catch(() => true))) return\n",
       "new": "        if (this.quiet && !(await this.pending().catch(() => true))) return\n        const restored = this.restored\n",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"쉬는 것처럼 보일 때\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"정책이 풀렸다\"",
       "reason": "AC15 — 다 물은 뒤에 세어 그 사이의 일을 모른다(D3)",
       "task": "T1"
     },

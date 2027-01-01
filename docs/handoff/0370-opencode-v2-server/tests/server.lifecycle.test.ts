@@ -2,11 +2,13 @@
 // 클라이언트는 실제 `@opencode/client`다. plan §5의 서버 상태표를 한 줄씩 본다.
 import type { ChildProcess, spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { scaleMs } from '../../../../../scripts/test-time.mjs'
 import { OpenCodeServers, OpenCodeUnavailableError, type OpenCodeServerRequest } from './server'
 
 interface Fake {
@@ -41,15 +43,13 @@ const killed: ChildProcess[] = []
 const all: OpenCodeServers[] = []
 
 /** 가짜 시계를 밀지 않고 실제 I/O와 마이크로태스크를 기다린다. */
-async function turns(count: number, done: () => unknown = () => false): Promise<boolean> {
-  for (let i = 0; i < count; i++) {
-    if (done()) return true
-    await new Promise((resolve) => setImmediate(resolve))
-  }
-  return false
+async function turns(count: number): Promise<void> {
+  for (let i = 0; i < count; i++) await new Promise((resolve) => setImmediate(resolve))
 }
+/** 파일을 쓰는 데 걸리는 시간은 PC마다 다르다. 차례를 세지 않고 실제 시간으로 기다린다. */
 async function real(done: () => unknown): Promise<void> {
-  if (!(await turns(20_000, done))) throw new Error('일어나지 않았다')
+  const end = performance.now() + scaleMs(4_000)
+  for (; !done(); await turns(1)) if (performance.now() > end) throw new Error('일어나지 않았다')
 }
 const later = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms)
 
@@ -159,7 +159,8 @@ afterEach(async () => {
   await later(5_000)
   await Promise.all(closing)
   vi.useRealTimers()
-  rmSync(root, { recursive: true, force: true })
+  // 닫힌 뒤에도 정책 파일을 쓰는 중일 수 있다
+  await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
 })
 
 describe('띄우기', () => {

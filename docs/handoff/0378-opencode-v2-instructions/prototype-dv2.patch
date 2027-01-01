@@ -352,7 +352,7 @@ index 51c505c07..911cb73d4 100644
 +    }
 +  }
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
-index 52b39d640..374a1e670 100644
+index 52b39d640..bfa536fe0 100644
 --- a/app/src/agent/adapters/opencode/v2/session.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
 @@ -136,6 +136,12 @@ const busy = (run: FakeRun): Promise<void> => {
@@ -475,7 +475,7 @@ index 52b39d640..374a1e670 100644
    })
  })
  
-@@ -1120,6 +1169,135 @@ describe('멈추기와 끝내기', () => {
+@@ -1120,6 +1169,142 @@ describe('멈추기와 끝내기', () => {
      expect(server.session(S).inbox).toEqual([])
    })
  
@@ -595,23 +595,30 @@ index 52b39d640..374a1e670 100644
 +    await (
 +      await hand([prompt('질문')])
 +    ).delivered
-+    let checks = 0
-+    server.before = (name) => {
-+      if (name === 'session.active' && !server.session(S).running && (checks += 1) === 3)
-+        setTimeout(() => {
-+          emit('session.execution.started')
-+          emit('permission.asked', { id: 'p1', action: 'shell', resources: [] })
-+        }, 4)
-+      return undefined
++    // 확인하는 간격보다 짧은 시간을 재므로 PC의 타이머에 기대지 않는다
++    vi.useFakeTimers()
++    try {
++      let checks = 0
++      server.before = (name) => {
++        if (name === 'session.active' && !server.session(S).running && (checks += 1) === 3)
++          setTimeout(() => {
++            emit('session.execution.started')
++            emit('permission.asked', { id: 'p1', action: 'shell', resources: [] })
++          }, 4)
++      }
++      void session.stop()
++      await vi.advanceTimersByTimeAsync(1_000)
++      expect(checks).toBe(3)
++      expect(ask).toHaveBeenCalledOnce()
++    } finally {
++      vi.useRealTimers()
 +    }
-+    await session.stop()
-+    await until(() => ask.mock.calls.length)
 +  })
 +
    it('5초 안에 멈추지 않으면 세션을 더 쓰지 않는다', async () => {
      vi.useFakeTimers()
      try {
-@@ -1313,7 +1491,7 @@ describe('작업 하나만 멈추기', () => {
+@@ -1313,7 +1498,7 @@ describe('작업 하나만 멈추기', () => {
      server.before = (name) => {
        if (name === 'session.interrupt') throw refusal('Busy')
      }
@@ -620,19 +627,39 @@ index 52b39d640..374a1e670 100644
      expect(failed).not.toHaveBeenCalled()
      server.before = undefined
    })
-@@ -1376,6 +1554,11 @@ describe('쉬는 것처럼 보일 때 정책이 풀렸다', () => {
-   })
+@@ -1377,19 +1562,28 @@ describe('쉬는 것처럼 보일 때 정책이 풀렸다', () => {
  
    it('남은 일을 묻는 사이에 정책을 되돌리고 넘긴 질문은 멈추지 않는다', async () => {
-+    // 물음의 답이 올 때 답변이 돌고 있어야 한다
+     const restoring = Promise.withResolvers<void>()
++    const asked = Promise.withResolvers<void>()
++    const answered = Promise.withResolvers<void>()
 +    server.reply = async (run) => {
-+      await pause(80)
++      await answered.promise
 +      run.text('ok')
 +    }
-     const restoring = Promise.withResolvers<void>()
      restore.mockReturnValueOnce(restoring.promise)
      const handing = hand([prompt('질문')], 'SESSION')
-@@ -1399,11 +1582,12 @@ describe('쉬는 것처럼 보일 때 정책이 풀렸다', () => {
+     await until(() => restore.mock.calls.length)
+-    server.before = (name) => (name === 'session.active' ? pause(20) : undefined)
++    server.before = (name) => (name === 'session.active' ? asked.promise : undefined)
+     emit('config.updated')
+     await until(() => called('session.active').length)
+-    await pause(3)
+     restoring.resolve()
++    // 물음의 답은 답변이 돌고 있을 때 와야 한다
++    await until(() => server.session(S).running)
++    asked.resolve()
++    await pause(20)
++    answered.resolve()
+     await (
+       await handing
+     ).delivered
+     await until(() => ended.mock.calls.length === 2)
+-    await pause(20)
+     expect(log().filter((line) => line.startsWith('ended'))).toEqual([
+       'ended end_turn',
+       'ended end_turn'
+@@ -1399,11 +1593,12 @@ describe('쉬는 것처럼 보일 때 정책이 풀렸다', () => {
  })
  
  describe('정책을 확인한다', () => {
