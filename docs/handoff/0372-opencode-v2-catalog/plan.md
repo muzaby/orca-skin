@@ -11,7 +11,7 @@
 | 작성자 | Claude Code |
 | 일자 | 2026-12-30 |
 | 매핑 | [0369](../0369-opencode-v2-replacement/plan.md) §11의 '목록과 MCP'. 앞은 [0370 서버](../0370-opencode-v2-server/plan.md) · [0371 채널과 권한](../0371-opencode-v2-channel/plan.md) · [0378 지시문](../0378-opencode-v2-instructions/plan.md), 이것을 기다리는 것은 '코드 실행'과 '전환'이다 |
-| 상태 | READY — **0378이 PASS한 뒤에 구현을 시작한다**(0369 §11) |
+| 상태 | READY — **0378이 PASS한 뒤에 구현을 시작한다**(0369 §11)<br>구현 전에 정정할 것: 다음 질문이 다른 질문의 답 없는 요청을 기다리는 자리 둘(`server.ts:195` · `mcp.ts:164 · 167 · 239`)이 0378의 D-919와 어긋난다([0378 plan §9](../0378-opencode-v2-instructions/plan.md)) |
 | V mode | `Baseline V` |
 | 기준 V | `none` — 0371이 검증을 마치기 전에 쓴 plan이라 상속하지 않는다. 0370 · 0371 · 0378의 보호 시험을 `REGRESSION` pair로 다시 돌린다 |
 | 이번 V revision | `V1` |
@@ -421,8 +421,8 @@ v2/index.ts  OpenCodeImplementation 10개 항목
 | MD-03 / VP-08 | 설정 파일로 만든 목록 | `declared` | 목록 | `configured-resources.ts:30 · 71-77 · 121-139 · 149-154` | census D | `C17` · `C18` · M11 · M12 — AC14 | 파일의 차례 · 같은 파일 두 번 · 프로젝트 설정을 끔<br>두 형식 × `enabled` / `disabled` · 잘못 적은 항목(앞 파일의 것 있음 / 없음) · 없는 파일 · 망가진 파일 | 대화를 열 때 목록이 바뀐다 |
 | 〃 | 막힌 제공자 | `blockedProvider` | 채널 | `choice.ts:57-60 · 80-101` | 〃 | `C19` · `C20` · M13 — AC15 | 허용 · 금지 · 말하지 않음 · 한 문서에 여러 문장 · `*`<br>앱이 넘긴 문서 · 사용자의 문서(목록 둘 / `policies` / 읽지 못함) | "모델이 없다"로만 보여 고칠 곳을 모른다 |
 | 〃 | 보일 에이전트 | `OpenCodeLists.agents` · `openCodeCatalog` | 목록 | `catalog.ts:37-41 · 107-111` | 자리 하나 | `C21` — AC10 | 기본 · 하위 작업용 · 숨김 · 모델을 정한 것 | 고를 수 없는 에이전트가 보인다 |
-| MD-04 / VP-09 | 대화의 목록 | `resources` | 채널 | `channel.ts:372-414` | 자리 하나 | `C22` — AC13 | 열기 전 · 닫힌 뒤 · 읽는 중에 닫힘 · 서버가 끝남 · 하나만 실패 | 닫은 폴더가 다시 열리거나, 목록이 빈다 |
-| 〃 | 답변 중인지 | `observe` | 〃 | `channel.ts:199 · 364` · `mcp.ts:131-134 · 245` | census A | M16 — AC5 | 답변 중 · 쉬는 중 · 닫힘 | 답변 중인 MCP를 끊는다 |
+| MD-04 / VP-09 | 대화의 목록 | `resources` | 채널 | `channel.ts:384-426` | 자리 하나 | `C22` — AC13 | 열기 전 · 닫힌 뒤 · 읽는 중에 닫힘 · 서버가 끝남 · 하나만 실패 | 닫은 폴더가 다시 열리거나, 목록이 빈다 |
+| 〃 | 답변 중인지 | `observe` | 〃 | `channel.ts:200 · 376` · `mcp.ts:131-134 · 245` | census A | M16 — AC5 | 답변 중 · 쉬는 중 · 닫힘 | 답변 중인 MCP를 끊는다 |
 | AR-01 / VP-03 · VP-09 | 공통 지시문 | `ExtensionBuilder.sharedInstructions` | 앱 · 어댑터 | `builder.ts:46-59` · `send.ts:224-231` · `bootstrap.ts:274` · `module.ts:28` · `adapter.ts:83 · 115 · 140 · 154` | census E | M14 · M15 · M18 · M19 — AC11 · D-308 | 입력란 · 호스트 모델 · 대화 · 제목 · 나누지 않은 지시문 | 엔진마다 서버가 둘 뜬다 |
 | 〃 | 바뀐 것을 알리는 길 | `OpenCodeMcpReconcile` | 〃 | `mcp-reconcile.ts:34-61` · `server.ts:33 · 202 · 309 · 330` · `adapter.ts:71 · 75` · `mcp.ts:120` | 〃 | M17 · M20 — AC20 · D-311 | 앱이 바꿈 · 서버가 바꿈 · 앱을 끄는 중 | 켜고 끈 값이 서버에 가지 않거나, 화면이 옛 상태로 남는다 |
 
@@ -634,6 +634,7 @@ git apply docs/handoff/0372-opencode-v2-catalog/prototype.patch   # 0378의 참�
 - GitHub의 Windows 러너에서도 같은 게이트를 돌렸다 — PASS, 425초. 보호 19/19 · pair 10/10 · red 150 · green 0 · SKIP 0([실행 52716092192](https://github.com/muzaby/orca-skin/actions/runs/52716092192)). 같은 실행에서 0370 · 0371의 것까지 실제 CLI 시험 124건과 단위 시험 3,109건도 통과했다.
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 230초. 보호 21/21 · pair 10/10 · red 149 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 409초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
 - 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 199초. 보호 24/24 · pair 10/10 · red 149 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 426초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
+- 0378의 정정(ΔV3) 위로 옮긴 뒤 다시 돌렸다(2027-01-01, Linux) — PASS, 339초. 보호 24/24 · pair 10/10 · red 149 · green 0 · SKIP 0. 다른 게이트와 함께 돌린 시간이라 혼자 돌릴 때보다 길고, 이 PC는 앞줄의 값을 잰 PC보다 느리다(0378 plan §19). GitHub Windows 러너에서는 돌리지 않았다.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배면 약 506초다.
 - 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 2.1배가 돼도 넘지 않게 나눴다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.

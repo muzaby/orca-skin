@@ -425,7 +425,7 @@
     {
       "id": "C19",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "396-396",
+      "lines": "412-412",
       "cite": "AC11 \"끝나면 카드에 그 명령의 마지막 출력까지 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 사이에\"",
       "task": "T2"
@@ -433,7 +433,7 @@
     {
       "id": "C20",
       "file": "src/agent/adapters/opencode/v2/session.ts",
-      "lines": "497-497",
+      "lines": "515-515",
       "cite": "AC12 \"하위 작업이 답하는 모델의 이름이 패널에 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"고른 모델만\"",
       "task": "T2"

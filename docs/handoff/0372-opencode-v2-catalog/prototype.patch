@@ -1,5 +1,5 @@
 diff --git a/app/scripts/check-test-budgets.mjs b/app/scripts/check-test-budgets.mjs
-index ba6c1a6..4d4d32f 100644
+index ba6c1a63..4d4d32f5 100644
 --- a/app/scripts/check-test-budgets.mjs
 +++ b/app/scripts/check-test-budgets.mjs
 @@ -295,6 +295,13 @@ export const SEMANTIC_DELAYS = [
@@ -17,10 +17,10 @@ index ba6c1a6..4d4d32f 100644
    {
      file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
 diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
-index 476aa77..0ee2c5e 100644
+index 5d905525..c5f68a06 100644
 --- a/app/scripts/ui-thread-rules.mjs
 +++ b/app/scripts/ui-thread-rules.mjs
-@@ -546,15 +546,21 @@ const OPENCODE_V2 = [
+@@ -546,16 +546,22 @@ const OPENCODE_V2 = [
    'adapter',
    'approval',
    'background',
@@ -37,12 +37,13 @@ index 476aa77..0ee2c5e 100644
    'events',
    'folders',
 +  'index',
+   'instructions',
 +  'managed-mcp',
 +  'mcp',
    'mcp-exclusion',
    'policy',
    'server',
-@@ -1148,6 +1154,28 @@ export const ALLOWED = {
+@@ -1154,6 +1160,28 @@ export const ALLOWED = {
          file: 'scripts/e2e/opencode-v2-channel.testfixture.ts',
          reason: '위 여섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
        },
@@ -72,7 +73,7 @@ index 476aa77..0ee2c5e 100644
          file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
          reason:
 diff --git a/app/src/agent/adapters/opencode/implementation.ts b/app/src/agent/adapters/opencode/implementation.ts
-index 4c8939c..9671e91 100644
+index 4c8939cd..9671e912 100644
 --- a/app/src/agent/adapters/opencode/implementation.ts
 +++ b/app/src/agent/adapters/opencode/implementation.ts
 @@ -46,6 +46,8 @@ export interface OpenCodeRuntimeOptions {
@@ -85,7 +86,7 @@ index 4c8939c..9671e91 100644
    server?: OpenCodeServer
    openDatabase?: typeof openFileDatabase
 diff --git a/app/src/agent/adapters/opencode/v2/adapter.test.ts b/app/src/agent/adapters/opencode/v2/adapter.test.ts
-index 6608a45..e3e6a3d 100644
+index 6608a453..e3e6a3d3 100644
 --- a/app/src/agent/adapters/opencode/v2/adapter.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/adapter.test.ts
 @@ -204,3 +204,78 @@ it('분류한 오류에 서버의 원문이 없다', () => {
@@ -168,7 +169,7 @@ index 6608a45..e3e6a3d 100644
 +  })
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/adapter.ts b/app/src/agent/adapters/opencode/v2/adapter.ts
-index e4d5b8f..6ba5139 100644
+index e4d5b8f1..6ba5139c 100644
 --- a/app/src/agent/adapters/opencode/v2/adapter.ts
 +++ b/app/src/agent/adapters/opencode/v2/adapter.ts
 @@ -1,4 +1,6 @@
@@ -315,7 +316,7 @@ index e4d5b8f..6ba5139 100644
            folder.release()
 diff --git a/app/src/agent/adapters/opencode/v2/catalog.test.ts b/app/src/agent/adapters/opencode/v2/catalog.test.ts
 new file mode 100644
-index 0000000..2b43f6b
+index 00000000..2b43f6bb
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/catalog.test.ts
 @@ -0,0 +1,141 @@
@@ -462,7 +463,7 @@ index 0000000..2b43f6b
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/catalog.ts b/app/src/agent/adapters/opencode/v2/catalog.ts
 new file mode 100644
-index 0000000..950114c
+index 00000000..950114c1
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/catalog.ts
 @@ -0,0 +1,113 @@
@@ -580,10 +581,10 @@ index 0000000..950114c
 +  }
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/channel.test.ts b/app/src/agent/adapters/opencode/v2/channel.test.ts
-index 7d2c3dd..58d14ec 100644
+index e07624bb..91e5d89d 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.test.ts
-@@ -211,13 +211,43 @@ describe('질문을 서버의 입력으로 바꾼다', () => {
+@@ -216,13 +216,43 @@ describe('질문을 서버의 입력으로 바꾼다', () => {
    })
  })
  
@@ -630,7 +631,7 @@ index 7d2c3dd..58d14ec 100644
      const c = open({ extraDirs: ['/more'] }, { mcp, instructions: 'SESSION' })
      await c.send('질문')
      const parts = String(entry()).split('\n\n')
-@@ -237,14 +267,14 @@ describe('대화에 넣는 지시문', () => {
+@@ -242,14 +272,14 @@ describe('대화에 넣는 지시문', () => {
  
  it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문에서 뺀다', async () => {
    const mentions: (readonly string[])[] = []
@@ -647,7 +648,7 @@ index 7d2c3dd..58d14ec 100644
    const c = open({}, { mcp, autoApprove: true })
    const decisions: string[] = []
    server.reply = async (run) => {
-@@ -253,7 +283,7 @@ it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문
+@@ -258,7 +288,7 @@ it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문
    }
    await c.send('@docs @other 찾아줘')
    await c.idles(1)
@@ -656,7 +657,7 @@ index 7d2c3dd..58d14ec 100644
    expect(entry()).toContain('{"notes":"oo-notes"}')
    expect(decisions).toEqual(['once', 'once', 'reject'])
    expect(sent('permission.reply').at(-1)).toMatchObject({
-@@ -770,3 +800,101 @@ describe('verify 5 회귀 (D10 · D11)', () => {
+@@ -885,3 +915,101 @@ describe('verify 5 회귀 (D10 · D11)', () => {
      await until(() => server.session(c.sessionId).entries.size === 0)
    })
  })
@@ -759,7 +760,7 @@ index 7d2c3dd..58d14ec 100644
 +  })
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/channel.ts b/app/src/agent/adapters/opencode/v2/channel.ts
-index abe0b82..91ab077 100644
+index 38dfbf0c..b5d2790d 100644
 --- a/app/src/agent/adapters/opencode/v2/channel.ts
 +++ b/app/src/agent/adapters/opencode/v2/channel.ts
 @@ -5,6 +5,7 @@ import type { LiveTurn } from '../../../../node/adapters/common/types'
@@ -776,7 +777,7 @@ index abe0b82..91ab077 100644
  import type { TurnRequest } from '../../common/turn'
 +import { OpenCodeLists } from './catalog'
  import { openCodeChanges, openCodeContextWindow, type OpenCodeChoice } from './choice'
- import { answeringOpenCodeClient, type OpenCodeClient } from './client'
+ import type { OpenCodeClient } from './client'
  import { classifyOpenCodeError } from './errors'
 @@ -37,7 +39,9 @@ import { OpenCodeWaitPhase } from './wait-phase'
  
@@ -799,7 +800,7 @@ index abe0b82..91ab077 100644
  }
  
  /** 대화 하나가 쓰는 서버와 폴더 */
-@@ -98,6 +105,7 @@ export function openCodeChannel(
+@@ -100,6 +107,7 @@ export function openCodeChannel(
    let connecting: Promise<OpenCodeConnection> | undefined
    let connection: OpenCodeConnection | undefined
    let session: OpenCodeSession | undefined
@@ -807,7 +808,7 @@ index abe0b82..91ab077 100644
    let closing: Promise<void> | undefined
    const closed = Promise.withResolvers<void>()
    let retired = false
-@@ -133,8 +141,8 @@ export function openCodeChannel(
+@@ -135,8 +143,8 @@ export function openCodeChannel(
            if (value === ACP_CONFIG_DEFAULT) return true
            if (!connection) return false
            const { client, directory } = connection
@@ -818,7 +819,7 @@ index abe0b82..91ab077 100644
            return agents.some((agent) => agent.value === value)
          },
          apply: () => undefined
-@@ -187,26 +195,19 @@ export function openCodeChannel(
+@@ -189,6 +197,7 @@ export function openCodeChannel(
        if (session) session.fail(made.signal.reason)
        else ended.reject(made.signal.reason)
      })
@@ -826,32 +827,28 @@ index abe0b82..91ab077 100644
      waitPhase.connected()
      await made.ready(abort.signal)
      return made
-   }
+@@ -196,15 +205,16 @@ export function openCodeChannel(
  
-   /** 첫 질문에서 대화를 만들고, 그 뒤로는 고른 에이전트와 모델만 맞춘다. */
--  const prepare = async (
--    { client, events, directory, policy, started, signal, mcp }: OpenCodeConnection,
--    title: string
--  ): Promise<OpenCodeSession> => {
-+  const prepare = async (made: OpenCodeConnection, title: string): Promise<OpenCodeSession> => {
-+    const { client, events, directory, policy, started, signal, mcp } = made
-     const options = { signal: abort.signal }
+   /** 첫 질문에서 대화를 만들고, 그 뒤로는 고른 에이전트와 모델만 맞춘다. 질문을 멈추거나 채널을 닫으면 `caller`가 끊긴다. */
+   const prepare = async (
+-    { client, events, directory, policy, started, mcp, ...made }: OpenCodeConnection,
++    made: OpenCodeConnection,
+     title: string,
+     caller: AbortSignal
+   ): Promise<OpenCodeSession> => {
++    const { client, events, directory, policy, started, mcp } = made
+     const options = { signal: caller }
+     const signal = AbortSignal.any([made.signal, gone.signal])
      const existing = !!sessionID
      const current = existing ? await client.session.get({ sessionID }, options) : {}
--    const { agent, model } = await openCodeChanges(
--      client,
--      directory,
--      current,
--      choice(),
--      abort.signal
--    )
-+    const { agent, model } = await openCodeChanges(made, current, choice(), abort.signal)
+-    const { agent, model } = await openCodeChanges(client, directory, current, choice(), caller)
++    const { agent, model } = await openCodeChanges(made, current, choice(), caller)
      if (existing) {
        if (agent) await client.session.switchAgent({ sessionID, agent }, options)
        if (model) await client.session.switchModel({ sessionID, model }, options)
-@@ -303,11 +304,11 @@ export function openCodeChannel(
+@@ -306,11 +316,11 @@ export function openCodeChannel(
          recovery?.history,
-         control.signal
+         signal
        )
 -      const references = mcp?.references() ?? {}
        const dispatch = (without: readonly string[]): ReturnType<OpenCodeSession['hand']> => {
@@ -863,7 +860,7 @@ index abe0b82..91ab077 100644
          return session.hand(
            inputs,
            [
-@@ -323,9 +324,8 @@ export function openCodeChannel(
+@@ -326,9 +336,8 @@ export function openCodeChannel(
          )
        }
        waitPhase.admitting()
@@ -874,10 +871,10 @@ index abe0b82..91ab077 100644
          : await dispatch([])
        waitPhase.accepted()
        const ids = await delivered
-@@ -358,11 +358,58 @@ export function openCodeChannel(
-         detail: null
+@@ -364,11 +373,58 @@ export function openCodeChannel(
        })
      }
+     gone.abort()
 +    forget?.()
      connection?.release()
      ended.resolve()
@@ -933,7 +930,7 @@ index abe0b82..91ab077 100644
    return {
      agent: acpAgentApp(output, {
        prompt: (request) => prompts.prompt(request),
-@@ -411,6 +458,9 @@ export function openCodeChannel(
+@@ -417,6 +473,9 @@ export function openCodeChannel(
      },
      close,
      closed: closed.promise,
@@ -944,7 +941,7 @@ index abe0b82..91ab077 100644
        throw new Error('OpenCode 권한은 도구 요청마다 승인합니다.')
      },
 diff --git a/app/src/agent/adapters/opencode/v2/choice.test.ts b/app/src/agent/adapters/opencode/v2/choice.test.ts
-index 3e275eb..3439584 100644
+index 3e275eb2..34395843 100644
 --- a/app/src/agent/adapters/opencode/v2/choice.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/choice.test.ts
 @@ -1,4 +1,7 @@
@@ -1088,7 +1085,7 @@ index 3e275eb..3439584 100644
  })
  
 diff --git a/app/src/agent/adapters/opencode/v2/choice.ts b/app/src/agent/adapters/opencode/v2/choice.ts
-index 811b5c3..5aaf45d 100644
+index 811b5c3e..5aaf45d9 100644
 --- a/app/src/agent/adapters/opencode/v2/choice.ts
 +++ b/app/src/agent/adapters/opencode/v2/choice.ts
 @@ -1,6 +1,10 @@
@@ -1202,7 +1199,7 @@ index 811b5c3..5aaf45d 100644
    const context = child(child(child(models, id.join('/')), 'limit'), 'context')
 diff --git a/app/src/agent/adapters/opencode/v2/configured-resources.test.ts b/app/src/agent/adapters/opencode/v2/configured-resources.test.ts
 new file mode 100644
-index 0000000..f09be17
+index 00000000..f09be172
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/configured-resources.test.ts
 @@ -0,0 +1,234 @@
@@ -1442,7 +1439,7 @@ index 0000000..f09be17
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/configured-resources.ts b/app/src/agent/adapters/opencode/v2/configured-resources.ts
 new file mode 100644
-index 0000000..a1ac753
+index 00000000..a1ac7536
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/configured-resources.ts
 @@ -0,0 +1,185 @@
@@ -1633,7 +1630,7 @@ index 0000000..a1ac753
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/engine.test.ts b/app/src/agent/adapters/opencode/v2/engine.test.ts
 new file mode 100644
-index 0000000..403f2d2
+index 00000000..403f2d21
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/engine.test.ts
 @@ -0,0 +1,90 @@
@@ -1729,7 +1726,7 @@ index 0000000..403f2d2
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/engine.ts b/app/src/agent/adapters/opencode/v2/engine.ts
 new file mode 100644
-index 0000000..d4ff19a
+index 00000000..d4ff19af
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/engine.ts
 @@ -0,0 +1,65 @@
@@ -1799,7 +1796,7 @@ index 0000000..d4ff19a
 +  return at(at(at(model, 'variants'), variant), 'disabled') === true
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/folders.test.ts b/app/src/agent/adapters/opencode/v2/folders.test.ts
-index 17f277c..c6702e8 100644
+index 17f277ce..c6702e8a 100644
 --- a/app/src/agent/adapters/opencode/v2/folders.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/folders.test.ts
 @@ -1,4 +1,6 @@
@@ -1853,7 +1850,7 @@ index 17f277c..c6702e8 100644
 +  expect(calls).toEqual(['reconcile a'])
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/folders.ts b/app/src/agent/adapters/opencode/v2/folders.ts
-index e06fb0b..07c97d7 100644
+index e06fb0b8..07c97d7b 100644
 --- a/app/src/agent/adapters/opencode/v2/folders.ts
 +++ b/app/src/agent/adapters/opencode/v2/folders.ts
 @@ -1,6 +1,7 @@
@@ -1931,7 +1928,7 @@ index e06fb0b..07c97d7 100644
        for (const { directory } of await location.list())
 diff --git a/app/src/agent/adapters/opencode/v2/index.ts b/app/src/agent/adapters/opencode/v2/index.ts
 new file mode 100644
-index 0000000..78426e9
+index 00000000..78426e92
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/index.ts
 @@ -0,0 +1,44 @@
@@ -1981,7 +1978,7 @@ index 0000000..78426e9
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/managed-mcp.test.ts b/app/src/agent/adapters/opencode/v2/managed-mcp.test.ts
 new file mode 100644
-index 0000000..a97a42c
+index 00000000..a97a42cf
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/managed-mcp.test.ts
 @@ -0,0 +1,208 @@
@@ -2195,7 +2192,7 @@ index 0000000..a97a42c
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/managed-mcp.ts b/app/src/agent/adapters/opencode/v2/managed-mcp.ts
 new file mode 100644
-index 0000000..cb86794
+index 00000000..cb86794d
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/managed-mcp.ts
 @@ -0,0 +1,132 @@
@@ -2333,7 +2330,7 @@ index 0000000..cb86794
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/mcp.test.ts b/app/src/agent/adapters/opencode/v2/mcp.test.ts
 new file mode 100644
-index 0000000..48dbc24
+index 00000000..48dbc24e
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/mcp.test.ts
 @@ -0,0 +1,212 @@
@@ -2551,7 +2548,7 @@ index 0000000..48dbc24
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/mcp.ts b/app/src/agent/adapters/opencode/v2/mcp.ts
 new file mode 100644
-index 0000000..f6348c1
+index 00000000..f6348c18
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/mcp.ts
 @@ -0,0 +1,382 @@
@@ -2938,7 +2935,7 @@ index 0000000..f6348c1
 +  return Promise.race([task, cancelled])
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/server-profile.test.ts b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
-index f3a33f5..7f2fb4a 100644
+index f3a33f50..7f2fb4a3 100644
 --- a/app/src/agent/adapters/opencode/v2/server-profile.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
 @@ -109,6 +109,23 @@ describe('주입 설정', () => {
@@ -2966,7 +2963,7 @@ index f3a33f5..7f2fb4a 100644
      const config = { permissions: 'allow', plugins: {}, instructions: 'a.md' }
      expect(content(profile({ config }))).toMatchObject({
 diff --git a/app/src/agent/adapters/opencode/v2/server-profile.ts b/app/src/agent/adapters/opencode/v2/server-profile.ts
-index 920b9a3..ce902c2 100644
+index 920b9a35..ce902c27 100644
 --- a/app/src/agent/adapters/opencode/v2/server-profile.ts
 +++ b/app/src/agent/adapters/opencode/v2/server-profile.ts
 @@ -34,6 +34,8 @@ const PLUGINS = [
@@ -3036,7 +3033,7 @@ index 920b9a3..ce902c2 100644
      key: harnessEnvFingerprint({
 diff --git a/app/src/agent/adapters/opencode/v2/server.engine.test.ts b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
 new file mode 100644
-index 0000000..739959f
+index 00000000..739959f1
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
 @@ -0,0 +1,228 @@
@@ -3269,7 +3266,7 @@ index 0000000..739959f
 +  await until(() => changed.mock.calls.length === 2, '다음 알림')
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
-index 8c76aad..e16fdce 100644
+index 8c76aadf..e16fdceb 100644
 --- a/app/src/agent/adapters/opencode/v2/server.ts
 +++ b/app/src/agent/adapters/opencode/v2/server.ts
 @@ -12,8 +12,10 @@ import {
@@ -3503,10 +3500,10 @@ index 8c76aad..e16fdce 100644
  async function listeningAddress(output: Readable): Promise<string> {
    const line = await new Promise<string>((resolve) =>
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index e7baaf4..5aa672b 100644
+index 6161c9c8..18f94313 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
-@@ -777,7 +777,7 @@ export class OpenCodeSession {
+@@ -825,7 +825,7 @@ export class OpenCodeSession {
    }
  
    /** 도는 답변도 이어질 답변도 없다. */
@@ -3516,7 +3513,7 @@ index e7baaf4..5aa672b 100644
      const waiting = this.handed.size || received || this.background.active
      return !waiting && !this.tracks().some((track) => track.running)
 diff --git a/app/src/agent/app/agent-host/bootstrap.ts b/app/src/agent/app/agent-host/bootstrap.ts
-index 17b480c..d66f568 100644
+index 17b480c8..d66f5680 100644
 --- a/app/src/agent/app/agent-host/bootstrap.ts
 +++ b/app/src/agent/app/agent-host/bootstrap.ts
 @@ -270,7 +270,8 @@ export class AgentBootstrap implements HostAssembly {
@@ -3530,7 +3527,7 @@ index 17b480c..d66f568 100644
      this.prepareShutdown = nativeSettingsShutdown({
        freeze: () => this.pendingMessages?.freeze(),
 diff --git a/app/src/agent/app/chat-turn/send.ts b/app/src/agent/app/chat-turn/send.ts
-index ef19635..61cc151 100644
+index ef19635a..61cc1511 100644
 --- a/app/src/agent/app/chat-turn/send.ts
 +++ b/app/src/agent/app/chat-turn/send.ts
 @@ -29,6 +29,7 @@ import type { TurnContext } from '../../../node/contracts/turn'
@@ -3561,7 +3558,7 @@ index ef19635..61cc151 100644
            })
          }
 diff --git a/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts b/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
-index 8880155..6a97741 100644
+index 8880155a..6a977412 100644
 --- a/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
 +++ b/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
 @@ -552,3 +552,19 @@ it.each(['failed', 'cancelled'] as const)(
@@ -3585,7 +3582,7 @@ index 8880155..6a97741 100644
 +  expect(changed).toHaveBeenCalledOnce()
 +})
 diff --git a/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts b/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
-index c3e04d5..7425453 100644
+index c3e04d51..74254538 100644
 --- a/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
 +++ b/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
 @@ -30,6 +30,10 @@ export class OpenCodeMcpReconcile {
@@ -3600,7 +3597,7 @@ index c3e04d5..7425453 100644
    changed(): void {
      this.revision++
 diff --git a/app/src/agent/app/harnesses/opencode/module.ts b/app/src/agent/app/harnesses/opencode/module.ts
-index ec62369..8efdbac 100644
+index ec623692..8efdbac0 100644
 --- a/app/src/agent/app/harnesses/opencode/module.ts
 +++ b/app/src/agent/app/harnesses/opencode/module.ts
 @@ -25,6 +25,7 @@ export const openCodeMainModule: MainHarnessModule = {
@@ -3612,7 +3609,7 @@ index ec62369..8efdbac 100644
        dataDirectory: join(options.dataDirectory, 'opencode')
      }),
 diff --git a/app/src/agent/features/extensions/common/builder.test.ts b/app/src/agent/features/extensions/common/builder.test.ts
-index c0c400c..6b66e18 100644
+index c0c400cb..6b66e185 100644
 --- a/app/src/agent/features/extensions/common/builder.test.ts
 +++ b/app/src/agent/features/extensions/common/builder.test.ts
 @@ -127,6 +127,27 @@ describe('ExtensionBuilder.systemPromptParts', () => {
@@ -3644,7 +3641,7 @@ index c0c400c..6b66e18 100644
    it('adds only the profile header/key and preserves the exact tool snapshot, plugins and skills', async () => {
      const snapshot = { revision: 17, servers: new Map() }
 diff --git a/app/src/agent/features/extensions/common/builder.ts b/app/src/agent/features/extensions/common/builder.ts
-index 2022467..3ecfbb9 100644
+index 2022467f..3ecfbb90 100644
 --- a/app/src/agent/features/extensions/common/builder.ts
 +++ b/app/src/agent/features/extensions/common/builder.ts
 @@ -8,10 +8,10 @@
@@ -3685,7 +3682,7 @@ index 2022467..3ecfbb9 100644
    // 새 채팅이면 projectId 를, resume 면 null 을 넘긴다.
    async build(
 diff --git a/app/src/agent/features/extensions/common/system-header.ts b/app/src/agent/features/extensions/common/system-header.ts
-index d3ca16c..1f2fa14 100644
+index d3ca16c0..1f2fa143 100644
 --- a/app/src/agent/features/extensions/common/system-header.ts
 +++ b/app/src/agent/features/extensions/common/system-header.ts
 @@ -98,5 +98,9 @@ export function systemHeaderSections(input: SystemHeaderInput): SystemHeaderSect
@@ -3699,7 +3696,7 @@ index d3ca16c..1f2fa14 100644
  export const buildSystemHeader = (input: SystemHeaderInput): string =>
    joinSections(systemHeaderSections(input))
 diff --git a/app/src/node/adapters/common/types.ts b/app/src/node/adapters/common/types.ts
-index 0b68b37..be55b72 100644
+index 0b68b37a..be55b72d 100644
 --- a/app/src/node/adapters/common/types.ts
 +++ b/app/src/node/adapters/common/types.ts
 @@ -85,6 +85,8 @@ export interface SessionAdapter {
@@ -3712,7 +3709,7 @@ index 0b68b37..be55b72 100644
      cwd: string
      env?: Record<string, string>
 diff --git a/app/src/node/adapters/opencode/config.ts b/app/src/node/adapters/opencode/config.ts
-index f7d2b89..5706b9d 100644
+index f7d2b89d..5706b9dd 100644
 --- a/app/src/node/adapters/opencode/config.ts
 +++ b/app/src/node/adapters/opencode/config.ts
 @@ -6,7 +6,9 @@
@@ -3728,7 +3725,7 @@ index f7d2b89..5706b9d 100644
 +export { parseConfig as parseOpenCodeConfig } from './v1/openCodePluginConfig'
  export { configuredOpenCodePluginSkillDirectories as openCodePluginSkillDirectories } from './v1/configured-resources'
 diff --git a/app/src/node/app/harnesses/common/contracts.ts b/app/src/node/app/harnesses/common/contracts.ts
-index 93dbc98..7cd3ef0 100644
+index 93dbc986..7cd3ef05 100644
 --- a/app/src/node/app/harnesses/common/contracts.ts
 +++ b/app/src/node/app/harnesses/common/contracts.ts
 @@ -18,6 +18,8 @@ export interface HarnessRuntimeOptions {

@@ -386,7 +386,7 @@
     {
       "id": "C22",
       "file": "src/agent/adapters/opencode/v2/channel.ts",
-      "lines": "377-386",
+      "lines": "389-398",
       "cite": "AC13 \"목록 하나를 읽지 못하면 앞서 읽은 것을 보이고 일부만 읽었다고 알린다. 닫힌 대화는 서버에 묻지 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
       "task": "T4"

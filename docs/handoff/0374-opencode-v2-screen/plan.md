@@ -373,8 +373,8 @@ plugin.list → v2/catalog.ts ──────────┴→ projectCatalo
 | 〃 | 질문 · 할 일 | `questionAnswers` · `readSuccessfulTodos` | 〃 | `toolPresentation.ts:57-100` | census A | — (바꾸지 않았다. AT-01 · AT-02가 본다) | 지금 있는 시험 | 답이나 목록이 비어 보인다 |
 | MD-03 / VP-05 | 이전 필요의 색과 글 | `toggleConnection` | 확장 화면 | `connectionTone.ts:7-16 · 38-45` · `NativeResourceDetail.tsx:30` · `ko.ts:727` · `en.ts:723` | census D | `C12` · M3 — AC13 | 목록의 것 / 대화의 관측 × 관측 없음 · 켬 / 끔 | 실행되지 않는 플러그인이 꺼 둔 것으로 보인다 |
 | MD-04 / VP-06 | 끝난 명령의 출력 | `OpenCodeBackground.result` | 어댑터 | `background.ts:89-95 · 124-145 · 157-182 · 199-204` | census B | `C13` · `C15` · `C16` · `C18` — AC11 · AC6 | 명령 / 하위 작업 / 모르는 번호 · 도는 중 · 끝남 · 닫힘<br>태그 안 · 여는 태그 없음 · 닫는 태그 없음 · 명령에 `>`와 줄바꿈 · 서버가 고쳐 적은 명령 | 마지막 출력이 빠지거나 태그가 보인다 |
-| 〃 | 그 글이 온 자리 | `receive` | 〃 | `session.ts:396-398 · 535 · 549-555 · 577` | 〃 | `C19` · M4 — AC11 | 도는 중에 옴 · 끊긴 사이에 옴 · 같은 글이 다시 옴 | 끊긴 사이에 끝난 명령의 출력이 없다 |
-| 〃 | 하위 작업의 모델 | `OpenCodeBackground.model` | 〃 | `background.ts:105-111 · 175` · `session.ts:497-498` | 〃 | `C14` · `C17` · `C20` — AC12 | 처음 · 같은 모델 · 다른 모델 · 모르는 세션 · 부모의 답변 | 상세의 머리글이 빈다 |
+| 〃 | 그 글이 온 자리 | `receive` | 〃 | `session.ts:412-414 · 553 · 567-573 · 595` | 〃 | `C19` · M4 — AC11 | 도는 중에 옴 · 끊긴 사이에 옴 · 같은 글이 다시 옴 | 끊긴 사이에 끝난 명령의 출력이 없다 |
+| 〃 | 하위 작업의 모델 | `OpenCodeBackground.model` | 〃 | `background.ts:105-111 · 175` · `session.ts:515-516` | 〃 | `C14` · `C17` · `C20` — AC12 | 처음 · 같은 모델 · 다른 모델 · 모르는 세션 · 부모의 답변 | 상세의 머리글이 빈다 |
 | 〃 | 파일의 전체 경로 | `normalizeOpenCodeTool` | 〃 | `tools.ts:22-51` · `events.ts:247` · `history.ts:272` | census C | `C21` · M5 · M6 · M7 — AC5 | 상대 · 위 폴더 · 전체(정리되지 않은 것 포함) · `~/` · `~` · `~a` · 글이 아님 · 경로 없는 도구 | "소스"에서 빠지거나, 앱을 띄운 폴더의 파일로 보인다 |
 | 〃 | 플러그인의 경로 | `locate` · `declaredPlugin` | 〃 | `configured-resources.ts:94-109 · 173-190` | census D | `C22` · `C23` — AC14 | `file://` · `./` · `../` · 전체 경로 · 이름 · 깨진 주소 × 파일 / 폴더 / 없음 | 설정의 것과 서버의 것이 두 줄이 되거나, 이전이 필요한 것을 모른다 |
 | 〃 | 폴더에서 찾는 플러그인 | `folderPlugins` | 〃 | `configured-resources.ts:111-125` | 〃 | `C24` — AC13 | `.ts` · `.js` · 폴더 · 다른 파일 · 끊긴 링크 · 폴더 없음 | 켜진 플러그인이 목록에 없다 |
@@ -406,19 +406,19 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'penCodeActivity|isO
   --excluded $O/activity.ts:6-12,$O/useActivity.ts:4,$O/toolPresentation.ts:3-6,$O/toolPresentation.types.ts:17,$O/rightpanel/model.ts:4-8,$O/rightpanel/AgentRow.tsx:5,$O/rightpanel/AgentViews.tsx:6,$O/rightpanel/tiles.tsx:14,$O/transcript/ToolCard.tsx:7,$O/transcript/ToolGroup.tsx:8,$O/composer/composerCatalogState.ts:156
 # B — 어댑터가 작업의 기록을 만드는 자리
 node $T --search "rg -nH 'background\.(result|model|end|job|tool|sync|close)\(|resultText|run\.(result|output|model)\b|\breceive\(' $V/background.ts $V/session.ts $V/channel.ts" \
-  --sites $V/background.ts:89-111,$V/background.ts:135-145,$V/background.ts:157-204,$V/session.ts:385-389,$V/session.ts:396-398,$V/session.ts:476,$V/session.ts:497-498,$V/session.ts:535,$V/session.ts:549-555,$V/session.ts:577,$V/session.ts:904 \
-  --excluded $V/session.ts:355
+  --sites $V/background.ts:89-111,$V/background.ts:135-145,$V/background.ts:157-204,$V/session.ts:401-405,$V/session.ts:412-414,$V/session.ts:494,$V/session.ts:515-516,$V/session.ts:553,$V/session.ts:567-573,$V/session.ts:595,$V/session.ts:906 \
+  --excluded $V/session.ts:371
 # C — 도구의 이름과 경로를 앱의 것으로 바꾸는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'normalizeOpenCodeTool|file_path|openCodeToolName' $V" \
   --sites $V/tools.ts:22-51,$V/events.ts:247,$V/history.ts:272 \
-  --excluded $V/events.ts:13,$V/history.ts:14,$V/approval.ts:6,$V/approval.ts:61
+  --excluded $V/events.ts:13,$V/history.ts:14,$V/approval.ts:6,$V/approval.ts:64
 # D — 플러그인의 상태가 목록에서 화면까지 가는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'needs-migration|OLD_PLUGIN|declaredPlugin|folderPlugins|openCodePlugin\(|toggleConnection|\bisFile\(' $V $K app/src/shared app/src/agent/app $I" \
   --sites $V/configured-resources.ts:94-141,$V/configured-resources.ts:173-190,$V/catalog.ts:20-21,$V/catalog.ts:66-67,$K/lib/connectionTone.ts:7-16,$K/lib/connectionTone.ts:38-45,$K/components/customize/NativeResourceDetail.tsx:30,app/src/shared/native-resources.ts:18,$I/ko.ts:727,$I/en.ts:723 \
   --excluded $K/components/customize/NativeResourceDetail.tsx:8,$K/lib/connectionTone.ts:67
 ```
 
-- 제외한 줄: import와 형 선언 · 주석 · 대화를 닫는 자리(`session.ts:355`) · 이름만 바꾸는 승인(`approval.ts:61`) · 앱이 관리하는 MCP의 대표 상태(`connectionTone.ts:67`, 플러그인이 아니다).
+- 제외한 줄: import와 형 선언 · 주석 · 대화를 닫는 자리(`session.ts:371`) · 이름만 바꾸는 승인(`approval.ts:64`) · 앱이 관리하는 MCP의 대표 상태(`connectionTone.ts:67`, 플러그인이 아니다).
 
 - **선언 경계**
   - 도는 하위 작업에 이어서 지시한 호출은 앞 호출의 줄에만 도는 것으로 보인다. 뒤의 호출은 시작 알림만 받아 "완료"로 보인다. 작업의 기록이 앞 호출에만 붙기 때문이다(0371).
@@ -571,6 +571,7 @@ v2/catalog.ts · configured-resources.ts → NativeResource.status ─→ projec
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 254초. 보호 35/35 · pair 7/7 · red 127 · green 0 · SKIP 0([실행 52784607854](https://github.com/muzaby/orca-skin/actions/runs/52784607854)). 같은 실행에서 실제 CLI 시험 165건과 어댑터 · 화면의 단위 시험 10,644건도 통과했다.
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 163초. 보호 37/37 · pair 7/7 · red 123 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 295초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
 - 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 144초. 보호 40/40 · pair 7/7 · red 123 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 218초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
+- 0378의 정정(ΔV3) 위로 옮긴 뒤 다시 돌렸다(2027-01-01, Linux) — PASS, 240초. 보호 40/40 · pair 7/7 · red 123 · green 0 · SKIP 0. 다른 게이트와 함께 돌린 시간이라 혼자 돌릴 때보다 길고, 이 PC는 앞줄의 값을 잰 PC보다 느리다(0378 plan §19). GitHub Windows 러너에서는 돌리지 않았다.
   - 같은 실행의 실제 CLI 시험 187건 가운데 1건이 실패했다 — 0373의 `opencode-v2-outside`에서 앱을 껐다 켜자 OpenCode 서버가 바로 끝났다(2.4.6).
   - 그 시험을 부하를 걸어 300번 되풀이해도 다시 나오지 않아 까닭을 확정하지 못했다. INDEX의 후보에 올렸다.
 - 앞선 두 실행은 실패했고 셋을 고쳤다: 참조 구현이 이미 전체 경로인 값의 구분자를 바꾸던 것 · 상대 경로에서 드라이브가 빠지던 것 · 시험이 파일 찾기 결과의 차례를 보던 것.

@@ -333,7 +333,7 @@ v2/cli.ts(까닭 + 할 일) → adapter.isInstalled() → registry.ts ─→ 창
 
 | V node / pair | 계약/필드 | SSOT | 누가 | 언제 강제 — 자리 목록 | 자리 검색 · 제외 | 핵심 | 규칙 칸 → UT 입력 칸 | 실패 의미 |
 |---|---|---|---|---|---|---|---|---|
-| MD-01 / VP-04 | 멈춘 답변의 조각 | `OpenCodeSession.answer` | 채널 | `v2/session.ts:396` | census A | `C1` — AC3 · D-805 | 멈추는 중 / 아님 × 조각 / 맺은 본문 × 질문한 대화 / 하위 작업 | 쓰던 답이 두 번 보인다 |
+| MD-01 / VP-04 | 멈춘 답변의 조각 | `OpenCodeSession.answer` | 채널 | `v2/session.ts:412` | census A | `C1` — AC3 · D-805 | 멈추는 중 / 아님 × 조각 / 맺은 본문 × 질문한 대화 / 하위 작업 | 쓰던 답이 두 번 보인다 |
 | 〃 | 앱의 MCP가 바뀌면 대화를 다시 여는가 | `restartRevision` | 어댑터 | `v2/adapter.ts:74-76` → `session-runtime.ts:510-517` → `respawn-inputs.ts:74` → `respawn-policy.ts:38` | 〃 | `M1` — AC4 · D-804 | 앱의 MCP를 더함 / 그대로 × 다음 질문 | 도는 백그라운드 명령이 끊긴다 |
 | MD-02 / VP-04 | 할 일을 싣기 | `HarnessAvailability.message` | 가용성 | `v2/cli.ts:86-124` → `v2/adapter.ts:54-59` → `common/registry.ts:28 · 45-48` | census B | `C2` — AC9 · D-802 | 쓸 수 있음 / 없음 × 까닭 있음 / 없음 × 할 일 있음 / 없음 | 1.x인 사람이 무엇을 해야 할지 모른다 |
 | 〃 | 언제 다시 확인하는가 | `focusRecheck` | 〃 | `registry.ts:78-88` ← `bootstrap.ts:478` | 〃 | `C3` — AC9 · D-803 | 쓸 수 있음 / `missing` · `unsupported` · `failed` × 실행 파일이 바뀜 / 그대로(`incomplete`는 AT-05) | 설치했는데 앱을 다시 켜야 한다 |
@@ -359,8 +359,8 @@ T=.agents/skills/handoff-verify/scripts/site_census.mjs
 A=app/src/agent; V=$A/adapters/opencode/v2; N=app/src/node/adapters/opencode; C=app/src/renderer/src/features/chat/components
 # A — 멈춘 답변의 조각을 버리고, 앱의 MCP가 바뀌어도 대화를 그대로 두는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts '\bstopping\b|restartRevision|spawnedManagedMcpRevision' $V/session.ts $V/adapter.ts $A/features/sessions $A/app/chat-turn" \
-  --sites $V/session.ts:396,$V/adapter.ts:74-76,$A/features/sessions/session-runtime.ts:510-517,$A/features/sessions/respawn-policy.ts:38,$A/app/chat-turn/respawn-inputs.ts:74 \
-  --excluded $V/session.ts:152,$V/session.ts:249,$V/session.ts:268,$V/session.ts:292-304,$V/session.ts:650-667,$V/session.ts:999,$V/session.ts:1035,$V/session.ts:1115
+  --sites $V/session.ts:412,$V/adapter.ts:74-76,$A/features/sessions/session-runtime.ts:510-517,$A/features/sessions/respawn-policy.ts:38,$A/app/chat-turn/respawn-inputs.ts:74 \
+  --excluded $V/session.ts:156,$V/session.ts:284,$V/session.ts:309-321,$V/session.ts:668-685,$V/session.ts:991,$V/session.ts:1020,$V/session.ts:1060,$V/session.ts:1152
 # B — 할 일이 CLI의 판정에서 화면까지 가고, 실행 파일이 바뀌면 다시 확인하는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'message: (configured|INCOMPLETE|FAILED|info|.OpenCode)|return refuse\(|\bmessage\).*\}|cli\.message|availability\.message|withCommands|focusRecheck|executableIdentity|\bidentities\b|servers\.cli\(' $V/cli.ts $V/adapter.ts $A/adapters/common/registry.ts $A/app/agent-host/bootstrap.ts $C" \
   --sites $V/cli.ts:86-124,$V/adapter.ts:54-59,$A/adapters/common/registry.ts:28,$A/adapters/common/registry.ts:45-48,$A/adapters/common/registry.ts:78-88,$A/app/agent-host/bootstrap.ts:478,$C/HarnessUnavailableNotice.tsx:10-19,$C/HarnessUnavailableNotice.tsx:56-57 \
@@ -375,7 +375,7 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts '\bimplementation\b|
   --excluded ""
 ```
 
-- 제외한 줄: 멈춤을 시작하고 기다리는 자리(`session.ts:152 · 249 · 268 · 292-304 · 650-667`, 0371) · 멈추는 동안 입력을 다시 넣지 않는 자리(`session.ts:999 · 1035 · 1115`, 0371) · 설치 흐름과 형 선언(`adapter.ts:64-65` · `registry.ts:9`) · 스킬이 아닌 설정을 읽는 자리(`configured-resources.ts:25-31` · `settings.ts:13`).
+- 제외한 줄: 멈춤을 시작하고 기다리는 자리(`session.ts:156 · 284 · 309-321 · 668-685 · 991`, 0371) · 멈추는 동안 입력을 다시 넣지 않는 자리(`session.ts:1020 · 1060 · 1152`, 0371) · 설치 흐름과 형 선언(`adapter.ts:64-65` · `registry.ts:9`) · 스킬이 아닌 설정을 읽는 자리(`configured-resources.ts:25-31` · `settings.ts:13`).
 
 - **선언 경계**
   - 할 일의 글은 한국어뿐이다. 영어 화면에서도 까닭은 영어, 할 일은 한국어다.
@@ -595,6 +595,7 @@ ADR-009는 고치지 않는다. 원본이 지워진 대화를 잇는 규칙은 �
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 237초. 보호 40/40 · pair 6/6 · red 19 · green 0 · SKIP 0([실행 52905630337](https://github.com/muzaby/orca-skin/actions/runs/52905630337)). 같은 실행에서 실제 CLI 시험 215건과 앱 전체 시험 15,409건도 통과했고, 두 호스트를 빌드해 띄웠다.
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 131초. 보호 42/42 · pair 6/6 · red 19 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 264초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
 - 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 121초. 보호 45/45 · pair 6/6 · red 19 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 205초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
+- 0378의 정정(ΔV3) 위로 옮긴 뒤 다시 돌렸다(2027-01-01, Linux) — PASS, 189초. 보호 45/45 · pair 6/6 · red 19 · green 0 · SKIP 0. 다른 게이트와 함께 돌린 시간이라 혼자 돌릴 때보다 길고, 이 PC는 앞줄의 값을 잰 PC보다 느리다(0378 plan §19). GitHub Windows 러너에서는 돌리지 않았다.
   - 같은 실행의 실제 CLI 시험에서 ST-01 하나가 시간을 넘겼다. 명령이 막 시작했을 때 멈춘 것이 까닭이라 시험을 고쳤다(§11 테스트 가능성). 요청과 이벤트에 무작위 지연을 넣으면 고치기 전에는 140번 중 3번, 고친 뒤에는 120번 중 0번 실패한다. 0378의 정정 탓이 아니다 — 정정하기 전의 트리에서도 120번 중 4번 같은 일이 일어났다.
   - 고친 시험으로 GitHub Windows 러너에서 다시 돌렸다 — 게이트 PASS, 220초. 실제 CLI 시험 237건과 앱 전체 시험 15,576건도 통과했다([실행 53131063619](https://github.com/muzaby/orca-skin/actions/runs/53131063619)).
 - 부하를 걸어 그 시험만 되풀이하면(Windows 러너 셋, 6벌씩) 드물게 실패한다. **둘 다 까닭을 확인하지 못했다.**
