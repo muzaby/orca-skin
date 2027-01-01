@@ -1,4 +1,4 @@
-// 0378 ΔV2 — 가짜 시계와, 요청마다 늦거나 답하지 않는 서버(보호 시험 · 설계 턴 작성, 구현자 수정 불가).
+// 0378 ΔV3 — 가짜 시계와, 요청마다 늦거나 답하지 않는 서버(보호 시험 · 설계 턴 작성, 구현자 수정 불가).
 // 몇 초짜리 기다림을 바로 보고, 실제 시간에 기대지 않아 같은 입력이면 늘 같은 순서로 돈다.
 import { vi } from 'vitest'
 import { pause, type FakeOpenCode } from './fake-server.testfixture'
@@ -34,9 +34,9 @@ export async function within(ms: number, work: Promise<unknown>): Promise<boolea
 }
 /** 시계를 `ms`만큼 돌린다. */
 export const pass = (ms: number): Promise<boolean> => within(ms, new Promise(() => undefined))
-/** `read`가 참이 될 때까지 기다린다. 시계는 `within`이 돌린다. */
+/** `read`가 참이 될 때까지 기다린다. 시계는 `within`이 돌린다. 오래 기다릴수록 드물게 본다. */
 export async function holds(read: () => unknown): Promise<void> {
-  while (!read()) await pause(5)
+  for (let wait = 5; !read(); wait = Math.min(wait + 1, 50)) await pause(wait)
 }
 
 /** 요청 하나의 운명 */
@@ -51,27 +51,61 @@ export interface Fate {
 }
 type Request = (...args: unknown[]) => Promise<unknown>
 
-/** 요청마다 `fate`를 따르게 한다. 부른 쪽이 끊으면 바로 거부하지만 서버는 그대로 처리한다(실측 — plan §8 표 G). */
-export function disturb(server: FakeOpenCode, fate: (name: string) => Fate | undefined): void {
+/** 앱의 통신은 한 서버에 연결을 여섯 개까지 잇는다(실측 — 0370 plan §8). 하나는 이벤트가 쓴다. */
+const CONNECTIONS = 5
+
+/**
+ * 요청마다 `fate`를 따르게 한다. 부른 쪽이 끊으면 바로 거부하지만 서버는 그대로 처리한다(실측 — plan §8 표 G).
+ * 연결이 모자라면 앞의 요청이 답을 받거나 끊긴 뒤에 나간다. 돌려준 함수는 답을 기다리는 요청을 말한다.
+ */
+export function disturb(
+  server: FakeOpenCode,
+  fate: (name: string) => Fate | undefined
+): () => string[] {
   const never = new Promise<never>(() => undefined)
+  const open = new Set<{ name: string }>()
+  const waiting: (() => void)[] = []
+  let free = CONNECTIONS
+  const connect = (): Promise<void> => {
+    if (free > 0) return Promise.resolve(void (free -= 1))
+    return new Promise((resolve) => waiting.push(resolve))
+  }
+  const release = (): void => {
+    const turn = waiting.shift()
+    if (turn) turn()
+    else free += 1
+  }
   const send =
     (name: string, request: Request): Request =>
     async (...args) => {
       const { signal } = (args.at(-1) ?? {}) as { signal?: AbortSignal }
       signal?.throwIfAborted()
-      const { before, after, silent, error } = fate(name) ?? {}
-      const work = (async () => {
-        if (silent === 'lost') await never
-        if (before) await (typeof before === 'number' ? pause(before) : before)
-        if (error) throw error
-        const result = await request(signal && args.length === 1 ? {} : args[0])
-        if (silent) await never
-        if (after) await pause(after)
-        return result
-      })()
       const given = Promise.withResolvers<never>()
-      signal?.addEventListener('abort', () => given.reject(signal.reason), { once: true })
-      return Promise.race([work, given.promise])
+      const mine = { name }
+      const leave = (): void => {
+        open.delete(mine)
+        given.reject(signal!.reason)
+      }
+      signal?.addEventListener('abort', leave, { once: true })
+      open.add(mine)
+      const connected = connect()
+      try {
+        await Promise.race([connected, given.promise])
+        const { before, after, silent, error } = fate(name) ?? {}
+        const work = (async () => {
+          if (silent === 'lost') await never
+          if (before) await (typeof before === 'number' ? pause(before) : before)
+          if (error) throw error
+          const result = await request(signal && args.length === 1 ? {} : args[0])
+          if (silent) await never
+          if (after) await pause(after)
+          return result
+        })()
+        return await Promise.race([work, given.promise])
+      } finally {
+        open.delete(mine)
+        void connected.then(release)
+      }
     }
   const wrap = (node: object, path = ''): object =>
     Object.fromEntries(
@@ -81,4 +115,5 @@ export function disturb(server: FakeOpenCode, fate: (name: string) => Fate | und
       })
     )
   Object.assign(server, { client: wrap(server.client) })
+  return () => [...open].map(({ name }) => name)
 }

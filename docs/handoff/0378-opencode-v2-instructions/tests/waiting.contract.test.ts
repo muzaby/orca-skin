@@ -1,5 +1,5 @@
-// 0378 ΔV2 ST-02 — 서버가 늦거나, 답하지 않거나, 일이 겹쳐도 기다림은 끝나고 지시문은 제자리에 있다
-// (보호 시험 · 설계 턴 작성, 구현자 수정 불가). 기다리는 자리와 규칙은 0378 plan §5-A다.
+// 0378 ΔV3 ST-02 — 질문은 서버의 답을 기다린다. 멈추면 바로 풀리고, 다음 질문은 앞의 답 없는 요청에 묶이지 않는다.
+// 그동안에도 지시문은 답변마다 있고 쉬면 없다(보호 시험 · 설계 턴 작성, 구현자 수정 불가). 규칙은 0378 plan §5-A다.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { acpPromptUnsent } from '../../common/acp-port'
 import { OpenCodeAdapter } from './adapter'
@@ -14,6 +14,10 @@ const STOPPED = 5_600
 const UNCONFIRMED = 4_900
 /** 앞의 질문이 실패해 채널이 닫히면 뒤의 질문을 새 채널로 다시 보낸다. 기다리는 질문 수보다 많으면 되풀이다. */
 const RESENDS = 20
+/** 서버가 답하면 질문에 답하기까지. 앞의 답 없는 요청을 기다렸으면 이보다 늦다. */
+const SOON = 1_000
+/** 도는 답변을 멈춘 것을 5초 안에 확인하지 못해 채널을 닫았다. 기다리던 질문은 이 이유로 돌아온다. */
+const UNSTOPPED = 'OpenCode가 답변을 멈추지 않았습니다.'
 
 interface Question {
   text: string
@@ -29,8 +33,10 @@ interface Question {
 }
 interface Channel {
   c: Conversation
-  /** 대화를 열었다. 앞 채널이 남긴 지시문은 대화를 연 채널이 치운다. */
+  /** 대화를 열었다. 앞 채널이 남긴 지시문은 대화를 연 채널이 닫기 전에 치운다. */
   opened?: boolean
+  /** 질문에 쓸 지시문을 넣었다. 그 뒤로는 쉴 때도 치운다. */
+  placed?: boolean
   /** 앱이 닫기 시작했다. */
   retired?: boolean
   /** 요청 하나에 답이 없거나, 거절했거나, 오래 걸렸다. 그때부터 채널이 스스로 닫고 있을 수 있다. */
@@ -46,15 +52,22 @@ interface Channel {
 class App {
   readonly questions: Question[] = []
   readonly channels: Channel[] = []
-  /** 확인하고 닫은 뒤에도 서버에 남은 것 */
+  /** 닫은 뒤에도 남은 것 */
   readonly leaks: string[] = []
   private readonly adapter: OpenCodeAdapter
+  /** 답을 기다리는 요청 */
+  private readonly unanswered: () => string[]
 
   constructor(
     readonly server: FakeOpenCode,
+    fate: (name: string) => Fate | undefined,
     private readonly decide: Decide = () => 'allow_once',
     private readonly log: (line: string) => void = () => undefined
   ) {
+    this.unanswered = disturb(server, (name) => {
+      this.sent(name)
+      return fate(name)
+    })
     const preferences = { instructions: '', autoApprovePermissions: false }
     this.adapter = new OpenCodeAdapter(server.servers, () => preferences)
   }
@@ -80,6 +93,8 @@ class App {
       channel.ended = true
       channel.confirmed = !!channel.retired && !channel.slow
       this.log('채널이 닫혔다')
+      const requests = this.unanswered()
+      if (requests.length) this.leaks.push(`닫은 뒤에 요청이 남는다: ${requests}`)
       const sessions = [...this.server.sessions.values()]
       const left = sessions.some(({ running }) => running) || sessions[0]?.inbox.length
       if (channel.confirmed && (left || this.server.jobs.length))
@@ -94,8 +109,8 @@ class App {
   }
 
   ask(text: string, extra: object = {}): Question {
-    const question: Question = { text, resent: 0 }
     const from = Date.now()
+    const question: Question = { text, resent: 0 }
     const end = (how: string, reason?: string): void => {
       Object.assign(question, { end: how, reason, took: Date.now() - from })
       if (question.stopped !== undefined) question.stopping = Date.now() - question.stopped
@@ -141,8 +156,11 @@ class App {
   }
 
   /** 지금 채널이 요청을 보낸다. */
-  sent(name: string): void {
-    if (this.channel && name.includes('instructions.entry')) this.channel.opened = true
+  private sent(name: string): void {
+    const { channel } = this
+    if (!channel || !name.includes('instructions.entry')) return
+    channel.opened = true
+    channel.placed ||= name.endsWith('.put')
   }
 
   /** 지금 채널의 요청 하나에 장애가 생겼다. */
@@ -166,8 +184,8 @@ class App {
   async tidied(): Promise<boolean> {
     await within(60_000, idle(this.server))
     await pass(12_000)
-    const { opened, retired, ended } = this.channel!
-    return !opened || !!retired || ended || !this.server.session().entries.size
+    const { placed, retired, ended } = this.channel!
+    return !placed || !!retired || ended || !this.server.session().entries.size
   }
 }
 
@@ -182,8 +200,14 @@ beforeEach(() => void (thaw = freeze()))
 afterEach(() => thaw())
 
 const world = (): FakeOpenCode => new FakeOpenCode('/work', { path: '/user/config.json' } as never)
-const ruled = (server: FakeOpenCode, sessionID: string): boolean =>
-  [...server.session(sessionID).entries.values()].join() === RULE
+/** 지시문이 있다. 이름이 여럿이면 모두 같은 글이다. */
+const ruled = (server: FakeOpenCode, sessionID: string): boolean => {
+  const { entries } = server.session(sessionID)
+  return entries.size > 0 && [...entries.values()].every((value) => value === RULE)
+}
+/** 화면이 답변 중이다. */
+const running = ({ c }: Channel): boolean =>
+  c.lines.filter((line) => /^(running$|idle )/.test(line)).at(-1) === 'running'
 /** 서버가 이 대화에서 할 일이 없다. */
 const idle = async (server: FakeOpenCode): Promise<void> => {
   const { jobs } = server
@@ -194,8 +218,7 @@ const idle = async (server: FakeOpenCode): Promise<void> => {
   }
 }
 
-describe('요청 하나에 답이 없다', () => {
-  /** 넘기는 요청. 서버가 받지 못했으면 사용자가 멈출 때까지 기다린다. */
+describe('요청 하나가 늦거나 답이 없다', () => {
   const HANDING = ['session.prompt', 'session.command']
   const ENTRY = 'experimental.session.instructions.entry'
   const CHANGES = [
@@ -221,12 +244,20 @@ describe('요청 하나에 답이 없다', () => {
     'session.form.list',
     'session.inbox.list',
     'session.active',
-    'experimental.job.list'
+    'experimental.job.list',
+    `${ENTRY}.list`
   ]
   const COMMAND = ['command.list', 'skill.list', 'session.command']
-  const KINDS = [
-    ...READS.map((name) => [name, 'lost'] as const),
-    ...CHANGES.flatMap((name) => [[name, 'lost'] as const, [name, 'mute'] as const])
+  type Kind = [name: string, fate: Fate]
+  /** 30초 뒤에 처리하고, 30초 뒤에 답한다. */
+  const LATE = [...READS, ...CHANGES].map((name): Kind => [name, { before: 30_000, after: 30_000 }])
+  /** 끝내 답하지 않는다. `*`는 모든 요청이다. */
+  const SILENT = [
+    ...['*', ...READS].map((name): Kind => [name, { silent: 'lost' }]),
+    ...CHANGES.flatMap((name): Kind[] => [
+      [name, { silent: 'lost' }],
+      [name, { silent: 'mute' }]
+    ])
   ]
 
   interface Scene {
@@ -234,27 +265,28 @@ describe('요청 하나에 답이 없다', () => {
     server: FakeOpenCode
     /** 첫째 답변을 마친다. */
     finish(): void
-    /** 이제부터 답하지 않는다. */
-    silence(): void
+    /** 이제부터 그 요청이 늦거나 답이 없다. */
+    begin(): void
   }
-  /** 답이 끊기는 때와, 그때 반드시 걸려야 하는 요청 */
+  const STOPPING = '앞 답변을 멈췄을 때'
+  /** 장애가 시작하는 때와, 그때 반드시 걸려야 하는 요청 */
   const MOMENTS: [string, string[], (at: Scene) => Promise<unknown>][] = [
     [
       '쉬고 있을 때',
       ['session.get', 'config.get', `${ENTRY}.put`, ...HANDING],
-      async ({ finish, silence }) => {
+      async ({ finish, begin }) => {
         finish()
         await pass(3_000)
-        silence()
+        begin()
       }
     ],
     [
       '쉬다가 정책이 풀렸을 때',
-      ['experimental.job.list', 'session.active', 'config.get'],
-      async ({ server, finish, silence }) => {
+      ['config.get'],
+      async ({ server, finish, begin }) => {
         finish()
         await pass(3_000)
-        silence()
+        begin()
         server.release()
         // 첫 확인이 답을 기다리는 사이에 설정을 잇달아 고치고 되돌렸다
         for (let edit = 0; edit < 5; edit += 1) {
@@ -267,17 +299,17 @@ describe('요청 하나에 답이 없다', () => {
     [
       '앞 답변이 막 끝났을 때',
       [`${ENTRY}.remove`, `${ENTRY}.put`, 'experimental.job.list', 'session.active'],
-      async ({ finish, silence }) => {
-        silence()
+      async ({ finish, begin }) => {
+        begin()
         finish()
-        await pass(5)
+        await pass(100)
       }
     ],
     [
-      '앞 답변을 멈췄을 때',
+      STOPPING,
       ['session.active', 'session.interrupt'],
-      async ({ app, silence }) => {
-        silence()
+      async ({ app, begin }) => {
+        begin()
         app.stop()
         await pass(5)
       }
@@ -285,10 +317,10 @@ describe('요청 하나에 답이 없다', () => {
     [
       '놓친 이벤트를 다시 읽을 때',
       ['session.inbox.list', 'message.list', 'permission.list', 'session.form.list'],
-      async ({ server, finish, silence }) => {
+      async ({ server, finish, begin }) => {
         finish()
         await pass(3_000)
-        silence()
+        begin()
         server.disconnect()
         server.reconnect()
         await pass(5)
@@ -297,47 +329,41 @@ describe('요청 하나에 답이 없다', () => {
     [
       '비정상 종료한 대화를 열 때',
       [
+        `${ENTRY}.list`,
         'session.inbox.list',
         'session.inbox.cancel',
         'session.interrupt',
         'experimental.job.cancel'
       ],
-      async ({ app, server, finish, silence }) => {
+      async ({ app, server, finish, begin }) => {
         finish()
         await pass(3_000)
         app.retire()
         await within(10_000, app.channel!.c.ended)
-        // 앞의 앱이 남긴 입력 · 답변 · 백그라운드 명령
+        // 앞의 앱이 남긴 지시문 · 입력 · 답변 · 백그라운드 명령
         const session = server.session()
+        session.entries.set('orcinus-orca', '옛 지시문')
         session.inbox.push({ id: '남음', type: 'user', payload: { text: '' }, delivery: 'queue' })
         const running = (session.running = new AbortController())
         running.signal.addEventListener('abort', () => void (session.running = undefined))
         const job = { id: 'sh', kind: 'shell', sessionID: session.id, status: 'running' } as const
         server.jobs.push(job)
-        silence()
+        begin()
       }
     ]
   ]
 
-  describe.each(MOMENTS)('%s', (_name, wanted, begin) => {
+  describe.each(MOMENTS)('%s', (moment, wanted, start) => {
     it.each([
-      ['그대로 두면', false],
-      ['멈추면', true]
-    ])('%s 질문은 끝나고, 서버가 다시 답하면 다음 질문에 답한다', async (_how, stops) => {
+      ['늦게 답해도 실패하지 않고 기다려서 답한다', LATE, false],
+      ['끝내 답이 없어 멈추면 바로 풀린다', SILENT, true]
+    ])('%s. 다음 질문은 그 요청에 묶이지 않는다', async (_how, kinds, stops) => {
       const broken: string[] = []
       const met = new Set<string>()
-      for (const [name, silent] of KINDS) {
-        if (!stops && HANDING.includes(name) && silent === 'lost') continue
+      for (const [name, fate] of kinds) {
         const server = world()
-        let silence = false
+        let troubled = false
         const sent: string[] = []
-        disturb(server, (it): Fate | undefined => {
-          sent.push(it)
-          app.sent(it)
-          if (!silence || it !== name) return undefined
-          met.add(it)
-          return { silent }
-        })
         const finished = Promise.withResolvers<void>()
         const answers: Answer[] = []
         server.reply = async (run) => {
@@ -345,51 +371,124 @@ describe('요청 하나에 답이 없다', () => {
           if (run.texts.includes('첫째')) await run.until(finished.promise)
           run.text('답')
         }
-        const app = new App(server)
-        const fail = (what: string): void => void broken.push(`${name}(${silent}) ${what}`)
+        const app = new App(server, (it) => {
+          sent.push(it)
+          if (!troubled || (name !== '*' && it !== name)) return undefined
+          met.add(it)
+          return fate
+        })
+        const fail = (what: string): void =>
+          void broken.push(`${name}(${fate.silent ?? '늦음'}) ${what}`)
         app.ask('첫째')
         await within(
           5_000,
           holds(() => answers.length)
         )
-        await begin({
+        await start({
           app,
           server,
           finish: () => finished.resolve(),
-          silence: () => {
-            silence = true
+          begin: () => {
+            troubled = true
             sent.length = 0
           }
         })
         const second = app.ask(COMMAND.includes(name) ? '/hey 둘째' : '둘째')
         await pass(200)
         const handed = sent.some((it) => HANDING.includes(it))
-        if (stops && !second.end) app.stop()
-        // 가장 긴 것은 이벤트를 놓친 답변을 네 번 다시 읽는 것이다
+        /** 멈춘 것을 확인하지 못했으면 채널을 닫는다. 서버가 받았는지 모르는 질문도 그렇다. */
+        const unstopped = moment === STOPPING || (stops && handed)
+        if (stops) {
+          // 앞의 요청에는 끝내 답이 없다. 그 뒤에 보낸 것에는 답한다
+          troubled = false
+          if (!second.end) app.stop()
+          // 사람이 다음 질문을 친다. 대화를 열기 전에 멈췄으면 그사이에 채널이 닫힌다
+          await pass(20)
+        } else {
+          if (!(await within(900_000, app.settled()))) fail('질문이 끝나지 않는다')
+          troubled = false
+          if (second.end !== '답변' && !(unstopped && second.reason === UNSTOPPED))
+            fail(`늦게 답한 질문: ${second.end} ${second.reason}`)
+        }
+        const third = app.ask('셋째')
         if (!(await within(25_000, app.settled()))) fail('질문이 끝나지 않는다')
         // 아직 넘기지 않은 질문은 바로 돌아온다
         if (second.stopping! > (handed ? STOPPED : 0))
           fail(`멈춘 질문이 ${second.stopping} ms 뒤에 끝난다`)
-        silence = false
-        server.documents = server.deny()
-        if (!(await app.tidied())) fail('쉬는 대화에 지시문이 남는다')
-        const third = app.ask('셋째')
+        const closed = unstopped && third.reason === UNSTOPPED
+        const next = closed ? app.ask('넷째') : third
         await within(25_000, app.settled())
-        if (third.end !== '답변')
-          fail(`다음 질문: ${third.end ?? '끝나지 않음'} ${third.reason ?? ''}`)
+        if (next.end !== '답변')
+          fail(`다음 질문: ${next.end ?? '끝나지 않음'} ${next.reason ?? ''}`)
+        // 멈추지 못해 채널을 닫는 동안 물은 질문은 새 채널을 기다린다
+        if (next.took! > SOON + (unstopped ? STOPPED : 0))
+          fail(`다음 질문에 ${next.took} ms 뒤에 답한다`)
         if (third.resent > 1) fail('다음 질문을 되풀이해 보낸다')
+        if (!(await app.tidied())) fail('쉬는 대화에 지시문이 남는다')
         if (!(await within(10_000, idle(server)))) fail('서버가 쉬지 않는다')
         await pass(7_000)
         if (server.session().entries.size) fail('지시문이 남는다')
         for (const { texts, ruled } of answers) if (!ruled) fail(`지시문 없이 답한다: ${texts}`)
         const answered = answers.some(({ texts }) => texts.some((text) => text.includes('둘째')))
         if (second.end === 'retry' && answered) fail('돌려준 질문에 답한다')
+        for (const leak of app.leaks) fail(leak)
         server.crash()
         await pass(100)
       }
       expect(broken).toEqual([])
       expect([...met]).toEqual(expect.arrayContaining(wanted))
     })
+  })
+
+  it('답이 없는 일이 여섯 번 이어져도 처음과 같고, 다음 질문에 답한다. 닫으면 남는 요청이 없다', async () => {
+    const broken: string[] = []
+    const kinds: Kind[] = [
+      ...SILENT,
+      ['permission.reply', { silent: 'lost' }],
+      ['permission.reply', { silent: 'mute' }]
+    ]
+    for (const [name, fate] of kinds) {
+      const server = world()
+      let troubled = false
+      server.reply = async (run) => {
+        const tool = run.tool('shell', { command: 'x' })
+        tool.end(await run.ask('shell', tool.id))
+        run.text('답')
+      }
+      const app = new App(server, (it) =>
+        troubled && (name === '*' || it === name) ? fate : undefined
+      )
+      app.ask('첫째')
+      await within(5_000, app.settled())
+      const ends = new Set<string>()
+      for (let round = 1; round <= 6; round += 1) {
+        await pass(1_000)
+        troubled = true
+        // 질문 하나에 정책 확인과 다시 읽기를 겹친다
+        server.emit('config.updated', {})
+        server.disconnect()
+        server.reconnect()
+        const question = app.ask(`${COMMAND.includes(name) ? '/hey ' : ''}질문${round}`)
+        await pass(300)
+        troubled = false
+        if (!question.end || running(app.channel!)) app.stop()
+        await within(10_000, app.settled())
+        ends.add(`${question.end} ${question.reason ?? ''}`)
+      }
+      await pass(1_000)
+      const last = app.ask('끝')
+      await within(20_000, app.settled())
+      const found = [...app.leaks]
+      if (ends.size > 1) found.push(`갈수록 다르다: ${[...ends].join(' · ')}`)
+      if (last.end !== '답변' || last.took! > SOON) found.push(`끝 ${last.end} ${last.took}`)
+      app.retire()
+      if (!(await within(10_000, app.channel!.c.ended))) found.push('채널이 닫히지 않는다')
+      found.push(...app.leaks)
+      broken.push(...new Set(found.map((what) => `${name}(${fate.silent}) ${what}`)))
+      server.crash()
+      await pass(100)
+    }
+    expect(broken).toEqual([])
   })
 })
 
@@ -410,7 +509,6 @@ describe('서버가 기다리는 승인 요청을 놓치지 않는다', () => {
     const found: number[] = []
     for (let delay = 0; delay <= 80; delay += 1) {
       const server = world()
-      disturb(server, fate)
       const finished = Promise.withResolvers<void>()
       server.reply = async (run) => {
         if (run.texts.includes('첫째')) return run.until(finished.promise)
@@ -418,7 +516,7 @@ describe('서버가 기다리는 승인 요청을 놓치지 않는다', () => {
         tool.end(await run.ask('shell', tool.id))
       }
       // 사용자는 조금 뒤에 답한다
-      const app = new App(server, async () => {
+      const app = new App(server, fate, async () => {
         await pause(100)
         return 'allow_once'
       })
@@ -489,8 +587,11 @@ describe('일이 겹친다', () => {
     'experimental.job.cancel',
     'experimental.session.instructions.entry.put',
     'experimental.session.instructions.entry.remove',
+    'experimental.session.instructions.entry.list',
     'command.list'
   ]
+  /** 5초 넘게 늦으면 선언한 경계다. 멈추지 못해 채널을 닫은 뒤에 서버가 처리하면 다음 답변을 건드린다. */
+  const LASTING = /^\*$|prompt|command$|interrupt|entry\.(put|remove)/
   /** 섞는 일 */
   const DEEDS = [
     'cut',
@@ -505,7 +606,8 @@ describe('일이 겹친다', () => {
     'error',
     'job',
     'child',
-    'approval'
+    'approval',
+    'impatient'
   ] as const
 
   /** 한 대화에 아홉 가지 일을 겹치고 지켜지지 않은 것을 돌려준다. */
@@ -525,10 +627,11 @@ describe('일이 겹친다', () => {
     let over = Promise.resolve()
     let unanswered = false
     let healed = false
+    /** 승인한 답을 서버가 받지 못했다. 그 작업은 사용자가 멈추거나 닫아야 끝난다. */
+    let unreplied = false
     const handing = (name: string): boolean => /prompt|command$/.test(name)
-    disturb(server, (name): Fate | undefined => {
+    const order = (name: string): Fate | undefined => {
       let fate: Fate | undefined
-      app.sent(name)
       if (healed) return undefined
       if (trouble && (trouble.name === '*' || trouble.name === name)) {
         const { kind, over, once } = trouble
@@ -538,7 +641,8 @@ describe('일이 겹친다', () => {
           const error = roll() < 0.5 ? transport() : refusal('UnknownError')
           fate = { before: roll() * 5, error }
         } else fate = { before: roll() * 5, silent: kind as 'lost' | 'mute' }
-        unanswered ||= !!fate.silent && handing(name)
+        unanswered ||= !!fate.silent
+        unreplied ||= !!fate.silent && name === 'permission.reply'
         app.hurt()
       } else {
         const dice = roll()
@@ -550,7 +654,7 @@ describe('일이 겹친다', () => {
       }
       say(`  ${name} ${JSON.stringify(fate) ?? ''}`)
       return fate
-    })
+    }
 
     // ── 모델: 명령이나 하위 작업을 띄우고, 승인을 묻고, 조금 뒤에 끝난다
     const answers: Answer[] = []
@@ -588,6 +692,7 @@ describe('일이 겹친다', () => {
     // ── 앱: 묻고, 멈추고, 닫는다
     const app = new App(
       server,
+      order,
       async () => {
         await pause(roll() * 10)
         return roll() < 0.35 ? 'reject_once' : 'allow_once'
@@ -597,11 +702,18 @@ describe('일이 겹친다', () => {
     app.ask('처음')
     await within(30_000, app.settled())
     const grouped = new Set<Question>()
+    /** 물은 지 3초가 지났다. 성급한 사용자는 답이 없으면 멈춘다. */
+    const late = new Set<Question>()
+    const ask = (text: string, extra?: object): Question => {
+      const question = app.ask(text, extra)
+      void pause(3_000).then(() => late.add(question))
+      return question
+    }
     for (let turn = 1; turn <= 9; turn += 1) {
       /** 절반은 막 보낸 질문을 멈추거나 닫는다. */
       const hurry = async (): Promise<void> => {
         if (roll() < 0.5) return
-        app.ask(`막${turn}.`)
+        ask(`막${turn}.`)
         await pass(roll() * 40)
       }
       const dice = roll()
@@ -626,10 +738,11 @@ describe('일이 겹친다', () => {
         const kind = pick(
           (['lost', 'mute', 'stall', 'error'] as const).filter((it) => mixed.has(it))
         )
-        // 상한보다 오래 붙드는 것은 선언한 경계다
-        const length = kind === 'stall' ? roll() * (roll() < 0.6 ? 400 : 4_500) : roll() * 2_000
-        const begun = { name: pick(TROUBLED), kind, over: pause(length), once: roll() < 0.5 }
-        say(`장애 ${begun.name} ${kind} ${length}`)
+        const name = pick(TROUBLED)
+        const longest = LASTING.test(name) ? 4_500 : 40_000
+        const length = roll() * (kind !== 'stall' ? 2_000 : roll() < 0.6 ? 400 : longest)
+        const begun = { name, kind, over: pause(length), once: roll() < 0.5 }
+        say(`장애 ${name} ${kind} ${length}`)
         trouble = begun
         over = begun.over
         void over.then(() => {
@@ -640,24 +753,28 @@ describe('일이 겹친다', () => {
         for (const question of app.questions) if (!question.end) question.stopped ??= Date.now()
         app.retire()
       } else if (dice < 0.6 && mixed.has('prelude')) {
-        grouped.add(app.ask(`앞${turn}.`, { _meta: { 'com.orcinus-orca/prelude': true } }))
-        grouped.add(app.ask(`뒤${turn}.`))
-      } else app.ask(`${dice < 0.7 && mixed.has('command') ? '/hey ' : ''}질문${turn}.`)
+        grouped.add(ask(`앞${turn}.`, { _meta: { 'com.orcinus-orca/prelude': true } }))
+        grouped.add(ask(`뒤${turn}.`))
+      } else ask(`${dice < 0.7 && mixed.has('command') ? '/hey ' : ''}질문${turn}.`)
       const gap = roll()
       await pass(roll() * (gap < 0.5 ? 15 : gap < 0.9 ? 150 : 8_000))
+      const tired = app.questions.some((question) => !question.end && late.has(question))
+      if (tired && mixed.has('impatient')) app.stop()
     }
 
     // ── 장애가 끝난 뒤
     const broken = app.leaks
-    await within(5_000, over)
+    await within(45_000, over)
     healed = true
     say('장애가 끝났다')
     server.documents = server.deny()
     server.emit('config.updated', {})
     server.reconnect()
-    // 넘긴 요청에 답이 없으면 사용자가 멈출 때까지 기다린다
-    if (!(await within(45_000, app.settled())) && unanswered) app.stop()
+    // 답이 없는 요청은 사용자가 멈출 때까지 기다린다. 놓친 이벤트를 다시 읽는 답을 잃었으면 화면이 그 앞에 멎어 있다
+    const stuck = !(await within(45_000, app.settled())) || running(app.channel!)
+    if (unanswered && (stuck || mixed.has('cut'))) app.stop()
     if (!(await within(12_000, app.settled()))) broken.push('질문이 끝나지 않는다')
+    if (unreplied) app.retire()
     if (!(await app.tidied())) broken.push('쉬는 대화에 지시문이 남는다')
     const last = app.ask('끝.')
     await within(45_000, app.settled())
@@ -681,8 +798,7 @@ describe('일이 겹친다', () => {
       // 묶음은 앞 입력만 들어간 채 돌아올 수 있다(0371의 경계)
       if (end === 'retry' && asked && !grouped.has(question)) broken.push(`${text} 돌려주고 답한다`)
     }
-    const states = app.channel!.c.lines.filter((line) => /^(running$|idle )/.test(line))
-    if (states.at(-1) === 'running') broken.push('화면이 답변 중으로 남는다')
+    if (running(app.channel!)) broken.push('화면이 답변 중으로 남는다')
     app.retire()
     const closed = holds(() => app.channels.every(({ ended }) => ended))
     if (!(await within(20_000, closed))) broken.push('채널이 닫히지 않는다')
