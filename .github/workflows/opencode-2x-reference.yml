@@ -59,7 +59,7 @@ jobs:
       fail-fast: false
       matrix:
         handoff: ${{ fromJSON(needs.changed.outputs.handoffs) }}
-        part: [tests, gate]
+        part: [tests, gate, repeat]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -178,3 +178,24 @@ jobs:
         if: always() && matrix.part == 'gate'
         shell: bash
         run: cat docs/handoff/${{ matrix.handoff }}-*/evidence/gate/windows.md
+
+      # 임시(0378) — 게이트에서 한 번 실패한 회귀 pair의 시험 이름을 찾는다. 찾으면 지운다
+      - name: Repeat the regression pair
+        if: matrix.part == 'repeat' && matrix.handoff == '0378'
+        working-directory: app
+        shell: bash
+        run: |
+          files=$(node -e '
+            const gate = JSON.parse(require("node:fs").readFileSync("../docs/handoff/0378-opencode-v2-instructions/gate.json", "utf8"))
+            console.log(gate.pairs.find(({ id }) => id === "VP-05").tests.join(" "))
+          ')
+          failed=0
+          for i in $(seq 1 90); do
+            if node node_modules/vitest/vitest.mjs run $files > out.txt 2>&1; then
+              echo "$i ok $(grep -a "Duration" out.txt | cut -c1-80)"
+            else
+              failed=$((failed + 1)); echo "$i FAIL"; grep -a -A 45 "Failed Tests" out.txt || tail -60 out.txt
+            fi
+            if [ "$SECONDS" -gt 1500 ]; then break; fi
+          done
+          echo "failed $failed"
