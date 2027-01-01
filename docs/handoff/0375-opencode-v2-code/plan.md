@@ -555,7 +555,7 @@ tool.success{metadata.toolCalls, metadata.error} → 도구의 결과(structured
 - 측정 방법: 참조 구현을 붙인 트리에서 전체 게이트를 돌렸다 — PASS, 보호 41/41 · pair 8/8 · red 79 · green 0 · SKIP 0. 경과 239초다.
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 372초. 보호 41/41 · pair 8/8 · red 79 · green 0 · SKIP 0([실행 52795311488](https://github.com/muzaby/orca-skin/actions/runs/52795311488)). 같은 실행에서 실제 CLI 시험 193건과 어댑터 · 화면의 단위 시험 10,685건도 통과했다.
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 205초. 보호 43/43 · pair 8/8 · red 79 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 395초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
-- 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 171초. 보호 46/46 · pair 8/8 · red 79 · green 0 · SKIP 0. GitHub Windows 러너는 확인 중이다.
+- 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 171초. 보호 46/46 · pair 8/8 · red 79 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 359초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 500초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간(T1 67초 · T2 81초 · T3 116초)의 2.1배로 정했다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.
