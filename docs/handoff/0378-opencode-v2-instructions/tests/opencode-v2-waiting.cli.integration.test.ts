@@ -1,4 +1,5 @@
-// 0378 ΔV2 AT-02 — 요청이 늦거나 사라져도 다음 질문이 이어지고, 멈추거나 닫은 뒤에 남는 것이 없는지 실제 CLI로 본다
+// 0378 ΔV3 AT-02 — 답이 늦으면 기다리고, 요청이 늦거나 사라져도 다음 질문이 이어지고, 멈추거나 닫은 뒤에 남는 것이
+// 없는지 실제 CLI로 본다
 // (보호 시험 · 설계 턴 작성, 구현자 수정 불가).
 import { readdirSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
@@ -27,10 +28,13 @@ const RULED = {
 }
 /** 앱의 정책 파일이 없으면 명령을 묻지 않고 실행하게 하는 프로젝트 설정 */
 const ALLOW = { action: 'experimental.tool.auto', resource: '*', effect: 'allow' }
-/** 모델이 받은 글에서 지시문이 유효한지. 서버는 뺀 지시문을 지우지 않고 이제 따르지 말라고 덧붙인다. */
+const GIVEN = /context key="(.+?)".*\nSESSION-RULE\n|under "(.+?)" no longer applies/g
+/** 모델이 받은 글에 유효한 지시문이 있는지. 서버는 넣은 글과, 뺐으면 이제 따르지 말라는 말을 이름마다 덧붙인다. */
 const ruled = ({ messages }: Chat): boolean => {
-  const text = JSON.stringify(messages)
-  return text.lastIndexOf('SESSION-RULE') > text.lastIndexOf('no longer applies')
+  const said = messages.map(({ content }) => String(content)).join('\n')
+  const names = new Map<string, boolean>()
+  for (const [, given, gone] of said.matchAll(GIVEN)) names.set(given ?? gone, !gone)
+  return [...names.values()].includes(true)
 }
 
 describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
@@ -118,23 +122,30 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
     const answered = (count: number): void =>
       expect(at.chats.map(ruled)).toEqual(Array(count).fill(true))
 
-    it.sequential('정책이 풀려 남은 일을 묻는 요청에 답이 없어도 다음 질문에 답한다', async () => {
-      const { c, cwd } = await resting('정책', { 'opencode.json': { policies: [ALLOW] } })
-      const { reached } = await hold('GET', '/api/experimental/job')
-      const data = join(at.root, '앱 데이터', 'opencode')
-      await rm(
-        join(
-          data,
-          readdirSync(data).find((name) => name.startsWith('policy-'))!
+    it.sequential.each([
+      ['남은 일을 묻는', '/api/experimental/job'],
+      ['바뀐 설정을 확인하는', '/api/config']
+    ])(
+      '쉬는 대화의 정책이 풀린 뒤 %s 요청에 답이 없어도 다음 질문에 답한다',
+      async (asking, path) => {
+        const { c, cwd } = await resting(asking, { 'opencode.json': { policies: [ALLOW] } })
+        const { reached } = await hold('GET', path)
+        const data = join(at.root, '앱 데이터', 'opencode')
+        await rm(
+          join(
+            data,
+            readdirSync(data).find((name) => name.startsWith('policy-'))!
+          )
         )
-      )
-      await reached
-      await c.send('둘째 질문')
-      await c.idles(2)
-      answered(2)
-      await rested(cwd, c.sessionId)
-      await c.close()
-    })
+        // 남은 일은 묻지 않아도 된다
+        await Promise.race([reached, pause(1_000)])
+        await c.send('둘째 질문')
+        await c.idles(2)
+        answered(2)
+        await rested(cwd, c.sessionId)
+        await c.close()
+      }
+    )
 
     it.sequential(
       '지시문을 빼는 요청에 답이 없어도 다음 질문에 답하고, 끝나면 지시문이 없다',
@@ -156,8 +167,23 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
       }
     )
 
+    it.sequential('질문의 요청에 답이 5초 넘게 늦어도 기다렸다가 답한다', async () => {
+      const { c, cwd } = await resting('늦음')
+      const { reached, pass } = await hold('PUT', instructions(c.sessionId))
+      const second = c.send('둘째 질문')
+      await reached
+      await pause(5_500)
+      expect(at.chats).toHaveLength(1)
+      pass()
+      await second
+      await c.idles(2)
+      answered(2)
+      await rested(cwd, c.sessionId)
+      await c.close()
+    })
+
     it.sequential(
-      '멈춘 질문은 바로 돌아오고, 서버가 그 질문의 지시문을 늦게 받아도 남지 않는다',
+      '질문의 요청에 답이 없으면 멈출 때 바로 돌아오고, 다음 질문에 답한다. 서버가 늦게 받아도 남는 것이 없다',
       async () => {
         const { c, cwd } = await resting('멈춤')
         const { reached, pass } = await hold('PUT', instructions(c.sessionId))
@@ -168,13 +194,12 @@ describe.skipIf(!versions.length).each(versions.length ? versions : ['없음'])(
         await reached
         await c.live.interrupt()
         expect(await second).toBe('돌아옴')
-        await pause(300)
-        pass()
-        await pause(300)
-        await rested(cwd, c.sessionId)
         await c.send('셋째 질문')
         await c.idles(2)
         answered(2)
+        await rested(cwd, c.sessionId)
+        pass()
+        await pause(300)
         await rested(cwd, c.sessionId)
         await c.close()
       }

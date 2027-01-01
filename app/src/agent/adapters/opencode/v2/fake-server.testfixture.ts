@@ -538,6 +538,12 @@ export class FakeOpenCode {
         session: {
           instructions: {
             entry: {
+              list: api('instructions.list', ({ sessionID }) =>
+                [...this.session(sessionID as string).entries].map(([key, value]) => ({
+                  key,
+                  value
+                }))
+              ),
               put: api('instructions.put', ({ sessionID, key, value }) => {
                 this.session(sessionID as string).entries.set(key as string, value)
               }),
