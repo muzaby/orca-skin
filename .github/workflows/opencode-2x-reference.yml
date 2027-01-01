@@ -60,7 +60,7 @@ jobs:
       matrix:
         handoff: ['0377']
         part: [repeat]
-        copy: [1, 2, 3]
+        copy: [1, 2, 3, hosts]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -180,33 +180,131 @@ jobs:
         shell: bash
         run: cat docs/handoff/${{ matrix.handoff }}-*/evidence/gate/windows.md
 
-      # 임시(0378) — 부하를 걸면 27번에 한 번 실패한 시험을 되풀이하고, 실패한 실행의 출력을 모두 남긴다
+      # 임시(0378) — 시험은 통과했는데 vitest의 작업 프로세스가 갑자기 끝나는 까닭을 본다.
+      # 스스로 무너졌는지 남이 끝냈는지를 종료 코드와 Windows의 감사 기록으로 가른다
+      - name: Record every process start and end
+        if: matrix.part == 'repeat'
+        shell: cmd
+        run: |
+          auditpol /set /subcategory:"Process Creation" /success:enable
+          auditpol /set /subcategory:"Process Termination" /success:enable
+          wevtutil sl Security /ms:2147483648
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit" /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f
+
       - name: Repeat one real CLI test under load
         if: matrix.part == 'repeat'
         working-directory: app
         shell: bash
         env:
           NO_COLOR: '1'
-          SECONDS_EACH: '1200'
+          SECONDS_EACH: '1500'
+          COPY: ${{ matrix.copy }}
         run: |
           mkdir -p runs
+          cat > instrument.cjs <<'JS'
+          const fs = require('node:fs')
+          const change = (file, pairs) => {
+            let text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+            for (const [from, to] of pairs) {
+              if (text.split(from).length !== 2) throw new Error(`${file}: ${from}`)
+              text = text.replace(from, () => to)
+            }
+            fs.writeFileSync(file, text)
+          }
+          const chunks = 'node_modules/vitest/dist/chunks/'
+          const pool = fs.readdirSync(chunks).find((name) => /^cli-api\..*\.js$/.test(name))
+          const ended = 'code=${code} signal=${signal} pid=${PID} at=${new Date().toISOString()}'
+          change(chunks + pool, [
+            ['emitUnexpectedExit = () => {', 'emitUnexpectedExit = (code, signal) => {'],
+            ['new Error("Worker exited unexpectedly")', 'new Error(`Worker exited unexpectedly ' + ended.replace('PID', 'this.worker._fork?.pid') + '`)']
+          ])
+          change('scripts/smoke-host-pair.mjs', [
+            ["import { once } from 'node:events'", "import { once } from 'node:events'\nimport { appendFileSync } from 'node:fs'\nconst say = (line) => appendFileSync(`runs/trace-${process.pid}.log2`, `${new Date().toISOString()} ${line}\\n`)"],
+            ['  let id = 0\n', "  let id = 0\n  say('boot')\n"],
+            ['  return {\n    invoke,', "  say('booted')\n  return {\n    invoke,"],
+            ["        worker.postMessage({ data: { type: 'shutdown' } })\n", "        say('shutdown')\n        worker.postMessage({ data: { type: 'shutdown' } })\n"],
+            ['        port.close()\n', "        port.close()\n        say('exited')\n"]
+          ])
+          change('src/agent/adapters/opencode/v2/server.ts', [
+            ["    child.once('exit', () => {\n", "    child.once('exit', (code, signal) => {\n      if (!entry.stopping) diag.appendFileSync('runs/servers.txt', `server " + ended.replace('PID', 'child.pid') + "\\n`)\n"],
+            ["import { getLogger } from", "import * as diag from 'node:fs'\nimport { getLogger } from"]
+          ])
+          JS
+          node instrument.cjs
+          # 호스트만 켰다 끈다. OpenCode와 vitest 없이도 무너지는지 본다
+          cat > hosts-loop.mjs <<'JS'
+          import { mkdtempSync, rmSync } from 'node:fs'
+          import { tmpdir } from 'node:os'
+          import { join, resolve } from 'node:path'
+          import { bootPair } from './scripts/smoke-host-pair.mjs'
+          const end = Date.now() + 120_000
+          for (let count = 0; Date.now() < end; count++) {
+            const root = mkdtempSync(join(tmpdir(), 'pair-'))
+            const pair = await bootPair(resolve('out/main'), root)
+            await pair.close()
+            rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+          }
+          JS
+          cat > hosts-run.cjs <<'JS'
+          const { spawn } = require('node:child_process')
+          const child = spawn(process.execPath, ['hosts-loop.mjs'], { stdio: 'inherit' })
+          child.on('exit', (code, signal) => {
+            if (code !== 0) console.log(`loop code=${code} signal=${signal} pid=${child.pid} at=${new Date().toISOString()}`)
+            process.exit(code === 0 ? 0 : 1)
+          })
+          JS
+          if [ "$COPY" = hosts ]; then
+            node node_modules/electron-vite/bin/electron-vite.js build > build.log 2>&1 || cat build.log
+            run() { node hosts-run.cjs; }
+          else
+            run() {
+              node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-hosts-lifecycle.cli.integration.test.ts \
+                -t '백그라운드 명령은 계속 돌고'
+            }
+          fi
           end=$((SECONDS + SECONDS_EACH))
           for copy in 1 2 3 4 5 6; do
             (
               i=0
               while [ "$SECONDS" -lt "$end" ]; do
                 i=$((i + 1)); began=$SECONDS; code=0
-                node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-hosts-lifecycle.cli.integration.test.ts \
-                  -t '백그라운드 명령은 계속 돌고' > "runs/$copy-$i.txt" 2>&1 || code=$?
+                run > "runs/$copy-$i.txt" 2>&1 || code=$?
                 echo "exit $code after $((SECONDS - began))s ($copy-$i)"
                 if [ "$code" = 0 ]; then rm "runs/$copy-$i.txt"; fi
               done > "runs/$copy.log"
             ) &
           done
           wait
-          cat runs/*.log | cut -d' ' -f1,2 | sort | uniq -c
-          cat runs/*.log | grep -v '^exit 0 ' || true
+          cat runs/?.log | cut -d' ' -f1,2 | sort | uniq -c
+          echo "boots $(cat runs/*.log2 | grep -c ' booted$')"
+          cat runs/?.log | grep -v '^exit 0 ' || true
           for text in runs/*.txt; do
             [ -f "$text" ] || continue
-            echo "=== $text ($(wc -l < "$text") lines)"; head -c 30000 "$text"
+            echo "=== $text ($(wc -l < "$text") lines)"; head -c 12000 "$text"
           done
+
+      - name: Explain every unexpected end
+        if: always() && matrix.part == 'repeat'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          function cut([string]$text) { if ($text.Length -gt 240) { $text.Substring(0, 240) } else { $text } }
+          $hits = Select-String -Path app\runs\*.txt -Pattern 'code=(\S+) signal=(\S+) pid=(\d+) at=(\S+)' -ErrorAction SilentlyContinue
+          foreach ($hit in $hits | Select-Object -First 8) {
+            $groups = $hit.Matches[0].Groups
+            $id = [int64]$groups[3].Value
+            $at = [datetimeoffset]::Parse($groups[4].Value).LocalDateTime
+            "=== $($hit.Filename) $($hit.Matches[0].Value)"
+            Get-Content "app\runs\trace-$id.log2" -Tail 14 -ErrorAction SilentlyContinue
+            $filter = @{ LogName = 'Security'; Id = 4688, 4689; StartTime = $at.AddSeconds(-3); EndTime = $at.AddSeconds(1) }
+            Get-WinEvent -FilterHashtable $filter -ErrorAction SilentlyContinue | Sort-Object RecordId | ForEach-Object {
+              $p = $_.Properties
+              $when = $_.TimeCreated.ToUniversalTime().ToString('HH:mm:ss.fff')
+              if ($_.Id -eq 4688) { cut "$when start $($p[4].Value) by $($p[7].Value) $(Split-Path $p[5].Value -Leaf) | $($p[8].Value)" }
+              else { "$when end $($p[5].Value) $(Split-Path $p[6].Value -Leaf) status $('0x{0:x8}' -f $p[4].Value)" }
+            }
+          }
+          '=== Application Error'
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error' } -ErrorAction SilentlyContinue |
+            Select-Object -First 8 | ForEach-Object { $_.TimeCreated.ToUniversalTime().ToString('o'); $_.Message }
+          exit 0
