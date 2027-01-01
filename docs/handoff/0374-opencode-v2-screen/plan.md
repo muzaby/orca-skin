@@ -570,6 +570,8 @@ v2/catalog.ts · configured-resources.ts → NativeResource.status ─→ projec
 - GitHub Windows 러너: 같은 게이트를 돌렸다 — PASS, 254초. 보호 35/35 · pair 7/7 · red 127 · green 0 · SKIP 0([실행 52784607854](https://github.com/muzaby/orca-skin/actions/runs/52784607854)). 같은 실행에서 실제 CLI 시험 165건과 어댑터 · 화면의 단위 시험 10,644건도 통과했다.
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 163초. 보호 37/37 · pair 7/7 · red 123 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 295초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
 - 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 144초. 보호 40/40 · pair 7/7 · red 123 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 218초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
+  - 같은 실행의 실제 CLI 시험 187건 가운데 1건이 실패했다 — 0373의 `opencode-v2-outside`에서 앱을 껐다 켜자 OpenCode 서버가 바로 끝났다(2.4.6).
+  - 그 시험을 부하를 걸어 300번 되풀이해도 다시 나오지 않아 까닭을 확정하지 못했다. INDEX의 후보에 올렸다.
 - 앞선 두 실행은 실패했고 셋을 고쳤다: 참조 구현이 이미 전체 경로인 값의 구분자를 바꾸던 것 · 상대 경로에서 드라이브가 빠지던 것 · 시험이 파일 찾기 결과의 차례를 보던 것.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 460초로 예산 안이다.
 - 작업별 예산: 그 작업만 돌린 시간(변이 없는 oracle 포함)이 늘어나도 넘지 않게 나눴다.
