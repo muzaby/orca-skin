@@ -1,0 +1,3461 @@
+{
+  "version": 1,
+  "handoff": "0372",
+  "label": "verify1",
+  "kind": "verify",
+  "task": null,
+  "dryRun": false,
+  "head": "47b334e48d8b99a255c717db17d67e18c45b4811",
+  "dirty": false,
+  "roundBase": "26bacca0be0e49b4f8c3a7bcc58f9eb1344801bb",
+  "previous": null,
+  "startedAt": "2027-01-02T06:32:32.433Z",
+  "finishedAt": "2027-01-02T06:36:38.792Z",
+  "elapsedSeconds": 246,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/opencode-v2-mcp.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-mcp.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/opencode-v2-mcp-late.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-mcp-late.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/opencode-v2-catalog.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-catalog.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/opencode-v2-config.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-config.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/opencode-v2-catalog.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-catalog.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/mcp.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/mcp.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/mcp.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/opencode-v2-catalog-wiring.contract.test.ts",
+      "target": "app/src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/channel.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/channel.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/instructions.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/instructions.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/previous-server.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/waiting.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/waiting.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/virtual-clock.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/opencode-v2-waiting.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/conversation.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/conversation.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/fake-server.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/fake-server.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-runtime.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-wiring.contract.test.ts",
+      "target": "app/src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/server.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/folders.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/event-stream.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/event-stream.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/cli.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/cli.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/opencode-v2-boundary.test.mjs",
+      "target": "app/scripts/opencode-v2-boundary.test.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-layout.test.mjs",
+      "target": "app/scripts/execution-layout.test.mjs",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/engine.test.ts src/agent/adapters/opencode/v2/server.engine.test.ts src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1789,
+      "summary": "vitest 49 passed (49)"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/mcp.test.ts src/agent/adapters/opencode/v2/managed-mcp.test.ts src/agent/adapters/opencode/v2/folders.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 773,
+      "summary": "vitest 32 passed (32)"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/configured-resources.test.ts src/agent/adapters/opencode/v2/catalog.test.ts src/agent/adapters/opencode/v2/choice.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 842,
+      "summary": "vitest 62 passed (62)"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/channel.test.ts src/agent/adapters/opencode/v2/adapter.test.ts src/agent/features/extensions/common/builder.test.ts src/agent/app/harnesses/opencode/mcp-reconcile.test.ts src/agent/app/chat-turn/send.agent-profile.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4766,
+      "summary": "vitest 97 passed (97)"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2777,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs && node scripts/check-ui-thread.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 6409,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-config.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 19703,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts src/agent/adapters/opencode/v2/mcp.testfixture.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 989,
+      "summary": "vitest 15 passed (15)"
+    },
+    {
+      "id": "VP-10",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/channel.contract.test.ts src/agent/adapters/opencode/v2/instructions.contract.test.ts src/agent/adapters/opencode/v2/previous-server.contract.test.ts src/agent/adapters/opencode/v2/waiting.contract.test.ts src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts src/agent/adapters/opencode/v2/fake-server.testfixture.ts src/agent/adapters/opencode/v2/conversation.testfixture.ts src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/folders.lifecycle.test.ts src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/cli.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 10681,
+      "summary": "vitest 171 passed | 1 skipped (172)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-mcp.cli.integration.test.ts scripts/e2e/opencode-v2-mcp-late.cli.integration.test.ts scripts/e2e/opencode-v2-catalog.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 37802,
+      "summary": "vitest 32 passed (32)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/opencode/v2/engine.ts",
+      "lines": "31-40",
+      "cite": "AC16 \"한도를 적지 않은 모델은 185,000 토큰을 쓴 뒤에도 자동 요약 0회\" · AC17 \"이미지 없이 답하고 다음 질문도 받는다\" · AC18 \"카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다\"",
+      "terms": 9,
+      "inRound": 9
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/opencode/v2/engine.ts",
+      "lines": "62-64",
+      "cite": "AC10 \"끈 변형, 하위 작업용과 숨긴 에이전트, 내장 플러그인은 보이지 않는다\"",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "lines": "193-195",
+      "cite": "AC18 \"카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다\"",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "lines": "360-368",
+      "cite": "AC18 \"카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다\"",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+      "lines": "136-140",
+      "cite": "AC15 \"프로젝트가 다른 제공자만 쓰게 해도 고른 엔진으로 답한다\"",
+      "terms": 5,
+      "inRound": 4
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+      "lines": "145-147",
+      "cite": "AC15 \"프로젝트가 다른 제공자만 쓰게 해도 고른 엔진으로 답한다\" · AC1 \"목록을 읽기만 하면 MCP 프로세스 0개\"",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "62-64",
+      "cite": "AC4 \"앱의 값은 전역과 정의가 같은 MCP에만 쓴다\"",
+      "terms": 8,
+      "inRound": 8
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "71-71",
+      "cite": "AC14 \"설정 파일만 보고 만든 목록이 서버가 읽은 것과 같다\"",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "157-172",
+      "cite": "AC3 \"`@`로 지정한 MCP와 앱에서 켠 MCP는 연결되거나 실패할 때까지 기다린 뒤 보낸다\" · AC8 \"지정했는데 연결하지 못한 MCP와 끄지 못한 MCP는 이번 질문에서 막는다\"",
+      "terms": 11,
+      "inRound": 11
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "245-246",
+      "cite": "AC5 \"답변 중에 끄면 그 답변은 MCP를 끝까지 쓰고, 끝난 뒤 해제한다\"",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "253-254",
+      "cite": "AC6 \"프로젝트의 설정 파일을 고치면 답변 중이어도 새 정의로 다시 연결한다\"",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C12",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "268-274",
+      "cite": "AC4 \"앱의 값은 전역과 정의가 같은 MCP에만 쓴다\"",
+      "terms": 6,
+      "inRound": 6
+    },
+    {
+      "id": "C13",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "292-309",
+      "cite": "AC2 \"첫 질문은 2초만 더 걸리고, 다음 질문은 기다리지 않는다\" · AC5 \"끝난 뒤 해제한다\" · AC6 \"지우면 뺀다\"",
+      "terms": 17,
+      "inRound": 17
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "333-333",
+      "cite": "AC6 \"연결하는 중에 바뀐 것은 그 시도가 끝난 뒤에 맞춘다\"",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+      "lines": "59-60",
+      "cite": "AC9 \"바뀌지 않은 것은 다시 연결하지 않고\"",
+      "terms": 6,
+      "inRound": 6
+    },
+    {
+      "id": "C16",
+      "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+      "lines": "99-107",
+      "cite": "AC9 \"로그아웃하거나 앱에서 지우면 바로 끈다\"",
+      "terms": 12,
+      "inRound": 12
+    },
+    {
+      "id": "C17",
+      "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+      "lines": "73-76",
+      "cite": "AC14 \"설정 파일만 보고 만든 목록이 서버가 읽은 것과 같다\"",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C18",
+      "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+      "lines": "124-135",
+      "cite": "AC14 \"설정 파일만 보고 만든 목록이 서버가 읽은 것과 같다\"",
+      "terms": 10,
+      "inRound": 10
+    },
+    {
+      "id": "C19",
+      "file": "src/agent/adapters/opencode/v2/choice.ts",
+      "lines": "80-89",
+      "cite": "AC15 \"전역 · 관리자 설정이 막으면 보내지 않고 파일과 키를 알린다\"",
+      "terms": 12,
+      "inRound": 12
+    },
+    {
+      "id": "C20",
+      "file": "src/agent/adapters/opencode/v2/choice.ts",
+      "lines": "99-100",
+      "cite": "AC15 \"전역 · 관리자 설정이 막으면 보내지 않고 파일과 키를 알린다\"",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C21",
+      "file": "src/agent/adapters/opencode/v2/catalog.ts",
+      "lines": "37-41",
+      "cite": "AC10 \"끈 변형, 하위 작업용과 숨긴 에이전트, 내장 플러그인은 보이지 않는다\"",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C22",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "389-398",
+      "cite": "AC13 \"목록 하나를 읽지 못하면 앞서 읽은 것을 보이고 일부만 읽었다고 알린다. 닫힌 대화는 서버에 묻지 않는다\"",
+      "terms": 5,
+      "inRound": 5
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "result": "pass",
+      "ms": 726,
+      "summary": "vitest 25 passed (25)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+      "result": "pass",
+      "ms": 663,
+      "summary": "vitest 17 passed (17)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"처음 뜨는 서버\"",
+      "result": "pass",
+      "ms": 972,
+      "summary": "vitest 2 passed | 5 skipped (7)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"적지 않은 값을 채운\"",
+      "result": "pass",
+      "ms": 855,
+      "summary": "vitest 4 passed | 3 skipped (7)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+      "result": "pass",
+      "ms": 722,
+      "summary": "vitest 4 passed | 7 skipped (11)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts -t \"실패한 연결\"",
+      "result": "pass",
+      "ms": 792,
+      "summary": "vitest 4 passed | 11 skipped (15)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+      "result": "pass",
+      "ms": 1019,
+      "summary": "vitest 15 passed (15)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts -t \"연결을 시작한다\"",
+      "result": "pass",
+      "ms": 853,
+      "summary": "vitest 4 passed | 11 skipped (15)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/folders.test.ts",
+      "result": "pass",
+      "ms": 657,
+      "summary": "vitest 9 passed (9)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+      "result": "pass",
+      "ms": 747,
+      "summary": "vitest 6 passed | 13 skipped (19)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+      "result": "pass",
+      "ms": 764,
+      "summary": "vitest 15 passed | 22 skipped (37)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts -t \"대화가 아닌 일\"",
+      "result": "pass",
+      "ms": 1215,
+      "summary": "vitest 5 passed | 16 skipped (21)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"답변하는 동안만\"",
+      "result": "pass",
+      "ms": 1293,
+      "summary": "vitest 1 passed | 51 skipped (52)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"앱에서 MCP를 끄면\"",
+      "result": "pass",
+      "ms": 2750,
+      "summary": "vitest 1 passed | 1 skipped (2)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"같은 지시문\"",
+      "result": "pass",
+      "ms": 2740,
+      "summary": "vitest 1 passed | 1 skipped (2)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "result": "pass",
+      "ms": 1010,
+      "summary": "vitest 26 passed (26)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts",
+      "result": "pass",
+      "ms": 702,
+      "summary": "vitest 11 passed (11)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+      "result": "pass",
+      "ms": 654,
+      "summary": "vitest 12 passed (12)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts",
+      "result": "pass",
+      "ms": 806,
+      "summary": "vitest 19 passed (19)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/catalog.test.ts",
+      "result": "pass",
+      "ms": 777,
+      "summary": "vitest 6 passed (6)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
+      "result": "pass",
+      "ms": 1473,
+      "summary": "vitest 5 passed | 47 skipped (52)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 699,
+      "summary": "vitest 1 failed | 8 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "old": "...(ownMcp ? [OWN_MCP] : [])",
+        "new": "...(ownMcp ? [] : [])",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "reason": "AC1 — 서버가 폴더를 열자마자 MCP를 모두 연결한다"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 713,
+      "summary": "vitest 1 failed | 5 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "old": "      ...(model.reasoning === true ? {} : { variants: {} }),\n      ...model\n",
+        "new": "      ...model,\n      ...(model.reasoning === true ? {} : { variants: {} })\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "reason": "자리 맞바꿈 — 사용자가 적은 변형을 앱의 빈 값이 이긴다(AC18)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 903,
+      "summary": "vitest 1 failed | 5 skipped (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "old": ".then((stored) => {\n      if (stored) own.resolve(true)\n",
+        "new": ".then((stored) => {\n      own.resolve(stored)\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"처음 뜨는 서버\"",
+        "reason": "AC19 — 처음 쓰는 PC에서 서버 둘을 함께 띄워 하나가 죽는다"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 840,
+      "summary": "vitest 1 failed | 1 passed | 3 skipped (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "old": "      if (!(await mistaken())) return lease\n",
+        "new": "      await mistaken()\n      return lease\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"적지 않은 값을 채운\"",
+        "reason": "AC18 — 채우면 안 되는 모델을 알고도 채운 서버를 쓴다"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 747,
+      "summary": "vitest 1 failed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "old": "{ ...timeout, ...config.timeout }",
+        "new": "{ ...config.timeout, ...timeout }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "reason": "자리 맞바꿈 — 서버마다 적은 시간 제한을 기본값이 이긴다(AC14)"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 812,
+      "summary": "vitest 1 failed | 1 passed | 11 skipped (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "old": "HELD_MS = 2_000",
+        "new": "HELD_MS = 60_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts -t \"실패한 연결\"",
+        "reason": "AC2 — 늦게 실패한 MCP를 질문마다 다시 연결해 2초씩 기다린다"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 933,
+      "summary": "vitest 1 failed | 8 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "old": "if (this.active) await this.apply(() => false)",
+        "new": "if (this.active) await this.apply(() => true)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "reason": "AC2 — 설정이나 켬/끔이 바뀔 때마다 실패한 MCP를 모두 다시 연결한다"
+      }
+    },
+    {
+      "id": "M8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 777,
+      "summary": "vitest 1 failed | 11 skipped (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "M8",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "old": "    if (this.active) await",
+        "new": "    await",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts -t \"연결을 시작한다\"",
+        "reason": "AC1 — 열어 보기만 한 폴더에서 설정이 바뀌면 연결한다"
+      }
+    },
+    {
+      "id": "M9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 835,
+      "summary": "vitest 1 failed | 1 passed | 11 skipped (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "M9",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "old": "=> ({ ...config, disabled: true })",
+        "new": "=> ({ ...config })",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts -t \"연결을 시작한다\"",
+        "reason": "AC1 — 꺼지지 않은 채로 등록해 서버가 모두 연결한다"
+      }
+    },
+    {
+      "id": "M10",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1741,
+      "summary": "vitest 1 failed | 8 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "M10",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "old": "    folder.mcp?.close()\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/folders.test.ts",
+        "reason": "AC1 — 닫은 폴더가 설정 변경에 답하다 다시 열린다"
+      }
+    },
+    {
+      "id": "M11",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 797,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "M11",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "old": "add(legacy, ({ enabled }) => enabled === false)\n    add(servers, ({ disabled }) => disabled === true)",
+        "new": "add(servers, ({ enabled }) => enabled === false)\n    add(legacy, ({ disabled }) => disabled === true)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "reason": "자리 맞바꿈 — 형식마다 다른 끄는 값을 서로 바꿔 읽는다(AC14)"
+      }
+    },
+    {
+      "id": "M12",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 792,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "M12",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "old": "        ...directories.flatMap(documents),\n        ...directories.flatMap((directory) => documents(join(directory, '.opencode')))\n",
+        "new": "        ...directories.flatMap((directory) => documents(join(directory, '.opencode'))),\n        ...directories.flatMap(documents)\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "reason": "자리 맞바꿈 — `.opencode`보다 폴더의 파일이 이긴다(AC14)"
+      }
+    },
+    {
+      "id": "M13",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 784,
+      "summary": "vitest 1 failed | 4 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "M13",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "old": ".findLast(",
+        "new": ".find(",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "reason": "AC15 — 한 문서에서 뒤에 적은 문장이 이기는 것을 놓친다"
+      }
+    },
+    {
+      "id": "M14",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1285,
+      "summary": "vitest 1 failed | 3 passed | 16 skipped (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "M14",
+        "file": "src/agent/adapters/opencode/v2/adapter.ts",
+        "old": "{ ...req, cwd: req.cwd ?? homedir(), instructions: this.instructions() }",
+        "new": "{ ...req, cwd: req.cwd ?? homedir() }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts -t \"대화가 아닌 일\"",
+        "reason": "AC11 — 제목을 만들 때 서버를 하나 더 띄운다"
+      }
+    },
+    {
+      "id": "M15",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1208,
+      "summary": "vitest 1 failed | 16 skipped (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "M15",
+        "file": "src/agent/adapters/opencode/v2/adapter.ts",
+        "old": "this.connect({ ...req, instructions: this.instructions() })",
+        "new": "this.connect({ ...req })",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts -t \"대화가 아닌 일\"",
+        "reason": "AC11 — 입력란을 열 때 서버를 하나 더 띄운다"
+      }
+    },
+    {
+      "id": "M16",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1305,
+      "summary": "vitest 1 failed | 51 skipped (52)",
+      "equivalent": false,
+      "spec": {
+        "id": "M16",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "old": "session?.quiet === false",
+        "new": "session?.quiet === true",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"답변하는 동안만\"",
+        "reason": "뒤집음 — 답변하는 동안 해제하고 쉬는 동안 붙든다(AC5)"
+      }
+    },
+    {
+      "id": "M17",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4084,
+      "summary": "vitest 1 failed | 1 skipped (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M17",
+        "file": "src/agent/app/harnesses/opencode/mcp-reconcile.ts",
+        "old": "      if (!this.closed) void deps.changed()\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"앱에서 MCP를 끄면\"",
+        "reason": "AC20 — 서버가 바꾼 것이 화면에 나타나지 않는다"
+      }
+    },
+    {
+      "id": "M18",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2782,
+      "summary": "vitest 1 failed | 1 skipped (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M18",
+        "file": "src/agent/app/agent-host/bootstrap.ts",
+        "old": "sharedInstructions: (harnessId) => this.extensions?.sharedInstructions(harnessId)",
+        "new": "sharedInstructions: () => undefined",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"같은 지시문\"",
+        "reason": "AC11 — 입력란 · 제목과 대화가 다른 서버를 쓴다"
+      }
+    },
+    {
+      "id": "M19",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2810,
+      "summary": "vitest 1 failed | 1 skipped (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M19",
+        "file": "src/agent/app/harnesses/opencode/module.ts",
+        "old": "instructions: () => options.sharedInstructions?.('opencode'),\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"같은 지시문\"",
+        "reason": "〃"
+      }
+    },
+    {
+      "id": "M20",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3627,
+      "summary": "vitest 1 failed | 1 skipped (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M20",
+        "file": "src/agent/adapters/opencode/v2/index.ts",
+        "old": "mcp: { control: extensionControl, managed: managedMcp }",
+        "new": "mcp: { managed: managedMcp }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"앱에서 MCP를 끄면\"",
+        "reason": "AC20 — 앱에서 켜고 끈 값이 서버에 가지 않는다"
+      }
+    },
+    {
+      "id": "TM-engine.ts:33-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 695,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:33-candidate1",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 33,
+        "old": "      limit: { context: 0, output: 0 },\n      modalities: { input: ['text'], output: ['text'] },",
+        "new": "      modalities: { input: ['text'], output: ['text'] },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:34-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 656,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:34-candidate1",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 34,
+        "old": "      modalities: { input: ['text'], output: ['text'] },\n      ...(model.reasoning === true ? {} : { variants: {} }),",
+        "new": "      ...(model.reasoning === true ? {} : { variants: {} }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:35-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 658,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:35-spread1",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 35,
+        "old": "      ...(model.reasoning === true ? {} : { variants: {} }),\n      ...model",
+        "new": "      ...model",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:36-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 674,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:36-spread1",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 36,
+        "old": "      ...(model.reasoning === true ? {} : { variants: {} }),\n      ...model",
+        "new": "      ...(model.reasoning === true ? {} : { variants: {} })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:35-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 648,
+      "summary": "vitest 1 failed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:35-ternary2",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 35,
+        "old": "      ...(model.reasoning === true ? {} : { variants: {} }),",
+        "new": "      ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:35-ternary3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 660,
+      "summary": "vitest 1 failed | 6 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:35-ternary3",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 35,
+        "old": "      ...(model.reasoning === true ? {} : { variants: {} }),",
+        "new": "      ...({ variants: {} }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:38-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 665,
+      "summary": "vitest 1 failed | 9 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:38-if1",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 38,
+        "old": "    if (known.has(id) || Object.keys(values).length === Object.keys(model).length) return model",
+        "new": "    if (false) return model",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:38-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 699,
+      "summary": "vitest 1 failed | 9 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:38-or2",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 38,
+        "old": "    if (known.has(id) || Object.keys(values).length === Object.keys(model).length) return model",
+        "new": "    if (Object.keys(values).length === Object.keys(model).length) return model",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:38-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 696,
+      "summary": "vitest 1 failed | 9 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:38-or3",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 38,
+        "old": "    if (known.has(id) || Object.keys(values).length === Object.keys(model).length) return model",
+        "new": "    if (known.has(id)) return model",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:62-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 668,
+      "summary": "vitest 1 failed | 12 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:62-ternary1",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 62,
+        "old": "  const at = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined)",
+        "new": "  const at = (value: unknown, key: string): unknown => (value[key])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-engine.ts:62-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 736,
+      "summary": "vitest 1 failed | 12 passed (17)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-engine.ts:62-ternary2",
+        "file": "src/agent/adapters/opencode/v2/engine.ts",
+        "line": 62,
+        "old": "  const at = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined)",
+        "new": "  const at = (value: unknown, key: string): unknown => (undefined)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/engine.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:195-and1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 936,
+      "summary": "vitest 1 failed | 2 passed | 3 skipped (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:195-and1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 195,
+        "old": "      !!cwd && (await (entry.mistaken ??= recognize(server, engine.filled, cwd, known)))",
+        "new": "      (await (entry.mistaken ??= recognize(server, engine.filled, cwd, known)))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"적지 않은 값을 채운\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:195-and2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 880,
+      "summary": "vitest 1 failed | 1 passed | 3 skipped (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:195-and2",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 195,
+        "old": "      !!cwd && (await (entry.mistaken ??= recognize(server, engine.filled, cwd, known)))",
+        "new": "      !!cwd",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"적지 않은 값을 채운\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:360-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 912,
+      "summary": "vitest 1 failed | 2 passed | 3 skipped (7)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:360-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 360,
+        "old": "  if (!filled.length) return false",
+        "new": "  if (false) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"적지 않은 값을 채운\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:136-spread1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 740,
+      "summary": "vitest 1 failed | 7 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:136-spread1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 136,
+        "old": "  const first = { ...options.providers, policies: OPENCODE_POLICIES }",
+        "new": "  const first = { policies: OPENCODE_POLICIES }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:136-candidate2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 700,
+      "summary": "vitest 1 failed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:136-candidate2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 136,
+        "old": "  const first = { ...options.providers, policies: OPENCODE_POLICIES }",
+        "new": "  const first = { ...options.providers }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:137-ternary1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 656,
+      "summary": "vitest 1 failed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:137-ternary1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 137,
+        "old": "  const policy = userConfig\n    ? undefined\n    : appFile(dataDirectory, 'policy', 'json', `${JSON.stringify(first, null, 2)}\\n`)",
+        "new": "  const policy = undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:137-ternary2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 731,
+      "summary": "vitest 1 failed | 1 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:137-ternary2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 137,
+        "old": "  const policy = userConfig\n    ? undefined\n    : appFile(dataDirectory, 'policy', 'json', `${JSON.stringify(first, null, 2)}\\n`)",
+        "new": "  const policy = appFile(dataDirectory, 'policy', 'json', `${JSON.stringify(first, null, 2)}\\n`)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:145-ternary1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 697,
+      "summary": "vitest 1 failed | 7 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:145-ternary1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 145,
+        "old": "    policy ? options.config : { ...options.config, ...options.providers },",
+        "new": "    options.config,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:145-ternary2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 695,
+      "summary": "vitest 1 failed | 7 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:145-ternary2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 145,
+        "old": "    policy ? options.config : { ...options.config, ...options.providers },",
+        "new": "    { ...options.config, ...options.providers },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:145-spread3",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 726,
+      "summary": "vitest 1 failed | 7 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:145-spread3",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 145,
+        "old": "    policy ? options.config : { ...options.config, ...options.providers },",
+        "new": "    policy ? options.config : { ...options.providers },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:145-spread4",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 734,
+      "summary": "vitest 1 failed | 7 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:145-spread4",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 145,
+        "old": "    policy ? options.config : { ...options.config, ...options.providers },",
+        "new": "    policy ? options.config : { ...options.config },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:62-and1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 740,
+      "summary": "vitest 1 failed | 2 passed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:62-and1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 62,
+        "old": "  const from = documents.findIndex(({ path }) => path && openCodePathKey(path) === key)",
+        "new": "  const from = documents.findIndex(({ path }) => openCodePathKey(path) === key)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:62-and2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 753,
+      "summary": "vitest 1 failed | 1 passed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:62-and2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 62,
+        "old": "  const from = documents.findIndex(({ path }) => path && openCodePathKey(path) === key)",
+        "new": "  const from = documents.findIndex(({ path }) => path)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:63-and1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 735,
+      "summary": "vitest 1 failed | 2 passed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:63-and1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 63,
+        "old": "  const to = documents.findIndex(({ path }, index) => index > from && !path)",
+        "new": "  const to = documents.findIndex(({ path }, index) => !path)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:63-and2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 710,
+      "summary": "vitest 1 failed | 1 passed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:63-and2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 63,
+        "old": "  const to = documents.findIndex(({ path }, index) => index > from && !path)",
+        "new": "  const to = documents.findIndex(({ path }, index) => index > from)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:64-ternary1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 738,
+      "summary": "vitest 1 failed | 1 passed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:64-ternary1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 64,
+        "old": "  const project = from < 0 ? [] : documents.slice(from + 1, to < 0 ? undefined : to)",
+        "new": "  const project = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:64-ternary2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 736,
+      "summary": "vitest 1 failed | 3 passed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:64-ternary2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 64,
+        "old": "  const project = from < 0 ? [] : documents.slice(from + 1, to < 0 ? undefined : to)",
+        "new": "  const project = documents.slice(from + 1, to < 0 ? undefined : to)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:64-ternary3",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 738,
+      "summary": "vitest 1 failed | 1 passed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:64-ternary3",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 64,
+        "old": "  const project = from < 0 ? [] : documents.slice(from + 1, to < 0 ? undefined : to)",
+        "new": "  const project = from < 0 ? [] : documents.slice(from + 1, undefined)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:64-ternary4",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 766,
+      "summary": "vitest 1 failed | 3 passed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:64-ternary4",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 64,
+        "old": "  const project = from < 0 ? [] : documents.slice(from + 1, to < 0 ? undefined : to)",
+        "new": "  const project = from < 0 ? [] : documents.slice(from + 1, to)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:71-spread1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 708,
+      "summary": "vitest 1 failed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:71-spread1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 71,
+        "old": "        { ...config, timeout: { ...timeout, ...config.timeout } }",
+        "new": "        { timeout: { ...timeout, ...config.timeout } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:71-candidate2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 726,
+      "summary": "vitest 1 failed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:71-candidate2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 71,
+        "old": "        { ...config, timeout: { ...timeout, ...config.timeout } }",
+        "new": "        { ...config }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:71-spread3",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 731,
+      "summary": "vitest 1 failed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:71-spread3",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 71,
+        "old": "        { ...config, timeout: { ...timeout, ...config.timeout } }",
+        "new": "        { ...config, timeout: { ...config.timeout } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:71-spread4",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 738,
+      "summary": "vitest 1 failed | 7 skipped (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:71-spread4",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 71,
+        "old": "        { ...config, timeout: { ...timeout, ...config.timeout } }",
+        "new": "        { ...config, timeout: { ...timeout } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:157-nullish1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 875,
+      "summary": "vitest 1 failed | 3 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:157-nullish1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 157,
+        "old": "      const names = mentioned.map((id) => references[id] ?? id)",
+        "new": "      const names = mentioned.map((id) => id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:157-nullish2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 844,
+      "summary": "vitest 1 failed | 2 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:157-nullish2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 157,
+        "old": "      const names = mentioned.map((id) => references[id] ?? id)",
+        "new": "      const names = mentioned.map((id) => references[id])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:158-or1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 822,
+      "summary": "vitest 1 failed | 2 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:158-or1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 158,
+        "old": "      return names.includes(name) || this.wanted.get(name)?.required === true",
+        "new": "      return this.wanted.get(name)?.required === true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:158-or2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 850,
+      "summary": "vitest 1 failed | 2 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:158-or2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 158,
+        "old": "      return names.includes(name) || this.wanted.get(name)?.required === true",
+        "new": "      return names.includes(name)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:163-or1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 945,
+      "summary": "vitest 1 failed | 8 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:163-or1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 163,
+        "old": "      const retry: Retry = (name, { slow }) => !slow || needed(name)",
+        "new": "      const retry: Retry = (name, { slow }) => needed(name)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:163-or2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 1946,
+      "summary": "vitest 1 failed | 9 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:163-or2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 163,
+        "old": "      const retry: Retry = (name, { slow }) => !slow || needed(name)",
+        "new": "      const retry: Retry = (name, { slow }) => !slow",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:165-spread1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 833,
+      "summary": "vitest 1 failed | 2 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:165-spread1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 165,
+        "old": "      const attempts = [...this.attempts].filter(([name]) => needed(name))",
+        "new": "      const attempts = [].filter(([name]) => needed(name))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:170-ternary1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 874,
+      "summary": "vitest 1 failed | 4 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:170-ternary1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 170,
+        "old": "        return this.wanted.get(name)?.enabled\n          ? needed(name) && status !== 'connected'\n          : status !== 'disabled'",
+        "new": "        return needed(name) && status !== 'connected'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:170-ternary2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 752,
+      "summary": "vitest 1 failed | 2 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:170-ternary2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 170,
+        "old": "        return this.wanted.get(name)?.enabled\n          ? needed(name) && status !== 'connected'\n          : status !== 'disabled'",
+        "new": "        return status !== 'disabled'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:171-and1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 788,
+      "summary": "vitest 1 failed | 2 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:171-and1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 171,
+        "old": "          ? needed(name) && status !== 'connected'",
+        "new": "          ? status !== 'connected'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:171-and2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 862,
+      "summary": "vitest 1 failed | 2 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:171-and2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 171,
+        "old": "          ? needed(name) && status !== 'connected'",
+        "new": "          ? needed(name)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:245-spread1",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 759,
+      "summary": "vitest 1 failed | 12 passed | 13 skipped (26)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:245-spread1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 245,
+        "old": "    const idle = ![...this.answering].some((answering) => answering())",
+        "new": "    const idle = ![].some((answering) => answering())",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:246-if1",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 879,
+      "summary": "vitest 1 failed | 12 passed | 2 skipped (26)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:246-if1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 246,
+        "old": "    if (idle) await this.managed?.refresh()",
+        "new": "    if (false) await this.managed?.refresh()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:253-if1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 1909,
+      "summary": "vitest 1 failed | 6 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:253-if1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 253,
+        "old": "        if (attempt?.pending) attempt.again = true",
+        "new": "        if (false) attempt.again = true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:253-if2",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 737,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:253-if2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 253,
+        "old": "        if (attempt?.pending) attempt.again = true",
+        "new": "        if (true) attempt.again = true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:268-and1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 724,
+      "summary": "vitest 1 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:268-and1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 268,
+        "old": "      const same = common && isDeepStrictEqual(off(common), off(config))",
+        "new": "      const same = isDeepStrictEqual(off(common), off(config))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:268-and2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 759,
+      "summary": "vitest 1 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:268-and2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 268,
+        "old": "      const same = common && isDeepStrictEqual(off(common), off(config))",
+        "new": "      const same = common",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:269-ternary1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 746,
+      "summary": "vitest 1 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:269-ternary1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 269,
+        "old": "      const choice = same ? choices[`mcp:${name}`] : undefined",
+        "new": "      const choice = choices[`mcp:${name}`]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:269-ternary2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 764,
+      "summary": "vitest 1 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:269-ternary2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 269,
+        "old": "      const choice = same ? choices[`mcp:${name}`] : undefined",
+        "new": "      const choice = undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:272-nullish1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 746,
+      "summary": "vitest 1 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:272-nullish1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 272,
+        "old": "        enabled: choice ?? !config.disabled,",
+        "new": "        enabled: !config.disabled,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:272-nullish2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 723,
+      "summary": "vitest 1 failed | 4 passed (11)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:272-nullish2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 272,
+        "old": "        enabled: choice ?? !config.disabled,",
+        "new": "        enabled: choice,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:292-if1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 891,
+      "summary": "vitest 1 failed | 5 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:292-if1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 292,
+        "old": "      if (!want) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:293-if1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 895,
+      "summary": "vitest 1 failed | 5 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:293-if1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 293,
+        "old": "        if (status) await mcp.remove(server, options)",
+        "new": "        if (false) await mcp.remove(server, options)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:300-if1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 768,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:300-if1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 300,
+        "old": "      if (!status || !isDeepStrictEqual(this.registered.get(name), config)) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:300-or2",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 912,
+      "summary": "vitest 1 failed | 7 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:300-or2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 300,
+        "old": "      if (!status || !isDeepStrictEqual(this.registered.get(name), config)) {",
+        "new": "      if (!isDeepStrictEqual(this.registered.get(name), config)) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:300-or3",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 886,
+      "summary": "vitest 1 failed | 5 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:300-or3",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 300,
+        "old": "      if (!status || !isDeepStrictEqual(this.registered.get(name), config)) {",
+        "new": "      if (!status) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:301-spread1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 772,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:301-spread1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 301,
+        "old": "        await mcp.add({ ...server, config }, options)",
+        "new": "        await mcp.add({ config }, options)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:301-candidate2",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 768,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:301-candidate2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 301,
+        "old": "        await mcp.add({ ...server, config }, options)",
+        "new": "        await mcp.add({ ...server }, options)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:306-if1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 765,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:306-if1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 306,
+        "old": "      if (want.enabled) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:306-if2",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 752,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:306-if2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 306,
+        "old": "      if (want.enabled) {",
+        "new": "      if (true) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:308-if1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 776,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:308-if1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 308,
+        "old": "        if (status !== 'connected' && (!failed || retry(name, failed))) this.connect(name)",
+        "new": "        if (false) this.connect(name)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:308-and2",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 797,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:308-and2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 308,
+        "old": "        if (status !== 'connected' && (!failed || retry(name, failed))) this.connect(name)",
+        "new": "        if ((!failed || retry(name, failed))) this.connect(name)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:308-and3",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 939,
+      "summary": "vitest 1 failed | 8 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:308-and3",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 308,
+        "old": "        if (status !== 'connected' && (!failed || retry(name, failed))) this.connect(name)",
+        "new": "        if (status !== 'connected') this.connect(name)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:308-or4",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 758,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:308-or4",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 308,
+        "old": "        if (status !== 'connected' && (!failed || retry(name, failed))) this.connect(name)",
+        "new": "        if (status !== 'connected' && (retry(name, failed))) this.connect(name)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:308-or5",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 811,
+      "summary": "vitest 1 failed | 2 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:308-or5",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 308,
+        "old": "        if (status !== 'connected' && (!failed || retry(name, failed))) this.connect(name)",
+        "new": "        if (status !== 'connected' && (!failed)) this.connect(name)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:309-if1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 882,
+      "summary": "vitest 1 failed | 4 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:309-if1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 309,
+        "old": "      } else if (status !== 'disabled' && idle) {",
+        "new": "      } else if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:309-and2",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 753,
+      "summary": "vitest 1 failed | 1 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:309-and2",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 309,
+        "old": "      } else if (status !== 'disabled' && idle) {",
+        "new": "      } else if (idle) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:309-and3",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 906,
+      "summary": "vitest 1 failed | 4 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:309-and3",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 309,
+        "old": "      } else if (status !== 'disabled' && idle) {",
+        "new": "      } else if (status !== 'disabled') {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-mcp.ts:333-if1",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1921,
+      "summary": "vitest 1 failed | 6 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-mcp.ts:333-if1",
+        "file": "src/agent/adapters/opencode/v2/mcp.ts",
+        "line": 333,
+        "old": "        if (attempt.again) void this.reconcile()",
+        "new": "        if (false) void this.reconcile()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:59-ternary1",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 666,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:59-ternary1",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 59,
+        "old": "      const kept = current && isDeepStrictEqual(current.source, value.source) ? current : value",
+        "new": "      const kept = current",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:59-ternary2",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 684,
+      "summary": "vitest 1 failed | 10 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:59-ternary2",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 59,
+        "old": "      const kept = current && isDeepStrictEqual(current.source, value.source) ? current : value",
+        "new": "      const kept = value",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:59-and3",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 651,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:59-and3",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 59,
+        "old": "      const kept = current && isDeepStrictEqual(current.source, value.source) ? current : value",
+        "new": "      const kept = isDeepStrictEqual(current.source, value.source) ? current : value",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:59-and4",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 662,
+      "summary": "vitest 1 failed | 10 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:59-and4",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 59,
+        "old": "      const kept = current && isDeepStrictEqual(current.source, value.source) ? current : value",
+        "new": "      const kept = current ? current : value",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:60-spread1",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 639,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:60-spread1",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 60,
+        "old": "      next.set(alias, { ...kept, identity })",
+        "new": "      next.set(alias, { identity })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:60-candidate2",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 683,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:60-candidate2",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 60,
+        "old": "      next.set(alias, { ...kept, identity })",
+        "new": "      next.set(alias, { ...kept })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:99-if1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 668,
+      "summary": "vitest 1 failed | 11 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:99-if1",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 99,
+        "old": "    if (!current) return new Map()",
+        "new": "    if (false) return new Map()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:100-nullish1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 683,
+      "summary": "vitest 1 failed | 7 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:100-nullish1",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 100,
+        "old": "    const defined = current.definitions ?? current.users",
+        "new": "    const defined = current.users",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:100-nullish2",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 674,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:100-nullish2",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 100,
+        "old": "    const defined = current.definitions ?? current.users",
+        "new": "    const defined = current.definitions",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:101-spread1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 680,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:101-spread1",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 101,
+        "old": "    const plugins = [...current.plugins.values()]",
+        "new": "    const plugins = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:104-ternary1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 712,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:104-ternary1",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 104,
+        "old": "      kind === 'user'\n        ? Object.hasOwn(defined, sourceId) && (choice ?? Object.hasOwn(current.users, sourceId))\n        : choice !== false &&\n          plugins.find(({ identity }) => identity.sourceId === sourceId)?.authorized() === true",
+        "new": "      Object.hasOwn(defined, sourceId) && (choice ?? Object.hasOwn(current.users, sourceId))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:104-ternary2",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 656,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:104-ternary2",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 104,
+        "old": "      kind === 'user'\n        ? Object.hasOwn(defined, sourceId) && (choice ?? Object.hasOwn(current.users, sourceId))\n        : choice !== false &&\n          plugins.find(({ identity }) => identity.sourceId === sourceId)?.authorized() === true",
+        "new": "      choice !== false &&\n          plugins.find(({ identity }) => identity.sourceId === sourceId)?.authorized() === true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:105-and1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 684,
+      "summary": "vitest 1 failed | 8 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:105-and1",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 105,
+        "old": "        ? Object.hasOwn(defined, sourceId) && (choice ?? Object.hasOwn(current.users, sourceId))",
+        "new": "        ? (choice ?? Object.hasOwn(current.users, sourceId))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:105-and2",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 726,
+      "summary": "vitest 1 failed | 5 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:105-and2",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 105,
+        "old": "        ? Object.hasOwn(defined, sourceId) && (choice ?? Object.hasOwn(current.users, sourceId))",
+        "new": "        ? Object.hasOwn(defined, sourceId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:105-nullish3",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 666,
+      "summary": "vitest 1 failed | 5 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:105-nullish3",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 105,
+        "old": "        ? Object.hasOwn(defined, sourceId) && (choice ?? Object.hasOwn(current.users, sourceId))",
+        "new": "        ? Object.hasOwn(defined, sourceId) && (Object.hasOwn(current.users, sourceId))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:105-nullish4",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 668,
+      "summary": "vitest 1 failed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:105-nullish4",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 105,
+        "old": "        ? Object.hasOwn(defined, sourceId) && (choice ?? Object.hasOwn(current.users, sourceId))",
+        "new": "        ? Object.hasOwn(defined, sourceId) && (choice)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:106-and1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 698,
+      "summary": "vitest 1 failed | 5 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:106-and1",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 106,
+        "old": "        : choice !== false &&\n          plugins.find(({ identity }) => identity.sourceId === sourceId)?.authorized() === true",
+        "new": "        : plugins.find(({ identity }) => identity.sourceId === sourceId)?.authorized() === true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-managed-mcp.ts:107-and1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 708,
+      "summary": "vitest 1 failed | 8 passed (12)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-managed-mcp.ts:107-and1",
+        "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+        "line": 107,
+        "old": "        : choice !== false &&\n          plugins.find(({ identity }) => identity.sourceId === sourceId)?.authorized() === true",
+        "new": "        : choice !== false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:73-if1",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 767,
+      "summary": "vitest 1 failed | 2 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:73-if1",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 73,
+        "old": "        if (!isRecord(entry)) continue",
+        "new": "        if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:76-if1",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 797,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:76-if1",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 76,
+        "old": "        if (broken && result.mcp.has(id)) continue",
+        "new": "        if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:76-and2",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 774,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:76-and2",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 76,
+        "old": "        if (broken && result.mcp.has(id)) continue",
+        "new": "        if (result.mcp.has(id)) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:76-and3",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 851,
+      "summary": "vitest 1 failed | 6 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:76-and3",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 76,
+        "old": "        if (broken && result.mcp.has(id)) continue",
+        "new": "        if (broken) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:124-ternary1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 744,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:124-ternary1",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 124,
+        "old": "  const project = isOn(env.OPENCODE_DISABLE_PROJECT_CONFIG)\n    ? []\n    : [\n        ...directories.flatMap(documents),\n        ...directories.flatMap((directory) => documents(join(directory, '.opencode')))\n      ]",
+        "new": "  const project = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:124-ternary2",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 743,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:124-ternary2",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 124,
+        "old": "  const project = isOn(env.OPENCODE_DISABLE_PROJECT_CONFIG)\n    ? []\n    : [\n        ...directories.flatMap(documents),\n        ...directories.flatMap((directory) => documents(join(directory, '.opencode')))\n      ]",
+        "new": "  const project = [\n        ...directories.flatMap(documents),\n        ...directories.flatMap((directory) => documents(join(directory, '.opencode')))\n      ]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:127-spread1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 750,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:127-spread1",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 127,
+        "old": "        ...directories.flatMap(documents),\n        ...directories.flatMap((directory) => documents(join(directory, '.opencode')))",
+        "new": "        ...directories.flatMap((directory) => documents(join(directory, '.opencode')))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:128-spread1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 772,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:128-spread1",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 128,
+        "old": "        ...directories.flatMap(documents),\n        ...directories.flatMap((directory) => documents(join(directory, '.opencode')))",
+        "new": "        ...directories.flatMap(documents)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:132-spread1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 758,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:132-spread1",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 132,
+        "old": "      ...openCodeGlobalConfigFiles(env),\n      ...(env.OPENCODE_CONFIG ? [resolve(cwd, env.OPENCODE_CONFIG)] : []),",
+        "new": "      ...(env.OPENCODE_CONFIG ? [resolve(cwd, env.OPENCODE_CONFIG)] : []),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:133-spread1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 714,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:133-spread1",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 133,
+        "old": "      ...(env.OPENCODE_CONFIG ? [resolve(cwd, env.OPENCODE_CONFIG)] : []),\n      ...project,",
+        "new": "      ...project,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:134-spread1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 781,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:134-spread1",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 134,
+        "old": "      ...project,\n      ...documents(system)",
+        "new": "      ...documents(system)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:135-spread1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 765,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:135-spread1",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 135,
+        "old": "      ...project,\n      ...documents(system)",
+        "new": "      ...project",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:133-ternary2",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 776,
+      "summary": "vitest 1 failed | 1 passed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:133-ternary2",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 133,
+        "old": "      ...(env.OPENCODE_CONFIG ? [resolve(cwd, env.OPENCODE_CONFIG)] : []),",
+        "new": "      ...([resolve(cwd, env.OPENCODE_CONFIG)]),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-configured-resources.ts:133-ternary3",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 714,
+      "summary": "vitest 1 failed | 13 skipped (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-configured-resources.ts:133-ternary3",
+        "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+        "line": 133,
+        "old": "      ...(env.OPENCODE_CONFIG ? [resolve(cwd, env.OPENCODE_CONFIG)] : []),",
+        "new": "      ...([]),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts -t \"대화가 없는\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:80-if1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 759,
+      "summary": "vitest 1 failed | 2 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:80-if1",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 80,
+        "old": "    if (entry.type !== 'document') continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:81-nullish1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 786,
+      "summary": "vitest 1 failed | 5 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:81-nullish1",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 81,
+        "old": "    const statement = (entry.info.policies ?? []).findLast(",
+        "new": "    const statement = ([]).findLast(",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:81-nullish2",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 827,
+      "summary": "vitest 1 failed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:81-nullish2",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 81,
+        "old": "    const statement = (entry.info.policies ?? []).findLast(",
+        "new": "    const statement = (entry.info.policies).findLast(",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:82-and1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 769,
+      "summary": "vitest 1 failed | 1 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:82-and1",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 82,
+        "old": "      ({ action, resource }) => action === 'provider.use' && matches(resource, provider)",
+        "new": "      ({ action, resource }) => matches(resource, provider)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:82-and2",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 789,
+      "summary": "vitest 1 failed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:82-and2",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 82,
+        "old": "      ({ action, resource }) => action === 'provider.use' && matches(resource, provider)",
+        "new": "      ({ action, resource }) => action === 'provider.use'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:84-if1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 774,
+      "summary": "vitest 1 failed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:84-if1",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 84,
+        "old": "    if (!statement) continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:85-if1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 771,
+      "summary": "vitest 1 failed | 3 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:85-if1",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 85,
+        "old": "    if (statement.effect === 'allow') return undefined",
+        "new": "    if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:89-if1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 742,
+      "summary": "vitest 1 failed | 8 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:89-if1",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 89,
+        "old": "    if (!path || (source.content && openCodePathKey(path) === openCodePathKey(source.path)))",
+        "new": "    if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:89-or2",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 767,
+      "summary": "vitest 1 failed | 8 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:89-or2",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 89,
+        "old": "    if (!path || (source.content && openCodePathKey(path) === openCodePathKey(source.path)))",
+        "new": "    if ((source.content && openCodePathKey(path) === openCodePathKey(source.path)))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:89-or3",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 740,
+      "summary": "vitest 1 failed | 9 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:89-or3",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 89,
+        "old": "    if (!path || (source.content && openCodePathKey(path) === openCodePathKey(source.path)))",
+        "new": "    if (!path)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:89-and4",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 752,
+      "summary": "vitest 1 failed | 10 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:89-and4",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 89,
+        "old": "    if (!path || (source.content && openCodePathKey(path) === openCodePathKey(source.path)))",
+        "new": "    if (!path || (openCodePathKey(path) === openCodePathKey(source.path)))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:89-and5",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 729,
+      "summary": "vitest 1 failed | 5 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:89-and5",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 89,
+        "old": "    if (!path || (source.content && openCodePathKey(path) === openCodePathKey(source.path)))",
+        "new": "    if (!path || (source.content))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:99-if1",
+      "origin": "term",
+      "site": "C20",
+      "result": "red",
+      "code": 1,
+      "ms": 764,
+      "summary": "vitest 1 failed | 10 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:99-if1",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 99,
+        "old": "    if (listed('enabled_providers') === false) key = 'enabled_providers'",
+        "new": "    if (false) key = 'enabled_providers'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:99-if2",
+      "origin": "term",
+      "site": "C20",
+      "result": "red",
+      "code": 1,
+      "ms": 758,
+      "summary": "vitest 1 failed | 5 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:99-if2",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 99,
+        "old": "    if (listed('enabled_providers') === false) key = 'enabled_providers'",
+        "new": "    if (true) key = 'enabled_providers'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-choice.ts:100-if1",
+      "origin": "term",
+      "site": "C20",
+      "result": "red",
+      "code": 1,
+      "ms": 751,
+      "summary": "vitest 1 failed | 11 passed | 22 skipped (37)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-choice.ts:100-if1",
+        "file": "src/agent/adapters/opencode/v2/choice.ts",
+        "line": 100,
+        "old": "    else if (listed('disabled_providers')) key = 'disabled_providers'",
+        "new": "    else if (false) key = 'disabled_providers'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/choice.test.ts -t \"제공자를 막은\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-catalog.ts:37-and1",
+      "origin": "term",
+      "site": "C21",
+      "result": "red",
+      "code": 1,
+      "ms": 748,
+      "summary": "vitest 1 failed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-catalog.ts:37-and1",
+        "file": "src/agent/adapters/opencode/v2/catalog.ts",
+        "line": 37,
+        "old": "      .filter(({ mode, hidden }) => mode !== 'subagent' && !hidden)",
+        "new": "      .filter(({ mode, hidden }) => !hidden)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-catalog.ts:37-and2",
+      "origin": "term",
+      "site": "C21",
+      "result": "red",
+      "code": 1,
+      "ms": 779,
+      "summary": "vitest 1 failed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-catalog.ts:37-and2",
+        "file": "src/agent/adapters/opencode/v2/catalog.ts",
+        "line": 37,
+        "old": "      .filter(({ mode, hidden }) => mode !== 'subagent' && !hidden)",
+        "new": "      .filter(({ mode, hidden }) => mode !== 'subagent')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-catalog.ts:40-candidate1",
+      "origin": "term",
+      "site": "C21",
+      "result": "red",
+      "code": 1,
+      "ms": 745,
+      "summary": "vitest 1 failed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-catalog.ts:40-candidate1",
+        "file": "src/agent/adapters/opencode/v2/catalog.ts",
+        "line": 40,
+        "old": "        name: id,\n        description,",
+        "new": "        description,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-catalog.ts:41-candidate1",
+      "origin": "term",
+      "site": "C21",
+      "result": "red",
+      "code": 1,
+      "ms": 753,
+      "summary": "vitest 1 failed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-catalog.ts:41-candidate1",
+        "file": "src/agent/adapters/opencode/v2/catalog.ts",
+        "line": 41,
+        "old": "        description,\n        ...(model ? { model: `${model.providerID}/${model.id}` } : {}),",
+        "new": "        ...(model ? { model: `${model.providerID}/${model.id}` } : {}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/catalog.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:389-ternary1",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 1362,
+      "summary": "vitest 1 failed | 1 passed | 47 skipped (52)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:389-ternary1",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 389,
+        "old": "    const live = (): OpenCodeConnection | undefined => (closing ? undefined : connection)",
+        "new": "    const live = (): OpenCodeConnection | undefined => (undefined)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:389-ternary2",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 1279,
+      "summary": "vitest 1 failed | 47 skipped (52)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:389-ternary2",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 389,
+        "old": "    const live = (): OpenCodeConnection | undefined => (closing ? undefined : connection)",
+        "new": "    const live = (): OpenCodeConnection | undefined => (connection)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:391-if1",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 1344,
+      "summary": "vitest 1 failed | 47 skipped (52)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:391-if1",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 391,
+        "old": "    if (!opened) return disconnected",
+        "new": "    if (false) return disconnected",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:398-nullish1",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 1415,
+      "summary": "vitest 1 failed | 1 passed | 47 skipped (52)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:398-nullish1",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 398,
+        "old": "        return (await task) ?? previous",
+        "new": "        return previous",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:398-nullish2",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 1356,
+      "summary": "vitest 1 failed | 1 passed | 47 skipped (52)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:398-nullish2",
+        "file": "src/agent/adapters/opencode/v2/channel.ts",
+        "line": 398,
+        "old": "        return (await task) ?? previous",
+        "new": "        return (await task)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}
