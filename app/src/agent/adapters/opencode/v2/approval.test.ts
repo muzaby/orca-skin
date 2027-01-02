@@ -65,6 +65,8 @@ beforeEach(() => {
   })
 })
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
+/** 답을 넘기는 요청마다 끊을 신호를 함께 넘긴다. */
+const cuttable = { signal: expect.any(AbortSignal) }
 /** 답을 미뤄 카드를 띄워 둔다. */
 const hold = (): PromiseWithResolvers<ApprovalResolution> => {
   const held = Promise.withResolvers<ApprovalResolution>()
@@ -91,12 +93,10 @@ describe('권한', () => {
         { sessionID: 's1', callID: 'c1' },
         expect.any(AbortSignal)
       )
-      expect(reply).toHaveBeenCalledExactlyOnceWith({
-        sessionID: 's1',
-        requestID: 'p1',
-        decision,
-        message: undefined
-      })
+      expect(reply).toHaveBeenCalledExactlyOnceWith(
+        { sessionID: 's1', requestID: 'p1', decision, message: undefined },
+        cuttable
+      )
     }
   )
 
@@ -105,7 +105,7 @@ describe('권한', () => {
     approvals.permission(permission())
     await settle()
     expect(ask).not.toHaveBeenCalled()
-    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ decision: 'once' }))
+    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ decision: 'once' }), cuttable)
   })
 
   it('뺀 MCP의 도구는 자동 수락이어도 이유를 붙여 거절한다', async () => {
@@ -114,7 +114,8 @@ describe('권한', () => {
     await settle()
     expect(ask).not.toHaveBeenCalled()
     expect(reply).toHaveBeenCalledWith(
-      expect.objectContaining({ decision: 'reject', message: expect.stringContaining('MCP') })
+      expect.objectContaining({ decision: 'reject', message: expect.stringContaining('MCP') }),
+      cuttable
     )
   })
 
@@ -145,6 +146,43 @@ describe('권한', () => {
     expect(failed).not.toHaveBeenCalled()
   })
 
+  it('앞 답변이 끝나 닫은 요청도 서버가 아직 기다리면 다시 묻는다', async () => {
+    const first = hold()
+    approvals.permission(permission())
+    approvals.sync('s1', [], [])
+    hold()
+    approvals.sync('s1', [permission()], [])
+    expect(ask).toHaveBeenCalledTimes(2)
+    // 앞 카드의 답이 늦게 와도 새 카드는 떠 있다
+    first.resolve(deny)
+    await settle()
+    const [, , signal] = ask.mock.calls[1]
+    expect(signal.aborted).toBe(false)
+    approvals.settled('p1')
+    expect(signal.aborted).toBe(true)
+    expect(reply).not.toHaveBeenCalled()
+  })
+
+  it('이미 답한 요청은 그 답변이 끝난 뒤 늦게 읽은 목록에 있어도 다시 묻지 않는다', async () => {
+    ask.mockResolvedValue(allow)
+    approvals.permission(permission())
+    await settle()
+    approvals.sync('s1', [], [])
+    approvals.sync('s1', [permission()], [])
+    await settle()
+    expect(ask).toHaveBeenCalledOnce()
+    expect(reply).toHaveBeenCalledOnce()
+  })
+
+  it('서버가 끝냈다고 알린 요청은 늦게 읽은 목록에 있어도 다시 묻지 않는다', async () => {
+    hold()
+    approvals.permission(permission())
+    approvals.settled('p1')
+    approvals.sync('s1', [permission()], [])
+    await settle()
+    expect(ask).toHaveBeenCalledOnce()
+  })
+
   it('멈춘 뒤에 온 요청은 자동 수락이어도 답하지 않는다', async () => {
     autoApprove = true
     stop.abort()
@@ -152,6 +190,20 @@ describe('권한', () => {
     await settle()
     expect(ask).not.toHaveBeenCalled()
     expect(reply).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['서버가 그 요청을 끝냈다고 알리면', () => approvals.settled('p1')],
+    ['멈추면', () => stop.abort()]
+  ])('넘긴 답의 응답이 오지 않아도 %s 더 기다리지 않는다', async (_name, act) => {
+    ask.mockResolvedValue(allow)
+    reply.mockReturnValue(new Promise(() => undefined))
+    approvals.permission(permission())
+    await settle()
+    const { signal } = reply.mock.calls[0][1] as { signal: AbortSignal }
+    expect(signal.aborted).toBe(false)
+    act()
+    expect(signal.aborted).toBe(true)
   })
 
   it.each([
@@ -200,11 +252,10 @@ describe('질문', () => {
       { sessionID: 's1', callID: 'c2' },
       expect.any(AbortSignal)
     )
-    expect(answer).toHaveBeenCalledExactlyOnceWith({
-      sessionID: 's1',
-      formID: 'f1',
-      answer: { color: '빨강', sizes: ['작게'] }
-    })
+    expect(answer).toHaveBeenCalledExactlyOnceWith(
+      { sessionID: 's1', formID: 'f1', answer: { color: '빨강', sizes: ['작게'] } },
+      cuttable
+    )
   })
 
   it('답하지 않으면 이유 없이 닫아 답변을 멈춘다', async () => {
@@ -212,7 +263,7 @@ describe('질문', () => {
     approvals.form(question({ metadata: { kind: 'question' } }))
     await settle()
     expect(ask.mock.calls[0][1].callID).toBeUndefined()
-    expect(cancel).toHaveBeenCalledExactlyOnceWith({ sessionID: 's1', formID: 'f1' })
+    expect(cancel).toHaveBeenCalledExactlyOnceWith({ sessionID: 's1', formID: 'f1' }, cuttable)
     expect(answer).not.toHaveBeenCalled()
   })
 
@@ -220,11 +271,10 @@ describe('질문', () => {
     approvals.form(question({ metadata: undefined }))
     await settle()
     expect(ask).not.toHaveBeenCalled()
-    expect(cancel).toHaveBeenCalledExactlyOnceWith({
-      sessionID: 's1',
-      formID: 'f1',
-      message: expect.any(String)
-    })
+    expect(cancel).toHaveBeenCalledExactlyOnceWith(
+      { sessionID: 's1', formID: 'f1', message: expect.any(String) },
+      cuttable
+    )
   })
 
   it.each(['FormNotFoundError', 'FormAlreadySettledError'])(

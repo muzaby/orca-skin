@@ -555,6 +555,7 @@ const OPENCODE_V2 = [
   'event-hub',
   'events',
   'folders',
+  'instructions',
   'mcp-exclusion',
   'policy',
   'server',
@@ -1145,8 +1146,13 @@ export const ALLOWED = {
           '실제 OpenCode 2.x CLI 통합 — 답변마다 앱의 지시문이 있음·비정상 종료한 대화 잇기 실측(0378 AT-01)'
       },
       {
+        file: 'scripts/e2e/opencode-v2-waiting.cli.integration.test.ts',
+        reason:
+          '실제 OpenCode 2.x CLI 통합 — 답이 없거나 늦은 요청 뒤의 질문·멈추기·닫기 실측(0378 AT-02)'
+      },
+      {
         file: 'scripts/e2e/opencode-v2-channel.testfixture.ts',
-        reason: '위 다섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
+        reason: '위 여섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
       },
       {
         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',

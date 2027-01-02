@@ -11,10 +11,11 @@ import {
 import type { HarnessEvent } from '../../common/harness-event'
 import { OpenCodeApprovals, type OpenCodeForm, type OpenCodePermission } from './approval'
 import { OpenCodeBackground, type OpenCodeJob } from './background'
-import type { OpenCodeClient, OpenCodeEvent } from './client'
+import { untilAborted, type OpenCodeClient, type OpenCodeEvent } from './client'
 import { classifyOpenCodeError, OpenCodeChannelError, openCodeErrorTag } from './errors'
 import type { OpenCodeEventHub, OpenCodeHubItem } from './event-hub'
 import { OpenCodeAnswer, type OpenCodeEventOf, type OpenCodeToolCall } from './events'
+import { OpenCodeInstructions } from './instructions'
 import type { OpenCodePolicyGuard } from './policy'
 import { openCodePathKey } from './server-profile'
 import type { OpenCodeMessage } from './text-feed'
@@ -71,6 +72,8 @@ export interface OpenCodeSessionDeps {
   events: Pick<OpenCodeEventHub, 'subscribe'>
   directory: string
   sessionID: string
+  /** 쓰던 대화다. 처음 쓰기 전에 앞서 남은 것을 치운다. */
+  existing: boolean
   generation: string
   /** 서버를 띄운 때. 그보다 먼저 시작한 작업은 앞 서버가 비정상 종료하며 남긴 기록이라 멈출 수도 지울 수도 없다. */
   started: number
@@ -100,11 +103,12 @@ export interface OpenCodeSessionDeps {
   failed(): void
 }
 
-const INSTRUCTIONS = 'orcinus-orca'
 const PAGE = 200
 const SETTLE_MS = 5_000
 /** 대화가 쉬는지 다시 물을 때까지 처음 기다리는 시간 */
 const TIDY_MS = 50
+/** 지시문을 다시 뺄 때까지 처음 기다리는 시간. 답이 오기 전에 끊으면 그 이름을 다시 쓸 수 없다. */
+const RETRY_MS = 1_000
 
 const STOP_REASONS: Record<string, AcpStopReason> = {
   length: 'max_tokens',
@@ -127,6 +131,8 @@ export class OpenCodeSession {
   /** 더는 앱에 알리지 않는다. */
   private readonly ending = new AbortController()
   private readonly handed = new Set<Handed>()
+  /** 서버가 받았는지 아직 모르는 입력. 끊어도 서버에는 들어갈 수 있어, 닫을 때도 답을 기다렸다가 치운다. */
+  private readonly sending = new Map<Handed, AbortController>()
   /** 빼기가 끝나 앞 입력 차례를 기다리는 입력 */
   private readonly ready = new Set<Handed>()
   private resending?: Promise<void>
@@ -145,24 +151,27 @@ export class OpenCodeSession {
   private stopping?: Promise<void>
   /** 답변을 앱이 멈춘 이유. 사용자가 멈춘 것이 아니다. */
   private halted?: Error
-  private checking?: Promise<void>
+  private halting?: Promise<void>
   private approving = new AbortController()
   private readonly preparing = new Set<AbortController>()
   /** 넘기는 중인 묶음의 수. 준비를 시작할 때부터 서버가 모두 받을 때까지다. */
   private handovers = 0
   /** 대화가 쉬는지 물은 횟수. 물은 뒤에 다시 물었으면 앞의 답은 쓰지 않는다. */
   private asked = 0
-  private placed = false
-  /** `policy.restore()`가 성공한 횟수. `recheck`가 묻는 사이에 되돌렸으면 멈추지 않는다. */
-  private restored = 0
-  private clearing?: Promise<unknown>
+  /** 다시 읽는 요청의 답을 기다린다. 끊으면 그 답을 버리고 다시 묻는다. */
+  private patience = new AbortController()
+  /** 앞서 남은 것을 아직 다 치우지 않았다. */
+  private dirty: boolean
+  private readonly instructions: OpenCodeInstructions
   private readonly approvals: OpenCodeApprovals
   private readonly background: OpenCodeBackground
   private readonly unsubscribe: () => void
 
   constructor(private readonly deps: OpenCodeSessionDeps) {
     const { client, events, directory, sessionID, generation, signal } = deps
+    this.dirty = deps.existing
     this.root = this.track(sessionID, Date.now())
+    this.instructions = new OpenCodeInstructions({ client, sessionID, signal })
     this.background = new OpenCodeBackground({
       sessionId: sessionID,
       generation,
@@ -198,11 +207,24 @@ export class OpenCodeSession {
     )
   }
 
-  /** 쓰던 대화를 연다. 앞서 비정상 종료하며 남긴 입력은 버린다. 두면 다음 질문보다 먼저 답한다. */
-  resume(): Promise<void> {
-    // 그때의 지시문도 남아 있을 수 있다
-    this.placed = true
-    return this.settle(true).catch((error) => this.reject(error))
+  /**
+   * 쓰던 대화면 앞서 비정상 종료하며 남긴 것을 처음 한 번 치운다. 두면 다음 질문보다 먼저 답한다.
+   * `signal`이 끊겨 다 치우지 못했으면 다음에 마저 치운다.
+   */
+  async resume(caller: AbortSignal): Promise<void> {
+    if (!this.dirty) return
+    const signal = AbortSignal.any([caller, this.deps.signal, this.ending.signal])
+    await untilAborted(this.instructions.find(signal), signal)
+    // 답을 기다리는 데에는 상한이 없다. 답은 오는데 5초가 지나도록 남아 있으면 멈추지 못한 것이다
+    let end = Infinity
+    await untilQuiet(async () => {
+      const asked = Date.now()
+      const left = await untilAborted(this.sweep(true, signal), signal)
+      if (left && asked >= end) this.reject(new OpenCodeChannelError(UNSTOPPED))
+      end = Math.min(end, Date.now() + SETTLE_MS)
+      return left
+    })
+    this.dirty = false
   }
 
   /**
@@ -216,6 +238,7 @@ export class OpenCodeSession {
     instructions: string,
     options: { signal: AbortSignal; handing(): boolean }
   ): Promise<{ delivered: Promise<string[]> }> {
+    this.hurry()
     this.handovers += 1
     try {
       return await this.handOver(inputs, instructions, options)
@@ -231,8 +254,6 @@ export class OpenCodeSession {
     { signal, handing }: { signal: AbortSignal; handing(): boolean }
   ): Promise<{ delivered: Promise<string[]> }> {
     try {
-      await this.stopping
-      await this.checking
       await this.prepare(instructions, signal)
       // 멈춤이 늦게 도착해도 넘기기 전에 한 번 더 본다.
       if (!handing()) throw stopped()
@@ -254,7 +275,7 @@ export class OpenCodeSession {
         this.giveBack(handed)
         break
       }
-      handed.sent = this.transmit(input)
+      handed.sent = this.transmit(handed)
       try {
         await handed.sent
       } catch (error) {
@@ -272,6 +293,7 @@ export class OpenCodeSession {
   /** 답변을 멈춘다. 하위 작업은 계속 돈다. */
   stop(): Promise<void> {
     for (const prep of this.preparing) prep.abort(stopped())
+    this.hurry()
     if (!this.root.running && !this.handed.size) return Promise.resolve()
     this.approving.abort()
     this.stopping ??= this.settle(false)
@@ -313,12 +335,16 @@ export class OpenCodeSession {
     })
   }
 
-  /** 하위 작업까지 멈추고 서버에 남은 것이 없는지 확인한 뒤 끝낸다. */
+  /**
+   * 하위 작업까지 멈추고 서버에 남은 것이 없는지 확인한 뒤 지시문을 빼고 끝낸다. 모두 5초 안에 한다.
+   * 확인하지 못하면 지시문을 둔다. 이어지는 답변이 있으면 거기에 쓰이고, 다음에 이 대화를 열면 치운다.
+   */
   async end(): Promise<void> {
     this.close(stopped())
+    const end = Date.now() + SETTLE_MS
     try {
-      await this.settle(true)
-      await Promise.all([this.clearing, this.clear()])
+      await this.settle(true, end)
+      await settleStep((signal) => this.cleanup(signal), end, this.deps.signal)
     } finally {
       this.unsubscribe()
     }
@@ -410,6 +436,7 @@ export class OpenCodeSession {
       if (item.type === 'resync') return this.wait(this.recover())
       try {
         this.handle(item.event)
+        this.guard()
       } catch (error) {
         this.fail(error)
       }
@@ -439,7 +466,8 @@ export class OpenCodeSession {
   }
 
   private handle(event: OpenCodeEvent): void {
-    if (event.type === 'config.updated') return this.recheck()
+    if (event.type === 'config.updated')
+      return void this.deps.policy.check().then(() => this.guard())
     const id = sessionOf(event)
     const track = id === this.root.sessionID ? this.root : this.children.get(id!)
     // 다른 대화의 것이다
@@ -704,9 +732,21 @@ export class OpenCodeSession {
    * 답변과 넘긴 입력이, `everything`이면 하위 작업과 서버의 대기 목록까지 모두 없어질 때까지 멈춘다.
    * 한 번으로는 부족하다. 넘기는 중인 입력은 아직 서버에 없고, 취소된 하위 작업은 결과를 남겨 답변을 다시 시작한다.
    */
-  private async settle(everything: boolean): Promise<void> {
+  private async settle(everything: boolean, end = Date.now() + SETTLE_MS): Promise<void> {
+    try {
+      await this.repeat((signal) => this.sweep(everything, signal), end)
+    } catch (error) {
+      // 기다릴 만큼 기다렸다
+      for (const request of this.sending.values()) request.abort(error)
+      this.sending.clear()
+      throw error
+    }
+  }
+
+  /** 한 번 묻고 멈춘다. 아직 남은 것이 있을 수 있으면 참이다. */
+  private async sweep(everything: boolean, signal: AbortSignal): Promise<boolean> {
     const { client, sessionID } = this.deps
-    await this.repeat(async (signal) => {
+    try {
       const [active, jobs, inbox] = await Promise.all([
         client.session.active({ signal }),
         everything ? this.jobs(signal) : [],
@@ -721,23 +761,24 @@ export class OpenCodeSession {
         ...jobs.map(({ id }) => client.experimental.job.cancel({ id, quiet: true }, { signal })),
         ...running.map((sessionID) => client.session.interrupt({ sessionID }, { signal }))
       ])
-      const left = running.length + jobs.length + inputs.length > 0
+      const left = running.length + jobs.length + inputs.length + this.sending.size > 0
       return left || (this.root.running && !this.closed)
-    })
-  }
-
-  /** `stop`이 남은 것이 없다고 세 번 이어서 답할 때까지 되풀이한다. */
-  private async repeat(stop: (signal: AbortSignal) => Promise<boolean>): Promise<void> {
-    const end = Date.now() + SETTLE_MS
-    for (let quiet = 0; quiet < 3 && !this.deps.signal.aborted;) {
-      const left = await settleStep(stop, end, this.deps.signal)
-      quiet = left ? 0 : quiet + 1
-      await new Promise((resolve) => setTimeout(resolve, 10))
+    } catch {
+      // 한 번 묻지 못했다고 포기하면 넘기던 입력이 그 뒤에 답한다
+      return true
     }
   }
 
+  /** 도는 것이 없을 때까지 `stop`을 되풀이한다. 답을 기다리는 시간까지 `end`를 넘기면 실패다. */
+  private repeat(
+    stop: (signal: AbortSignal) => Promise<boolean>,
+    end = Date.now() + SETTLE_MS
+  ): Promise<void> {
+    return untilQuiet(() => settleStep(stop, end, this.deps.signal))
+  }
+
   /** 이 서버가 맡은 작업. 끝났어도 결과를 대화에 넣기 전이면 들어 있다. */
-  private async jobs(signal = this.deps.signal): Promise<OpenCodeJob[]> {
+  private async jobs(signal: AbortSignal): Promise<OpenCodeJob[]> {
     const { client, sessionID, started } = this.deps
     const input = { sessionID, descendants: true }
     const jobs = await client.experimental.job.list(input, { signal })
@@ -745,39 +786,42 @@ export class OpenCodeSession {
     return jobs.filter(({ time }) => time.started >= started)
   }
 
-  /** 설정이 바뀌었다. 명령을 묻지 않고 실행하게 됐으면 하위 작업까지 모두 멈춘다. */
-  private recheck(): void {
-    const { client, policy, signal } = this.deps
-    this.checking = (this.checking ?? Promise.resolve()).then(async () => {
-      try {
-        await policy.check()
-      } catch (error) {
-        const restored = this.restored
-        if (this.quiet && !(await this.pending().catch(() => true))) return
-        if (this.restored !== restored) return
-        this.halted = error as Error
-        this.giveBackReady()
-        // 남은 것을 세기 전에 먼저 멈춘다. 그 사이에 부른 명령은 묻지 않고 실행된다.
-        for (const sessionID of this.own)
-          client.session.interrupt({ sessionID }, { signal }).catch(() => undefined)
-        await this.settle(true).catch((error) => this.fail(error))
+  /**
+   * 명령을 묻지 않고 실행하게 풀린 채로 도는 것이 있으면 하위 작업까지 모두 멈춘다.
+   * 쉬고 있으면 두었다가 서버가 스스로 답변을 이어 가려는 순간에 멈춘다.
+   */
+  private guard(): void {
+    const { client, policy } = this.deps
+    if (!policy.released || this.halting || this.closed || this.quiet) return
+    this.halted = policy.released
+    this.giveBackReady()
+    const end = Date.now() + SETTLE_MS
+    const interrupt = async (signal: AbortSignal): Promise<false> => {
+      const stops = [...this.own].map((id) =>
+        client.session.interrupt({ sessionID: id }, { signal })
+      )
+      await Promise.allSettled(stops)
+      return false
+    }
+    // 남은 것을 세기 전에 먼저 멈춘다. 그 사이에 부른 명령은 묻지 않고 실행된다.
+    // 그 답까지 기다린다. 늦게 처리되면 다음 답변을 멈춘다.
+    const first = settleStep(interrupt, end, this.deps.signal)
+    this.halting = Promise.all([first, this.settle(true, end)])
+      .then(() => undefined)
+      .catch((error) => this.fail(error))
+      .finally(() => {
         this.halted = undefined
-      }
-    })
+        this.halting = undefined
+      })
   }
 
   // ── 지시문
 
-  /** 답변이 도는 동안에만 대화에 앱의 지시문을 둔다. 남겨 두면 터미널에서 이어 쓴 대화에도 적용된다. */
-  private async place(instructions: string, signal: AbortSignal): Promise<void> {
-    await this.clearing
-    if (!instructions) return this.clear(signal)
-    const { client, sessionID } = this.deps
-    this.placed = true
-    await client.experimental.session.instructions.entry.put(
-      { sessionID, key: INSTRUCTIONS, value: instructions },
-      { signal }
-    )
+  /** 앞서 남은 것까지 모두 뺀다. */
+  private async cleanup(signal: AbortSignal): Promise<false> {
+    if (this.dirty) await this.instructions.find(signal)
+    await this.instructions.clear(signal)
+    return false
   }
 
   /** 도는 답변도 이어질 답변도 없다. */
@@ -787,17 +831,21 @@ export class OpenCodeSession {
     return !waiting && !this.tracks().some((track) => track.running)
   }
 
-  /** 대화가 쉬면 지시문을 뺀다. 서버에 이어 갈 일이 남았으면 조금씩 늦춰 가며 다시 묻는다. */
+  /**
+   * 대화가 쉬면 지시문을 뺀다. 남겨 두면 터미널에서 이어 쓴 대화에도 적용된다.
+   * 서버에 이어 갈 일이 남았거나 답이 없으면 조금씩 늦춰 가며 다시 한다.
+   */
   private tidy(): void {
     const turn = (this.asked += 1)
     const resting = (): boolean =>
-      turn === this.asked && this.placed && !this.handovers && !this.closed && this.quiet
+      turn === this.asked && this.instructions.left && !this.handovers && !this.closed && this.quiet
     void (async () => {
-      for (let wait = TIDY_MS; resting(); wait *= 2) {
-        const pending = await this.pending().catch(() => true)
-        if (!pending && resting()) this.clearing = this.clear().catch(() => undefined)
-        else await new Promise((resolve) => setTimeout(resolve, wait))
+      const idle = async (signal: AbortSignal): Promise<boolean> => !(await this.pending(signal))
+      const clear = async (signal: AbortSignal): Promise<boolean> => {
+        await this.instructions.clear(signal)
+        return true
       }
+      if (await insist(idle, TIDY_MS, resting)) await insist(clear, RETRY_MS, resting)
     })()
   }
 
@@ -806,37 +854,21 @@ export class OpenCodeSession {
    * 작업은 결과가 답변을 깨운 뒤에, 하위 작업의 답변은 띄운 대화를 깨운 뒤에 목록에서 없어진다.
    * 그래서 작업부터 묻는다.
    */
-  private async pending(): Promise<boolean> {
-    if ((await this.jobs()).length) return true
-    const { client, signal } = this.deps
+  private async pending(asking: AbortSignal): Promise<boolean> {
+    const { client } = this.deps
+    const signal = AbortSignal.any([asking, this.deps.signal])
+    if ((await this.jobs(signal)).length) return true
     return Object.keys(await client.session.active({ signal })).some((id) => this.own.has(id))
-  }
-
-  private async clear(caller?: AbortSignal): Promise<void> {
-    const { client, sessionID } = this.deps
-    const signal = caller ? AbortSignal.any([this.deps.signal, caller]) : this.deps.signal
-    if (!this.placed || this.deps.signal.aborted) return
-    caller?.throwIfAborted()
-    this.placed = false
-    try {
-      await client.experimental.session.instructions.entry.remove(
-        { sessionID, key: INSTRUCTIONS },
-        { signal }
-      )
-    } catch (error) {
-      if (caller?.aborted && !this.deps.signal.aborted) this.placed = true
-      throw error
-    }
   }
 
   // ── 끊긴 뒤 다시 읽기
 
   /** 이벤트를 놓쳤다. 넘긴 입력, 답변, 승인 요청, 하위 작업을 서버에서 읽어 맞춘다. */
   private async recover(): Promise<void> {
-    const { client, sessionID, signal } = this.deps
-    const handed = await this.beforeRecover()
+    const { client, sessionID } = this.deps
+    const handed = this.beforeRecover()
     // 입력은 대기 목록에서 답변으로 옮겨 간다. 이 순서로 읽어야 옮겨 간 것을 없어진 것으로 보지 않는다.
-    const inbox = await client.session.inbox.list({ sessionID }, { signal })
+    const inbox = await this.ask((signal) => client.session.inbox.list({ sessionID }, { signal }))
     for (const input of handed) input.waiting = false
     this.received.clear()
     for (const item of inbox) this.enqueued(item.id, item as InboxItem)
@@ -844,8 +876,8 @@ export class OpenCodeSession {
     for (const track of this.tracks()) {
       const input = { sessionID: track.sessionID }
       const [permissions, forms] = await Promise.all([
-        client.permission.list(input, { signal }),
-        client.session.form.list(input, { signal })
+        this.ask((signal) => client.permission.list(input, { signal })),
+        this.ask((signal) => client.session.form.list(input, { signal }))
       ])
       this.approvals.sync(
         track.sessionID,
@@ -853,11 +885,31 @@ export class OpenCodeSession {
         forms as OpenCodeForm[]
       )
     }
-    this.deps.send({ facts: this.background.sync(await this.jobs()) })
-    const active = await client.session.active({ signal })
+    this.deps.send({ facts: this.background.sync(await this.ask((signal) => this.jobs(signal))) })
+    const active = await this.ask((signal) => client.session.active({ signal }))
     for (const track of this.tracks()) track.running ||= track.sessionID in active
-    await this.reconcile(handed, inbox)
+    this.reconcile(handed, inbox)
+    this.guard()
     this.tidy()
+  }
+
+  /** 다시 읽는 요청의 답을 기다린다. 기다리는 사이에는 이벤트를 다루지 못하므로, `hurry`가 끊으면 다시 묻는다. */
+  private async ask<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    for (;;) {
+      const { signal } = this.patience
+      try {
+        return await untilAborted(request(AbortSignal.any([signal, this.deps.signal])), signal)
+      } catch (error) {
+        if (!signal.aborted) throw error
+      }
+    }
+  }
+
+  /** 답하지 않는 다시 읽기에 멈추기와 다음 질문이 묶이지 않게 한다. */
+  private hurry(): void {
+    const { patience } = this
+    this.patience = new AbortController()
+    patience.abort()
   }
 
   /** 읽다가 새로 안 하위 작업도 이어서 읽는다. */
@@ -877,14 +929,12 @@ export class OpenCodeSession {
 
   /** 지금 답변의 메시지를 오래된 것부터 읽는다. 답변이 끝날 때마다 `idle`이 하나 적힌다. */
   private async read(track: Track): Promise<OpenCodeMessage[]> {
-    const { client, signal } = this.deps
+    const { client } = this.deps
     const { sessionID, since } = track
     const found: OpenCodeMessage[] = []
     for (let cursor: string | undefined, more = true; more;) {
-      const page = await client.message.list(
-        { sessionID, limit: PAGE, ...(cursor ? { cursor } : { order: 'desc' }) },
-        { signal }
-      )
+      const at = { sessionID, limit: PAGE, ...(cursor ? { cursor } : { order: 'desc' as const }) }
+      const page = await this.ask((signal) => client.message.list(at, { signal }))
       for (const message of page.data) {
         const { created } = message.time
         more = created > since || (created === since && message.type !== 'idle')
@@ -906,9 +956,10 @@ export class OpenCodeSession {
     const combined = AbortSignal.any([signal, this.ending.signal, prep.signal])
     this.preparing.add(prep)
     try {
-      await this.place(instructions, combined)
+      await untilAborted(this.instructions.keep(instructions, combined), combined)
       await this.deps.policy.restore(combined)
-      this.restored += 1
+      // 앞 답변을 멈추는 중이면 다 멈춘 뒤에 넘긴다. 함께 멈추지 않는다
+      await untilAborted(Promise.all([this.stopping, this.halting]), combined)
     } finally {
       this.preparing.delete(prep)
     }
@@ -947,10 +998,19 @@ export class OpenCodeSession {
     input.sent.catch((error) => this.fail(error))
   }
 
-  private transmit(input: OpenCodeInput, resume?: boolean): Promise<unknown> {
-    const signal = AbortSignal.any([this.deps.signal, this.ending.signal])
-    const sent = input.send(signal, resume)
-    sent.catch(() => undefined)
+  private transmit(input: Handed, resume?: boolean): Promise<unknown> {
+    const request = new AbortController()
+    const answer = input.send(AbortSignal.any([this.deps.signal, request.signal]), resume)
+    // 답변에 들어갔거나 빠졌다고 알려 오면 서버가 받은 것이다. 요청의 답은 더 기다리지 않는다
+    const known = input.result.promise.catch(() => (this.closed ? answer : undefined))
+    const sent = Promise.race([answer, known])
+    this.sending.set(input, request)
+    const answered = (): void => {
+      if (this.sending.get(input) === request) this.sending.delete(input)
+      // 답 없는 요청을 쌓아 두면 한 서버에 여섯 개뿐인 연결이 모자라 다음 질문이 묶인다
+      request.abort()
+    }
+    sent.then(answered, answered)
     return untilAborted(sent, this.ending.signal)
   }
 
@@ -988,22 +1048,34 @@ export class OpenCodeSession {
     }
   }
 
-  private async beforeRecover(): Promise<Handed[]> {
-    await this.resending
+  /** 읽은 것에 없으면 없어진 입력 */
+  private beforeRecover(): Handed[] {
     this.syncing = true
-    const handed = [...this.handed].filter((input) => !this.ready.has(input))
-    await Promise.allSettled(handed.map(({ sent }) => sent))
-    return handed
+    return [...this.handed].filter((input) => {
+      if (this.ready.has(input)) return false
+      if (input.waiting || !this.sending.has(input)) return true
+      // 서버가 받았는지 아직 모른다. 답이 온 뒤에도 소식이 없으면 그때 다시 읽는다
+      input.sent?.then(
+        () => this.handed.has(input) && !input.waiting && this.resync(),
+        () => undefined
+      )
+      return false
+    })
   }
 
-  private async reconcile(handed: Handed[], inbox: { id: string }[]): Promise<void> {
+  private resync(): void {
+    this.queue.push({ type: 'resync' })
+    this.pump()
+  }
+
+  private reconcile(handed: Handed[], inbox: { id: string }[]): void {
     for (const input of handed) {
       if (this.closed) return
       if (!this.handed.has(input) || inbox.some(({ id }) => id === input.id)) continue
       this.missing(input)
     }
     this.syncing = false
-    await this.flushReady()
+    void this.flushReady()
   }
 
   private missing(input: Handed): void {
@@ -1086,19 +1158,7 @@ function settled<T>(promise: Promise<T>): Promise<T> {
   return promise
 }
 
-async function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) throw signal.reason
-  let onAbort: (() => void) | undefined
-  const aborted = new Promise<never>((_resolve, reject) => {
-    onAbort = () => reject(signal.reason)
-    signal.addEventListener('abort', onAbort, { once: true })
-  })
-  try {
-    return await Promise.race([work, aborted])
-  } finally {
-    if (onAbort) signal.removeEventListener('abort', onAbort)
-  }
-}
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** 이벤트가 어느 세션의 것인지. 폴더의 것이면 없다. */
 const sessionOf = ({ data }: OpenCodeEvent): string | undefined => {
@@ -1112,32 +1172,53 @@ const CUT = 'OpenCode가 답변을 끝내지 못했습니다. 다시 보내 주�
 const UNSTOPPED = 'OpenCode가 답변을 멈추지 않았습니다.'
 const stopped = (): Error => new DOMException('답변이 시작되기 전에 멈췄습니다.', 'AbortError')
 
+/** `stop`이 남은 것이 없다고 세 번 이어서 답할 때까지 되풀이한다. 마지막 답을 받으면 바로 끝낸다. */
+async function untilQuiet(stop: () => Promise<boolean>): Promise<void> {
+  for (let quiet = 0; ;) {
+    quiet = (await stop()) ? 0 : quiet + 1
+    if (quiet === 3) return
+    await pause(10)
+  }
+}
+
+/**
+ * `ask`가 참이라 답할 때까지 `wait`부터 두 배씩 늦춰 가며 다시 한다. 그사이에 답이 없으면 끊는다.
+ * `going`이 거짓이 되면 그만둔다.
+ */
+async function insist(
+  ask: (signal: AbortSignal) => Promise<boolean>,
+  wait: number,
+  going: () => boolean
+): Promise<boolean> {
+  for (; going(); wait *= 2) {
+    const asking = new AbortController()
+    const later = pause(wait).then(() => false)
+    const answer = ask(asking.signal).catch(() => false)
+    if (await Promise.race([answer, later])) return true
+    await later
+    asking.abort()
+  }
+  return false
+}
+
+/** `end`까지 답이 없으면 실패다. 서버가 끝났으면 남은 것도 없다. */
 async function settleStep(
   stop: (signal: AbortSignal) => Promise<boolean>,
   end: number,
-  parent: AbortSignal
+  server: AbortSignal
 ): Promise<boolean> {
-  const left = end - Date.now()
-  if (left <= 0) throw new OpenCodeChannelError(UNSTOPPED)
-  const local = new AbortController()
-  const signal = AbortSignal.any([parent, local.signal])
-  const work = stop(signal)
-  work.catch(() => undefined)
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let onAbort: (() => void) | undefined
-  const guard = new Promise<true>((resolve, reject) => {
-    timer = setTimeout(() => {
-      local.abort()
-      reject(new OpenCodeChannelError(UNSTOPPED))
-    }, left)
-    onAbort = () => resolve(true)
-    parent.addEventListener('abort', onAbort, { once: true })
-  })
+  const unstopped = new OpenCodeChannelError(UNSTOPPED)
+  const limit = new AbortController()
+  const timer = setTimeout(() => limit.abort(unstopped), end - Date.now())
+  const signal = AbortSignal.any([server, limit.signal])
   try {
-    return await Promise.race([work, guard])
+    if (Date.now() >= end) throw unstopped
+    return await untilAborted(stop(signal), signal)
+  } catch (error) {
+    if (server.aborted) return false
+    throw error
   } finally {
     clearTimeout(timer)
-    if (onAbort) parent.removeEventListener('abort', onAbort)
   }
 }
 

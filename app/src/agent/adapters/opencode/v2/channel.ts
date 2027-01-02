@@ -93,6 +93,8 @@ export function openCodeChannel(
   const content = createAcpContent()
   const waitPhase = new OpenCodeWaitPhase(req.onWaitPhase)
   const abort = new AbortController()
+  /** 다 닫은 뒤에 답 없는 요청을 모두 끊는다. 두면 한 서버에 여섯 개뿐인 연결이 모자라 다른 대화가 묶인다. */
+  const gone = new AbortController()
   const ended = Promise.withResolvers<void>()
   ended.promise.catch(() => undefined)
   let connecting: Promise<OpenCodeConnection> | undefined
@@ -192,25 +194,24 @@ export function openCodeChannel(
     return made
   }
 
-  /** 첫 질문에서 대화를 만들고, 그 뒤로는 고른 에이전트와 모델만 맞춘다. */
+  /** 첫 질문에서 대화를 만들고, 그 뒤로는 고른 에이전트와 모델만 맞춘다. 질문을 멈추거나 채널을 닫으면 `caller`가 끊긴다. */
   const prepare = async (
-    { client, events, directory, policy, started, signal, mcp }: OpenCodeConnection,
-    title: string
+    { client, events, directory, policy, started, mcp, ...made }: OpenCodeConnection,
+    title: string,
+    caller: AbortSignal
   ): Promise<OpenCodeSession> => {
-    const options = { signal: abort.signal }
+    const options = { signal: caller }
+    const signal = AbortSignal.any([made.signal, gone.signal])
     const existing = !!sessionID
     const current = existing ? await client.session.get({ sessionID }, options) : {}
-    const { agent, model } = await openCodeChanges(
-      client,
-      directory,
-      current,
-      choice(),
-      abort.signal
-    )
+    const { agent, model } = await openCodeChanges(client, directory, current, choice(), caller)
     if (existing) {
       if (agent) await client.session.switchAgent({ sessionID, agent }, options)
       if (model) await client.session.switchModel({ sessionID, model }, options)
-      if (session) return session
+      if (session) {
+        await session.resume(caller)
+        return session
+      }
     } else {
       waitPhase.creatingSession()
       const created = await client.session.create(
@@ -219,12 +220,13 @@ export function openCodeChannel(
       )
       sessionID = created.id
     }
-    abort.signal.throwIfAborted()
+    caller.throwIfAborted()
     const opened = new OpenCodeSession({
       client,
       events,
       directory,
       sessionID,
+      existing,
       generation: providerGeneration,
       started,
       signal,
@@ -256,7 +258,7 @@ export function openCodeChannel(
       }
     })
     session = opened
-    if (existing) await opened.resume()
+    if (existing) await opened.resume(caller)
     else {
       lifecycle.bind(sessionID)
       const patch = {
@@ -294,14 +296,15 @@ export function openCodeChannel(
     const { client, directory, mcp } = opened
     const main = group.at(-1)!
     const recovery = main.key === req.promptUuid ? req.recovery : undefined
+    const signal = AbortSignal.any([abort.signal, control.signal])
     try {
-      const session = await prepare(opened, titleOf(main.input.text))
+      const session = await prepare(opened, titleOf(main.input.text), signal)
       const inputs = await openCodeInputs(
         client,
         { sessionID, directory },
         group,
         recovery?.history,
-        control.signal
+        signal
       )
       const references = mcp?.references() ?? {}
       const dispatch = (without: readonly string[]): ReturnType<OpenCodeSession['hand']> => {
@@ -335,7 +338,9 @@ export function openCodeChannel(
       waitPhase.end()
       if (error instanceof AcpPortError) throw error
       const { message } = classifyOpenCodeError(error)
-      throw acpPromptUnsentError(retired ? 'restart' : 'retry', ACP_INTERNAL_ERROR, message, error)
+      // 새 채널에서 다시 보내면 풀리는 것은 서버가 끝난 때뿐이다. 그 밖에는 같은 실패를 되풀이한다
+      const outcome = opened.signal.aborted ? 'restart' : 'retry'
+      throw acpPromptUnsentError(outcome, ACP_INTERNAL_ERROR, message, error)
     }
   }
 
@@ -358,6 +363,7 @@ export function openCodeChannel(
         detail: null
       })
     }
+    gone.abort()
     connection?.release()
     ended.resolve()
     closed.resolve()

@@ -1289,6 +1289,22 @@ D-908의 5초를 정하려고 쟀다. 그 상한이 없어져(D-918) 지금은 "
 
 ---
 
+## [구현자 기입] 구현 보고 (r3)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | 보호 시험 원본 가운데 새 넷(`opencode-v2-waiting.cli.integration.test.ts` · `waiting.contract.test.ts` · `virtual-clock.testfixture.ts` · `opencode-v2-waiting.contract.test.ts`)을 바이트 그대로 사본 위치에 복사해 첫 커밋(`1ec6342`)으로 분리했다. 이어서 `prototype-dv3.patch`를 수정 없이 적용해 생산 6파일(`instructions.ts`(신규) · `policy.ts` · `session.ts` · `channel.ts` · `approval.ts` · `client.ts`), UT 5파일(`instructions.test.ts`(신규) · `policy.test.ts` · `session.test.ts` · `channel.test.ts` · `approval.test.ts`), 배치 규칙 1파일(`app/scripts/ui-thread-rules.mjs`)을 반영했다. ST-01과 0371의 `fake-server.testfixture.ts`는 설계 커밋이 고친 사본 그대로 두었다. |
+| 게이트 결과 | [`evidence/gate/r3.md`](evidence/gate/r3.md) — **PASS**, 446s / 600s · 보호 23/23 동일 · pair 11/11 통과(VP-04 209 · VP-10 68 · VP-11 51 · VP-03 6 · VP-06 fail 0 · VP-09 11 · VP-02 11 · VP-05 187/188, 1 skipped · VP-08 18 · VP-01 43/85, 42 skipped · VP-07 12) · 변이 122개(red 106 · green 0 · SKIP 16). **등록 변이 40개 모두 red(40/40)**, 항 변이 66개 모두 red(66/66), `@verify2` 회귀 변이 16개는 ΔV3에서 원문이 없어져 SKIP(plan §19). 작업별 결과: T4 PASS(253s/300s, pair 4/4, 변이 73/73 red) · T1 PASS(112s/150s, pair 2/2, 변이 32/32 red) · T2 PASS(10s/20s, pair 1/1, 변이 1/1 red) · T3 PASS(111s/130s, pair 4/4). |
+| 설계 대비 차이 | 해당 없음 (`prototype-dv3.patch`를 수정 없이 적용). |
+| Product/UX 파생 검토 | 새 사용자 대면 문자열·표시 없음(0367 D-007). ΔV2의 시간 상한과 안내 문구를 없애고, 오래 기다리는 동안 기존 단계 표시와 멈춤 버튼이 유지된다. 넘기기 전 요청에서 멈추면 즉시 입력란으로 돌아오고, 다음 질문은 앞의 답 없는 요청을 기다리지 않고 새 지시문 이름으로 답한다. 실패 경로는 Part I 상태표(§5 · §5-A)와 일치한다. |
+| 발견 | `src/agent/adapters/opencode src/agent/app src/node/adapters` 전체 vitest에서 `v1/native-cursor.test.ts` 7건만 `better_sqlite3.node` 미빌드(제약 환경 `--ignore-scripts`)로 실패했다(나머지 229/230파일 2102건 통과, 1 skipped). `r3`는 plan §19대로 `app/`에서 `npm ci --ignore-scripts` 후 게이트 및 검사를 실행했다. |
+
+- 테스트 파일 규칙: 변경/추가된 테스트 파일(`app/scripts/e2e/opencode-v2-waiting.cli.integration.test.ts`, `app/src/agent/adapters/opencode/v2/waiting.contract.test.ts`, `app/src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts`, `app/src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts`, `app/src/agent/adapters/opencode/v2/approval.test.ts`, `app/src/agent/adapters/opencode/v2/channel.test.ts`, `app/src/agent/adapters/opencode/v2/instructions.test.ts`, `app/src/agent/adapters/opencode/v2/policy.test.ts`, `app/src/agent/adapters/opencode/v2/session.test.ts`) 모두 `check-test-budgets.mjs` 통과(`[test-budgets] 18 real-git suites ok · all budget sites scaled`).
+- CI: push 후 GitHub Actions(`ci.yml` · `handoff.yml` · `opencode-2x-windows.yml`)에서 확인. 로컬 대응으로 `eslint`(변경/추가 16파일, 0 errors · 0 warnings), `typecheck`(node/web/test 통과), `check-test-budgets.mjs`, `check-doc-inventory.mjs --check`, `check-ui-thread.mjs`(VP-06) 통과. 듀얼 버전 실제 CLI 시험(`node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-`) 7파일 110건 모두 통과(123.44s). `src/agent/adapters/opencode src/agent/app src/node/adapters` vitest는 229/230파일 통과(2102 passed · 1 skipped · 7 failed = `v1/native-cursor.test.ts`, `better_sqlite3.node` 미빌드).
+- 대상 커밋: `(r3 구현 — 검증자 기입)`
+
+---
+
 ## [검증자 기입] 파생 이슈
 
 | # | 이슈 | 출처 | 처리 | 상태 |

@@ -50,9 +50,12 @@ export class OpenCodeApprovals {
   ) {}
 
   permission({ id, sessionID, action, resources, metadata, source }: OpenCodePermission): void {
-    const reply = (decision: 'once' | 'reject', message?: string): Promise<unknown> =>
-      this.deps.client.permission.reply({ sessionID, requestID: id, decision, message })
     void this.open(id, sessionID, async (signal) => {
+      const reply = (decision: 'once' | 'reject', message?: string): Promise<unknown> =>
+        this.deps.client.permission.reply(
+          { sessionID, requestID: id, decision, message },
+          { signal }
+        )
       if (this.deps.excluded(action)) return reply('reject', EXCLUDED)
       if (this.deps.autoApprove()) return reply('once')
       const { behavior } = await this.deps.ask(
@@ -74,7 +77,7 @@ export class OpenCodeApprovals {
     const { form } = this.deps.client.session
     void this.open(id, sessionID, async (signal) => {
       if (metadata?.kind !== 'question')
-        return form.cancel({ sessionID, formID: id, message: UNSUPPORTED })
+        return form.cancel({ sessionID, formID: id, message: UNSUPPORTED }, { signal })
       const questions = fields.map((field) => {
         const { options = [] } = field as { options?: { label: string; description?: string }[] }
         return {
@@ -91,7 +94,7 @@ export class OpenCodeApprovals {
         signal
       )
       signal.throwIfAborted()
-      if (resolution.behavior === 'deny') return form.cancel({ sessionID, formID: id })
+      if (resolution.behavior === 'deny') return form.cancel({ sessionID, formID: id }, { signal })
       const input = isRecord(resolution.updatedInput) ? resolution.updatedInput : {}
       const answers = isRecord(input.answers) ? input.answers : {}
       const answer: Record<string, string | string[]> = {}
@@ -99,11 +102,11 @@ export class OpenCodeApprovals {
         const value = answers[questions[index].question]
         if (typeof value === 'string' || Array.isArray(value)) answer[field.key] = value
       })
-      return form.reply({ sessionID, formID: id, answer })
+      return form.reply({ sessionID, formID: id, answer }, { signal })
     })
   }
 
-  /** 서버가 요청을 끝냈다. 떠 있던 카드를 닫는다. */
+  /** 서버가 요청을 끝냈다. 떠 있던 카드를 닫고, 보낸 답의 응답도 더 기다리지 않는다. */
   settled(id: string): void {
     this.cards.get(id)?.card.abort()
     this.cards.delete(id)
@@ -117,7 +120,11 @@ export class OpenCodeApprovals {
   ): void {
     const waiting = new Set([...permissions, ...forms].map(({ id }) => id))
     for (const [id, card] of this.cards)
-      if (card.sessionID === sessionID && !waiting.has(id)) this.settled(id)
+      if (card.sessionID === sessionID && !waiting.has(id)) {
+        this.settled(id)
+        // 앞 답변의 끝을 늦게 읽고 닫았을 수 있다. 서버가 아직 기다리면 다시 묻는다.
+        this.seen.delete(id)
+      }
     for (const request of permissions) this.permission(request)
     for (const form of forms) this.form(form)
   }
@@ -138,7 +145,7 @@ export class OpenCodeApprovals {
     } catch (error) {
       if (!signal.aborted && !SETTLED.has(openCodeErrorTag(error))) this.deps.failed(error)
     } finally {
-      this.cards.delete(id)
+      if (this.cards.get(id)?.card === card) this.cards.delete(id)
     }
   }
 }

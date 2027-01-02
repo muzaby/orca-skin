@@ -7,6 +7,7 @@ import type { TurnRequest } from '../../common/turn'
 import { openCodeChannel, type OpenCodeConnection, type OpenCodeMcp } from './channel'
 import { converse, pause, until, type Conversation } from './conversation.testfixture'
 import { FakeOpenCode, transport } from './fake-server.testfixture'
+import { disturb } from './virtual-clock.testfixture'
 
 vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
 
@@ -18,7 +19,11 @@ beforeEach(() => {
 })
 afterEach(async () => {
   server.before = undefined
-  await Promise.all(conversations.map((conversation) => conversation.close()))
+  // 가짜 시계를 쓰다 실패한 시험이 남겨 둘 수 있다
+  vi.useRealTimers()
+  // 끝나지 않으면 훅의 시간 제한까지 기다리지 않고 바로 실패한다
+  const stuck = pause(1_000).then(() => Promise.reject(new Error('채널이 닫히지 않는다')))
+  await Promise.race([stuck, Promise.all(conversations.map((each) => each.close()))])
   vi.clearAllMocks()
 })
 
@@ -480,14 +485,21 @@ it('없는 에이전트를 골랐으면 대화를 만들지 않고 돌려준다'
   expect(server.sessions.size).toBe(0)
 })
 
-it('서버에 남은 답변을 멈추지 못해도 채널은 닫히고 기록한다', async () => {
+it('서버에 남은 답변을 멈추지 못해도 채널은 5초 뒤에 닫히고 기록한다', async () => {
   const c = open()
   await c.send('질문')
   await c.idles(1)
   server.before = (name) => {
     if (name === 'session.active') throw new Error('멈추지 못했다')
   }
-  await c.close()
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  try {
+    const closing = c.close()
+    await vi.advanceTimersByTimeAsync(5_100)
+    await closing
+  } finally {
+    vi.useRealTimers()
+  }
   expect(reportError).toHaveBeenCalledWith(
     expect.objectContaining({ event: 'opencode.channel.abort.failed' })
   )
@@ -539,41 +551,144 @@ it('어댑터 함수로는 작업을 멈추거나 권한 모드를 바꾸지 않
 })
 
 describe('verify 2 회귀 (D4 · D6)', () => {
-  it('D4: 기존 대화의 정리가 5초를 넘기면 채널을 닫고 restart로 돌려보내 지난 질문을 넘기지 않는다', async () => {
-    const existing = server.session('old')
-    existing.inbox.push({
-      id: 'leftover',
-      type: 'user',
-      payload: { text: '남은 질문' },
-      delivery: 'queue'
+  describe('D4: 쓰던 대화를 연다', () => {
+    beforeEach(() => {
+      const item = { type: 'user' as const, payload: { text: '남은 질문' } }
+      server.session('old').inbox.push({ id: 'left', ...item, delivery: 'queue' })
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
     })
-    let hung = true
-    server.before = (name) => {
-      if (name === 'session.active' && hung) {
-        hung = false
-        return new Promise<never>(() => undefined)
-      }
-      return undefined
-    }
-    const c = open({ sessionId: 'old' })
-    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
-    try {
+    afterEach(() => void vi.useRealTimers())
+
+    it('기다리는 사이에 서버가 끝나면 새 채널에서 다시 보내게 한다', async () => {
+      const unanswered = disturb(server, () => ({ silent: 'lost' }))
+      const first = open({ sessionId: 'old' })
+        .send('새 질문')
+        .catch((error) => error)
+      await vi.waitFor(() => expect(unanswered()).toEqual(['session.get']))
+      server.crash()
+      expect(acpPromptUnsent(await first)).toBe('restart')
+    })
+
+    it.each([
+      ['session.get', '닫고 새 채널에서'],
+      ['session.switchModel', '닫고 새 채널에서'],
+      ['experimental.session.instructions.entry.list', '같은 채널에서'],
+      ['session.inbox.list', '같은 채널에서'],
+      ['session.active', '같은 채널에서']
+    ])('%s에 답이 없으면 기다리고, 멈추면 돌려준 뒤 %s 다음 질문에 답한다', async (name, where) => {
+      let silent = true
+      disturb(server, (call) => {
+        if (call !== name || !silent) return undefined
+        silent = false
+        return { silent: 'lost' }
+      })
+      const extra = { sessionId: 'old', model: 'mock/m2' }
+      let c = open(extra)
+      const settled = vi.fn()
       const first = c.send('새 질문').catch((error) => error)
-      for (let i = 0; i < 20 && !server.calls.includes('session.active'); i++) {
-        await vi.advanceTimersByTimeAsync(10)
+      void first.then(settled)
+      await vi.waitFor(() => expect(silent).toBe(false))
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(settled).not.toHaveBeenCalled()
+      await c.live.interrupt()
+      expect(acpPromptUnsent(await first)).toBe('retry')
+      if (where === '닫고 새 채널에서') {
+        await c.close()
+        c = open(extra)
       }
-      expect(server.calls).toContain('session.active')
-      await vi.advanceTimersByTimeAsync(5_100)
-      const err1 = await first
-      expect(acpPromptUnsent(err1)).toBe('restart')
-      const err2 = await c.send('새 질문 둘').catch((error) => error)
-      expect(acpPromptUnsent(err2)).toBe('restart')
+      const answered: string[] = []
+      server.reply = (run) => {
+        answered.push(...run.texts)
+        run.text('ok')
+      }
+      const second = c.send('새 질문 둘')
+      await vi.advanceTimersByTimeAsync(1_000)
+      await second
+      expect(c.lines.at(-1)).toBe('idle end_turn')
+      expect(answered).toEqual(['새 질문 둘'])
+      expect(server.calls.filter((call) => call.startsWith('session.prompt'))).toHaveLength(1)
+      expect(server.session('old').inbox).toEqual([])
+    })
+
+    it('답은 오는데 5초가 지난 뒤에도 남아 있으면 이유와 함께 돌려주고, 다음 질문은 새 채널로 보내게 한다', async () => {
+      server.session('old').running = new AbortController()
+      const c = open({ sessionId: 'old' })
+      const first = c.send('새 질문').catch((error) => error)
+      await vi.advanceTimersByTimeAsync(5_200)
+      const error = await first
+      // 새 채널에서도 같은 일이 되풀이되므로 앱이 알아서 다시 보내게 하지 않는다
+      expect(acpPromptUnsent(error)).toBe('retry')
+      expect(error.message).toBe('OpenCode가 답변을 멈추지 않았습니다.')
+      const next = await c.send('새 질문 둘').catch((error) => error)
+      expect(acpPromptUnsent(next)).toBe('restart')
       expect(server.calls.filter((call) => call.startsWith('session.prompt'))).toEqual([])
+      server.session('old').running = undefined
       await vi.advanceTimersByTimeAsync(200)
       await c.close()
-    } finally {
-      vi.useRealTimers()
+    })
+  })
+
+  describe('첫 질문에 답한 뒤 요청 하나에 답이 없다', () => {
+    const LIST = 'command.list'
+    const PUT = 'experimental.session.instructions.entry.put'
+    /** 첫 질문에 답한 뒤 처음 온 `name`에 답하지 않는다. */
+    const silence = async (
+      name: string
+    ): Promise<{ c: Conversation; unanswered: () => string[] }> => {
+      let silent = false
+      const unanswered = disturb(server, (call) => {
+        if (!silent || call !== name) return undefined
+        silent = false
+        return { silent: 'lost' }
+      })
+      const c = open({}, { instructions: 'SESSION' })
+      await c.send('첫째')
+      await c.idles(1)
+      await until(() => !server.session(c.sessionId).entries.size)
+      silent = true
+      return { c, unanswered }
     }
+
+    it.each(['session.get', LIST])(
+      '%s: 멈추면 질문을 바로 돌려주고 그 요청을 끊는다. 다음 질문은 같은 채널에서 답한다',
+      async (name) => {
+        const { c, unanswered } = await silence(name)
+        const second = c.send('/둘째').catch((error) => error)
+        await until(() => unanswered().includes(name))
+        await c.live.interrupt()
+        expect(acpPromptUnsent(await second)).toBe('retry')
+        expect(unanswered()).toEqual([])
+        await c.send('셋째')
+        await c.idles(2)
+      }
+    )
+
+    it('닫으면 그 답을 기다리던 질문도 바로 돌아온다', async () => {
+      const { c, unanswered } = await silence(LIST)
+      const second = c.send('/hey').catch((error) => error)
+      await until(() => unanswered().includes(LIST))
+      await c.close()
+      expect(acpPromptUnsent(await second)).toBeDefined()
+    })
+
+    it('닫을 때 멈춘 질문의 지시문이 들어가기를 5초 기다리고, 그 뒤에는 요청을 남기지 않는다', async () => {
+      const { c, unanswered } = await silence(PUT)
+      const second = c.send('둘째').catch((error) => error)
+      await until(() => unanswered().includes(PUT))
+      await c.live.interrupt()
+      expect(acpPromptUnsent(await second)).toBe('retry')
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+      try {
+        const closing = c.close()
+        await vi.advanceTimersByTimeAsync(4_900)
+        expect(unanswered()).toEqual([PUT])
+        await vi.advanceTimersByTimeAsync(200)
+        await closing
+        expect(unanswered()).toEqual([])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   it('D6: session.prompt가 답하지 않을 때 멈추면 5초 뒤 질문이 실패로 끝난다', async () => {
@@ -582,7 +697,7 @@ describe('verify 2 회귀 (D4 · D6)', () => {
     await c.idles(1)
     server.before = (name) =>
       name === 'session.prompt' ? new Promise<never>(() => undefined) : undefined
-    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
     try {
       const second = c.send('둘째').catch((error) => error)
       for (let i = 0; i < 20 && !server.calls.includes('session.prompt 둘째'); i++) {

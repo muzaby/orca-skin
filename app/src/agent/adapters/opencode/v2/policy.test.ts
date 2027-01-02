@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OpenCodeClient } from './client'
-import { openCodePolicyGuard, releasedOpenCodePolicy } from './policy'
+import { pause } from './conversation.testfixture'
+import { openCodePolicyGuard, releasedOpenCodePolicy, type OpenCodePolicyGuard } from './policy'
 
 const AUTO = 'experimental.tool.auto'
 const app = resolve('/data/policy.json')
@@ -118,39 +119,52 @@ describe('정책이 풀렸는지', () => {
 })
 
 describe('답변 앞과 답변 중의 확인', () => {
+  type Read = (signal: AbortSignal) => object[] | Promise<object[]>
   let root = ''
-  beforeEach(() => void (root = mkdtempSync(join(tmpdir(), 'oo-policy-'))))
+  let path = ''
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'oo-policy-'))
+    path = join(root, 'policy.json')
+  })
   afterEach(() => {
     vi.useRealTimers()
     rmSync(root, { recursive: true, force: true })
   })
+  const open = new AbortController().signal
+  const silent = (): Promise<object[]> => new Promise(() => undefined)
   const guard = (
     content: string | undefined,
-    read: () => object[]
-  ): {
-    path: string
-    get: ReturnType<typeof vi.fn>
-    at: ReturnType<typeof openCodePolicyGuard>
-  } => {
-    const path = join(root, 'policy.json')
-    const get = vi.fn(async () => read())
+    read: Read,
+    server = open
+  ): { get: ReturnType<typeof vi.fn>; at: OpenCodePolicyGuard } => {
+    const get = vi.fn(async (_input: unknown, options: { signal: AbortSignal }) =>
+      read(options.signal)
+    )
     const client = { config: { get } } as unknown as OpenCodeClient
-    const { signal } = new AbortController()
-    return { path, get, at: openCodePolicyGuard(client, '/work', { path, content }, signal) }
+    return { get, at: openCodePolicyGuard(client, '/work', { path, content }, server) }
   }
+  const failure = (work: Promise<void>): Promise<Error | undefined> =>
+    work.then(
+      () => undefined,
+      (error: Error) => error
+    )
+  const restored = (): Promise<void> =>
+    vi.waitFor(() => expect(readFileSync(path, 'utf8')).toBe('POLICY'))
 
   it('막혀 있으면 그 폴더의 설정을 한 번 읽고 지나간다', async () => {
-    const { at, get, path } = guard('POLICY', () => [document(undefined, deny)])
+    const { at, get } = guard('POLICY', () => [document(undefined, deny)])
     await at.check()
-    await at.restore()
+    expect(at.released).toBeUndefined()
+    await at.restore(open)
     expect(get).toHaveBeenCalledTimes(2)
     expect(get).toHaveBeenCalledWith({ location: { directory: '/work' } }, expect.anything())
     expect(() => readFileSync(path)).toThrow()
   })
 
   it('답변 중에는 되돌리지 않고 어느 파일 때문인지 알린다', async () => {
-    const { at, path } = guard('POLICY', () => [document(project, allow)])
-    await expect(at.check()).rejects.toMatchObject({
+    const { at } = guard('POLICY', () => [document(project, allow)])
+    await at.check()
+    expect(at.released).toMatchObject({
       category: 'permission_denied',
       message: expect.stringContaining(project)
     })
@@ -159,18 +173,19 @@ describe('답변 앞과 답변 중의 확인', () => {
 
   it('답변 앞에서는 앱의 파일을 되돌리고 서버가 읽을 때까지 기다린다', async () => {
     let reads = 0
-    const { at, path } = guard('POLICY', () => [document(project, ++reads < 3 ? allow : deny)])
-    await at.restore()
+    const { at } = guard('POLICY', () => [document(project, ++reads < 3 ? allow : deny)])
+    await at.restore(open)
     expect(reads).toBe(3)
+    expect(at.released).toBeUndefined()
     expect(readFileSync(path, 'utf8')).toBe('POLICY')
   })
 
   it('되돌려도 풀려 있으면 5초 뒤에 알리고, 막은 문서가 없으면 앱의 파일을 가리킨다', async () => {
-    const { at, get, path } = guard('POLICY', () => [])
+    const { at, get } = guard('POLICY', () => [])
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
-    const failed = at.restore().catch((error: Error) => error)
+    const failed = failure(at.restore(open))
     // 파일 쓰기는 가짜 시계 밖이다
-    await vi.waitFor(() => expect(readFileSync(path, 'utf8')).toBe('POLICY'))
+    await restored()
     for (let i = 0; i < 60; i++) await vi.advanceTimersByTimeAsync(100)
     expect((await failed)?.message).toContain(path)
     // 처음 한 번, 그 뒤 5초 동안 0.1초마다
@@ -178,99 +193,126 @@ describe('답변 앞과 답변 중의 확인', () => {
   })
 
   it('사용자의 파일은 고치지 않는다', async () => {
-    const { at, get, path } = guard(undefined, () => [document(project, allow)])
-    await expect(at.restore()).rejects.toThrow(project)
+    const { at, get } = guard(undefined, () => [document(project, allow)])
+    await expect(at.restore(open)).rejects.toThrow(project)
     expect(get).toHaveBeenCalledOnce()
     expect(() => readFileSync(path)).toThrow()
   })
 
-  it('첫 config.get이 답하지 않으면 check와 restore 모두 5초 뒤에 실패하고 신호를 끊는다', async () => {
-    const path = join(root, 'policy.json')
-    const signals: (AbortSignal | undefined)[] = []
-    const get = vi.fn(
-      (_input: unknown, options?: { signal?: AbortSignal }) =>
-        new Promise<object[]>(() => void signals.push(options?.signal))
-    )
-    const client = { config: { get } } as unknown as OpenCodeClient
-    const at = openCodePolicyGuard(
-      client,
-      '/work',
-      { path, content: 'POLICY' },
-      new AbortController().signal
-    )
+  it('답변 중에는 5초 안에 확인하지 못하면 풀린 것으로 보고, 늦게 온 답은 쓰지 않는다', async () => {
+    const late = Promise.withResolvers<object[]>()
+    const signals: AbortSignal[] = []
+    const { at } = guard('POLICY', (signal) => {
+      signals.push(signal)
+      return late.promise
+    })
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
-    const checking = at.check().catch((error: Error) => error)
+    const checking = at.check()
     await vi.advanceTimersByTimeAsync(4_900)
-    expect(signals[0]?.aborted).toBe(false)
+    expect([at.released, signals[0].aborted]).toEqual([undefined, false])
     await vi.advanceTimersByTimeAsync(100)
-    expect((await checking)?.message).toBe('OpenCode 설정을 확인하지 못했습니다.')
-    expect(signals[0]?.aborted).toBe(true)
-
-    const restoring = at.restore().catch((error: Error) => error)
-    await vi.advanceTimersByTimeAsync(4_900)
-    expect(signals[1]?.aborted).toBe(false)
-    await vi.advanceTimersByTimeAsync(100)
-    expect((await restoring)?.message).toBe('OpenCode 설정을 확인하지 못했습니다.')
-    expect(signals[1]?.aborted).toBe(true)
+    await checking
+    expect(at.released?.message).toBe('OpenCode 설정을 확인하지 못했습니다.')
+    expect(signals[0].aborted).toBe(true)
+    late.resolve([document(undefined, deny)])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(at.released).toBeDefined()
   })
 
-  it('되돌린 뒤 config.get이 답하지 않아도 첫 대기와 합쳐 5초 뒤에 알린다', async () => {
-    const path = join(root, 'policy.json')
-    const first = Promise.withResolvers<object[]>()
-    let secondSignal: AbortSignal | undefined
-    const get = vi.fn((_input: unknown, options?: { signal?: AbortSignal }) => {
-      if (get.mock.calls.length === 1) return first.promise
-      secondSignal = options?.signal
-      return new Promise<object[]>(() => undefined)
+  it('답변 중에 확인을 거절당해도 풀린 것으로 본다', async () => {
+    const { at } = guard('POLICY', () => Promise.reject(new Error('거절')))
+    await at.check()
+    expect(at.released?.message).toBe('거절')
+  })
+
+  it('답변 앞에서는 답이 늦어도 기다리고, 되돌리기 전에 읽은 것일 수 있는 답만으로는 알리지 않는다', async () => {
+    const { at, get } = guard('POLICY', async () => {
+      const reads = get.mock.calls.length
+      if (reads < 3) await pause(30_000)
+      return [document(project, reads < 3 ? allow : deny)]
     })
-    const client = { config: { get } } as unknown as OpenCodeClient
-    const at = openCodePolicyGuard(
-      client,
-      '/work',
-      { path, content: 'POLICY' },
-      new AbortController().signal
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    const done = vi.fn()
+    const restoring = at.restore(open).then(done)
+    await vi.advanceTimersByTimeAsync(29_900)
+    expect(get).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(100)
+    await restored()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(done).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(200)
+    await restoring
+    expect(get).toHaveBeenCalledTimes(3)
+  })
+
+  it('답을 기다리는 사이에 또 바뀌면 끊고 다시 묻되, 처음 물은 때부터 5초 안에 정한다', async () => {
+    const answers = [document(project, allow), document(undefined, deny)]
+    const pending: PromiseWithResolvers<object[]>[] = []
+    const signals: AbortSignal[] = []
+    const { at } = guard('POLICY', (signal) => {
+      signals.push(signal)
+      pending.push(Promise.withResolvers<object[]>())
+      return pending.at(-1)!.promise
+    })
+    const checks = [at.check(), at.check()]
+    // 답을 기다리는 것은 하나뿐이다
+    expect(signals.map(({ aborted }) => aborted)).toEqual([true, false])
+    pending[1].resolve([answers[1]])
+    pending[0].resolve([answers[0]])
+    await Promise.all(checks)
+    expect(at.released).toBeUndefined()
+
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    for (let edit = 0; edit < 5; edit += 1) {
+      void at.check()
+      await vi.advanceTimersByTimeAsync(1_000)
+    }
+    expect(at.released?.message).toBe('OpenCode 설정을 확인하지 못했습니다.')
+    expect(signals.every(({ aborted }, index) => aborted || index === 1)).toBe(true)
+  })
+
+  it('답변 앞에서 나중에 확인한 것이 있으면, 늦게 끝난 답변 중의 확인은 쓰지 않는다', async () => {
+    const { at, get } = guard('POLICY', () =>
+      get.mock.calls.length === 1 ? silent() : [document(undefined, deny)]
     )
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
-    const settled = vi.fn()
-    const failed = at
-      .restore()
-      .catch((error: Error) => error)
-      .finally(settled)
-    await vi.advanceTimersByTimeAsync(2_000)
-    first.resolve([document(project, allow)])
-    await vi.waitFor(() => expect(readFileSync(path, 'utf8')).toBe('POLICY'))
-    await vi.advanceTimersByTimeAsync(2_800)
-    expect(settled).not.toHaveBeenCalled()
-    expect(secondSignal?.aborted).toBe(false)
-    await vi.advanceTimersByTimeAsync(100)
-    expect((await failed)?.message).toContain(project)
-    expect(secondSignal?.aborted).toBe(true)
+    const checking = at.check()
+    await at.restore(open)
+    await vi.advanceTimersByTimeAsync(5_000)
+    await checking
+    expect(at.released).toBeUndefined()
+  })
+
+  it('답변 앞의 확인보다 나중에 보낸 확인이 먼저 답했으면 다시 읽는다', async () => {
+    const first = Promise.withResolvers<object[]>()
+    const { at, get } = guard(undefined, () => {
+      const at = get.mock.calls.length
+      // 질문을 넘기려는 사이에 프로젝트 설정이 바뀌었다
+      return at === 1 ? first.promise : [document(project, allow)]
+    })
+    const restoring = failure(at.restore(open))
+    await at.check()
+    first.resolve([document(undefined, deny)])
+    expect((await restoring)?.message).toContain(project)
+    expect(get).toHaveBeenCalledTimes(3)
   })
 
   it.each(['첫 확인', '되돌린 뒤 대기', '되돌린 뒤 재확인'])(
-    '%s 중에 호출 신호가 취소되면 5초를 기다리지 않고 멈춘다',
+    '%s 중에 질문을 멈추면 답을 기다리지 않는다',
     async (stage) => {
-      const path = join(root, 'policy.json')
-      let activeSignal: AbortSignal | undefined
+      const signals: AbortSignal[] = []
       const caller = new AbortController()
-      const get = vi.fn((_input: unknown, options?: { signal?: AbortSignal }) => {
-        activeSignal = options?.signal
-        if (stage === '첫 확인') return new Promise<object[]>(() => undefined)
-        if (get.mock.calls.length === 1) return Promise.resolve([document(project, allow)])
-        return new Promise<object[]>(() => undefined)
+      const { at, get } = guard('POLICY', (signal) => {
+        signals.push(signal)
+        if (stage === '첫 확인' || signals.length > 1) return silent()
+        return [document(project, allow)]
       })
-      const client = { config: { get } } as unknown as OpenCodeClient
-      const at = openCodePolicyGuard(
-        client,
-        '/work',
-        { path, content: 'POLICY' },
-        new AbortController().signal
-      )
       vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
-      const failed = at.restore(caller.signal).catch((error: Error) => error)
+      const failed = failure(at.restore(caller.signal))
       if (stage === '첫 확인') await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(1))
       else {
-        await vi.waitFor(() => expect(readFileSync(path, 'utf8')).toBe('POLICY'))
+        await restored()
         if (stage === '되돌린 뒤 재확인') {
           await vi.advanceTimersByTimeAsync(100)
           await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2))
@@ -278,22 +320,25 @@ describe('답변 앞과 답변 중의 확인', () => {
       }
       caller.abort(new DOMException('멈췄다', 'AbortError'))
       expect((await failed)?.name).toBe('AbortError')
-      if (stage !== '되돌린 뒤 대기') expect(activeSignal?.aborted).toBe(true)
-      else expect(get).toHaveBeenCalledTimes(1)
+      if (stage === '되돌린 뒤 대기') expect(get).toHaveBeenCalledTimes(1)
+      else expect(signals.at(-1)?.aborted).toBe(true)
     }
   )
 
-  it('되돌린 뒤 대기 중에 서버가 끝나면 즉시 멈춘다', async () => {
-    const path = join(root, 'policy.json')
+  it.each(['답변 중', '되돌린 뒤 대기'])('%s에 서버가 끝나면 즉시 멈춘다', async (stage) => {
     const server = new AbortController()
-    const get = vi.fn(async () => [document(project, allow)])
-    const client = { config: { get } } as unknown as OpenCodeClient
-    const at = openCodePolicyGuard(client, '/work', { path, content: 'POLICY' }, server.signal)
+    const { at, get } = guard(
+      'POLICY',
+      () => (stage === '답변 중' ? silent() : [document(project, allow)]),
+      server.signal
+    )
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
-    const failed = at.restore().catch((error: Error) => error)
-    await vi.waitFor(() => expect(readFileSync(path, 'utf8')).toBe('POLICY'))
+    const failed = stage === '답변 중' ? at.check() : failure(at.restore(open))
+    if (stage === '되돌린 뒤 대기') await restored()
     server.abort(new DOMException('서버 종료', 'AbortError'))
-    expect((await failed)?.name).toBe('AbortError')
+    await failed
+    if (stage === '답변 중') expect(at.released?.name).toBe('AbortError')
+    else expect(await failed).toMatchObject({ name: 'AbortError' })
     expect(get).toHaveBeenCalledTimes(1)
   })
 })
