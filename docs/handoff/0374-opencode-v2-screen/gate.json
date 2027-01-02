@@ -141,6 +141,18 @@
       "target": "app/src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts"
     },
     {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/mcp.waiting.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/server.check.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.check.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/channel.mcp.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts"
+    },
+    {
       "source": "docs/handoff/0370-opencode-v2-server/tests/server.lifecycle.test.ts",
       "target": "app/src/agent/adapters/opencode/v2/server.lifecycle.test.ts"
     },
@@ -232,6 +244,9 @@
         "src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts",
         "src/agent/adapters/opencode/v2/conversation.testfixture.ts",
         "src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts",
+        "src/agent/adapters/opencode/v2/server.check.contract.test.ts",
+        "src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts",
         "src/agent/adapters/opencode/v2/mcp.testfixture.ts",
         "src/agent/adapters/opencode/v2/history.contract.test.ts",
         "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",

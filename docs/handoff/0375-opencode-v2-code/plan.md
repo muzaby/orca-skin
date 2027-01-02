@@ -166,7 +166,7 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 | ST-01 | `opencode-v2-code-stop.cli.integration.test.ts` | `scripts/e2e/` |
 | IT-01 | `code.contract.test.ts` | `src/agent/adapters/opencode/v2/` |
 | fixture | `opencode-v2-code.testfixture.ts` · `opencode-code-runtime.golden.json` | `scripts/e2e/` |
-| 회귀 | 0374의 9파일 · 0373의 6파일 · 0372의 6파일 · 0371의 7파일 · 0370의 5파일 · 0359의 `session-events-storage.testfixture.ts` · 0340의 `execution-layout.test.mjs`(`gate.json`에 있다) | 그대로 |
+| 회귀 | 0374의 9파일 · 0373의 6파일 · 0372의 9파일(ΔV1의 셋 포함) · 0371의 7파일 · 0370의 5파일 · 0359의 `session-events-storage.testfixture.ts` · 0340의 `execution-layout.test.mjs`(`gate.json`에 있다) | 그대로 |
 
 0369 §7의 조건 여섯은 1 → AC1, 2 → AC2 · AC3, 3 → AC4 · AC5, 4 → AC8, 5 → AC6, 6 → AC7이다.
 
@@ -211,11 +211,11 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 | VP-05 | MD-01 · MD-02 ↔ UT | REQUIRED | CLI의 버전 → 서버 프로필 · MCP 등록 / 요청 → 승인 | UT 여섯 | C1 ~ C10 | T1 |
 | VP-06 | MD-03 ↔ UT | REQUIRED | 도구의 결과 → `describeTool` · 소스 / 요청 → 승인 카드 | UT — OpenCode 화면 폴더 · `shared/history-panels` · 승인 카드 | C11 ~ C20 | T2 |
 | VP-07 | R-04 ↔ 0371 · 0372 · 0374의 AT | REGRESSION | 실제 CLI → 도구 목록 · MCP · 승인 · 화면 | 앞의 보호 AT 넷 | C3 | T3 |
-| VP-08 | 0370 ~ 0374 · 0378의 SD · AR ↔ ST · IT | REGRESSION | 앞 plan들의 §9의 경로 | 앞의 보호 18 | — | T2 |
+| VP-08 | 0370 ~ 0374 · 0378의 SD · AR ↔ ST · IT | REGRESSION | 앞 plan들의 §9의 경로 | 앞의 보호 21(0372 ΔV1의 ST 셋 포함) | — | T2 |
 
 # Part II — Technical Design
 
-> 좌표는 0370 · 0371을 구현한 트리에 0378 · 0372 ~ 0374와 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 차례로 붙인 트리의 줄이다. `v2/`는 `app/src/agent/adapters/opencode/` 아래, `opencode/`는 `app/src/renderer/src/features/chat/harnesses/opencode/`다.
+> 좌표는 0370 · 0371 · 0378과 0372의 r1을 구현한 트리에 0372의 정정(ΔV1) · 0373 · 0374와 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 차례로 붙인 트리의 줄이다. `v2/`는 `app/src/agent/adapters/opencode/` 아래, `opencode/`는 `app/src/renderer/src/features/chat/harnesses/opencode/`다.
 
 ## 8. Research — 현재 코드와 계약
 
@@ -273,8 +273,8 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 |---|---|---:|---|
 | 승인 요청이 들어오는 길 | `rg "\.permission\(\|approvals\.sync\("`(`v2/`, 시험 밖) | 4 | 이벤트 하나 · 끊긴 뒤의 목록 하나 · 끝날 때 비우는 자리 하나 · 목록을 푸는 줄 하나. 모두 `OpenCodeApprovals.permission`을 지난다 |
 | 자동 수락을 읽는 곳 | `rg "autoApprove\(\)\) return"`(`v2/`) | 1 | `approval.ts:73`. 거절하는 규칙이 이 줄보다 앞에 있다 |
-| MCP를 등록하는 곳 | `rg "mcp\.add\("`(`v2/`) | 1 | `mcp.ts:306`. 바로 앞의 `off()`가 `codemode`를 붙인다 |
-| 서버의 프로필을 만드는 곳 | `rg "openCodeServerProfile\("`(`v2/`, 정의 밖) | 1 | `server.ts:176`. 여기서 CLI의 버전으로 켤지 정한다 |
+| MCP를 등록하는 곳 | `rg "mcp\.add\("`(`v2/`) | 1 | `mcp.ts:429`. 넉 줄 앞의 `off()`가 `codemode`를 붙인다 |
+| 서버의 프로필을 만드는 곳 | `rg "openCodeServerProfile\("`(`v2/`, 정의 밖) | 1 | `server.ts:182`. 여기서 CLI의 버전으로 켤지 정한다 |
 | `WebFetch`를 이름으로 다루는 화면 코드 | `rg "'WebFetch'"`(`renderer/` · `shared/`, 시험 밖) | 4 | "소스" 둘은 고쳤다. 나머지 둘(`toolMeta.ts:168` · `workToolPresentation.ts:102`)은 그 도구의 카드 제목이라 코드 실행과 상관없다 |
 
 ### 수치 / 전칭 표현 검산
@@ -356,11 +356,11 @@ execute의 결과(metadata.toolCalls) ─→ 저장 ─→ shared/history-panels
 
 | V node / pair | 계약/필드 | SSOT | 누가 | 언제 강제 — 자리 목록 | 자리 검색 · 제외 | 핵심 | 규칙 칸 → UT 입력 칸 | 실패 의미 |
 |---|---|---|---|---|---|---|---|---|
-| MD-01 / VP-05 | 웹을 읽는 도구가 있는 버전 | `hasOpenCodeWebfetch` | 서버 | `cli.ts:10` · `server.ts:185` | census B | M1 · M2 — AC1 · D-601 | 2.4.6 · 2.6.7 / 2.7.0 · 2.10.1 | 2.7.0에서 웹을 읽지 못하거나, 옛 버전에서 켜진다 |
+| MD-01 / VP-05 | 웹을 읽는 도구가 있는 버전 | `hasOpenCodeWebfetch` | 서버 | `cli.ts:10` · `server.ts:191` | census B | M1 · M2 — AC1 · D-601 | 2.4.6 · 2.6.7 / 2.7.0 · 2.10.1 | 2.7.0에서 웹을 읽지 못하거나, 옛 버전에서 켜진다 |
 | 〃 | 켜고 끄기 | `serverConfig` | 서버 프로필 | `server-profile.ts:40 · 106` | 〃 | `C1` — AC1 | 켬 / 끔 / 적지 않음 × 사용자의 권한 목록 있음 / 없음 | 〃 |
 | 〃 | 읽는 방법 | `READ_WEB` | 〃 | `server-profile.ts:44-52 · 155-156` | 〃 | `C2` · M4 — AC1 · D-013 | 켬 / 끔 × 앱의 지시문 있음 / 없음 | 모델이 서버의 안내대로 `execute`를 부르지 않는다 |
 | 〃 | 실험 기능 | `FLAGS` | 〃 | `server-profile.ts:42 · 154` | 〃 | M3 — AC5 · D-607 | 사용자의 값 있음 / 없음 | 셸과 편집이 모델의 목록에서 없어진다 |
-| 〃 | MCP의 `codemode` | `off` | MCP 등록 | `mcp.ts:85-89` | 〃 | `C3` · M6 — AC8 · D-606 | 적지 않음 / `true` | 켠 MCP의 도구가 모델의 목록에서 없어진다 |
+| 〃 | MCP의 `codemode` | `off` | MCP 등록 | `mcp.ts:124-128` | 〃 | `C3` · M6 — AC8 · D-606 | 적지 않음 / `true` | 켠 MCP의 도구가 모델의 목록에서 없어진다 |
 | MD-02 / VP-05 | 코드가 낸 요청인가 | `codeOf` | 채널 | `events.ts:102-103` · `session.ts:203-206 · 391-393` | census A | `C7` · `C8` · `C9` — AC5 · AC6 | `execute` / 다른 도구 / 번호 없음 × 질문한 대화 / 하위 작업 | 코드가 부른 셸이 카드 없이 실행된다 |
 | 〃 | 코드에서 불러도 되는가 | `OpenCodeApprovals` | 승인 | `approval.ts:64-73` · `channel.ts:260` · `session.ts:202` | 〃 | `C4` · `C10` — AC2 · AC5 | 웹 요청 / MCP / 셸 · 편집 · 하위 작업 · 플러그인의 도구 / 서버의 API × 자동 수락 / 묻기<br>앱이 등록한 MCP / 아닌 것 / MCP를 쓰지 않는 대화 | 〃 |
 | 〃 | 거부 | 〃 | 〃 | `approval.ts:85-88` | 〃 | `C6` — AC6 | 허용 / 거부 × 코드가 냄 / 바로 부름 | 거부한 뒤에도 코드가 다른 곳에 접속한다 |
@@ -395,7 +395,7 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'codeOf|mcpTool|trac
   --excluded $V/approval.ts:20-23,$V/approval.ts:52-56,$V/session.ts:98-99,$V/session.ts:343,$V/session.ts:789,$V/session.ts:828
 # B — 코드 실행을 켜고, 읽는 방법을 알리고, MCP를 바로 부르게 두는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'hasOpenCodeWebfetch|NO_CODE|READ_WEB|FLAGS|codemode|\bcode\b' $V/cli.ts $V/server.ts $V/server-profile.ts $V/mcp.ts $V/managed-mcp.ts $V/engine.ts $V/catalog.ts" \
-  --sites $V/cli.ts:10,$V/server.ts:185,$V/server-profile.ts:40-52,$V/server-profile.ts:106,$V/server-profile.ts:154-155,$V/mcp.ts:86 \
+  --sites $V/cli.ts:10,$V/server.ts:191,$V/server-profile.ts:40-52,$V/server-profile.ts:106,$V/server-profile.ts:154-155,$V/mcp.ts:125 \
   --excluded $V/server.ts:10,$V/server-profile.ts:90,$V/server-profile.ts:130
 # C — 부른 것과 오류가 서버의 결과에서 카드와 "소스"까지 가는 자리
 node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'codeToolCalls|codeCalls|codeOutcomes|structuredOutput\.toolCalls|view\.calls|view\.code|execute.,?$|.execute.\)|addPage|kind === .code.|\bthrew\b|CONTEXT_TOOL_NAMES' $P $O" \
@@ -429,7 +429,7 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'patterns: resources
 규범은 §3 · §5 · §7 · §10이다. [`prototype.patch`](prototype.patch)는 그것을 지키는 한 벌이다 — 의존성 2 · 생산 16 파일 · UT 10 · 배치 규칙 1 · 문서 1. 보호 사본은 들어 있지 않다.
 
 ```bash
-git apply docs/handoff/0375-opencode-v2-code/prototype.patch   # 0378 · 0372 ~ 0374의 참조 구현을 붙인 트리에 그대로 붙는다
+git apply docs/handoff/0375-opencode-v2-code/prototype.patch   # 0372의 정정(ΔV1)과 0373 · 0374의 참조 구현까지 붙인 트리에 그대로 붙는다
 ```
 
 앞의 구현이 참조 구현과 다르면 어긋날 수 있다. 그 부분은 앞의 구현을 기준으로 손으로 맞추고 구현 보고에 적는다.
@@ -557,6 +557,7 @@ tool.success{metadata.toolCalls, metadata.error} → 도구의 결과(structured
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 205초. 보호 43/43 · pair 8/8 · red 79 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 395초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
 - 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 171초. 보호 46/46 · pair 8/8 · red 79 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 359초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
 - 0378의 정정(ΔV3) 위로 옮긴 뒤 다시 돌렸다(2027-01-01, Linux) — PASS, 294초. 보호 46/46 · pair 8/8 · red 78 · green 0 · SKIP 0. 다른 게이트와 함께 돌린 시간이라 혼자 돌릴 때보다 길고, 이 PC는 앞줄의 값을 잰 PC보다 느리다(0378 plan §19). GitHub Windows 러너에서는 돌리지 않았다.
+- 0372의 정정(ΔV1) 위로 옮긴 뒤 다시 돌렸다(2027-01-02, Linux) — PASS, 245초. 보호 49/49 · pair 8/8 · red 78 · green 0 · SKIP 0. 게이트 둘을 함께 돌린 시간이다. GitHub Windows 러너에서는 돌리지 않았다.
 - 사용자 PC: 앞 handoff들의 게이트는 이 PC의 1.04~2.1배였다(0371 §19). 2.1배여도 약 500초로 예산 안이다.
 - 작업별 예산: 작업 하나만 따로 돌린 시간(T1 67초 · T2 81초 · T3 116초)의 2.1배로 정했다.
 - 예산 밖의 준비: 첫 실행은 CLI 두 버전을 받는다. 게이트 전에 `node scripts/opencode-cli.mjs`로 받아 둔다.
@@ -566,7 +567,7 @@ tool.success{metadata.toolCalls, metadata.error} → 도구의 결과(structured
 
 ### gate.json
 
-[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 46(새 6 + 0374 9 + 0373 6 + 0372 6 + 0378 5 + 0371 7 + 0370 5 + 0359 1 + 0340 1) · pair 8 · 핵심 자리 20 · 등록 변이 7 · 동치 0 · 작업 3.
+[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 49(새 6 + 0374 9 + 0373 6 + 0372 9 + 0378 5 + 0371 7 + 0370 5 + 0359 1 + 0340 1) · pair 8 · 핵심 자리 20 · 등록 변이 7 · 동치 0 · 작업 3.
 
 - 현재 코드에는 앞 handoff가 만들 파일(`mcp.ts` 등)이 없어 `--dry-run`이 핵심 자리를 다 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 8 · 핵심 자리 20 · 변이 79.
 - 작업마다 `--task T1`처럼 따로 돌릴 수 있다. T1 → T3의 순서면 앞의 작업이 뒤의 작업을 기다리지 않는다.

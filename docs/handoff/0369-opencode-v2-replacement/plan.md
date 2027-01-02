@@ -418,7 +418,7 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 | 1 | [0370 서버](../0370-opencode-v2-server/plan.md) | 0368 | `cli.ts` · `server-profile.ts` · `client.ts` · `server.ts` · `event-hub.ts` · `text-feed.ts` · `folders.ts` | 없음 |
 | 2 | [0371 채널과 권한](../0371-opencode-v2-channel/plan.md)(V1 + ΔV1) — 구현했고 CLOSED로 끝났다 | 0369 | `adapter.ts` · `channel.ts` · `session.ts` · `events.ts` · `tools.ts` · `background.ts` · `approval.ts` · `mcp-exclusion.ts` · `policy.ts` · `choice.ts` · `errors.ts` · `wait-phase.ts` · `descriptor.ts` | 0370 |
 | 3 | [0378 지시문](../0378-opencode-v2-instructions/plan.md) — 0371에 남은 고침(D19) | 없음 | `instructions.ts` — 나머지는 `session.ts` · `policy.ts` · `server.ts` · `channel.ts` · `client.ts` · `approval.ts`를 고친다 | 없음 |
-| 4 | [0372 목록과 MCP](../0372-opencode-v2-catalog/plan.md) | 0370 | `catalog.ts` · `configured-resources.ts` · `engine.ts` · `index.ts` · `managed-mcp.ts` · `mcp.ts` | 0378 |
+| 4 | [0372 목록과 MCP](../0372-opencode-v2-catalog/plan.md)(V1 + ΔV1) — r1을 구현했고 r2가 남았다 | 0370 | `catalog.ts` · `configured-resources.ts` · `engine.ts` · `index.ts` · `managed-mcp.ts` · `mcp.ts` | 0378 |
 | 5 | [0373 이력과 저장소](../0373-opencode-v2-history/plan.md) | 0371 | `history.ts` | 0372 |
 | 6 | [0374 화면](../0374-opencode-v2-screen/plan.md) | 0372 | 없음 — renderer의 도구 카드 · 하위 작업의 멈춤 버튼 | 0373 |
 | 7 | [0375 코드 실행](../0375-opencode-v2-code/plan.md) | 추후 과제 3 | 없음 — `server-profile.ts` · `approval.ts` · `session.ts` 등을 고친다 | 0374 |
@@ -426,7 +426,7 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 | 언제든 | [0376 Claude MCP 대기](../0376-claude-mcp-wait/plan.md) | 0376 | 없음 — `adapters/claude/`(§6) | 없음 |
 
 - **0371은 verify 9회 상한으로 끝났고, 거기 남은 고침(D19)은 0378이 맡는다.** 질문을 넘길 준비를 하는 몇 ms 사이에 앞 답변이나 백그라운드 명령이 끝나면, 그 질문에 앱의 지시문이 빠진다. 같은 원인의 다른 자리와, 조사하다 찾은 비정상 종료의 결함 둘도 0378이 함께 고친다. 서버가 답하지 않거나 늦거나 일이 겹칠 때의 규칙도 거기서 정한다(ΔV2 · ΔV3).
-- 0372 ~ 0375와 0377의 참조 구현은 0378의 것 위에 놓인다. ΔV3 뒤에 0372 · 0373 · 0375 · 0377의 패치를 맞추고 게이트를 모두 Linux에서 다시 돌렸다(§19). 0376의 것은 어느 자리에 넣어도 뒤의 패치가 그대로 붙는다.
+- 0372 ~ 0375와 0377의 참조 구현은 0378의 것 위에 놓인다. ΔV3 뒤에 0372 · 0373 · 0375 · 0377의 패치를 맞추고 게이트를 모두 Linux에서 다시 돌렸다(§19). 0372의 설계는 r1을 검증한 뒤 한 번 더 고쳤고(ΔV1 — 답이 없는 MCP 요청), 그 뒤의 넷을 그 위에서 다시 돌렸다. 0376의 것은 어느 자리에 넣어도 뒤의 패치가 그대로 붙는다.
 - 0372부터의 이름이 첨부 설계의 번호와 겹친다. 이 저장소의 문서에서 번호는 왼쪽 칸의 것이다.
 - 하위 handoff마다 참조 구현(`prototype.patch`)이 있다. 규범은 그 plan과 보호 시험이고, 패치는 그것을 지키는 한 벌이다.
 
@@ -499,15 +499,15 @@ V / Trace Matrix는 하위 handoff가 쓴다. 이 문서는 pair를 갖지 않�
 | 0370 서버 | 236 s | 253 s |
 | 0371 채널과 권한 | 302 s | 328 s |
 | 0378 지시문(ΔV3) | 315 s | 재지 않음(ΔV2는 518 s) |
-| 0372 목록과 MCP | 339 s | 426 s(ΔV2 위) |
-| 0373 이력과 저장소 | 193 s | 264 s(ΔV2 위) |
-| 0374 화면 | 240 s | 218 s(ΔV2 위) |
-| 0375 코드 실행 | 294 s | 359 s(ΔV2 위) |
+| 0372 목록과 MCP(ΔV1) | 264 s | 재지 않음(V1은 426 s, ΔV2 위) |
+| 0373 이력과 저장소 | 174 s | 264 s(ΔV2 위) |
+| 0374 화면 | 233 s | 218 s(ΔV2 위) |
+| 0375 코드 실행 | 245 s | 359 s(ΔV2 위) |
 | 0376 Claude MCP 대기 | 166 s | 273 s |
-| 0377 전환 | 189 s | 205 s(ΔV2 위) |
+| 0377 전환 | 176 s | 205 s(ΔV2 위) |
 
 - 사용자 PC에서는 잰 적이 없다. 앞 handoff들의 게이트는 이 PC의 1.04 ~ 2.1배였다(0371 §19).
-- 이것은 참조 구현의 값이다. 0372 ~ 0375와 0377은 0378의 참조 구현을 붙인 트리에서 쟀다. Linux는 ΔV3, Windows는 ΔV2의 것이다. 0378의 ΔV3부터는 Windows에서 재지 않았다(사용자 지시). PASS 판정은 구현한 뒤의 게이트와 verify가 한다.
+- 이것은 참조 구현의 값이다. 0372 ~ 0375와 0377은 0378의 참조 구현을 붙인 트리에서 쟀다. Linux는 0378 ΔV3과 0372 ΔV1, Windows는 0378 ΔV2의 것이다. 0378의 ΔV3부터는 Windows에서 재지 않았다(사용자 지시). PASS 판정은 구현한 뒤의 게이트와 verify가 한다.
 - 타이머가 거친 Windows를 흉내 낸 Linux(0378 §19)에서도 통과한다 — 0372의 전체와 0373 T3 · 0374 T2 · 0375 T1 · 0377 T1(바뀐 어댑터의 시험을 쓰는 작업), 변이 265개 모두 red.
 
 ## READY self-review

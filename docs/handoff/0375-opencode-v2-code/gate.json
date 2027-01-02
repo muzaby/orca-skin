@@ -125,6 +125,18 @@
       "target": "app/src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts"
     },
     {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/mcp.waiting.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/server.check.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.check.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/channel.mcp.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts"
+    },
+    {
       "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-window.testfixture.ts",
       "target": "app/scripts/e2e/opencode-v2-window.testfixture.ts"
     },
@@ -236,6 +248,9 @@
         "src/agent/adapters/opencode/v2/waiting.contract.test.ts",
         "src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts",
         "src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts",
+        "src/agent/adapters/opencode/v2/server.check.contract.test.ts",
+        "src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts",
         "src/agent/adapters/opencode/v2/mcp.testfixture.ts",
         "src/agent/adapters/opencode/v2/history.contract.test.ts",
         "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
@@ -251,7 +266,7 @@
         "scripts/e2e/opencode-v2-plugins.integration.test.ts",
         "scripts/e2e/opencode-v2-fake-app.testfixture.ts"
       ],
-      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/channel.contract.test.ts src/agent/adapters/opencode/v2/instructions.contract.test.ts src/agent/adapters/opencode/v2/previous-server.contract.test.ts src/agent/adapters/opencode/v2/waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts src/agent/adapters/opencode/v2/history.contract.test.ts src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/folders.lifecycle.test.ts src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/cli.contract.test.ts scripts/e2e/opencode-v2-cards.integration.test.ts scripts/e2e/opencode-v2-activity.integration.test.ts scripts/e2e/opencode-v2-plugins.integration.test.ts",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/channel.contract.test.ts src/agent/adapters/opencode/v2/instructions.contract.test.ts src/agent/adapters/opencode/v2/previous-server.contract.test.ts src/agent/adapters/opencode/v2/waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/server.check.contract.test.ts src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts src/agent/adapters/opencode/v2/history.contract.test.ts src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/folders.lifecycle.test.ts src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/cli.contract.test.ts scripts/e2e/opencode-v2-cards.integration.test.ts scripts/e2e/opencode-v2-activity.integration.test.ts scripts/e2e/opencode-v2-plugins.integration.test.ts",
       "task": "T2"
     },
     {
@@ -331,7 +346,7 @@
     {
       "id": "C3",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "lines": "85-89",
+      "lines": "124-128",
       "cite": "AC8 \"켠 MCP는 모델의 도구 목록에 그대로 보인다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"바로 부르는 도구로\"",
       "task": "T1"

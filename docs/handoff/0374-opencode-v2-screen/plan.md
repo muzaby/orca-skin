@@ -177,7 +177,7 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 | IT-02 | `opencode-v2-activity.integration.test.ts` | `scripts/e2e/` |
 | IT-03 | `opencode-v2-plugins.integration.test.ts` | `scripts/e2e/` |
 | fixture | `opencode-v2-{window,panel,screen,fake-app}.testfixture.ts` · `opencode-1x-screen.golden.json` | `scripts/e2e/` |
-| 회귀 | 0373의 6파일 · 0372의 4파일 · 0371의 6파일 · 0370의 5파일 · 0359의 `session-events-storage.testfixture.ts` · 0340의 `execution-layout.test.mjs`(`gate.json`에 있다) | 그대로 |
+| 회귀 | 0373의 6파일 · 0372의 7파일(ΔV1의 셋 포함) · 0371의 6파일 · 0370의 5파일 · 0359의 `session-events-storage.testfixture.ts` · 0340의 `execution-layout.test.mjs`(`gate.json`에 있다) | 그대로 |
 
 0369 §7의 조건 다섯은 1 → AC1 · AC2, 2 → AC3 · AC4 · AC5, 3 → AC13 · AC14, 4 → AC8 · AC9, 5 → AC6 · AC7 · AC10이다.
 
@@ -223,11 +223,11 @@ D-001 ~ D-015는 0369 §3, D-101 ~ D-105는 0370 §3, D-201 ~ D-212는 0371 §3,
 | VP-04 | AR-01 ↔ IT | REQUIRED | `v2/index.ts` → import 그래프 · `ui-thread-rules.mjs` → 배치 검사 | 0370 · 0373의 경계 시험 · 0340의 `execution-layout` · `harness-boundary` | — | T3 |
 | VP-05 | MD-01 ~ MD-03 ↔ UT | REQUIRED | `openCodeActivity` → `describeTool` · `withOpenCodeActivity` → `AgentRow` · `toggleConnection` | UT — OpenCode 화면 폴더 전체와 확장 화면의 `lib` | C1 ~ C12 | T1 |
 | VP-06 | MD-04 ↔ UT | REQUIRED | 이벤트 · 설정 파일 → `v2/{background,session,tools,events,history,catalog,configured-resources}.ts` | UT 여덟 | C13 ~ C26 | T2 |
-| VP-07 | 0370 ~ 0373 · 0378의 SD · AR ↔ ST · IT | REGRESSION | 앞 plan들의 §9의 경로 | 0370의 보호 넷 · 0371의 셋 · 0372의 둘 · 0373의 하나 · 0378의 넷 | — | T3 |
+| VP-07 | 0370 ~ 0373 · 0378의 SD · AR ↔ ST · IT | REGRESSION | 앞 plan들의 §9의 경로 | 0370의 보호 넷 · 0371의 셋 · 0372의 다섯(ΔV1의 ST 셋 포함) · 0373의 하나 · 0378의 넷 | — | T3 |
 
 # Part II — Technical Design
 
-> 좌표는 0370 · 0371을 구현한 트리에 0378 · 0372 · 0373과 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 차례로 붙인 트리의 줄이다. "지금 코드"의 좌표는 `26bacca0`의 것이다. `v2/`는 `app/src/agent/adapters/opencode/` 아래, `opencode/`는 `app/src/renderer/src/features/chat/harnesses/opencode/`다.
+> 좌표는 0370 · 0371 · 0378과 0372의 r1을 구현한 트리에 0372의 정정(ΔV1) · 0373과 이 handoff의 참조 구현([`prototype.patch`](prototype.patch))을 차례로 붙인 트리의 줄이다. "지금 코드"의 좌표는 `26bacca0`의 것이다. `v2/`는 `app/src/agent/adapters/opencode/` 아래, `opencode/`는 `app/src/renderer/src/features/chat/harnesses/opencode/`다.
 
 ## 8. Research — 현재 코드와 계약
 
@@ -437,7 +437,7 @@ node $T --search "rg -nH -g !*.test.ts -g !*.testfixture.ts 'needs-migration|OLD
 규범은 §3 · §5 · §7 · §10이다. [`prototype.patch`](prototype.patch)는 그것을 지키는 한 벌이다 — 생산 21 파일 · UT 19 · 배치 규칙 1 · 문서 4. 보호 사본은 들어 있지 않다.
 
 ```bash
-git apply docs/handoff/0374-opencode-v2-screen/prototype.patch   # 0378 · 0372 · 0373의 참조 구현을 붙인 트리에 그대로 붙는다
+git apply docs/handoff/0374-opencode-v2-screen/prototype.patch   # 0372의 정정(ΔV1)과 0373의 참조 구현까지 붙인 트리에 그대로 붙는다
 ```
 
 앞의 구현이 참조 구현과 다르면 `v2/` 아래와 `ui-thread-rules.mjs`의 부분이 어긋날 수 있다. 그 부분은 앞의 구현을 기준으로 손으로 맞추고 구현 보고에 적는다. 화면의 파일 가운데 앞 handoff가 함께 고치는 것은 글 파일(`ko.ts` · `en.ts`, 0370)뿐이다.
@@ -572,6 +572,7 @@ v2/catalog.ts · configured-resources.ts → NativeResource.status ─→ projec
 - 0378의 참조 구현 위로 옮긴 뒤 다시 돌렸다(2026-12-31) — PASS, 163초. 보호 37/37 · pair 7/7 · red 123 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 295초([실행 52993601805](https://github.com/muzaby/orca-skin/actions/runs/52993601805)).
 - 0378의 정정(ΔV2) 위로 옮긴 뒤 다시 돌렸다(2027-01-01) — PASS, 144초. 보호 40/40 · pair 7/7 · red 123 · green 0 · SKIP 0. GitHub Windows 러너도 PASS, 218초([실행 53123043586](https://github.com/muzaby/orca-skin/actions/runs/53123043586)).
 - 0378의 정정(ΔV3) 위로 옮긴 뒤 다시 돌렸다(2027-01-01, Linux) — PASS, 240초. 보호 40/40 · pair 7/7 · red 123 · green 0 · SKIP 0. 다른 게이트와 함께 돌린 시간이라 혼자 돌릴 때보다 길고, 이 PC는 앞줄의 값을 잰 PC보다 느리다(0378 plan §19). GitHub Windows 러너에서는 돌리지 않았다.
+- 0372의 정정(ΔV1) 위로 옮긴 뒤 다시 돌렸다(2027-01-02, Linux) — PASS, 233초. 보호 43/43 · pair 7/7 · red 123 · green 0 · SKIP 0. 게이트 둘을 함께 돌린 시간이다. GitHub Windows 러너에서는 돌리지 않았다.
   - 같은 실행의 실제 CLI 시험 187건 가운데 1건이 실패했다 — 0373의 `opencode-v2-outside`에서 앱을 껐다 켜자 OpenCode 서버가 바로 끝났다(2.4.6).
   - 그 시험을 부하를 걸어 300번 되풀이해도 다시 나오지 않아 까닭을 확정하지 못했다. INDEX의 후보에 올렸다.
 - 앞선 두 실행은 실패했고 셋을 고쳤다: 참조 구현이 이미 전체 경로인 값의 구분자를 바꾸던 것 · 상대 경로에서 드라이브가 빠지던 것 · 시험이 파일 찾기 결과의 차례를 보던 것.
@@ -584,7 +585,7 @@ v2/catalog.ts · configured-resources.ts → NativeResource.status ─→ projec
 
 ### gate.json
 
-[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 40(새 12 + 0373 6 + 0372 4 + 0378 5 + 0371 6 + 0370 5 + 0359 1 + 0340 1) · pair 7 · 핵심 자리 26 · 등록 변이 7 · 동치 0 · 작업 3.
+[`gate.json`](gate.json)이 정본이다 — `base` `26bacca0` · 보호 43(새 12 + 0373 6 + 0372 7 + 0378 5 + 0371 6 + 0370 5 + 0359 1 + 0340 1) · pair 7 · 핵심 자리 26 · 등록 변이 7 · 동치 0 · 작업 3.
 
 - 현재 코드에는 `activity.ts`처럼 이번에 만드는 파일이 없어 `--dry-run`이 핵심 자리를 다 찾지 못한다. 참조 구현을 붙인 트리에서 읽었다 — pair 7 · 핵심 자리 26 · 변이 123.
 - 작업마다 `--task T1`처럼 따로 돌릴 수 있다. T1 → T3의 순서면 앞의 작업이 뒤의 작업을 기다리지 않는다.
