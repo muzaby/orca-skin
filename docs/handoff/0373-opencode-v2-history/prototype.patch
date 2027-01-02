@@ -1,5 +1,5 @@
 diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
-index c5f68a06..3cf40f65 100644
+index 8db5b0685..e0e57011e 100644
 --- a/app/scripts/ui-thread-rules.mjs
 +++ b/app/scripts/ui-thread-rules.mjs
 @@ -558,6 +558,7 @@ const OPENCODE_V2 = [
@@ -10,9 +10,9 @@ index c5f68a06..3cf40f65 100644
    'index',
    'instructions',
    'managed-mcp',
-@@ -1182,6 +1183,31 @@ export const ALLOWED = {
+@@ -1186,6 +1187,31 @@ export const ALLOWED = {
          file: 'scripts/e2e/opencode-v2-catalog.testfixture.ts',
-         reason: '위 네 시험이 함께 쓰는 실제 어댑터와 가짜 MCP(0372)'
+         reason: '위 다섯 시험이 함께 쓰는 실제 어댑터와 가짜 MCP(0372)'
        },
 +      {
 +        file: 'scripts/e2e/opencode-v2-history.cli.integration.test.ts',
@@ -43,23 +43,24 @@ index c5f68a06..3cf40f65 100644
          file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
          reason:
 diff --git a/app/src/agent/adapters/opencode/v2/adapter.test.ts b/app/src/agent/adapters/opencode/v2/adapter.test.ts
-index e3e6a3d3..034ead1f 100644
+index cb82a743f..0933d6bad 100644
 --- a/app/src/agent/adapters/opencode/v2/adapter.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/adapter.test.ts
-@@ -1,9 +1,11 @@
+@@ -1,10 +1,12 @@
  import { homedir } from 'node:os'
  import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 +import type { AppLogger } from '../../../../node/infra/log/log-manager'
 +import { setRootLogger } from '../../../../node/infra/log/registry'
  import type { TurnRequest } from '../../common/turn'
  import { OpenCodeAdapter } from './adapter'
+ import { untilAborted } from './client'
  import { converse } from './conversation.testfixture'
 -import { FakeOpenCode, refusal } from './fake-server.testfixture'
 +import { FakeOpenCode, refusal, transport } from './fake-server.testfixture'
  
  let server: FakeOpenCode
  let adapter: OpenCodeAdapter
-@@ -11,7 +13,10 @@ beforeEach(() => {
+@@ -12,7 +14,10 @@ beforeEach(() => {
    server = new FakeOpenCode()
    adapter = new OpenCodeAdapter(server.servers, () => undefined)
  })
@@ -71,7 +72,7 @@ index e3e6a3d3..034ead1f 100644
  const settings = {
    providerKey: 'mock',
    provider: 'mock',
-@@ -279,3 +284,91 @@ describe('대화가 아닌 일', () => {
+@@ -289,3 +294,91 @@ describe('대화가 아닌 일', () => {
      expect(listener).toHaveBeenCalledOnce()
    })
  })
@@ -164,7 +165,7 @@ index e3e6a3d3..034ead1f 100644
 +  })
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/adapter.ts b/app/src/agent/adapters/opencode/v2/adapter.ts
-index 6ba5139c..31ff7b10 100644
+index 75dd9d14a..f78d9c168 100644
 --- a/app/src/agent/adapters/opencode/v2/adapter.ts
 +++ b/app/src/agent/adapters/opencode/v2/adapter.ts
 @@ -10,16 +10,20 @@ import type {
@@ -243,7 +244,7 @@ index 6ba5139c..31ff7b10 100644
          { signal }
        )
        try {
-@@ -186,20 +227,13 @@ export class OpenCodeAdapter implements SessionAdapter {
+@@ -186,23 +227,13 @@ export class OpenCodeAdapter implements SessionAdapter {
    }
  
    private async connect(
@@ -252,22 +253,25 @@ index 6ba5139c..31ff7b10 100644
      signal?: AbortSignal,
      onStarting?: () => void
    ): Promise<Connection> {
--    const server = await this.servers.acquire({
--      engine: providerSettings?.providerKey ?? '',
--      config: providerSettings?.settings,
--      env,
--      cwd,
--      instructions,
--      onStarting
--    })
-+    const server = await this.servers.acquire({ ...serverRequest(request), onStarting })
+-    const server = await this.servers.acquire(
+-      {
+-        engine: providerSettings?.providerKey ?? '',
+-        config: providerSettings?.settings,
+-        env,
+-        cwd,
+-        instructions,
+-        onStarting
+-      },
+-      signal
+-    )
++    const server = await this.servers.acquire({ ...serverRequest(request), onStarting }, signal)
      try {
 -      const folder = await server.folders.acquire(cwd, signal)
 +      const folder = await server.folders.acquire(request.cwd, signal)
        return {
          ...server,
          directory: folder.directory,
-@@ -216,3 +250,17 @@ export class OpenCodeAdapter implements SessionAdapter {
+@@ -219,3 +250,17 @@ export class OpenCodeAdapter implements SessionAdapter {
      }
    }
  }
@@ -286,7 +290,7 @@ index 6ba5139c..31ff7b10 100644
 +  instructions
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/errors.test.ts b/app/src/agent/adapters/opencode/v2/errors.test.ts
-index 2b27ba94..0312f977 100644
+index 2b27ba942..0312f977a 100644
 --- a/app/src/agent/adapters/opencode/v2/errors.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/errors.test.ts
 @@ -1,5 +1,10 @@
@@ -326,7 +330,7 @@ index 2b27ba94..0312f977 100644
      expect(openCodeErrorTag(api('SessionNotFoundError'))).toBe('SessionNotFoundError')
      expect(openCodeErrorTag(new Error('x'))).toBeUndefined()
 diff --git a/app/src/agent/adapters/opencode/v2/errors.ts b/app/src/agent/adapters/opencode/v2/errors.ts
-index c05624fa..a859a220 100644
+index c05624fab..a859a220c 100644
 --- a/app/src/agent/adapters/opencode/v2/errors.ts
 +++ b/app/src/agent/adapters/opencode/v2/errors.ts
 @@ -19,6 +19,18 @@ export function openCodeErrorTag(error: unknown): string | undefined {
@@ -359,7 +363,7 @@ index c05624fa..a859a220 100644
    const { type, status, message, response } = isRecord(error) ? error : {}
    if (status === 403 && isRestrictedFreeTier(message, response))
 diff --git a/app/src/agent/adapters/opencode/v2/events.ts b/app/src/agent/adapters/opencode/v2/events.ts
-index 7a0143eb..caf39a8e 100644
+index 7a0143eb6..caf39a8e2 100644
 --- a/app/src/agent/adapters/opencode/v2/events.ts
 +++ b/app/src/agent/adapters/opencode/v2/events.ts
 @@ -1,4 +1,6 @@
@@ -394,7 +398,7 @@ index 7a0143eb..caf39a8e 100644
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/history.test.ts b/app/src/agent/adapters/opencode/v2/history.test.ts
 new file mode 100644
-index 00000000..ab14c9c1
+index 000000000..ab14c9c14
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/history.test.ts
 @@ -0,0 +1,259 @@
@@ -659,7 +663,7 @@ index 00000000..ab14c9c1
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/history.ts b/app/src/agent/adapters/opencode/v2/history.ts
 new file mode 100644
-index 00000000..350b1520
+index 000000000..350b15200
 --- /dev/null
 +++ b/app/src/agent/adapters/opencode/v2/history.ts
 @@ -0,0 +1,270 @@
@@ -934,7 +938,7 @@ index 00000000..350b1520
 +  return { type: 'tool_call', toolRunId, toolName: name, args: input, providerTool }
 +}
 diff --git a/app/src/agent/adapters/opencode/v2/server.engine.test.ts b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
-index 739959f1..eeefdedb 100644
+index 739959f19..eeefdedb7 100644
 --- a/app/src/agent/adapters/opencode/v2/server.engine.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
 @@ -7,7 +7,7 @@ import { PassThrough } from 'node:stream'
@@ -1015,7 +1019,7 @@ index 739959f1..eeefdedb 100644
 +  })
 +})
 diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
-index e16fdceb..58efe9b1 100644
+index 28fde6887..4bb8fc346 100644
 --- a/app/src/agent/adapters/opencode/v2/server.ts
 +++ b/app/src/agent/adapters/opencode/v2/server.ts
 @@ -1,6 +1,6 @@
@@ -1026,7 +1030,7 @@ index e16fdceb..58efe9b1 100644
  import { createInterface } from 'node:readline'
  import type { Readable } from 'node:stream'
  import type { HarnessUnavailableReason } from '../../../../shared/ipc'
-@@ -61,6 +61,8 @@ export interface OpenCodeServer {
+@@ -63,6 +63,8 @@ export interface OpenCodeServer {
    readonly events: OpenCodeEventHub
    readonly folders: OpenCodeFolders
    readonly policy: OpenCodePolicySource
@@ -1035,7 +1039,7 @@ index e16fdceb..58efe9b1 100644
    /** 서버가 끝나면 abort된다. */
    readonly signal: AbortSignal
  }
-@@ -90,7 +92,7 @@ interface Dependencies {
+@@ -92,7 +94,7 @@ interface Dependencies {
    /** 있으면 MCP를 앱이 등록하고 연결한다. */
    mcp?: OpenCodeMcpSettings
  }
@@ -1044,8 +1048,8 @@ index e16fdceb..58efe9b1 100644
  
  /** 이 앱이 띄운 서버만 다룬다. 이미 떠 있는 서버나 터미널의 OpenCode에는 접속하지 않는다. */
  export class OpenCodeServers {
-@@ -155,6 +157,11 @@ export class OpenCodeServers {
-     return (await this.lease(request)).lease
+@@ -160,6 +162,11 @@ export class OpenCodeServers {
+     return (await this.lease(request, signal)).lease
    }
  
 +  /** 모델을 쓰지 않을 때. 모델을 확인하느라 폴더를 열지 않는다. */
@@ -1054,9 +1058,9 @@ index e16fdceb..58efe9b1 100644
 +  }
 +
    private async lease(
-     request: OpenCodeServerRequest
-   ): Promise<{ lease: OpenCodeServerLease; mistaken(): Promise<boolean> }> {
-@@ -317,10 +324,16 @@ export class OpenCodeServers {
+     request: OpenCodeServerRequest,
+     signal?: AbortSignal
+@@ -323,10 +330,16 @@ export class OpenCodeServers {
        { client, events, idle: this.idle, signal, mcp: mcp && own },
        this.deps.folderIdleMs
      )
@@ -1074,7 +1078,7 @@ index e16fdceb..58efe9b1 100644
    }
  
    /** 여러 MCP가 함께 이어지면 이벤트도 함께 온다. 모아서 한 번 알린다. */
-@@ -385,17 +398,40 @@ async function listeningAddress(output: Readable): Promise<string> {
+@@ -394,17 +407,40 @@ async function listeningAddress(output: Readable): Promise<string> {
    throw new Error('OpenCode 서버의 주소를 읽지 못했습니다.')
  }
  
@@ -1119,7 +1123,7 @@ index e16fdceb..58efe9b1 100644
  function killTree(child: ChildProcess): Promise<void> {
    if (process.platform !== 'win32') {
 diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
-index abca4a23..4f545543 100644
+index abca4a237..4f5455435 100644
 --- a/app/src/agent/adapters/opencode/v2/session.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.test.ts
 @@ -679,7 +679,11 @@ describe('답변의 끝', () => {
@@ -1136,7 +1140,7 @@ index abca4a23..4f545543 100644
      expect(outputs.at(-1)!.signals).toMatchObject([
        { kind: 'ended', stopReason: 'error', error: { message: expect.stringMatching(/인증/) } }
 diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
-index 18f94313..290f9574 100644
+index 18f943132..290f9574b 100644
 --- a/app/src/agent/adapters/opencode/v2/session.ts
 +++ b/app/src/agent/adapters/opencode/v2/session.ts
 @@ -1,7 +1,6 @@
@@ -1192,7 +1196,7 @@ index 18f94313..290f9574 100644
 -const failedResult = (text: string): string =>
 -  text.replace(/>\n[\s\S]*\n</, '>\n하위 작업이 실패했습니다.\n<')
 diff --git a/app/src/agent/adapters/opencode/v2/tools.test.ts b/app/src/agent/adapters/opencode/v2/tools.test.ts
-index 2b47b312..78564130 100644
+index 2b47b312d..785641302 100644
 --- a/app/src/agent/adapters/opencode/v2/tools.test.ts
 +++ b/app/src/agent/adapters/opencode/v2/tools.test.ts
 @@ -21,6 +21,12 @@ it.each([
@@ -1209,7 +1213,7 @@ index 2b47b312..78564130 100644
    ['grep', {}, 'Grep', {}],
    ['webfetch', {}, 'WebFetch', {}],
 diff --git a/app/src/agent/adapters/opencode/v2/tools.ts b/app/src/agent/adapters/opencode/v2/tools.ts
-index 6edba630..5cb2cc39 100644
+index 6edba630c..5cb2cc396 100644
 --- a/app/src/agent/adapters/opencode/v2/tools.ts
 +++ b/app/src/agent/adapters/opencode/v2/tools.ts
 @@ -1,25 +1,28 @@

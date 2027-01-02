@@ -972,7 +972,7 @@ git apply docs/handoff/0372-opencode-v2-catalog/prototype-dv1.patch
 - 문서는 '전환'이 고친다. 지금 앱의 동작이 바뀌지 않아 `docs/arch/`에 적을 것이 없다.
 - (ΔV1) 생산 5 · UT 3 · 배치 규칙 1(§11). 보호 사본 4(새) — 구현 턴이 원본에서 복사한다. 앞의 여덟과 앞 handoff의 것은 고치지 않는다.
 - (ΔV1) §8 표 D를 다시 재는 도구는 `evidence/mcp-requests.mjs`다. 게이트도 시험도 쓰지 않는다.
-- (ΔV1) 뒤 handoff: 0373과 0375의 참조 구현은 이 위에 그대로 붙지 않는다(`v2/{adapter,server,mcp}.ts`). 두 handoff의 결정과 수용 기준은 그대로이고, 이 정정과 따로 커밋해 옮긴다. 0374 · 0376 · 0377의 참조 구현은 그대로 붙는다.
+- (ΔV1) 뒤 handoff: 0373과 0375의 참조 구현은 `v2/{adapter,server,mcp}.ts`에서 이 정정과 겹쳐, 따로 커밋해 이 위로 옮겼다. 두 handoff의 결정과 수용 기준은 그대로다. 0374 · 0376 · 0377의 참조 구현은 그대로 붙는다.
 
 ## 19. 게이트와 시간 분배
 
@@ -1025,8 +1025,8 @@ git apply docs/handoff/0372-opencode-v2-catalog/prototype-dv1.patch
 - 넘치면: VP-05를 CI로 옮긴다 — 사용자 PC에서 약 11초가 준다. `ci.yml`이 배치 검사를 따로 돌린다. ST-02의 시드 수는 줄이지 않는다.
 - GitHub Windows 러너: 이 정정의 것은 돌리지 않았다. 0378에서 측정을 멈추라고 한 사용자 지시를 따랐다(0369 §19). 구현을 PR에 올리면 `opencode-2x-windows.yml`이 실제 CLI 시험을 두 버전으로 Windows에서 돌린다.
 - 실제 CLI: 2.4.6과 2.6.7로 이 handoff의 시험 파일 다섯, 46건이 모두 통과했다.
-- 넓은 시험: `src/agent/adapters/opencode` 1,232건 · `src/agent/{app,features}`와 공통 어댑터, `src/node/{adapters,app}` 2,243건 · `scripts/*.test.mjs` 1,580건이 통과했다.
-  - 이 환경에서 실패하는 것은 둘이고 r1의 코드에서도 같다 — `v1/native-cursor.test.ts` 7건(`better-sqlite3`를 빌드하지 않았다) · `claude-input.cli.integration.test.ts` 8건(Claude CLI).
+- 넓은 시험: 참조 구현을 붙인 트리에서 vitest 전체를 돌렸다 — 15,944건 통과 · 11건 실패. `scripts/*.test.mjs` 1,580건도 통과했다.
+  - 실패한 11건은 모두 Claude CLI를 띄우는 시험(네 파일)이고, r1의 코드에서도 같은 11건이 실패한다. 이 환경이 root라 CLI가 `--dangerously-skip-permissions`를 거절한다.
 - **현재 코드에서 실패하는지**: r1의 코드에 새 보호 시험 넷을 놓고 돌렸다 — ST-02 37건 중 36 · ST-03 5건 중 5 · ST-04 3건 중 3 · AT-03(2.6.7) 3건 중 3이 실패한다. ST-02에서 통과하는 하나는 이번에 새로 생기는 겹침을 지키는 시험이다.
 
 ### gate.json
