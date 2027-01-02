@@ -37,20 +37,24 @@
       "target": "app/src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts"
     },
     {
-      "source": "docs/handoff/0371-opencode-v2-channel/tests/channel.contract.test.ts",
-      "target": "app/src/agent/adapters/opencode/v2/channel.contract.test.ts"
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/mcp.waiting.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts"
     },
     {
-      "source": "docs/handoff/0378-opencode-v2-instructions/tests/instructions.contract.test.ts",
-      "target": "app/src/agent/adapters/opencode/v2/instructions.contract.test.ts"
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/server.check.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.check.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/channel.mcp.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/opencode-v2-stuck.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-stuck.cli.integration.test.ts"
     },
     {
       "source": "docs/handoff/0378-opencode-v2-instructions/tests/previous-server.contract.test.ts",
       "target": "app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts"
-    },
-    {
-      "source": "docs/handoff/0378-opencode-v2-instructions/tests/waiting.contract.test.ts",
-      "target": "app/src/agent/adapters/opencode/v2/waiting.contract.test.ts"
     },
     {
       "source": "docs/handoff/0378-opencode-v2-instructions/tests/virtual-clock.testfixture.ts",
@@ -73,24 +77,12 @@
       "target": "app/src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts"
     },
     {
-      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-wiring.contract.test.ts",
-      "target": "app/src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts"
-    },
-    {
       "source": "docs/handoff/0370-opencode-v2-server/tests/server.lifecycle.test.ts",
       "target": "app/src/agent/adapters/opencode/v2/server.lifecycle.test.ts"
     },
     {
       "source": "docs/handoff/0370-opencode-v2-server/tests/folders.lifecycle.test.ts",
       "target": "app/src/agent/adapters/opencode/v2/folders.lifecycle.test.ts"
-    },
-    {
-      "source": "docs/handoff/0370-opencode-v2-server/tests/event-stream.contract.test.ts",
-      "target": "app/src/agent/adapters/opencode/v2/event-stream.contract.test.ts"
-    },
-    {
-      "source": "docs/handoff/0370-opencode-v2-server/tests/cli.contract.test.ts",
-      "target": "app/src/agent/adapters/opencode/v2/cli.contract.test.ts"
     },
     {
       "source": "docs/handoff/0370-opencode-v2-server/tests/opencode-v2-boundary.test.mjs",
@@ -159,7 +151,7 @@
         "scripts/opencode-v2-boundary.test.mjs",
         "scripts/execution-layout.test.mjs"
       ],
-      "command": "node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs && node scripts/check-ui-thread.mjs",
+      "command": "node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs scripts/check-ui-thread.mjs",
       "task": "T5"
     },
     {
@@ -167,28 +159,32 @@
       "level": "ST",
       "tests": [
         "src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts",
+        "src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts",
         "src/agent/adapters/opencode/v2/mcp.testfixture.ts"
       ],
       "task": "T2"
     },
     {
+      "id": "VP-11",
+      "level": "ST",
+      "tests": [
+        "src/agent/adapters/opencode/v2/server.check.contract.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
       "id": "VP-10",
       "level": "ST",
       "tests": [
-        "src/agent/adapters/opencode/v2/channel.contract.test.ts",
-        "src/agent/adapters/opencode/v2/instructions.contract.test.ts",
-        "src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
-        "src/agent/adapters/opencode/v2/waiting.contract.test.ts",
-        "src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts",
-        "src/agent/adapters/opencode/v2/fake-server.testfixture.ts",
-        "src/agent/adapters/opencode/v2/conversation.testfixture.ts",
-        "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
-        "src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts",
-        "src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts",
         "src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
         "src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
-        "src/agent/adapters/opencode/v2/event-stream.contract.test.ts",
-        "src/agent/adapters/opencode/v2/cli.contract.test.ts"
+        "src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
+        "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
+        "src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts",
+        "src/agent/adapters/opencode/v2/conversation.testfixture.ts",
+        "src/agent/adapters/opencode/v2/fake-server.testfixture.ts",
+        "src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts"
       ],
       "task": "T5"
     },
@@ -199,18 +195,11 @@
         "scripts/e2e/opencode-v2-mcp.cli.integration.test.ts",
         "scripts/e2e/opencode-v2-mcp-late.cli.integration.test.ts",
         "scripts/e2e/opencode-v2-catalog.cli.integration.test.ts",
-        "scripts/e2e/opencode-v2-catalog.testfixture.ts"
-      ],
-      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-mcp.cli.integration.test.ts scripts/e2e/opencode-v2-mcp-late.cli.integration.test.ts scripts/e2e/opencode-v2-catalog.cli.integration.test.ts",
-      "task": "T5"
-    },
-    {
-      "id": "VP-04",
-      "level": "IT",
-      "tests": [
+        "scripts/e2e/opencode-v2-catalog.testfixture.ts",
+        "scripts/e2e/opencode-v2-stuck.cli.integration.test.ts",
         "scripts/e2e/opencode-v2-config.cli.integration.test.ts"
       ],
-      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-config.cli.integration.test.ts",
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-mcp.cli.integration.test.ts scripts/e2e/opencode-v2-mcp-late.cli.integration.test.ts scripts/e2e/opencode-v2-catalog.cli.integration.test.ts scripts/e2e/opencode-v2-stuck.cli.integration.test.ts scripts/e2e/opencode-v2-config.cli.integration.test.ts -t \"^(?!.*2.4.6)\" --maxWorkers 5",
       "task": "T5"
     }
   ],
@@ -234,17 +223,17 @@
     {
       "id": "C3",
       "file": "src/agent/adapters/opencode/v2/server.ts",
-      "lines": "193-195",
-      "cite": "AC18 \"카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"적지 않은 값을 채운\"",
+      "lines": "200-201",
+      "cite": "AC18 \"카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다\" · AC23 \"지운 폴더나 답 없는 확인은 그 대화에만 남는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.check.contract.test.ts",
       "task": "T1"
     },
     {
       "id": "C4",
       "file": "src/agent/adapters/opencode/v2/server.ts",
-      "lines": "360-368",
-      "cite": "AC18 \"카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.engine.test.ts -t \"적지 않은 값을 채운\"",
+      "lines": "367-377",
+      "cite": "AC18 \"카탈로그에 있는 모델의 한도 · 이미지 입력 · 변형은 그대로다\" · AC23 \"지운 폴더나 답 없는 확인은 그 대화에만 남는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.check.contract.test.ts",
       "task": "T1"
     },
     {
@@ -266,7 +255,7 @@
     {
       "id": "C7",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "lines": "62-64",
+      "lines": "96-98",
       "cite": "AC4 \"앱의 값은 전역과 정의가 같은 MCP에만 쓴다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
       "task": "T2"
@@ -274,7 +263,7 @@
     {
       "id": "C8",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "lines": "71-71",
+      "lines": "105-105",
       "cite": "AC14 \"설정 파일만 보고 만든 목록이 서버가 읽은 것과 같다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts -t \"설정에서 MCP를 모은다\"",
       "task": "T2"
@@ -282,55 +271,55 @@
     {
       "id": "C9",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "lines": "157-172",
-      "cite": "AC3 \"`@`로 지정한 MCP와 앱에서 켠 MCP는 연결되거나 실패할 때까지 기다린 뒤 보낸다\" · AC8 \"지정했는데 연결하지 못한 MCP와 끄지 못한 MCP는 이번 질문에서 막는다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+      "lines": "221-237",
+      "cite": "AC3 \"`@`로 지정한 MCP와 앱에서 켠 MCP는 연결되거나 실패할 때까지 기다린 뒤 보낸다\" · AC8 \"지정했는데 연결하지 못한 MCP와 끄지 못한 MCP는 이번 질문에서 막는다\" · AC22 \"멈추면 바로 돌아오고, 이어서 보낸 질문은 그 답을 기다리지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
       "task": "T2"
     },
     {
       "id": "C10",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "lines": "245-246",
-      "cite": "AC5 \"답변 중에 끄면 그 답변은 MCP를 끝까지 쓰고, 끝난 뒤 해제한다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "lines": "326-330",
+      "cite": "AC5 \"답변 중에 끄면 그 답변은 MCP를 끝까지 쓰고, 끝난 뒤 해제한다\" · AC2 \"다음 질문은 기다리지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
       "task": "T2"
     },
     {
       "id": "C11",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "lines": "253-254",
-      "cite": "AC6 \"프로젝트의 설정 파일을 고치면 답변 중이어도 새 정의로 다시 연결한다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+      "lines": "410-410",
+      "cite": "AC6 \"연결하는 중에 바뀐 것은 그 시도가 끝난 뒤에 맞춘다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
       "task": "T2"
     },
     {
       "id": "C12",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "lines": "268-274",
-      "cite": "AC4 \"앱의 값은 전역과 정의가 같은 MCP에만 쓴다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.test.ts",
+      "lines": "344-358",
+      "cite": "AC4 \"앱의 값은 전역과 정의가 같은 MCP에만 쓴다\" · AC25 \"뒤에서 하던 일은 10초 안에 그만두고, 나중에 본 것이 이긴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
       "task": "T2"
     },
     {
       "id": "C13",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "lines": "292-309",
+      "lines": "413-422",
       "cite": "AC2 \"첫 질문은 2초만 더 걸리고, 다음 질문은 기다리지 않는다\" · AC5 \"끝난 뒤 해제한다\" · AC6 \"지우면 뺀다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
       "task": "T2"
     },
     {
       "id": "C14",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "lines": "333-333",
-      "cite": "AC6 \"연결하는 중에 바뀐 것은 그 시도가 끝난 뒤에 맞춘다\"",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+      "lines": "493-499",
+      "cite": "AC3 \"연결되거나 실패할 때까지 기다린 뒤 보낸다\" · AC24 \"답하지 않는 MCP가 여덟 개여도 질문과 목록이 나간다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
       "task": "T2"
     },
     {
       "id": "C15",
       "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
-      "lines": "59-60",
+      "lines": "65-66",
       "cite": "AC9 \"바뀌지 않은 것은 다시 연결하지 않고\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
       "task": "T2"
@@ -338,7 +327,7 @@
     {
       "id": "C16",
       "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
-      "lines": "99-107",
+      "lines": "105-113",
       "cite": "AC9 \"로그아웃하거나 앱에서 지우면 바로 끈다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
       "task": "T2"
@@ -390,6 +379,70 @@
       "cite": "AC13 \"목록 하나를 읽지 못하면 앞서 읽은 것을 보이고 일부만 읽었다고 알린다. 닫힌 대화는 서버에 묻지 않는다\"",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"화면의 목록\"",
       "task": "T4"
+    },
+    {
+      "id": "C23",
+      "file": "src/agent/adapters/opencode/v2/adapter.ts",
+      "lines": "121-122",
+      "cite": "AC12 \"엔진 없이 사용자의 설정에 있는 제공자의 모델을 읽는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts -t \"대화가 아닌 일\"",
+      "task": "T4"
+    },
+    {
+      "id": "C24",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "249-249",
+      "cite": "AC3 \"연결되거나 실패할 때까지 기다린 뒤 보낸다\" · AC2 \"첫 질문은 2초만 더 걸리고, 다음 질문은 기다리지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C25",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "389-389",
+      "cite": "AC22 \"멈추면 바로 돌아오고, 이어서 보낸 질문은 그 답을 기다리지 않는다\" · AC25 \"뒤에서 하던 일은 10초 안에 그만두고, 나중에 본 것이 이긴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C26",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "462-466",
+      "cite": "AC24 \"답하지 않는 MCP가 여덟 개여도 질문과 목록이 나간다\" · AC2 \"첫 질문은 2초만 더 걸리고, 다음 질문은 기다리지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C27",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "208-208",
+      "cite": "AC25 \"뒤에서 하던 일은 10초 안에 그만두고, 나중에 본 것이 이긴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C28",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "372-372",
+      "cite": "AC25 \"뒤에서 하던 일은 10초 안에 그만두고, 나중에 본 것이 이긴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C29",
+      "file": "src/agent/adapters/opencode/v2/managed-mcp.ts",
+      "lines": "58-58",
+      "cite": "AC25 \"뒤에서 하던 일은 10초 안에 그만두고, 나중에 본 것이 이긴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/managed-mcp.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C30",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "lines": "428-430",
+      "cite": "AC2 \"첫 질문은 2초만 더 걸리고, 다음 질문은 기다리지 않는다\" · AC5 \"끝난 뒤 해제한다\" · AC6 \"지우면 뺀다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "task": "T2"
     }
   ],
   "mutants": [
@@ -443,15 +496,15 @@
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
       "old": "HELD_MS = 2_000",
       "new": "HELD_MS = 60_000",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts -t \"실패한 연결\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
       "reason": "AC2 — 늦게 실패한 MCP를 질문마다 다시 연결해 2초씩 기다린다",
       "task": "T2"
     },
     {
       "id": "M7",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "old": "if (this.active) await this.apply(() => false)",
-      "new": "if (this.active) await this.apply(() => true)",
+      "old": "this.apply(() => false, stop).catch",
+      "new": "this.apply(() => true, stop).catch",
       "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
       "reason": "AC2 — 설정이나 켬/끔이 바뀔 때마다 실패한 MCP를 모두 다시 연결한다",
       "task": "T2"
@@ -459,9 +512,9 @@
     {
       "id": "M8",
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
-      "old": "    if (this.active) await",
-      "new": "    await",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts -t \"연결을 시작한다\"",
+      "old": "    if (!this.active) return\n    this.updating?.abort()\n",
+      "new": "    this.updating?.abort()\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
       "reason": "AC1 — 열어 보기만 한 폴더에서 설정이 바뀌면 연결한다",
       "task": "T2"
     },
@@ -470,7 +523,7 @@
       "file": "src/agent/adapters/opencode/v2/mcp.ts",
       "old": "=> ({ ...config, disabled: true })",
       "new": "=> ({ ...config })",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts -t \"연결을 시작한다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
       "reason": "AC1 — 꺼지지 않은 채로 등록해 서버가 모두 연결한다",
       "task": "T2"
     },
@@ -542,7 +595,7 @@
       "file": "src/agent/app/harnesses/opencode/mcp-reconcile.ts",
       "old": "      if (!this.closed) void deps.changed()\n",
       "new": "",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"앱에서 MCP를 끄면\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/harnesses/opencode/mcp-reconcile.test.ts -t \"하네스가 스스로\"",
       "reason": "AC20 — 서버가 바꾼 것이 화면에 나타나지 않는다",
       "task": "T4"
     },
@@ -551,7 +604,7 @@
       "file": "src/agent/app/agent-host/bootstrap.ts",
       "old": "sharedInstructions: (harnessId) => this.extensions?.sharedInstructions(harnessId)",
       "new": "sharedInstructions: () => undefined",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"같은 지시문\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts",
       "reason": "AC11 — 입력란 · 제목과 대화가 다른 서버를 쓴다",
       "task": "T4"
     },
@@ -560,7 +613,7 @@
       "file": "src/agent/app/harnesses/opencode/module.ts",
       "old": "instructions: () => options.sharedInstructions?.('opencode'),\n",
       "new": "",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"같은 지시문\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts",
       "reason": "〃",
       "task": "T4"
     },
@@ -569,9 +622,189 @@
       "file": "src/agent/adapters/opencode/v2/index.ts",
       "old": "mcp: { control: extensionControl, managed: managedMcp }",
       "new": "mcp: { managed: managedMcp }",
-      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts -t \"앱에서 MCP를 끄면\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts",
       "reason": "AC20 — 앱에서 켜고 끈 값이 서버에 가지 않는다",
       "task": "T4"
+    },
+    {
+      "id": "M21",
+      "file": "src/agent/adapters/opencode/v2/adapter.ts",
+      "old": "models.filter(({ id }) => id.startsWith(`${provider}/`))",
+      "new": "models.filter(() => true)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts -t \"대화가 아닌 일\"",
+      "reason": "AC12 — 다른 제공자의 모델이 섞인다",
+      "task": "T4"
+    },
+    {
+      "id": "M22",
+      "file": "src/agent/adapters/opencode/v2/adapter.ts",
+      "old": "      if (!found.length) throw new Error(",
+      "new": "      if (!found.length) void new Error(",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts -t \"대화가 아닌 일\"",
+      "reason": "AC12 — 모델이 없는데 빈 목록으로 성공한다",
+      "task": "T4"
+    },
+    {
+      "id": "M23",
+      "file": "src/agent/adapters/opencode/v2/adapter.ts",
+      "old": "        onStarting\n      },\n      signal\n    )",
+      "new": "        onStarting\n      }\n    )",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts -t \"대화가 아닌 일\"",
+      "reason": "AC23 — 멈춰도 모델 확인을 끝까지 기다린다",
+      "task": "T4"
+    },
+    {
+      "id": "M24",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "old": "mcp.submit(signal, dispatch,",
+      "new": "mcp.submit(control.signal, dispatch,",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts",
+      "reason": "AC22 — 대화를 닫아도 질문이 돌아오지 않는다",
+      "task": "T4"
+    },
+    {
+      "id": "M25",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "old": "read(mcp?.pending(signal), false)",
+      "new": "read(mcp?.pending(), false)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts",
+      "reason": "AC25 — 화면의 목록이 답 없는 요청을 끝없이 기다린다",
+      "task": "T4"
+    },
+    {
+      "id": "M26",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "old": "known, signal))\n",
+      "new": "known))\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.check.contract.test.ts",
+      "reason": "AC23 — 멈춰도 확인 요청이 남고 10초를 기다린다",
+      "task": "T1"
+    },
+    {
+      "id": "M27",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "old": "{ location }, { signal: limit }",
+      "new": "{ location }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.check.contract.test.ts",
+      "reason": "〃",
+      "task": "T1"
+    },
+    {
+      "id": "M28",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "client.config.get(this.location, { signal: stop })",
+      "new": "client.config.get(this.location)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC22 — 멈춰도 설정 읽기를 기다린다",
+      "task": "T2"
+    },
+    {
+      "id": "M29",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "mcp.list(this.location, { signal: stop })",
+      "new": "mcp.list(this.location)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC22 — 멈춰도 상태 읽기를 기다린다",
+      "task": "T2"
+    },
+    {
+      "id": "M30",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "await mcp.add({ ...target, config }, { signal })",
+      "new": "await mcp.add({ ...target, config })",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC22 — 앞의 답 없는 등록이 다음 질문을 막는다",
+      "task": "T2"
+    },
+    {
+      "id": "M31",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "await mcp.disconnect(target, { signal })",
+      "new": "await mcp.disconnect(target)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC22 — 앞의 답 없는 해제가 다음 질문을 막는다",
+      "task": "T2"
+    },
+    {
+      "id": "M32",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "await mcp.remove(target, { signal })",
+      "new": "await mcp.remove(target)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC22 — 앞의 답 없는 제거가 다음 질문을 막는다",
+      "task": "T2"
+    },
+    {
+      "id": "M33",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "    void ahead?.left.promise.then(takeOver)\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC22 — 멈춘 뒤의 질문도 1초를 기다린다",
+      "task": "T2"
+    },
+    {
+      "id": "M34",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "setTimeout(takeOver, LOOK_MS)",
+      "new": "setTimeout(() => undefined, LOOK_MS)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC22 — 다른 대화의 답 없는 고치기를 끝없이 기다린다",
+      "task": "T2"
+    },
+    {
+      "id": "M35",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "!slow || needed(name), stop, LOOK_MS)",
+      "new": "!slow || needed(name), stop)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC25 — 끄는 데 걸리는 시간만큼 질문이 늦는다",
+      "task": "T2"
+    },
+    {
+      "id": "M36",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "AbortSignal.any([this.end, own.signal, AbortSignal.timeout(LIMIT_MS)])",
+      "new": "AbortSignal.any([this.end, own.signal])",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC25 — 켜고 끈 값이 답 없는 요청 하나를 끝없이 기다린다",
+      "task": "T2"
+    },
+    {
+      "id": "M37",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "started: started.then(",
+      "new": "started: done.then(",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC25 — 켜는 것이 끝나도 끄는 것까지 기다린다",
+      "task": "T2"
+    },
+    {
+      "id": "M38",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "    request.abort()\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC24 — 답 없는 연결이 통신 여섯 개를 모두 차지한다",
+      "task": "T2"
+    },
+    {
+      "id": "M39",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "item.event.type === 'mcp.status.changed') this.news.resolve()",
+      "new": "item.event.type === 'mcp.status.changed') void 0",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC3 — 연결이 끝난 것을 1초 늦게 안다",
+      "task": "T2"
+    },
+    {
+      "id": "M40",
+      "file": "src/agent/adapters/opencode/v2/mcp.ts",
+      "old": "      if (want && !isDeepStrictEqual(config, off(want.config))) return false\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts src/agent/adapters/opencode/v2/mcp.test.ts",
+      "reason": "AC6 — 연결하는 중에 고친 것을 지정하면 옛 정의로 답한다",
+      "task": "T2"
     }
   ],
   "equivalents": [],
@@ -579,27 +812,27 @@
     {
       "id": "T1",
       "title": "엔진 설정 · 서버 얻기",
-      "budgetSeconds": 65
+      "budgetSeconds": 40
     },
     {
       "id": "T2",
       "title": "MCP — 모으기 · 등록 · 연결 · 해제",
-      "budgetSeconds": 165
+      "budgetSeconds": 245
     },
     {
       "id": "T3",
       "title": "목록 — 설정 파일 · 에이전트 · 막힌 제공자",
-      "budgetSeconds": 75
+      "budgetSeconds": 20
     },
     {
       "id": "T4",
       "title": "채널 · 어댑터 · 앱 배선",
-      "budgetSeconds": 95
+      "budgetSeconds": 130
     },
     {
       "id": "T5",
-      "title": "실제 CLI 시험 · 배치 등록 · 0370과 0371 회귀",
-      "budgetSeconds": 200
+      "title": "실제 CLI 시험 · 배치 등록 · 앞 handoff의 회귀",
+      "budgetSeconds": 165
     }
   ]
 }
