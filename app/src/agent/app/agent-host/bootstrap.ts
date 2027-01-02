@@ -270,7 +270,8 @@ export class AgentBootstrap implements HostAssembly {
       preferences: (harnessId) =>
         this.mirror.ready() ? this.mirror.getAll().harnesses?.[harnessId] : undefined,
       fetchImpl: netFetch,
-      extensionControl: this.extensionChoices
+      extensionControl: this.extensionChoices,
+      sharedInstructions: (harnessId) => this.extensions?.sharedInstructions(harnessId)
     })
     this.prepareShutdown = nativeSettingsShutdown({
       freeze: () => this.pendingMessages?.freeze(),

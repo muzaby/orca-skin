@@ -12,8 +12,10 @@ import {
   type OpenCodeCli
 } from './cli'
 import { createOpenCodeClient, type OpenCodeClient } from './client'
+import { openCodeEngine } from './engine'
 import { OpenCodeEventHub } from './event-hub'
 import { OpenCodeFolders, OpenCodeIdleFolders } from './folders'
+import { OpenCodeFolderMcp, type OpenCodeMcpSettings } from './mcp'
 import {
   openCodeServerProfile,
   writeOpenCodeFile,
@@ -26,6 +28,9 @@ const START_MS = 15_000
 /** 셸은 에이전트 호스트를 3초 뒤에 강제로 끝낸다. 대화를 끝내는 시간(`END_MS`)까지 합해 그보다 짧아야 한다. */
 const CLOSE_MS = 800
 const KILL_MS = 1_000
+const ANNOUNCE_MS = 100
+/** 화면의 목록을 바꾸는 이벤트 */
+const CHANGES = new Set<string>(['mcp.status.changed', 'config.updated', 'plugin.updated'])
 
 export class OpenCodeUnavailableError extends Error {
   constructor(
@@ -72,6 +77,8 @@ interface Entry {
   ended: AbortController
   child?: ChildProcess
   ready?: Promise<OpenCodeServer>
+  /** 앱이 값을 채운 모델 가운데 채우면 안 되는 것이 있었다. */
+  mistaken?: Promise<boolean>
   stopping?: Promise<void>
 }
 
@@ -80,6 +87,8 @@ interface Dependencies {
   executablePath: () => string | undefined
   fetchImpl: typeof fetch
   folderIdleMs?: number
+  /** 있으면 MCP를 앱이 등록하고 연결한다. */
+  mcp?: OpenCodeMcpSettings
 }
 const defaults = { spawnProcess: spawn, readVersion, killTree }
 
@@ -90,12 +99,28 @@ export class OpenCodeServers {
   private readonly alive = new Set<Entry>()
   private readonly latest = new Map<string, Entry>()
   private readonly idle = new OpenCodeIdleFolders()
+  /** 카탈로그에 있어 값을 채우지 않을 모델. 실행 파일마다 다르다. */
+  private readonly known = new Map<string, Set<string>>()
+  private readonly reported = new Set<string>()
+  /** 화면의 목록을 다시 읽어야 한다. */
+  changed?: () => void
+  private changing?: ReturnType<typeof setTimeout>
+  /**
+   * 하나라도 떴는지. 처음 뜨는 서버가 OpenCode의 저장소를 만들고, 둘이 함께 만들면 하나가 끝난다.
+   * 그래서 하나가 뜰 때까지는 차례로 띄운다.
+   */
+  private stored: Promise<boolean> = Promise.resolve(false)
   private judged?: { identity: string; cli: Promise<OpenCodeCli> }
   private closed?: Promise<void>
   private readonly deps: Dependencies & typeof defaults
 
   constructor(deps: Dependencies & Partial<typeof defaults>) {
     this.deps = { ...defaults, ...deps }
+  }
+
+  /** 앱의 폴더. 어느 프로젝트에도 들지 않는 일을 여기서 한다. */
+  get directory(): string {
+    return this.deps.dataDirectory
   }
 
   executableIdentity(): string | undefined {
@@ -117,17 +142,38 @@ export class OpenCodeServers {
     return cli
   }
 
+  /** 채우면 안 되는 모델을 알게 되면 채우지 않은 서버로 한 번 바꾼다. */
   async acquire(request: OpenCodeServerRequest): Promise<OpenCodeServerLease> {
+    const { lease, mistaken } = await this.lease(request)
+    try {
+      if (!(await mistaken())) return lease
+    } catch (error) {
+      lease.release()
+      throw error
+    }
+    lease.release()
+    return (await this.lease(request)).lease
+  }
+
+  private async lease(
+    request: OpenCodeServerRequest
+  ): Promise<{ lease: OpenCodeServerLease; mistaken(): Promise<boolean> }> {
     const cli = await this.cli()
     if (this.closed) throw new Error('OpenCode 서버 관리자가 종료되었습니다.')
     if (!cli.usable) throw new OpenCodeUnavailableError(cli.message, cli.reason)
+    const executable = openCodeExecutableIdentity(cli.path)
+    let known = this.known.get(executable)
+    if (!known) this.known.set(executable, (known = new Set()))
+    const engine = openCodeEngine(request.config, known)
     const profile = openCodeServerProfile({
-      executable: openCodeExecutableIdentity(cli.path),
+      executable,
       dataDirectory: this.deps.dataDirectory,
-      config: request.config,
+      config: engine.content,
+      providers: engine.providers,
       env: request.env,
       cwd: request.cwd,
-      instructions: request.instructions
+      instructions: request.instructions,
+      ownMcp: !!this.deps.mcp
     })
     const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)
     entry.owners++
@@ -137,15 +183,23 @@ export class OpenCodeServers {
     if (!entry.running) request.onStarting?.()
     const server = await entry.ready!
     let released = false
-    return {
-      ...server,
-      release: () => {
-        if (released) return
-        released = true
-        entry.owners--
-        this.settle(entry)
-      }
+    const release = (): void => {
+      if (released) return
+      released = true
+      entry.owners--
+      this.settle(entry)
     }
+    // 폴더 없이 빌리면 확인할 자리가 없다
+    const { cwd } = request
+    const mistaken = async (): Promise<boolean> =>
+      !!cwd && (await (entry.mistaken ??= recognize(server, engine.filled, cwd, known)))
+    return { lease: { ...server, release }, mistaken }
+  }
+
+  /** MCP를 켜고 끈 값이나 앱이 관리하는 MCP가 바뀌었다. */
+  async reconcile(): Promise<void> {
+    const servers = [...this.alive].map(({ ready }) => ready?.catch(() => undefined))
+    await Promise.all(servers.map(async (server) => (await server)?.folders.reconcile()))
   }
 
   /** 새 대화는 새 서버에서 시작한다. 쓰던 대화가 있는 서버는 그 대화들이 끝나면 닫는다. */
@@ -185,12 +239,21 @@ export class OpenCodeServers {
         reject(signal.reason)
       })
     })
-    entry.ready = Promise.race([this.launch(entry, executable, profile), ended]).then(
+    const before = this.stored
+    const own = Promise.withResolvers<boolean>()
+    this.stored = own.promise
+    const launched = before.then((stored) => {
+      if (stored) own.resolve(true)
+      return this.launch(entry, executable, profile)
+    })
+    entry.ready = Promise.race([launched, ended]).then(
       (server) => {
         entry.running = true
+        own.resolve(true)
         return server
       },
       (error) => {
+        own.resolve(before)
         void this.stop(entry)
         throw error
       }
@@ -241,15 +304,31 @@ export class OpenCodeServers {
     })
     await events.ready()
     clearTimeout(timer)
+    events.subscribe(
+      ({ type }) => CHANGES.has(type),
+      () => this.announce()
+    )
+    const policy = { path: profile.environment.OPENCODE_CONFIG!, content: profile.policy?.content }
+    const { mcp } = this.deps
+    const { reported } = this
+    const own = (directory: string): OpenCodeFolderMcp =>
+      new OpenCodeFolderMcp({ ...mcp, client, events, directory, policy, signal, reported })
     const folders = new OpenCodeFolders(
-      { client, events, idle: this.idle, signal },
+      { client, events, idle: this.idle, signal, mcp: mcp && own },
       this.deps.folderIdleMs
     )
     getLogger()
       .child('opencode')
       .info('opencode.server.started', { version, ms: Date.now() - started })
-    const policy = { path: profile.environment.OPENCODE_CONFIG!, content: profile.policy?.content }
     return { version, started, client, events, folders, policy, signal }
+  }
+
+  /** 여러 MCP가 함께 이어지면 이벤트도 함께 온다. 모아서 한 번 알린다. */
+  private announce(): void {
+    this.changing ??= setTimeout(() => {
+      this.changing = undefined
+      this.changed?.()
+    }, ANNOUNCE_MS).unref()
   }
 
   private stop(entry: Entry): Promise<void> {
@@ -268,6 +347,27 @@ export class OpenCodeServers {
     child.stdin!.end()
     await done.promise
     clearTimeout(timer)
+  }
+}
+
+/** 앱이 값을 채운 모델 가운데 카탈로그에 있는 것을 `known`에 더한다. 그런 모델에만 나온 날이 있다. */
+async function recognize(
+  { client, folders }: OpenCodeServer,
+  filled: readonly string[],
+  directory: string,
+  known: Set<string>
+): Promise<boolean> {
+  if (!filled.length) return false
+  const folder = await folders.acquire(directory)
+  try {
+    const { data } = await client.model.list({ location: { directory: folder.directory } })
+    const released = data.filter(({ time }) => time.released > 0)
+    const names = released.map(({ providerID, id }) => `${providerID}/${id}`)
+    const found = names.filter((name) => filled.includes(name))
+    for (const name of found) known.add(name)
+    return found.length > 0
+  } finally {
+    folder.release()
   }
 }
 

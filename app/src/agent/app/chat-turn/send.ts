@@ -29,6 +29,7 @@ import type { TurnContext } from '../../../node/contracts/turn'
 import { normalizeAttachments } from '../../../node/features/chat/attachments'
 import { sessionPatchEvent } from '../../contracts/session-facts'
 import { TurnCoordinator } from '../../features/chat/turn-coordinator'
+import { withHarnessInstructions } from '../../features/extensions/common/system-header'
 import type { SessionRuntime } from '../../features/sessions/session-runtime'
 import { getLogger } from '../../../node/infra/log'
 import { sendChatEvent } from '../../../node/infra/ipc/send'
@@ -220,13 +221,14 @@ export async function handleChatSend(
     const extensions = instructions
       ? {
           ...baseExtensions,
-          systemPromptAppend: [baseExtensions.systemPromptAppend, instructions]
-            .filter(Boolean)
-            .join('\n\n'),
+          systemPromptAppend: withHarnessInstructions(
+            baseExtensions.systemPromptAppend,
+            instructions
+          ),
           ...(systemPromptParts && {
             systemPromptParts: {
               ...systemPromptParts,
-              shared: `${systemPromptParts.shared}\n\n${instructions}`
+              shared: withHarnessInstructions(systemPromptParts.shared, instructions)
             }
           })
         }

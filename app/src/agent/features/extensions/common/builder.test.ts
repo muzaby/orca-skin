@@ -127,6 +127,27 @@ describe('ExtensionBuilder.systemPromptParts', () => {
   })
 })
 
+describe('ExtensionBuilder.sharedInstructions', () => {
+  it('대화를 보낼 때의 공통 지시문에 그 하네스의 지시문을 붙인 것이다', async () => {
+    let settings = makeSettings({
+      accountInstructions: '간결하게',
+      harnesses: { claude: { instructions: 'C' }, opencode: { instructions: 'O' } } as never
+    })
+    const builder = new ExtensionBuilder(
+      seedDb(),
+      () => [],
+      () => settings,
+      '1.0.0'
+    )
+    const { systemPromptParts } = await builder.build(null, null, { agentInstructions: 'Work' })
+    expect(builder.sharedInstructions('opencode')).toBe(`${systemPromptParts!.shared}\n\nO`)
+    expect(builder.sharedInstructions('claude')).toBe(`${systemPromptParts!.shared}\n\nC`)
+    settings = makeSettings()
+    const plain = await builder.build(null, null)
+    expect(builder.sharedInstructions('opencode')).toBe(plain.systemPromptParts!.shared)
+  })
+})
+
 describe('ExtensionBuilder.runtimeTools', () => {
   it('adds only the profile header/key and preserves the exact tool snapshot, plugins and skills', async () => {
     const snapshot = { revision: 17, servers: new Map() }

@@ -546,16 +546,22 @@ const OPENCODE_V2 = [
   'adapter',
   'approval',
   'background',
+  'catalog',
   'channel',
   'choice',
   'cli',
   'client',
+  'configured-resources',
   'descriptor',
+  'engine',
   'errors',
   'event-hub',
   'events',
   'folders',
+  'index',
   'instructions',
+  'managed-mcp',
+  'mcp',
   'mcp-exclusion',
   'policy',
   'server',
@@ -1153,6 +1159,28 @@ export const ALLOWED = {
       {
         file: 'scripts/e2e/opencode-v2-channel.testfixture.ts',
         reason: '위 여섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-mcp.cli.integration.test.ts',
+        reason: '실제 OpenCode 2.x CLI 통합 — MCP 연결·해제·언급·금지 실측(0372 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-mcp-late.cli.integration.test.ts',
+        reason: '실제 OpenCode 2.x CLI 통합 — 답하지 않는 MCP와 늦은 실패 실측(0372 AT-01)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-catalog.cli.integration.test.ts',
+        reason:
+          '실제 OpenCode 2.x CLI 통합 — 입력란의 목록·엔진 설정·모델 한도·이미지·제목 실측(0372 AT-02)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-config.cli.integration.test.ts',
+        reason:
+          '실제 OpenCode 2.x CLI 통합 — 앱이 읽은 설정 파일과 서버가 읽은 설정의 대조(0372 IT-02)'
+      },
+      {
+        file: 'scripts/e2e/opencode-v2-catalog.testfixture.ts',
+        reason: '위 네 시험이 함께 쓰는 실제 어댑터와 가짜 MCP(0372)'
       },
       {
         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',

@@ -34,6 +34,8 @@ const PLUGINS = [
   '-opencode.tools.*',
   ...TOOLS.map((name) => `opencode.tool.${name}`)
 ]
+/** 설정에 적힌 MCP를 서버가 스스로 등록하지 않게 한다. 폴더를 열기만 해도 모두 연결하기 때문이다. */
+const OWN_MCP = '-opencode.config.mcp'
 
 /** 앱이 만들어 서버에 경로로 넘기는 파일 */
 export interface OpenCodeFile {
@@ -72,7 +74,8 @@ export function openCodePathKey(path: string, platform = process.platform): stri
 
 function serverConfig(
   config: Record<string, unknown> | undefined,
-  instructions: OpenCodeFile | undefined
+  instructions: OpenCodeFile | undefined,
+  ownMcp: boolean
 ): string {
   /** 엔진 설정에 적힌 목록. 앱이 정한 것을 그 뒤에 둔다. 뒤에 적은 것이 이긴다. */
   const own = (name: string): unknown[] => {
@@ -90,7 +93,7 @@ function serverConfig(
     policies: OPENCODE_POLICIES,
     // 다른 도구를 코드로 부르는 도구. 목록으로는 꺼지지 않는다.
     permissions: [...own('permissions'), { action: 'execute', resource: '*', effect: 'deny' }],
-    plugins: [...own('plugins'), ...PLUGINS],
+    plugins: [...own('plugins'), ...PLUGINS, ...(ownMcp ? [OWN_MCP] : [])],
     instructions: [...own('instructions'), ...(instructions ? [instructions.path] : [])]
   })
 }
@@ -105,9 +108,13 @@ export function openCodeServerProfile(options: {
   executable: string
   dataDirectory: string
   config?: Record<string, unknown>
+  /** 쓸 제공자를 고르는 값. 프로젝트 설정보다 먼저 읽혀야 이긴다. */
+  providers?: Record<string, unknown>
   env?: Readonly<Record<string, string>>
   cwd?: string
   instructions?: string
+  /** MCP를 앱이 등록한다. */
+  ownMcp?: boolean
 }): OpenCodeServerProfile {
   const { dataDirectory } = options
   const environment: NodeJS.ProcessEnv = { ...process.env, ...options.env }
@@ -126,13 +133,19 @@ export function openCodeServerProfile(options: {
     else if (PATHS.includes(name)) environment[key] = resolve(source, value)
   }
   // 프로젝트 설정보다 먼저 읽히는 자리다. 사용자가 이미 쓰고 있으면 그대로 둔다.
-  const policies = `${JSON.stringify({ policies: OPENCODE_POLICIES }, null, 2)}\n`
-  const policy = userConfig ? undefined : appFile(dataDirectory, 'policy', 'json', policies)
+  const first = { ...options.providers, policies: OPENCODE_POLICIES }
+  const policy = userConfig
+    ? undefined
+    : appFile(dataDirectory, 'policy', 'json', `${JSON.stringify(first, null, 2)}\n`)
   if (policy) environment.OPENCODE_CONFIG = policy.path
   const instructions = options.instructions
     ? appFile(dataDirectory, 'instructions', 'md', options.instructions)
     : undefined
-  environment.OPENCODE_CONFIG_CONTENT = serverConfig(options.config, instructions)
+  environment.OPENCODE_CONFIG_CONTENT = serverConfig(
+    policy ? options.config : { ...options.config, ...options.providers },
+    instructions,
+    options.ownMcp === true
+  )
   const cwd = relativeXdg ? source : homedir()
   return {
     key: harnessEnvFingerprint({

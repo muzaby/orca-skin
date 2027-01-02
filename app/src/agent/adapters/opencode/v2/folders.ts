@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import type { OpenCodeClient, OpenCodeEvent } from './client'
 import type { OpenCodeEventHub } from './event-hub'
+import type { OpenCodeFolderMcp } from './mcp'
 import { openCodePathKey } from './server-profile'
 import { getLogger } from '../../../../node/infra/log/registry'
 
@@ -27,6 +28,7 @@ interface Folder {
   key: string
   directory: string
   owners: number
+  mcp?: OpenCodeFolderMcp
   ready?: Promise<void>
   /** 준비가 끝났는지 지금 다시 본다. */
   check?: () => void
@@ -40,6 +42,7 @@ const isAbout = (event: OpenCodeEvent, folder: Folder): boolean =>
 export interface OpenCodeFolderLease {
   /** 서버에 넘길 경로. 같은 폴더를 다르게 적으면 서버는 다른 폴더로 연다. */
   readonly directory: string
+  readonly mcp?: OpenCodeFolderMcp
   /** 서버가 폴더를 닫았으면 다시 준비한다. */
   ready(signal?: AbortSignal): Promise<void>
   release(): void
@@ -59,6 +62,7 @@ export class OpenCodeFolders {
       idle: OpenCodeIdleFolders
       /** 서버가 끝나면 abort된다. */
       signal: AbortSignal
+      mcp?: (directory: string) => OpenCodeFolderMcp
     },
     private readonly idleMs = IDLE_MS
   ) {
@@ -101,14 +105,18 @@ export class OpenCodeFolders {
         folder = this.folders.get(key)
       }
       this.deps.signal.throwIfAborted()
-      if (!folder)
-        this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))
+      if (!folder) {
+        const path = resolve(directory)
+        folder = { key, directory: path, owners: 0, mcp: this.deps.mcp?.(path) }
+        this.folders.set(key, folder)
+      }
       const owned = folder
       this.wake(owned)
       owned.owners++
       let released = false
       lease = {
         directory: owned.directory,
+        mcp: owned.mcp,
         ready: (signal) => waitFor((owned.ready ??= this.prepare(owned)), signal),
         release: () => {
           if (released) return
@@ -124,6 +132,11 @@ export class OpenCodeFolders {
     } finally {
       clearTimeout(timer)
     }
+  }
+
+  /** MCP를 켜고 끈 값이나 앱이 관리하는 MCP가 바뀌었다. */
+  async reconcile(): Promise<void> {
+    await Promise.all([...this.folders.values()].map(({ mcp }) => mcp?.reconcile()))
   }
 
   private async prepare(folder: Folder): Promise<void> {
@@ -163,6 +176,7 @@ export class OpenCodeFolders {
 
   private async close(folder: Folder): Promise<void> {
     this.wake(folder)
+    folder.mcp?.close()
     try {
       const { location } = this.deps.client.debug
       for (const { directory } of await location.list())

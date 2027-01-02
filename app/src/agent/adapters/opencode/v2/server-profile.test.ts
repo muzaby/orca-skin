@@ -109,6 +109,23 @@ describe('주입 설정', () => {
     expect(instructions).toEqual(['./RULES.md', made.instructions!.path])
   })
 
+  it('쓸 제공자를 고르는 값은 먼저 읽히는 파일에 둔다. 그 자리를 사용자가 쓰면 주입 설정에 둔다', () => {
+    const providers = { enabled_providers: ['a'] }
+    const made = profile({ providers })
+    expect(JSON.parse(made.policy!.content)).toEqual({ ...providers, policies: OPENCODE_POLICIES })
+    expect(content(made)).not.toHaveProperty('enabled_providers')
+    const config = { model: 'a/m' }
+    const own = profile({ config, providers, env: { OPENCODE_CONFIG: resolve('/mine.json') } })
+    expect(own.policy).toBeUndefined()
+    expect(content(own)).toMatchObject({ ...config, ...providers })
+  })
+
+  it('MCP를 앱이 등록하면 서버가 스스로 등록하지 않게 한다', () => {
+    const last = (options: Options): unknown => (content(profile(options)).plugins as []).at(-1)
+    expect(last({ ownMcp: true })).toBe('-opencode.config.mcp')
+    expect(last({})).toBe('opencode.tool.input.repair')
+  })
+
   it('목록이 아닌 값은 버린다', () => {
     const config = { permissions: 'allow', plugins: {}, instructions: 'a.md' }
     expect(content(profile({ config }))).toMatchObject({

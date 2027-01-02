@@ -552,3 +552,19 @@ it.each(['failed', 'cancelled'] as const)(
     await run
   }
 )
+
+it('하네스가 스스로 바꾼 것은 맞추지 않고 목록만 다시 보낸다', () => {
+  let notify = (): void => undefined
+  const adapter = {
+    onResourcesChanged: (listener: () => void) => void (notify = listener),
+    reconcileConnections: vi.fn(async () => undefined)
+  }
+  const changed = vi.fn(async () => undefined)
+  const own = new OpenCodeMcpReconcile({ adapter: adapter as never, peers: () => [], changed })
+  notify()
+  expect(changed).toHaveBeenCalledOnce()
+  expect(adapter.reconcileConnections).not.toHaveBeenCalled()
+  own.close()
+  notify()
+  expect(changed).toHaveBeenCalledOnce()
+})

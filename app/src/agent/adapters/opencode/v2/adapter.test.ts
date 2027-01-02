@@ -204,3 +204,78 @@ it('분류한 오류에 서버의 원문이 없다', () => {
   const error = adapter.classifyError(refusal('InvalidRequestError', { kind: 'x' }))
   expect(error.message).not.toContain('secret')
 })
+
+describe('대화가 아닌 일', () => {
+  const mcp = { activate: vi.fn(), read: vi.fn(async () => [{ id: 'docs' }]) }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    adapter = new OpenCodeAdapter(
+      server.servers,
+      () => undefined,
+      () => 'SHARED'
+    )
+    Object.assign(server.client, { plugin: { list: async () => ({ data: [] }) } })
+    const { acquire } = server.servers
+    server.servers.acquire = async (request) => {
+      const lease = await acquire(request)
+      const folder = lease.folders.acquire
+      lease.folders.acquire = async (...input) => ({ ...(await folder(...input)), mcp }) as never
+      return lease
+    }
+    Object.assign(server.servers, { directory: '/data' })
+  })
+  const wait = new AbortController().signal
+
+  it('입력란은 대화와 같은 지시문으로 서버를 잡고, 입력하려 할 때만 MCP를 연결한다', async () => {
+    const lease = await adapter.prepareComposer({ cwd: '/work', providerSettings: settings })
+    expect(server.acquired).toMatchObject([
+      { engine: 'mock', config: settings.settings, cwd: '/work', instructions: 'SHARED' }
+    ])
+    expect(lease.signal).toBe(server.end.signal)
+    expect(await lease.read('agents', wait)).toEqual([{ name: 'build' }, { name: 'plan' }])
+    expect((await lease.read('models', wait)).map(({ id }) => id)).toEqual(['mock/m1', 'mock/m2'])
+    expect(await lease.read('plugins', wait)).toEqual([])
+    expect(await lease.read('mcp', wait, true)).toEqual([{ id: 'docs' }])
+    expect(mcp.read).toHaveBeenCalledWith(wait, true)
+    expect(mcp.activate).not.toHaveBeenCalled()
+    lease.activate!()
+    expect(mcp.activate).toHaveBeenCalledOnce()
+    expect(server.released).toBe(0)
+    await lease.release()
+    expect(server.calls.slice(-2)).toEqual(['folder.release', 'server.release'])
+  })
+
+  it('입력란을 두 번 열면 다른 것으로 알린다', async () => {
+    const open = async (): Promise<string> =>
+      (await adapter.prepareComposer({ cwd: '/work' })).generation
+    expect(await open()).not.toBe(await open())
+  })
+
+  it('엔진 없이 제공자의 모델만 읽고 서버를 놓는다', async () => {
+    const env = { A: '1' }
+    server.models.push({ providerID: 'mocker', id: 'm3', variants: [] })
+    const models = await adapter.listProviderModels('mock', { signal: wait, env })
+    expect(models.map(({ id }) => id)).toEqual(['mock/m1', 'mock/m2'])
+    expect(server.acquired).toMatchObject([
+      { engine: '', config: undefined, env, cwd: '/data', instructions: 'SHARED' }
+    ])
+    await expect(adapter.listProviderModels('none', { signal: wait })).rejects.toThrow("'none'")
+    expect(server.released).toBe(2)
+  })
+
+  it('제목도 대화와 같은 지시문으로 서버를 잡는다', async () => {
+    await adapter.complete({ prompt: '제목', cwd: '/work' })
+    expect(server.acquired).toMatchObject([{ instructions: 'SHARED' }])
+  })
+
+  it('켜고 끈 값을 서버에 맞추고, 서버가 바꾼 것을 알린다', async () => {
+    const reconcile = vi.fn(async () => undefined)
+    Object.assign(server.servers, { reconcile })
+    await adapter.reconcileConnections()
+    expect(reconcile).toHaveBeenCalledOnce()
+    const listener = vi.fn()
+    adapter.onResourcesChanged(listener)
+    server.servers.changed!()
+    expect(listener).toHaveBeenCalledOnce()
+  })
+})

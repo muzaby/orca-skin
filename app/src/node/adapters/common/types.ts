@@ -85,6 +85,8 @@ export interface SessionAdapter {
     snapshot: import('./managed-mcp').ManagedMcpSnapshot | undefined
   ): number | undefined
   extensionsChanged?(): void
+  /** 하네스가 스스로 바꾼 것(MCP 연결 결과·설정 다시 읽기)이 있으면 `listener`를 부른다. 앱이 목록을 다시 읽는다. */
+  onResourcesChanged?(listener: () => void): void
   prepareComposer?(request: {
     cwd: string
     env?: Record<string, string>

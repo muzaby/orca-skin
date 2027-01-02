@@ -1,4 +1,6 @@
+import { basename, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { until } from './fake-server.testfixture'
 import { OpenCodeFolders, OpenCodeIdleFolders } from './folders'
 
 describe('OpenCodeFolders closing wait timeout (0370 D2)', () => {
@@ -205,4 +207,43 @@ describe('OpenCodeFolders closing wait timeout (0370 D2)', () => {
     await expect(next).rejects.toBe(reason)
     server.abort()
   })
+})
+
+// 폴더의 수명은 `folders.lifecycle.test.ts`(0370)가 본다. 여기서는 그 폴더의 MCP만 본다.
+it('열린 폴더마다 MCP를 하나 두고, 폴더를 닫기 전에 놓는다', async () => {
+  const calls: string[] = []
+  const folders = new OpenCodeFolders(
+    {
+      client: {
+        plugin: { list: async () => ({ data: [{}] }) },
+        debug: {
+          location: {
+            list: async () => [{ directory: resolve('/work/b') }],
+            evict: async () => void calls.push('evict b')
+          }
+        }
+      } as never,
+      events: { subscribe: () => () => undefined },
+      idle: new OpenCodeIdleFolders(),
+      signal: new AbortController().signal,
+      mcp: (directory) =>
+        ({
+          reconcile: async () => void calls.push(`reconcile ${basename(directory)}`),
+          close: () => void calls.push(`close ${basename(directory)}`)
+        }) as never
+    },
+    0
+  )
+  const a = await folders.acquire('/work/a')
+  const again = await folders.acquire('/work/a')
+  const b = await folders.acquire('/work/b')
+  expect(again.mcp).toBe(a.mcp)
+  expect(b.mcp).not.toBe(a.mcp)
+  await folders.reconcile()
+  expect(calls.splice(0)).toEqual(['reconcile a', 'reconcile b'])
+  b.release()
+  await until(() => calls.length === 2, '폴더를 닫음')
+  expect(calls.splice(0)).toEqual(['close b', 'evict b'])
+  await folders.reconcile()
+  expect(calls).toEqual(['reconcile a'])
 })

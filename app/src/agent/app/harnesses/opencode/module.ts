@@ -25,6 +25,7 @@ export const openCodeMainModule: MainHarnessModule = {
     createOpenCodeAdapter({
       ...options,
       preferences: () => options.preferences('opencode'),
+      instructions: () => options.sharedInstructions?.('opencode'),
       openDatabase: openFileDatabase,
       dataDirectory: join(options.dataDirectory, 'opencode')
     }),

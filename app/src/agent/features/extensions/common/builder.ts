@@ -8,10 +8,10 @@
 // buildSystemHeader(순수)가 조립한다. (정적 정책 append 체인 prompts/ 는 handoff 0062 에서 제거.)
 //
 
-import type { Settings, SkillInfo } from '../../../../shared/ipc'
+import type { Backend, Settings, SkillInfo } from '../../../../shared/ipc'
 import type { TurnExtensions } from '../../../adapters/common/turn'
 import type { RuntimeToolSource } from '../../../../data/adapters/common/runtime-tools'
-import { joinSections, systemHeaderSections } from './system-header'
+import { joinSections, systemHeaderSections, withHarnessInstructions } from './system-header'
 
 export interface ExtensionProfile {
   agentInstructions?: string
@@ -38,6 +38,23 @@ export class ExtensionBuilder {
     private readonly runtimeTools?: RuntimeToolSource,
     private readonly managedMcp?: import('../../../../node/adapters/common/managed-mcp').ManagedMcpSource
   ) {}
+
+  /**
+   * 모든 대화에 같은 지시문. 대화를 보낼 때의 `systemPromptParts.shared`(하네스 지시문까지 붙인 것)와 같다.
+   * 입력란의 목록이나 제목처럼 대화가 아닌 일도 같은 값을 넘겨야 대화와 서버 하나를 함께 쓴다.
+   */
+  sharedInstructions(harnessId: Backend): string {
+    const { language, accountInstructions, harnesses } = this.settings()
+    const sections = systemHeaderSections({
+      ooVersion: this.ooVersion,
+      language,
+      accountInstructions
+    })
+    return withHarnessInstructions(
+      joinSections(sections.filter(({ shared }) => shared)),
+      harnesses?.[harnessId]?.instructions
+    )
+  }
 
   // sessionId 가 있으면 resume 경로(세션→프로젝트 조회), 없으면 새 채팅(projectId 직접 조회).
   // 새 채팅이면 projectId 를, resume 면 null 을 넘긴다.

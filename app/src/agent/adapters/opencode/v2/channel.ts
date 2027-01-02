@@ -5,6 +5,7 @@ import type { LiveTurn } from '../../../../node/adapters/common/types'
 import { reportError } from '../../../../node/infra/error-report'
 import { acpChildToolRun } from '../../../../shared/acp-child-session'
 import type { BackgroundFact } from '../../../../shared/background-task'
+import type { NativeResource, NativeResources } from '../../../../shared/native-resources'
 import { pluginMentionIds } from '../../../../shared/plugin-mention'
 import { acpAgentApp, createAcpAgentOutput } from '../../common/acp-agent-app'
 import { sendProviderValues } from '../../common/acp-background-facts'
@@ -26,6 +27,7 @@ import {
 } from '../../common/acp-prompt'
 import { acpUserRequester } from '../../common/acp-requests'
 import type { TurnRequest } from '../../common/turn'
+import { OpenCodeLists } from './catalog'
 import { openCodeChanges, openCodeContextWindow, type OpenCodeChoice } from './choice'
 import type { OpenCodeClient } from './client'
 import { classifyOpenCodeError } from './errors'
@@ -37,7 +39,9 @@ import { OpenCodeWaitPhase } from './wait-phase'
 
 /** 대화가 쓰는 MCP 서버 */
 export interface OpenCodeMcp {
-  /** 연결을 기다렸다가 `dispatch`를 부른다. 연결되지 않은 서버는 이번 질문에서 뺀다. */
+  /** 답변하는 동안에는 끈 서버를 해제하지 않는다. 돌려준 함수를 부르면 더 묻지 않는다. */
+  observe(answering: () => boolean): () => void
+  /** 연결을 기다렸다가 `dispatch`를 부른다. 연결되지 않은 서버는 이번 질문에서 뺀다. `mentioned`는 언급한 이름이다. */
   submit<T>(
     signal: AbortSignal,
     dispatch: (excluded: readonly string[]) => Promise<T>,
@@ -46,6 +50,9 @@ export interface OpenCodeMcp {
   /** 언급에 쓰는 이름과 서버의 이름 */
   references(): Readonly<Record<string, string>>
   knownServers(): Iterable<string>
+  read(signal: AbortSignal): Promise<NativeResource[]>
+  /** 바꾼 것 가운데 아직 적용하지 못한 것이 있는지 */
+  pending(): Promise<boolean>
 }
 
 /** 대화 하나가 쓰는 서버와 폴더 */
@@ -100,6 +107,7 @@ export function openCodeChannel(
   let connecting: Promise<OpenCodeConnection> | undefined
   let connection: OpenCodeConnection | undefined
   let session: OpenCodeSession | undefined
+  let forget: (() => void) | undefined
   let closing: Promise<void> | undefined
   const closed = Promise.withResolvers<void>()
   let retired = false
@@ -135,8 +143,8 @@ export function openCodeChannel(
           if (value === ACP_CONFIG_DEFAULT) return true
           if (!connection) return false
           const { client, directory } = connection
-          const list = await client.agent.list({ location: { directory } }, { signal: listing() })
-          agents = names(list.data.filter(({ mode, hidden }) => mode !== 'subagent' && !hidden))
+          const list = await new OpenCodeLists(client, directory).agents(listing())
+          agents = names(list.map(({ name }) => ({ id: name })))
           return agents.some((agent) => agent.value === value)
         },
         apply: () => undefined
@@ -189,6 +197,7 @@ export function openCodeChannel(
       if (session) session.fail(made.signal.reason)
       else ended.reject(made.signal.reason)
     })
+    forget = made.mcp?.observe(() => session?.quiet === false)
     waitPhase.connected()
     await made.ready(abort.signal)
     return made
@@ -196,15 +205,16 @@ export function openCodeChannel(
 
   /** 첫 질문에서 대화를 만들고, 그 뒤로는 고른 에이전트와 모델만 맞춘다. 질문을 멈추거나 채널을 닫으면 `caller`가 끊긴다. */
   const prepare = async (
-    { client, events, directory, policy, started, mcp, ...made }: OpenCodeConnection,
+    made: OpenCodeConnection,
     title: string,
     caller: AbortSignal
   ): Promise<OpenCodeSession> => {
+    const { client, events, directory, policy, started, mcp } = made
     const options = { signal: caller }
     const signal = AbortSignal.any([made.signal, gone.signal])
     const existing = !!sessionID
     const current = existing ? await client.session.get({ sessionID }, options) : {}
-    const { agent, model } = await openCodeChanges(client, directory, current, choice(), caller)
+    const { agent, model } = await openCodeChanges(made, current, choice(), caller)
     if (existing) {
       if (agent) await client.session.switchAgent({ sessionID, agent }, options)
       if (model) await client.session.switchModel({ sessionID, model }, options)
@@ -306,11 +316,11 @@ export function openCodeChannel(
         recovery?.history,
         signal
       )
-      const references = mcp?.references() ?? {}
       const dispatch = (without: readonly string[]): ReturnType<OpenCodeSession['hand']> => {
         excluded = new Set(without)
         waitPhase.sending()
-        const usable = Object.entries(references).filter(([, server]) => !excluded.has(server))
+        const references = Object.entries(mcp?.references() ?? {})
+        const usable = references.filter(([, server]) => !excluded.has(server))
         return session.hand(
           inputs,
           [
@@ -326,9 +336,8 @@ export function openCodeChannel(
         )
       }
       waitPhase.admitting()
-      const mentioned = pluginMentionIds(main.input.text).map((id) => references[id] ?? id)
       const { delivered } = mcp
-        ? await mcp.submit(control.signal, dispatch, mentioned)
+        ? await mcp.submit(control.signal, dispatch, pluginMentionIds(main.input.text))
         : await dispatch([])
       waitPhase.accepted()
       const ids = await delivered
@@ -364,9 +373,56 @@ export function openCodeChannel(
       })
     }
     gone.abort()
+    forget?.()
     connection?.release()
     ended.resolve()
     closed.resolve()
+  }
+
+  // ── 화면의 목록
+
+  let shown: Pick<NativeResources, 'items' | 'commands' | 'composer'> = { items: [] }
+  /** 하나를 읽지 못하면 앞서 읽은 것을 보인다. */
+  const resources = async (): Promise<NativeResources> => {
+    const disconnected: NativeResources = { state: 'disconnected', items: [] }
+    // 놓은 폴더에 물으면 서버가 그 폴더를 다시 연다
+    const live = (): OpenCodeConnection | undefined => (closing ? undefined : connection)
+    const opened = live()
+    if (!opened) return disconnected
+    const { client, directory, mcp } = opened
+    const lists = new OpenCodeLists(client, directory, settings, req.env)
+    const signal = listing()
+    let partial = false
+    const read = async <T>(task: Promise<T> | undefined, previous: T): Promise<T> => {
+      try {
+        return (await task) ?? previous
+      } catch {
+        partial = true
+        return previous
+      }
+    }
+    const kept = (kind: NativeResource['kind']): NativeResource[] =>
+      shown.items.filter((item) => item.kind === kind)
+    const composer = Promise.all([lists.agents(signal), lists.models(signal)])
+    const [servers, plugins, commands, choices, pending] = await Promise.all([
+      read(mcp?.read(signal), kept('mcp')),
+      read(lists.plugins(signal), kept('plugin')),
+      read(lists.commands(signal), shown.commands),
+      read(
+        composer.then(([agents, models]) => ({ agents, models })),
+        shown.composer
+      ),
+      read(mcp?.pending(), false)
+    ])
+    if (!live()) return disconnected
+    shown = { items: [...servers, ...plugins], commands, composer: choices }
+    return {
+      state: 'connected',
+      generation: providerGeneration,
+      ...shown,
+      configurationPending: pending,
+      partial
+    }
   }
 
   return {
@@ -417,6 +473,9 @@ export function openCodeChannel(
     },
     close,
     closed: closed.promise,
+    nativeResources: resources,
+    // 서버와 앱이 바뀐 설정 파일을 답변 중에도 바로 적용한다
+    nativeResourcesApplied: () => true,
     setPermissionMode: async () => {
       throw new Error('OpenCode 권한은 도구 요청마다 승인합니다.')
     },

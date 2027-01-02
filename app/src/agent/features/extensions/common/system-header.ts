@@ -98,5 +98,9 @@ export function systemHeaderSections(input: SystemHeaderInput): SystemHeaderSect
   return sections
 }
 
+/** 설정에 적은 하네스의 지시문을 끝에 붙인다. */
+export const withHarnessInstructions = (text: string | undefined, instructions?: string): string =>
+  [text, instructions].filter(Boolean).join('\n\n')
+
 export const buildSystemHeader = (input: SystemHeaderInput): string =>
   joinSections(systemHeaderSections(input))

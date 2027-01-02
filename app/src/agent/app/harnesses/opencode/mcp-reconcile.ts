@@ -30,6 +30,10 @@ export class OpenCodeMcpReconcile {
             : projectResourcesIdle(activity, runtime)
         )
     )
+    // 하네스가 스스로 바꾼 것은 맞출 것이 없다. 목록만 다시 보낸다.
+    deps.adapter.onResourcesChanged?.(() => {
+      if (!this.closed) void deps.changed()
+    })
   }
   changed(): void {
     this.revision++

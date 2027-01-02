@@ -216,13 +216,43 @@ describe('질문을 서버의 입력으로 바꾼다', () => {
   })
 })
 
+const fakeMcp = (extra: Partial<OpenCodeMcp>): OpenCodeMcp => ({
+  observe: () => () => undefined,
+  submit: (_signal, dispatch) => dispatch([]),
+  references: () => ({}),
+  knownServers: () => [],
+  read: async () => [],
+  pending: async () => false,
+  ...extra
+})
+
+it('답변하는 동안만 답변 중이라고 알리고, 닫으면 그만 알린다', async () => {
+  const watching: (() => boolean)[] = []
+  let forgotten = 0
+  const mcp = fakeMcp({
+    observe: (answering) => {
+      watching.push(answering)
+      return () => void forgotten++
+    }
+  })
+  const gate = Promise.withResolvers<void>()
+  server.reply = (run) => run.until(gate.promise)
+  const c = open({}, { mcp })
+  await c.send('질문')
+  expect(watching.map((answering) => answering())).toEqual([true])
+  gate.resolve()
+  await c.idles(1)
+  expect(watching.map((answering) => answering())).toEqual([false])
+  await c.close()
+  expect(forgotten).toBe(1)
+})
+
 describe('대화에 넣는 지시문', () => {
   it('앱의 지시문과 언급할 MCP와 더한 폴더를 함께 넣는다', async () => {
-    const mcp: OpenCodeMcp = {
-      submit: (_signal, dispatch) => dispatch([]),
+    const mcp = fakeMcp({
       references: () => ({ notes: 'oo-notes' }),
       knownServers: () => ['oo-notes']
-    }
+    })
     const c = open({ extraDirs: ['/more'] }, { mcp, instructions: 'SESSION' })
     await c.send('질문')
     const parts = String(entry()).split('\n\n')
@@ -242,14 +272,14 @@ describe('대화에 넣는 지시문', () => {
 
 it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문에서 뺀다', async () => {
   const mentions: (readonly string[])[] = []
-  const mcp: OpenCodeMcp = {
+  const mcp = fakeMcp({
     submit: (_signal, dispatch, mentioned) => {
       mentions.push(mentioned)
       return dispatch(['oo-docs'])
     },
     references: () => ({ docs: 'oo-docs', notes: 'oo-notes' }),
     knownServers: () => ['oo-docs', 'oo-docs_v2', 'oo-notes']
-  }
+  })
   const c = open({}, { mcp, autoApprove: true })
   const decisions: string[] = []
   server.reply = async (run) => {
@@ -258,7 +288,7 @@ it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문�
   }
   await c.send('@docs @other 찾아줘')
   await c.idles(1)
-  expect(mentions).toEqual([['oo-docs', 'other']])
+  expect(mentions).toEqual([['docs', 'other']])
   expect(entry()).toContain('{"notes":"oo-notes"}')
   expect(decisions).toEqual(['once', 'once', 'reject'])
   expect(sent('permission.reply').at(-1)).toMatchObject({
@@ -883,5 +913,103 @@ describe('verify 5 회귀 (D10 · D11)', () => {
     expect(onPrompt).toHaveBeenCalledOnce()
     expect(server.session(c.sessionId).inbox).toEqual([])
     await until(() => server.session(c.sessionId).entries.size === 0)
+  })
+})
+
+describe('화면의 목록', () => {
+  const mcpRow = {
+    id: 'docs',
+    name: 'docs',
+    kind: 'mcp',
+    status: 'connected',
+    enabled: true,
+    canToggle: false
+  } as const
+  const lists = (): Record<string, unknown> => {
+    const plugin = { source: { type: 'package', target: 'mine' }, state: { status: 'active' } }
+    Object.assign(server.client, { plugin: { list: async () => ({ data: [plugin] }) } })
+    server.skills = [{ id: 'skill-1', name: 'notes', path: '/none/SKILL.md' }] as never
+    return { mcp: fakeMcp({ read: async () => [mcpRow] }) }
+  }
+
+  const empty = { state: 'disconnected', items: [] }
+
+  it('대화가 열리기 전과 닫힌 뒤에는 비어 있다. 닫힌 뒤에는 서버에 묻지 않는다', async () => {
+    const c = open({}, lists())
+    expect(await c.live.nativeResources!()).toEqual(empty)
+    await c.send('질문')
+    await c.idles(1)
+    await c.close()
+    server.calls.length = 0
+    expect(await c.live.nativeResources!()).toEqual(empty)
+    expect(server.calls).toEqual([])
+  })
+
+  it('읽는 중에 닫혔거나 서버가 끝났으면 비어 있다', async () => {
+    const c = open()
+    await c.send('질문')
+    await c.idles(1)
+    expect(await c.live.nativeResources!()).toMatchObject({ state: 'connected', items: [] })
+    const gate = Promise.withResolvers<void>()
+    server.before = (name) => (name === 'command.list' ? gate.promise : undefined)
+    const reading = c.live.nativeResources!()
+    await until(() => server.calls.includes('command.list'), '읽기를 시작함')
+    server.crash()
+    await c.ended
+    gate.resolve()
+    expect(await reading).toEqual(empty)
+    expect(await c.live.nativeResources!()).toEqual(empty)
+  })
+
+  it('MCP와 플러그인과 명령과 고를 것을 함께 낸다', async () => {
+    const c = open({}, lists())
+    await c.send('질문')
+    await c.idles(1)
+    const shown = await c.live.nativeResources!()
+    expect(shown).toMatchObject({
+      state: 'connected',
+      generation: c.live.providerGeneration,
+      items: [mcpRow, { kind: 'plugin', name: 'mine', status: 'enabled' }],
+      commands: [
+        { name: 'hey', skill: false },
+        { name: 'notes', skill: false }
+      ],
+      composer: {
+        agents: [{ name: 'build' }, { name: 'plan' }],
+        models: [
+          { id: 'mock/m1', variants: [] },
+          { id: 'mock/m2', variants: ['deep'] }
+        ]
+      }
+    })
+    expect(shown).toMatchObject({ partial: false, configurationPending: false })
+    expect(c.live.nativeResourcesApplied!('any')).toBe(true)
+  })
+
+  it('하나를 읽지 못하면 앞서 읽은 것을 보이고 일부라고 알린다', async () => {
+    const { mcp } = lists() as { mcp: OpenCodeMcp }
+    const c = open({}, { mcp })
+    await c.send('질문')
+    await c.idles(1)
+    const before = await c.live.nativeResources!()
+    server.before = (name) => {
+      if (/^(agent|model|command)\.list$/.test(name)) throw transport()
+    }
+    mcp.read = () => Promise.reject(new Error('끊김'))
+    Object.assign(server.client, { plugin: { list: async () => ({ data: [] }) } })
+    expect(await c.live.nativeResources!()).toEqual({
+      ...before,
+      items: [mcpRow],
+      partial: true
+    })
+  })
+
+  it('아직 적용하지 못한 MCP가 있으면 알린다', async () => {
+    const { mcp } = lists() as { mcp: OpenCodeMcp }
+    mcp.pending = async () => true
+    const c = open({}, { mcp })
+    await c.send('질문')
+    await c.idles(1)
+    expect(await c.live.nativeResources!()).toMatchObject({ configurationPending: true })
   })
 })

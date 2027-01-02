@@ -825,7 +825,7 @@ export class OpenCodeSession {
   }
 
   /** 도는 답변도 이어질 답변도 없다. */
-  private get quiet(): boolean {
+  get quiet(): boolean {
     const received = [...this.received.keys()].some((id) => !this.paused.has(id))
     const waiting = this.handed.size || received || this.background.active
     return !waiting && !this.tracks().some((track) => track.running)

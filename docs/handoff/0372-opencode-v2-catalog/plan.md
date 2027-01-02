@@ -682,14 +682,14 @@ git apply docs/handoff/0372-opencode-v2-catalog/prototype.patch   # 0378의 참�
 
 | 필드 | 내용 |
 |---|---|
-| 구현 보고 | |
-| 게이트 결과 | |
-| 설계 대비 차이 | |
-| Product/UX 파생 검토 | |
-| 발견 | |
+| 구현 보고 | 보호 시험 원본 8개를 사본 위치에 바이트 그대로 복사해 첫 커밋(`85fb92d`)으로 두고, `prototype.patch`를 수정 없이 적용했다. 생산 26파일(`v2/{catalog,configured-resources,engine,index,managed-mcp,mcp}.ts` 신규 6 + 기존 `v2/`·공통 계약·앱 배선 수정), UT 13파일(신규 6 + 수정 7), 배치·예산 규칙 2파일(`ui-thread-rules.mjs` · `check-test-budgets.mjs`). |
+| 게이트 결과 | [`evidence/gate/r1.md`](evidence/gate/r1.md) **PASS** — 501s / 600s · 보호 24/24 동일 · pair 10/10 통과 · 변이 149개(red 149 · green 0 · SKIP 0) · 찾은 것 없음.<br>작업별 pair: VP-06(49) · VP-07(32) · VP-08(62) · VP-09(97) · VP-03(2) · VP-05(node --test fail 0) · VP-04(8) · VP-02(15) · VP-10(171 passed, 1 skipped) · VP-01(32). |
+| 설계 대비 차이 | 없음 — `prototype.patch`를 수정 없이 적용했다. |
+| Product/UX 파생 검토 | 이 handoff는 `staged` 등록으로 앱에 연결하지 않으므로(D-101) 현재 앱 화면·동작 변화는 없다. 릴리스 노트에 적을 4가지(§6)는 '전환'이 반영한다. |
+| 발견 | **PLAN_GAP 후보(0378 D-919 정렬 2자리, 기존 plan §메타 · 0378 plan §9에 기록됨)**: ① `server.ts:195` — `entry.mistaken ??= recognize(...)`를 그 서버의 모든 질문이 함께 기다려 답이 없으면 다음 질문도 묶인다. ② `mcp.ts:164 · 167 · 239` — 폴더마다 한 줄로 서는 `this.last` 큐(`apply`)와 `waitFor` 밖의 `this.statuses()` 호출 때문에 앞의 답 없는 요청(`config.get` · `mcp.list` · `mcp.add`)이 다음 질문을 묶거나 멈춰도 풀리지 않는다. 이번 r1은 기존 계약·보호 시험·`gate.json`을 바꾸지 않고 `prototype.patch` 그대로 구현했으며, verify 1 또는 후속 plan 정정에서 다룰지 결정이 필요하다. |
 
-- 테스트 파일 규칙:
-- CI:
+- 테스트 파일 규칙: 변경/추가된 테스트 파일 13개(신규 6 + 수정 7)와 보호 시험 8개 모두 `eslint` 0 error / 0 warning · `check-test-budgets` (`18 real-git suites ok · all budget sites scaled`) · `check-ui-thread` OK 통과.
+- CI: 로컬 대응 실행 완료 — `eslint`(변경/신규 38파일 0 error / 0 warning) · `typecheck`(node/web/test 모두 통과) · `check-ui-thread`(OK) · `check-test-budgets`(OK) · `check-doc-inventory --check`(OK) · 0370/0371/0378 실제 CLI 시험 7파일(`server` · `port` · `permission` · `lifecycle` · `subtask` · `instructions` · `waiting`) 7/7 files, 110/110 passed (178.37s). GitHub Actions(`ci.yml`)는 push 후 확인.
 - 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
 ---
