@@ -1,0 +1,86 @@
+# Claude MCP 대기(0376)의 참조 구현을 배포 타깃과 같은 Windows 러너에서 확인한다(0369 D-011) — plan을 쓰기 위한 시험용이다.
+# OpenCode 교체(0370~0375)와 독립이라 그 참조 구현은 붙이지 않는다. 저장소의 앱 코드는 바뀌지 않는다.
+# 저장소에 쓰지 않으며 비밀값도 쓰지 않는다. 0376을 구현하면 지운다.
+name: Claude MCP wait reference
+
+on:
+  push:
+    branches: [claude/confident-wright-elccm9]
+    paths:
+      - '.github/workflows/claude-mcp-wait-reference.yml'
+      - 'docs/handoff/0376*/gate.json'
+      - 'docs/handoff/0376*/prototype.patch'
+      - 'docs/handoff/0376*/tests/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-mcp-wait-reference-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference:
+    name: 0376 reference ${{ matrix.part }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, gate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 게이트가 gate.json의 기준 커밋과 대조한다
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Apply the reference implementation and copy the protected tests
+        shell: bash
+        run: |
+          folder=$(ls -d docs/handoff/0376*)
+          git apply "$folder/prototype.patch"
+          node -e '
+            const fs = require("node:fs")
+            const gate = JSON.parse(fs.readFileSync(`${process.argv[1]}/gate.json`, "utf8"))
+            for (const { source, target } of gate.protectedTests) fs.copyFileSync(source, target)
+          ' "$folder"
+
+      # Claude의 CLI는 플랫폼별 선택 의존성이라 설치 스크립트를 끄고도 깔린다
+      - name: Install app dependencies (scripts off)
+        working-directory: app
+        run: npm ci --ignore-scripts
+
+      - name: Real CLI tests
+        if: matrix.part == 'tests'
+        working-directory: app
+        run: node node_modules/vitest/vitest.mjs run scripts/e2e/claude- src/agent/app/claude-input.cli --reporter=verbose
+
+      # better-sqlite3를 설치하지 않으므로 그것을 쓰는 시험은 넣지 않는다
+      - name: Adapter and agent host tests
+        if: always() && matrix.part == 'tests'
+        working-directory: app
+        run: >-
+          node node_modules/vitest/vitest.mjs run src/agent src/node/adapters
+          --exclude src/agent/adapters/opencode/v1/native-cursor.test.ts
+
+      - name: Rules
+        if: always() && matrix.part == 'tests'
+        working-directory: app
+        shell: bash
+        run: node scripts/check-ui-thread.mjs && node scripts/check-test-budgets.mjs && npm run typecheck
+
+      - name: Gate
+        if: matrix.part == 'gate'
+        run: node .agents/skills/handoff-verify/scripts/gate.mjs 0376 --label windows
+
+      - name: Gate report
+        if: always() && matrix.part == 'gate'
+        shell: bash
+        run: cat docs/handoff/0376*/evidence/gate/windows.md

@@ -13,11 +13,13 @@ interface ClaudeDefaultEffort {
   readonly effort: EffortLevel
 }
 
-// Claude Code 2.1.337 defaults. scripts/e2e/claude-model-defaults.cli.integration.test.ts checks these against the bundled CLI.
+// Claude Code 2.1.358 defaults. scripts/e2e/claude-model-defaults.cli.integration.test.ts checks these against the bundled CLI.
 export const CLAUDE_MODEL_DEFAULT_EFFORT: readonly ClaudeDefaultEffort[] = [
   { family: 'fable', major: 5, minor: 2, effort: 'medium' },
   { family: 'fable', major: 5, minor: 1, effort: 'high' },
   { family: 'fable', major: 5, minor: 0, effort: 'high' },
+  { family: 'opus', major: 5, minor: 6, effort: 'medium' },
+  { family: 'sonnet', major: 5, minor: 6, effort: 'medium' },
   { family: 'opus', major: 5, minor: 5, effort: 'medium' },
   { family: 'sonnet', major: 5, minor: 5, effort: 'medium' },
   { family: 'haiku', major: 5, minor: 5, effort: 'medium' },
@@ -33,8 +35,8 @@ export const CLAUDE_MODEL_DEFAULT_EFFORT: readonly ClaudeDefaultEffort[] = [
 export const CLAUDE_ALIAS_VERSION: Readonly<
   Record<(typeof CLAUDE_MODEL_FAMILIES)[number], ClaudeModelVersion>
 > = {
-  opus: { major: 5, minor: 5 },
-  sonnet: { major: 5, minor: 5 },
+  opus: { major: 5, minor: 6 },
+  sonnet: { major: 5, minor: 6 },
   fable: { major: 5, minor: 2 },
   haiku: { major: 5, minor: 5 }
 }

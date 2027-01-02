@@ -49,7 +49,7 @@ describe('호스트 → 셸 메시지 수신', () => {
 
   it('수명 이벤트는 수명 상태에 반영된다', () => {
     const t = setup()
-    t.sink({ type: 'lifecycle', event: { type: 'turn.started', sessionId: 's1' } })
+    t.sink({ type: 'lifecycle', event: { type: 'session.busy', sessionId: 's1' } })
     expect(t.lifecycle.isActive('s1')).toBe(true)
     expect(t.mirrorUiLocale).not.toHaveBeenCalled()
     expect(t.onReady).not.toHaveBeenCalled()
@@ -95,7 +95,7 @@ describe('호스트 → 셸 메시지 수신', () => {
 
   it('형식이 틀린 메시지는 버린다', () => {
     const t = setup()
-    t.sink({ type: 'lifecycle', event: { type: 'turn.started', sessionId: '' } })
+    t.sink({ type: 'lifecycle', event: { type: 'session.busy', sessionId: '' } })
     t.sink({ type: 'ready', mirror: { uiLocale: 'fr' } })
     t.sink('쓰레기')
     expect(t.onInvalid).toHaveBeenCalledTimes(3)

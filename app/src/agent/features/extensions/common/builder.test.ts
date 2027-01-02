@@ -96,6 +96,58 @@ describe('ExtensionBuilder.systemPromptAppend', () => {
   })
 })
 
+describe('ExtensionBuilder.systemPromptParts', () => {
+  it('작업 종류와 프로젝트만 대화의 것이고 나머지는 모든 대화에 같다', async () => {
+    const db = seedDb()
+    db.insertProject({ id: 'p1', name: '센서 QA', instructions: '근거', createdAt: 1 })
+    const settings = makeSettings({ accountInstructions: '간결하게' })
+    const builder = new ExtensionBuilder(
+      db,
+      () => [],
+      () => settings,
+      '1.0.0'
+    )
+    const work = { agentInstructions: 'Work fixture' }
+    const { systemPromptAppend, systemPromptParts } = await builder.build(null, 'p1', work)
+    const headings = (text: string): string[] => text.match(/^# .+$/gm) ?? []
+    expect(headings(systemPromptParts!.shared)).toEqual(['# Orcinus orca', '# Tools', '# User'])
+    expect(systemPromptParts!.shared).toContain('Account instructions: 간결하게')
+    expect(systemPromptParts!.session).toBe(
+      '# Agent\nWork fixture\n\n# Project\nActive project: 센서 QA\nProject instructions:\n근거'
+    )
+    expect(headings(systemPromptAppend!)).toEqual([
+      '# Orcinus orca',
+      '# Agent',
+      '# Tools',
+      '# User',
+      '# Project'
+    ])
+    const { systemPromptParts: plain } = await builder.build(null, null)
+    expect(plain).toEqual({ shared: systemPromptParts!.shared, session: '' })
+  })
+})
+
+describe('ExtensionBuilder.sharedInstructions', () => {
+  it('대화를 보낼 때의 공통 지시문에 그 하네스의 지시문을 붙인 것이다', async () => {
+    let settings = makeSettings({
+      accountInstructions: '간결하게',
+      harnesses: { claude: { instructions: 'C' }, opencode: { instructions: 'O' } } as never
+    })
+    const builder = new ExtensionBuilder(
+      seedDb(),
+      () => [],
+      () => settings,
+      '1.0.0'
+    )
+    const { systemPromptParts } = await builder.build(null, null, { agentInstructions: 'Work' })
+    expect(builder.sharedInstructions('opencode')).toBe(`${systemPromptParts!.shared}\n\nO`)
+    expect(builder.sharedInstructions('claude')).toBe(`${systemPromptParts!.shared}\n\nC`)
+    settings = makeSettings()
+    const plain = await builder.build(null, null)
+    expect(builder.sharedInstructions('opencode')).toBe(plain.systemPromptParts!.shared)
+  })
+})
+
 describe('ExtensionBuilder.runtimeTools', () => {
   it('adds only the profile header/key and preserves the exact tool snapshot, plugins and skills', async () => {
     const snapshot = { revision: 17, servers: new Map() }
@@ -118,7 +170,6 @@ describe('ExtensionBuilder.runtimeTools', () => {
     expect(work.runtimeTools).toBe(snapshot)
     expect(work.skills).toBe(skills)
     expect(work.pluginRoots).toEqual(code.pluginRoots)
-    expect(work.hooks).toEqual(code.hooks)
     expect(work.systemPromptAppend?.replace('# Agent\nWork fixture\n\n', '')).toBe(
       code.systemPromptAppend
     )
@@ -147,7 +198,7 @@ describe('ExtensionBuilder.runtimeTools', () => {
     expect(extensions).not.toHaveProperty('mcp')
     expect(extensions.pluginRoots).toEqual(['/plugins/orcinus-orca', '/plugins/user'])
     expect(extensions.skills).toEqual([skill])
-    expect(extensions.hooks).toEqual({ normalized: {} })
+    expect(extensions).not.toHaveProperty('hooks')
     expect(extensions.systemPromptAppend).toContain('Orcinus orca version: 1.0.0')
   })
 

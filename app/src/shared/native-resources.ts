@@ -31,9 +31,6 @@ export interface NativeResource {
   managedSource?: { kind: 'builtin' | 'user'; sourceId: string }
   mentionId?: string
 }
-export function catalogResourceKey(backend: Backend, item: NativeResource): string {
-  return JSON.stringify([backend, item.managedSource?.kind ?? null, item.kind, item.id])
-}
 
 export interface NativeCommand {
   name: string

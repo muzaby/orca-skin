@@ -2,12 +2,55 @@
 // 표본(`PLAN_REVIEW_PARTS`)과 같은지 본다 — 승인 시점 입력이 `ExitPlanMode` 호출 행의 `args` 를 고친다. 같은 표본을 창이 `LOAD_SESSION` 에 넣는다.
 import { describe, expect, it } from 'vitest'
 import type { TurnContext } from '../../../node/contracts/turn'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import { PLAN_REVIEW_PARTS } from '../../../shared/contract-history-parts.testfixture'
 import { PLAN_REVIEW_FLOWS } from '../../../shared/contract-turn-events.testfixture'
 import type { DbQueries } from '../../infra/db'
 import { partFromRow } from '../../infra/ipc/dto'
 import { HistoryWriter } from './writer'
+
+function planSessionEvents(order: 'started-first' | 'approval-first'): SessionEvent[] {
+  const neighbor: SessionEvent<'session.tool'> = {
+    type: 'session.tool',
+    sessionId: 'plan-session',
+    acp: {
+      sessionUpdate: 'tool_call_update',
+      toolCallId: 'neighbor',
+      status: 'in_progress',
+      name: 'Read',
+      rawInput: { file_path: 'other.md' }
+    }
+  }
+  const exit: SessionEvent<'session.tool'> = {
+    type: 'session.tool',
+    sessionId: 'plan-session',
+    acp: {
+      sessionUpdate: 'tool_call_update',
+      toolCallId: 'exit',
+      status: 'in_progress',
+      name: 'ExitPlanMode',
+      rawInput:
+        order === 'started-first'
+          ? {
+              ...structuredClone(PLAN_REVIEW_FLOWS.original),
+              plan: '# 시작 본문',
+              planFilePath: 'ROOT/plans/review.md'
+            }
+          : structuredClone(PLAN_REVIEW_FLOWS.original)
+    }
+  }
+  const review: SessionEvent<'session.permission'> = {
+    type: 'session.permission',
+    sessionId: 'plan-session',
+    oo: {
+      planReview: {
+        toolCallId: 'exit',
+        input: structuredClone(PLAN_REVIEW_FLOWS.approved)
+      }
+    }
+  }
+  return order === 'started-first' ? [neighbor, exit, review] : [review, neighbor, exit]
+}
 
 describe('계획 승인 턴 계약 — 저장·복원(데이터)', () => {
   it.each(['started-first', 'approval-first'] as const)(
@@ -47,8 +90,7 @@ describe('계획 승인 턴 계약 — 저장·복원(데이터)', () => {
         currentAssistantMessageId: null,
         assistantText: ''
       } as TurnContext
-      for (const step of PLAN_REVIEW_FLOWS.orders[order].steps)
-        if (step.persisted) writer.persist(turn, structuredClone(step.event) as NormalizedEvent)
+      for (const event of planSessionEvents(order)) writer.persist(turn, event)
       expect(rows.map(partFromRow)).toEqual(PLAN_REVIEW_PARTS)
     }
   )

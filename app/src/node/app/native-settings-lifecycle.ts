@@ -2,7 +2,7 @@
 export function nativeSettingsShutdown(deps: {
   freeze(): void
   drain(): Promise<void>
-  shutdown(): void
+  shutdown(): void | Promise<void>
   cleanup?(): Promise<void>
 }): () => Promise<void> {
   let pending: Promise<void> | undefined
@@ -10,7 +10,7 @@ export function nativeSettingsShutdown(deps: {
     pending ??= (async () => {
       deps.freeze()
       await deps.drain()
-      deps.shutdown()
+      await deps.shutdown()
       await deps.cleanup?.()
     })()
     return pending

@@ -43,8 +43,8 @@ describe('턴 이벤트 계약 — 저장·복원(데이터)', () => {
           backend: '',
           fields: { agentKind: 'code', dbSessionId: 's1', providerKey: null }
         })
-        for (const ev of structuredClone(SETTLEMENT_FLOWS[scenario].events))
-          receiver.notify('turn.event', { turnKey: 'turn_1', ev })
+        for (const event of structuredClone(SETTLEMENT_FLOWS[scenario].sessionEvents))
+          receiver.notify('turn.event', { turnKey: 'turn_1', event })
         expect(failures).toEqual([])
         expect(loadSession(queries, 's1', () => '/w')).toEqual(SETTLEMENT_LOADED[scenario])
         // 도구 결과는 늦게 와도 하나뿐이다 — 철회된 호출의 결과가 중복 행으로 남지 않는다.

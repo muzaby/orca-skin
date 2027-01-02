@@ -17,7 +17,11 @@ import type {
   NativeResources,
   NativeResourcesChanged
 } from '../../../../../shared/native-resources'
-import type { BackgroundEvent } from '../../../../../shared/background-task'
+import type { BackgroundFact } from '../../../../../shared/background-task'
+import {
+  backgroundFactEvent,
+  type BackgroundFactEvent
+} from '../../../../../shared/background-fact-event'
 
 const resource: NativeResource = {
   id: 'native-B',
@@ -37,7 +41,10 @@ let currentId: string | null
 let current: ReturnType<typeof useNativeResources>
 const read = vi.fn<(id: string) => Promise<NativeResources>>()
 const observe = vi.fn<(request: unknown, observation: unknown) => void>()
-let backgroundEvent: (event: BackgroundEvent) => void
+// 창 통지는 사실을 실은 세션 이벤트다(0363) — 시험은 사실을 감싸 보낸다.
+let backgroundListener: (event: BackgroundFactEvent) => void
+const backgroundEvent = (fact: BackgroundFact): void =>
+  backgroundListener(backgroundFactEvent(fact))
 const terminated = (sessionId: string, generation: string): void =>
   backgroundEvent({
     type: 'background.connection',
@@ -98,8 +105,8 @@ beforeEach(() => {
         }
       },
       chat: {
-        onBackgroundEvent: (callback: typeof backgroundEvent) => {
-          backgroundEvent = callback
+        onBackgroundEvent: (callback: typeof backgroundListener) => {
+          backgroundListener = callback
           return () => {}
         }
       }
@@ -220,6 +227,12 @@ describe('native resources session lifecycle', () => {
     await settle()
     expect(current.view).toMatchObject({ value: { items: [resource], commands: live.commands } })
     expect(errorToastStore.getState().toasts).toEqual([])
+    // 사실을 싣지 않은 통지는 무시한다(0363) — 연결 상태를 바꾸지 않는다.
+    expect(() =>
+      backgroundListener({ type: 'session.state', sessionId: 'A', oo: {} })
+    ).not.toThrow()
+    await settle()
+    expect(current.view).toMatchObject({ value: { items: [resource], commands: live.commands } })
     read.mockResolvedValueOnce({ state: 'disconnected', items: [] })
     terminated('A', 'resumed')
     await settle()

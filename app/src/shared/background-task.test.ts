@@ -6,7 +6,7 @@ import {
   countedBackgroundTaskIds,
   emptyBackgroundState,
   isForegroundTask,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundEventSource,
   type BackgroundTaskRecord
 } from './background-task'
@@ -38,13 +38,13 @@ const source = (generation = 'g1', replay = false): BackgroundEventSource => ({
   sequence: ++sequence,
   receivedAt: sequence
 })
-const snapshot = (ids: string[], generation = 'g1'): BackgroundEvent => ({
+const snapshot = (ids: string[], generation = 'g1'): BackgroundFact => ({
   type: 'background.snapshot',
   sessionId: 's',
   source: source(generation),
   tasks: ids.map((taskId) => ({ taskId }))
 })
-const task = (taskId: string, status: string, generation = 'g1'): BackgroundEvent => ({
+const task = (taskId: string, status: string, generation = 'g1'): BackgroundFact => ({
   type: 'background.task',
   sessionId: 's',
   source: source(generation),
@@ -172,7 +172,7 @@ describe('canonical background state', () => {
     expect(state.tasks[backgroundKey('g1', 'task')].agentId).toBe('agent')
   })
   it('deduplicates identical UUID/payload but accepts amended payload and zero values', () => {
-    const ev: BackgroundEvent = {
+    const ev: BackgroundFact = {
       type: 'background.task',
       sessionId: 's',
       source: { ...source(), uuid: 'u' },
@@ -290,7 +290,7 @@ describe('backgroundPending — 포그라운드 제외', () => {
       expect(call.lastSeenAt).toBe(phase === 'started' ? 1000 : 7000)
     }
   })
-  const started = (taskId: string, isBackgrounded?: boolean): BackgroundEvent => ({
+  const started = (taskId: string, isBackgrounded?: boolean): BackgroundFact => ({
     type: 'background.task',
     sessionId: 's',
     source: source(),
@@ -303,7 +303,7 @@ describe('backgroundPending — 포그라운드 제외', () => {
       ...(isBackgrounded !== undefined ? { isBackgrounded } : {})
     }
   })
-  const backgrounded = (taskId: string): BackgroundEvent => ({
+  const backgrounded = (taskId: string): BackgroundFact => ({
     type: 'background.task',
     sessionId: 's',
     source: source(),

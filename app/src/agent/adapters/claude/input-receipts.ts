@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../common/harness-event'
 import { isRecord } from '../../../shared/obj'
 import { withReceivedInputFormat } from '../../shared/received-input'
 import type { ReceivedMessageOrigin } from '../../../shared/session-schedules'
 import type { TurnInputContent } from './streaming-input'
 
-type InputEvent = Extract<NormalizedEvent, { type: 'input.echo' | 'input.received' }>
+type InputEvent = Extract<HarnessEvent, { type: 'input.echo' | 'input.received' }>
 type Receipt = { text: string; uuid: string; origin: ReceivedMessageOrigin }
 
 // SDK 0.3.220의 Mz/MHm: 문자열 묶음은 LF로 결합, 블록 묶음은 text만 LF로 결합 후 trim.
@@ -40,7 +40,7 @@ export class ClaudeInputReceipts {
   private closed = false
   private responseInputs = new Set<string>()
   private completedInputs = new Set<string>()
-  private submittedUuids = new Map<string, TurnInputContent>()
+  private submittedUuids = new Set<string>()
 
   pastResponse(message: unknown): boolean {
     const ids = claudeResponseInputs(message)
@@ -54,35 +54,25 @@ export class ClaudeInputReceipts {
   submitted(content: TurnInputContent, uuid?: string): void {
     if (!this.closed) {
       this.own.push({ content, uuid, echoed: false })
-      if (uuid) this.submittedUuids.set(uuid, content)
+      if (uuid) this.submittedUuids.add(uuid)
     }
   }
 
-  response(message: unknown, sessionId: string): NormalizedEvent[] {
+  /** 이 응답이 읽은 입력을 적는다 — 넘긴 입력이면 되비침(echo)으로 확인된 것으로 본다. */
+  response(message: unknown, sessionId: string): void {
     if (this.closed || !isRecord(message) || message.parent_tool_use_id != null || !sessionId)
-      return []
+      return
     for (const id of claudeResponseInputs(message)) this.responseInputs.add(id)
     const ids = new Set<string>()
     if (Array.isArray(message.user_message_uuids)) {
       for (const id of message.user_message_uuids) if (typeof id === 'string') ids.add(id)
     }
     if (typeof message.user_message_uuid === 'string') ids.add(message.user_message_uuid)
-    const events: NormalizedEvent[] = []
     for (const uuid of ids) {
-      const content = this.submittedUuids.get(uuid)
-      if (content === undefined) continue
       this.submittedUuids.delete(uuid)
       const own = this.own.find((entry) => entry.uuid === uuid)
       if (own) own.echoed = true
-      events.push({
-        type: 'input.echo',
-        sessionId,
-        uuid,
-        nativeMessageId: uuid,
-        text: hookText([content])
-      })
     }
-    return events
   }
 
   prompt(input: unknown): void {
@@ -148,7 +138,7 @@ export class ClaudeInputReceipts {
     return event
   }
 
-  drain(sessionId: string): NormalizedEvent[] {
+  drain(sessionId: string): HarnessEvent[] {
     if (sessionId === '' || this.closed) return []
     this.own = this.own.filter((entry) => !entry.echoed)
     const receipts = this.pending.splice(0)

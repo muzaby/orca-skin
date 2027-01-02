@@ -45,9 +45,8 @@ describe('queued requirement display payload', () => {
     expect(sendChatEvent).toHaveBeenLastCalledWith(
       sender,
       expect.objectContaining({
-        type: 'message.queued',
-        id: 'request',
-        requirements
+        type: 'prompt.queued',
+        oo: expect.objectContaining({ id: 'request', requirements })
       })
     )
   })
@@ -74,9 +73,8 @@ describe('queued requirement display payload', () => {
     expect(sendChatEvent).toHaveBeenLastCalledWith(
       sender,
       expect.objectContaining({
-        type: 'message.queued',
-        id: 'busy',
-        requirements
+        type: 'prompt.queued',
+        oo: expect.objectContaining({ id: 'busy', requirements })
       })
     )
   })

@@ -38,11 +38,10 @@ const turn = { dbSessionId: 'sess-1', currentAssistantMessageId: null } as TurnC
 
 it('records the adapter turn usage in the ledger and restores the same context and cost on reopen', () => {
   const queries = setup()
-  new UsageTracker(queries.usage).recordTurnUsage(turn, {
-    type: 'telemetry',
-    sessionId: 'sess-1',
-    usage: structuredClone(USAGE_SAMPLE.claude.turnUsage) as never
-  })
+  new UsageTracker(queries.usage).recordTurnUsage(
+    turn,
+    structuredClone(USAGE_SAMPLE.claude.turnUsage) as never
+  )
   expect(lastTelemetry(queries, 'sess-1')).toMatchObject(USAGE_SAMPLE.claude.restored)
   expect(queries.usage.sumSessionCostUsd('sess-1')).toBe(USAGE_SAMPLE.claude.turnUsage.costUsd)
 })

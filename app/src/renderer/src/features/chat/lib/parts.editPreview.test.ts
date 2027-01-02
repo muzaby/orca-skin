@@ -3,6 +3,7 @@ import { partsToolCalls } from './parts'
 import { createSegmentCache } from './segmentCache'
 import { chatReducer, initialChatState } from '../reducer/chatReducer'
 import type { AppMessagePart } from '../../../../../shared/ipc'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const editPreview = { structuredPatch: [{ oldStart: 45, oldLines: 1, newStart: 45, newLines: 1 }] }
 
@@ -30,14 +31,14 @@ describe('실행 전 미리보기의 파생 경로', () => {
   it('started 이벤트가 파트까지 미리보기를 나른다', () => {
     const next = chatReducer(initialChatState, {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'tool.call.started',
         sessionId: 's1',
         toolRunId: 't1',
         toolName: 'Edit',
         args: { file_path: 'a.ts' },
         editPreview
-      }
+      })
     })
     const part = next.messages.at(-1)?.parts.at(-1)
     expect(part?.type).toBe('tool_call')

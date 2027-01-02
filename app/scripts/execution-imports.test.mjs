@@ -76,10 +76,9 @@ describe('UT-02 collectImports', () => {
   })
 
   it("타입 위치 import('…') 는 typeOnly: true 로 수집하고 비리터럴 타입 인자는 무시한다", () => {
-    const code = [
-      "export type A = import('./a').A",
-      'export type B = import(typeof x).B'
-    ].join('\n')
+    const code = ["export type A = import('./a').A", 'export type B = import(typeof x).B'].join(
+      '\n'
+    )
     const imps = collectImports(parse(code))
     assert.deepEqual(
       imps.map(({ specifier, typeOnly }) => ({ specifier, typeOnly })),

@@ -1,0 +1,197 @@
+diff --git a/app/src/agent/app/agent-host/bootstrap.ts b/app/src/agent/app/agent-host/bootstrap.ts
+index 456f98788..9d1a2a518 100644
+--- a/app/src/agent/app/agent-host/bootstrap.ts
++++ b/app/src/agent/app/agent-host/bootstrap.ts
+@@ -835,7 +835,7 @@ export class AgentBootstrap implements HostAssembly {
+   }
+ 
+   prepareInstall(): void {
+-    void this.supervisor?.closeIdleRuntimes()
++    this.supervisor?.closeIdleRuntimes()
+   }
+ 
+   // 런타임 정지 — 열린 도구를 'aborted' 로 정착하고(저장 스트림으로 간다) 하네스를 닫는다. 채널이 닫으며 낸 마지막 사실까지
+@@ -857,7 +857,6 @@ export class AgentBootstrap implements HostAssembly {
+     for (const controller of this.shellRuns.values()) controller.abort()
+     const supervisor = this.supervisor
+     const publisher = this.publisher
+-    let retired: Promise<unknown> | undefined
+     if (supervisor && publisher) {
+       const emit: TurnEmit<ClientRef> = (turn, ev) => {
+         try {
+@@ -872,11 +871,12 @@ export class AgentBootstrap implements HostAssembly {
+         settleOpenToolRuns(turn, emit, 'aborted')
+         turn.controller.abort()
+       }
+-      retired = Promise.all([supervisor.closeAllLeaseRuntimes(), supervisor.closeIdleRuntimes()])
++      supervisor.closeAllLeaseRuntimes()
++      supervisor.closeIdleRuntimes()
+     }
+     this.pendingMessages?.disposeAll()
+     this.activity?.dispose()
+-    await retired
++    await supervisor?.retired()
+   }
+ 
+   // 앱 종료(AC32′) — 런타임 정지 → 저장 스트림 비움. 데이터 호스트는 이 뒤에 내려간다.
+diff --git a/app/src/agent/features/sessions/runtime-pool.ts b/app/src/agent/features/sessions/runtime-pool.ts
+index 638167fd5..17e38c5f3 100644
+--- a/app/src/agent/features/sessions/runtime-pool.ts
++++ b/app/src/agent/features/sessions/runtime-pool.ts
+@@ -69,11 +69,11 @@ export class RuntimePool<RT extends ManagedRuntime = ManagedRuntime> {
+     return evicted
+   }
+ 
+-  // 앱 종료 정리 — 모든 idle 핸들을 바로 close 하고, 채널이 다 내려가면 풀린다. closeEntry 가 Map 을 변경하므로 snapshot.
+-  async closeAll(): Promise<void> {
+-    const entries = this.snapshot()
+-    for (const { sessionId } of entries) this.closeEntry(sessionId)
+-    await Promise.all(entries.map(({ runtime }) => runtime.retired?.()))
++  // 앱 종료 정리 — 모든 idle 핸들 close. closeEntry 가 Map 을 변경하므로 key snapshot.
++  closeAll(): void {
++    for (const sessionId of Array.from(this.idle.keys())) {
++      this.closeEntry(sessionId)
++    }
+   }
+ 
+   private snapshot(): IdleRuntimeEntry<RT>[] {
+diff --git a/app/src/agent/features/sessions/session-runtime.ts b/app/src/agent/features/sessions/session-runtime.ts
+index 4b2e4f3b5..d36892e75 100644
+--- a/app/src/agent/features/sessions/session-runtime.ts
++++ b/app/src/agent/features/sessions/session-runtime.ts
+@@ -959,7 +959,7 @@ export class SessionRuntime implements ManagedRuntime {
+       this.status.markLive()
+     } finally {
+       this.retire(channel)
+-      await this.retiring?.settled
++      await this.retired()
+     }
+   }
+ 
+@@ -1247,12 +1247,16 @@ export class SessionRuntime implements ManagedRuntime {
+             if (this.retiring?.channel === channel) this.retiring = null
+           })
+         this.retiring = { channel, settled }
++        this.onRetiring?.(settled)
+         this.notifyChannelActivity()
+       } else finish()
+     }
+   }
+ 
+-  /** 내리는 중인 채널이 있으면 다 내려간 뒤에 풀린다 — 앱 종료가 채널의 마지막 사실을 잃지 않게 기다린다. */
++  /** 채널이 내려가기 시작하면 감독자에 알린다 — 누가 닫았든 앱 종료가 기다린다. */
++  onRetiring?: (settled: Promise<void>) => void
++
++  /** 내리는 중인 채널이 있으면 다 내려간 뒤에 풀린다. */
+   async retired(): Promise<void> {
+     await this.retiring?.settled
+   }
+diff --git a/app/src/agent/features/sessions/supervisor.test.ts b/app/src/agent/features/sessions/supervisor.test.ts
+index 3f8f271dd..e1f1d1d69 100644
+--- a/app/src/agent/features/sessions/supervisor.test.ts
++++ b/app/src/agent/features/sessions/supervisor.test.ts
+@@ -341,3 +341,26 @@ it('enumerates both active and idle live sessions for shared project control', (
+   idle.close()
+   expect(supervisor.runtimeEntries()).toEqual([{ sessionId: 'active-A', runtime: active }])
+ })
++
++it('0366 내준 런타임의 채널이 내려갈 때마다 기다리고, 내려가는 채널이 없으면 바로 풀린다', async () => {
++  const supervisor = new RuntimeSupervisor<object>()
++  const runtime = supervisor.acquireRuntime('s1', () => fakeManaged())
++  await supervisor.retired()
++
++  runtime.onRetiring?.(Promise.resolve())
++  await supervisor.retired()
++
++  // 풀에서 다시 꺼낸 런타임 — 새로 띄운 채널이 또 내려간다.
++  supervisor.releaseRuntime('s1', runtime)
++  expect(supervisor.acquireRuntime('s1', () => fakeManaged())).toBe(runtime)
++  const settled = Promise.withResolvers<void>()
++  runtime.onRetiring?.(settled.promise)
++  let done = false
++  const retired = supervisor.retired().then(() => {
++    done = true
++  })
++  await new Promise((resolve) => setImmediate(resolve))
++  expect(done).toBe(false)
++  settled.resolve()
++  await retired
++})
+diff --git a/app/src/agent/features/sessions/supervisor.ts b/app/src/agent/features/sessions/supervisor.ts
+index bb036ba61..b60867084 100644
+--- a/app/src/agent/features/sessions/supervisor.ts
++++ b/app/src/agent/features/sessions/supervisor.ts
+@@ -55,6 +55,8 @@ export class RuntimeSupervisor<W = unknown> {
+   private readonly capacity: number | null
+   private readonly leases: SessionChainLeaseRegistry<W>
+   private readonly leaseListeners = new Set<(logicalKey: string) => void>()
++  // 내준 런타임에서 내려가는 중인 채널 — 다 내려가면 빠진다.
++  private readonly retiring = new Set<Promise<void>>()
+ 
+   constructor(options: RuntimeSupervisorOptions<W> = {}) {
+     this.registry = options.registry ?? new SessionRuntimeRegistry<W>()
+@@ -259,7 +261,18 @@ export class RuntimeSupervisor<W = unknown> {
+     const reused = this.pool.take(sessionId) as RT | undefined
+     if (reused) return reused
+     this.enforceCap()
+-    return factory()
++    const runtime = factory()
++    // 누가 어느 길로 닫든(설치 준비 · 폐기 · 반납 · 용량 정리 · 준비 실패) 앱 종료가 기다릴 수 있게 여기서 한 번 건다.
++    runtime.onRetiring = (settled) => {
++      this.retiring.add(settled)
++      void settled.finally(() => this.retiring.delete(settled))
++    }
++    return runtime
++  }
++
++  // 내려가는 중인 채널이 모두 내려간 뒤에 풀린다 — 앱 종료가 채널의 마지막 사실을 잃지 않게 기다린다.
++  async retired(): Promise<void> {
++    await Promise.all(this.retiring)
+   }
+ 
+   // 런타임 반납 — reusable 핸들의 idle 보존. 'live'(정상 종료)에 더해 'interrupting'(취소 직후 —
+@@ -277,9 +290,9 @@ export class RuntimeSupervisor<W = unknown> {
+     runtime.close()
+   }
+ 
+-  // 앱 종료 정리 — idle 보존 핸들 일괄 close(진행 턴 정리는 all()+abort 가 담당). 바로 닫고, 채널이 다 내려가면 풀린다.
+-  closeIdleRuntimes(): Promise<void> {
+-    return this.pool.closeAll()
++  // 설치 준비 · 앱 종료 정리 — idle 보존 핸들 일괄 close(진행 턴 정리는 all()+abort 가 담당).
++  closeIdleRuntimes(): void {
++    this.pool.closeAll()
+   }
+ 
+   // 세션 런타임 폐기. 명시적인 전체 중단에 사용한다. 화면 재진입의 이력 조회는 폐기하지 않는다.
+@@ -306,17 +319,13 @@ export class RuntimeSupervisor<W = unknown> {
+     return closing?.runtime !== undefined
+   }
+ 
+-  // 진행 중인 런타임 일괄 close — 바로 닫고, 채널이 다 내려가면 풀린다.
+-  async closeAllLeaseRuntimes(): Promise<void> {
+-    const retired: (Promise<void> | undefined)[] = []
++  closeAllLeaseRuntimes(): void {
+     for (const lease of this.leases.all()) {
+       const closing = this.leases.beginClosing(lease.leaseId, 'shutdown')
+       closing?.activeChild?.controller.abort()
+       closing?.runtime?.close()
+-      retired.push(closing?.runtime?.retired?.())
+       this.emitLease(lease.logicalKey)
+     }
+-    await Promise.all(retired)
+   }
+ 
+   private emitLease(logicalKey: string): void {
+diff --git a/app/src/node/contracts/ports.ts b/app/src/node/contracts/ports.ts
+index 0f75cb103..94569df51 100644
+--- a/app/src/node/contracts/ports.ts
++++ b/app/src/node/contracts/ports.ts
+@@ -46,6 +46,6 @@ export interface ManagedRuntime extends GovernedLiveTurn {
+   readonly state: SessionRuntimeState
+   readonly reusable: boolean
+   close(): void
+-  /** 내리는 중인 채널이 닫으며 낸 것까지 다 받은 뒤에 풀린다. 앱 종료가 기다린다. */
+-  retired?(): Promise<void>
++  /** 채널이 내려가기 시작할 때마다 부른다 — `settled` 는 닫으며 낸 것까지 다 받으면 풀린다. 감독자가 건다. */
++  onRetiring?: (settled: Promise<void>) => void
+ }

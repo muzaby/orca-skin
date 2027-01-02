@@ -153,8 +153,8 @@ const sites = [
   },
   {
     id: 'M23',
-    file: 'infra/bus/index.ts',
-    event: 'bus.listener.failed',
+    file: 'app/agent-host/bootstrap.ts',
+    event: 'session.publisher.stage-failed',
     title: 'eventDeliveryFailed',
     method: 'reportError'
   },
@@ -201,7 +201,7 @@ const slots: Record<string, number> = {
   M18: 0,
   M19: 0,
   M22: 0,
-  M23: 0,
+  M23: 1,
   M24: 0,
   M25: 0
 }

@@ -25,7 +25,7 @@ function install(turn: Turn): void {
   registerChatHandlers({
     ctx: {},
     supervisor: { getBySession: vi.fn(() => turn) },
-    bus: { emit: vi.fn() },
+    publisher: { publish: vi.fn() },
     approvals: { isSessionAllowed: vi.fn(), register: vi.fn() },
     persistence: { flushAskAnswers: vi.fn(), finalizeTurn: vi.fn() },
     permissionModes: { setMode: vi.fn() },

@@ -19,8 +19,7 @@ vi.setConfig(scaledBudget({ testTimeout: 120_000, hookTimeout: 30_000 }))
 const SDK = '@anthropic-ai/claude-agent-sdk'
 const PROMPT = 'Context window fixture turn 0342.'
 const EXTENSIONS: TurnRequest['extensions'] = {
-  skills: [],
-  hooks: { normalized: {} }
+  skills: []
 }
 
 interface ModelRequest {
@@ -175,7 +174,26 @@ afterAll(async () => {
   })
 })
 
-// 새 대화의 첫 턴 하나를 Orcinus orca 실행 경로로 돌리고 telemetry 의 컨텍스트 창을 돌려준다.
+// 처리기 이벤트(0364 S-12 — 옛 이벤트가 아니라 세션 이벤트다): 세션 id 는 세션 설정을 실은 이벤트, 실패는 응답을 닫는 idle 의
+// `_meta`(어느 세션에도 묶이지 못한 실패는 `oo.error`), 끝은 끝 사유가 있는 idle 이다.
+interface TurnEvent {
+  type: string
+  sessionId: string
+  acp?: {
+    sessionUpdate?: string
+    state?: string
+    stopReason?: string
+    size?: number
+    _meta?: Record<string, unknown> | null
+  }
+  oo?: { patch?: unknown; error?: unknown }
+}
+const failed = (event: TurnEvent): boolean =>
+  event.acp?._meta?.['com.orcinus-orca/error'] !== undefined || event.oo?.error !== undefined
+const ended = (event: TurnEvent): boolean =>
+  event.acp?.state === 'idle' && event.acp.stopReason !== undefined
+
+// 새 대화의 첫 턴 하나를 Orcinus orca 실행 경로로 돌리고 사용량 갱신의 컨텍스트 창을 돌려준다.
 async function windowOf(
   model: string,
   userEnv: Record<string, string> = {},
@@ -187,7 +205,7 @@ async function windowOf(
   let window: number | undefined
   let finished = false
   try {
-    for await (const event of runtime.send({
+    for await (const item of runtime.send({
       sessionId: null,
       text: PROMPT,
       cwd: projectDir,
@@ -195,17 +213,16 @@ async function windowOf(
       env: { ...env, ...userEnv },
       extensions: EXTENSIONS
     })) {
-      if (event.type === 'error') throw new Error(JSON.stringify(event))
-      if (event.type === 'telemetry') {
-        finished = true
-        window = event.usage?.contextWindow
-      }
+      const event = item as unknown as TurnEvent
+      if (failed(event)) throw new Error(JSON.stringify(event))
+      if (event.acp?.sessionUpdate === 'usage_update') window = event.acp.size
+      if (ended(event)) finished = true
     }
   } finally {
     clearTimeout(stop)
     runtime.close()
   }
-  expect(finished, `${model} 턴이 telemetry 로 끝난다`).toBe(true)
+  expect(finished, `${model} 턴이 끝난다`).toBe(true)
   return {
     window,
     sent: requests.slice(start).filter((request) => request.text.includes(PROMPT))

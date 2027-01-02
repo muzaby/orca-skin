@@ -1,5 +1,8 @@
 import type { ParsedModel } from '../../../../node/features/harnesses/common/model-types'
-import { modelForPreferredAlias, providerByPreference } from '../../../../node/features/harnesses/common/models'
+import {
+  modelForPreferredAlias,
+  providerByPreference
+} from '../../../../node/features/harnesses/common/models'
 
 export function resolveTitleModel(models: ParsedModel[]): string | undefined {
   return modelForPreferredAlias(models, 'haiku')

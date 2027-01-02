@@ -51,21 +51,31 @@ export const TOOLS_SECTION =
   'against paths outside it. Routing file work through the dedicated tools keeps you inside the ' +
   'workspace automatically.'
 
+interface SystemHeaderSection {
+  text: string
+  /** 모든 대화에 같다. 작업 종류와 프로젝트는 대화마다 다르다. */
+  shared: boolean
+}
+
+export const joinSections = (sections: readonly SystemHeaderSection[]): string =>
+  sections.map(({ text }) => text).join('\n\n')
+
 // 변동성 낮은 순서(Orcinus orca → User → Project)로 섹션을 조립한다. Orcinus orca 섹션은 항상, User/Project 는
 // 채울 필드가 있을 때만 포함한다.
-export function buildSystemHeader(input: SystemHeaderInput): string {
-  const sections: string[] = []
+export function systemHeaderSections(input: SystemHeaderInput): SystemHeaderSection[] {
+  const sections: SystemHeaderSection[] = []
 
   // # Orcinus orca — 정체성 framing + 버전 (항상).
-  sections.push(
-    `# ${PRODUCT_DISPLAY_NAME}\n${OO_IDENTITY}\n${PRODUCT_DISPLAY_NAME} version: ${input.ooVersion}`
-  )
+  sections.push({
+    text: `# ${PRODUCT_DISPLAY_NAME}\n${OO_IDENTITY}\n${PRODUCT_DISPLAY_NAME} version: ${input.ooVersion}`,
+    shared: true
+  })
   const agentInstructions = input.agentInstructions?.trim()
-  if (agentInstructions) sections.push(`# Agent\n${agentInstructions}`)
+  if (agentInstructions) sections.push({ text: `# Agent\n${agentInstructions}`, shared: false })
 
   // # Tools — 도구-사용 정책 (항상). 파일 작업을 전용 툴로 몰아 workspace 가드가 격리를 강제하게 하고,
   // PowerShell은 프롬프트로 workspace 스코프를 유도한다.
-  sections.push(TOOLS_SECTION)
+  sections.push({ text: TOOLS_SECTION, shared: true })
 
   // # User — 선호 언어 + 계정 지침 (있는 줄만).
   const userLines: string[] = []
@@ -73,7 +83,7 @@ export function buildSystemHeader(input: SystemHeaderInput): string {
   if (language) userLines.push(`Preferred language: ${language}`)
   const accountInstructions = input.accountInstructions?.trim()
   if (accountInstructions) userLines.push(`Account instructions: ${accountInstructions}`)
-  if (userLines.length > 0) sections.push(`# User\n${userLines.join('\n')}`)
+  if (userLines.length > 0) sections.push({ text: `# User\n${userLines.join('\n')}`, shared: true })
 
   // # Project — 활성 프로젝트 이름 + 지침 (프로젝트 있을 때만). projectName 부재 = 프로젝트 없음
   // → 섹션 통째 생략(지침도 함께). 지침은 다줄 가능이라 라벨 줄 + 다음 줄부터 본문.
@@ -82,8 +92,15 @@ export function buildSystemHeader(input: SystemHeaderInput): string {
     const projectLines = [`Active project: ${projectName}`]
     const projectInstructions = input.projectInstructions?.trim()
     if (projectInstructions) projectLines.push(`Project instructions:\n${projectInstructions}`)
-    sections.push(`# Project\n${projectLines.join('\n')}`)
+    sections.push({ text: `# Project\n${projectLines.join('\n')}`, shared: false })
   }
 
-  return sections.join('\n\n')
+  return sections
 }
+
+/** 설정에 적은 하네스의 지시문을 끝에 붙인다. */
+export const withHarnessInstructions = (text: string | undefined, instructions?: string): string =>
+  [text, instructions].filter(Boolean).join('\n\n')
+
+export const buildSystemHeader = (input: SystemHeaderInput): string =>
+  joinSections(systemHeaderSections(input))

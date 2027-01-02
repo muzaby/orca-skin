@@ -1,0 +1,3363 @@
+{
+  "version": 1,
+  "handoff": "0370",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "ff24fcfb516b750a50de4db6c5270f5a5398f7b6",
+  "dirty": true,
+  "roundBase": "fd126d78bf348c8e3064c02198ac53ef879e3ef0",
+  "previous": null,
+  "startedAt": "2026-12-30T05:00:05.664Z",
+  "finishedAt": "2026-12-30T05:04:14.553Z",
+  "elapsedSeconds": 249,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/opencode-v2-server.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-server.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/server.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/folders.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/event-stream.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/event-stream.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/cli.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/cli.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/HarnessUnavailableNotice.incomplete.test.ts",
+      "target": "app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.incomplete.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/opencode-v2-boundary.test.mjs",
+      "target": "app/scripts/opencode-v2-boundary.test.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-layout.test.mjs",
+      "target": "app/scripts/execution-layout.test.mjs",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1027,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m19 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/server.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 920,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/text-feed.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 805,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/event-stream.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1543,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m21 passed\u001b[39m\u001b[22m\u001b[90m (21)\u001b[39m"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/cli.contract.test.ts src/renderer/src/features/chat/components/HarnessUnavailableNotice.incomplete.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1078,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m27 passed\u001b[39m\u001b[22m\u001b[90m (27)\u001b[39m"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "command": "node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs && node scripts/check-ui-thread.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 7978,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1128,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m"
+    },
+    {
+      "id": "VP-03",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 929,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m18 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-server.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 48376,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (13)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/opencode/v2/cli.ts",
+      "lines": "29-123",
+      "cite": "AC9 \"쓸 수 없는 CLI면 서버를 띄우지 않고 까닭과 할 일을 안내한다\" · D-012 \"지원하는 가장 낮은 버전은 2.4.6이다\"",
+      "terms": 30,
+      "inRound": 30
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+      "lines": "42-115",
+      "cite": "AC3 \"받은 저장소의 설정이 승인을 풀어도 명령을 묻는다\" · AC4 \"정책 파일은 서버보다 먼저 있고, 서버가 끝날 때까지 바뀌지 않는다\" · AC12 \"엔진 설정이 바뀌면 새 대화는 새 서버에서 시작한다\"",
+      "terms": 29,
+      "inRound": 29
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "lines": "95-277",
+      "cite": "AC1 \"명령과 MCP가 도는 중에 닫아도 남은 프로세스가 0개다\" · AC11 \"같은 설정으로 동시에 부르면 서버는 하나다\" · AC12 \"대화가 모두 끝나도 앱을 끝낼 때까지 남는다\" · AC13 \"앱을 끝내면 3초 안에 모두 끝난다\"",
+      "terms": 29,
+      "inRound": 29
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+      "lines": "43-102",
+      "cite": "AC5 \"답변 중에 이벤트 연결이 끊겼다 이어져도 본문이 빠지거나 겹치지 않는다\" · AC14 \"연결을 30초 동안 되살리지 못하면 서버를 닫고 대화에 알린다\"",
+      "terms": 8,
+      "inRound": 8
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+      "lines": "44-142",
+      "cite": "AC5 \"답변 중에 이벤트 연결이 끊겼다 이어져도 본문이 빠지거나 겹치지 않는다\"",
+      "terms": 25,
+      "inRound": 25
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v2/folders.ts",
+      "lines": "14-172",
+      "cite": "AC6 \"같은 폴더의 두 번째 대화는 다시 준비하지 않는다\" · AC7 \"대화가 없는 폴더만 60초 뒤에 닫는다\"",
+      "terms": 20,
+      "inRound": 20
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/common/registry.ts",
+      "lines": "82",
+      "cite": "AC10 \"다시 설치하고 앱으로 돌아오면 다시 확인한다\"",
+      "terms": 4,
+      "inRound": 4
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+      "result": "pass",
+      "ms": 827,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "result": "pass",
+      "ms": 843,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m19 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+      "result": "pass",
+      "ms": 1161,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m28 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+      "result": "pass",
+      "ms": 1524,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+      "result": "pass",
+      "ms": 910,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m18 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts src/agent/adapters/common/registry.availability.test.ts",
+      "result": "pass",
+      "ms": 851,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m35 passed\u001b[39m\u001b[22m\u001b[90m (35)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 859,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "old": "MINIMUM_OPENCODE_VERSION = '2.4.6'",
+        "new": "MINIMUM_OPENCODE_VERSION = '2.4.5'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "reason": "D-012 — 2.4.5를 받아들인다"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 861,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "old": "resource: '*', effect: 'deny'",
+        "new": "resource: '*', effect: 'allow'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "reason": "AC3 — 묻지 않고 명령을 실행한다"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1026,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "old": "'--hostname', '127.0.0.1'",
+        "new": "'--hostname', '0.0.0.0'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "reason": "AC2 — 같은 네트워크의 다른 PC에서 서버에 닿는다"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1269,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "old": "CLOSE_MS = 1_000",
+        "new": "CLOSE_MS = 3_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "reason": "AC13 — 프로세스 트리를 끝내기 전에 셸이 에이전트 호스트를 강제로 끝낸다"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4115,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "old": "START_MS = 15_000",
+        "new": "START_MS = 60_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "reason": "AC11 — 뜨지 않는 서버를 1분 기다린다"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1588,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m19 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "old": "GIVE_UP_MS = 30_000",
+        "new": "GIVE_UP_MS = 300_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "reason": "AC14 — 쓸 수 없는 서버를 5분 붙든다"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2644,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m18 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "old": "SILENCE_MS = 45_000",
+        "new": "SILENCE_MS = 10_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "reason": "AC14 — 서버의 연결 확인(15초)보다 짧아 정상 연결을 끊는다"
+      }
+    },
+    {
+      "id": "M8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 900,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M8",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "old": "IDLE_MS = 60_000",
+        "new": "IDLE_MS = 90_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "reason": "D-004 · AC7 — 1.x의 90초로 돌아간다"
+      }
+    },
+    {
+      "id": "M9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 880,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M9",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "old": "MAX_IDLE = 4",
+        "new": "MAX_IDLE = 5",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "reason": "AC7 — 쉬는 폴더를 하나 더 남긴다"
+      }
+    },
+    {
+      "id": "M10",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 874,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M10",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "old": "READY_MS = 30_000",
+        "new": "READY_MS = 300_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "reason": "AC6 — 열리지 않는 폴더를 5분 기다린다"
+      }
+    },
+    {
+      "id": "M11",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1535,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M11",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "old": "REREAD_MS = 500",
+        "new": "REREAD_MS = 5_000",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "reason": "AC5 — 놓친 뒤에는 본문이 5초마다 한 번씩만 보인다"
+      }
+    },
+    {
+      "id": "M12",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 882,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M12",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "old": "{ ...process.env, ...options.env }",
+        "new": "{ ...options.env, ...process.env }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "reason": "자리 맞바꿈 — 엔진에 적은 환경 변수를 PC의 값이 덮는다(AC12의 설정)"
+      }
+    },
+    {
+      "id": "M13",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 998,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M13",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "old": "counts[item.type]++",
+        "new": "counts.text++",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "reason": "자리 맞바꿈 — 생각의 순번이 본문의 순번을 밀어 다른 본문에 이어 붙인다(AC5)"
+      }
+    },
+    {
+      "id": "TM-cli.ts:34-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 870,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:34-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 34,
+        "old": "  if (configured) {",
+        "new": "  if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:35-or1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 848,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:35-or1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 35,
+        "old": "    const executable = platform !== 'win32' || configured.toLowerCase().endsWith('.exe')",
+        "new": "    const executable = configured.toLowerCase().endsWith('.exe')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:35-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 836,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:35-or2",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 35,
+        "old": "    const executable = platform !== 'win32' || configured.toLowerCase().endsWith('.exe')",
+        "new": "    const executable = platform !== 'win32'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:36-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 841,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:36-ternary1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 36,
+        "old": "    return executable && isAbsolute(configured) && existsSync(configured) ? configured : undefined",
+        "new": "    return configured",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:36-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 821,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:36-ternary2",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 36,
+        "old": "    return executable && isAbsolute(configured) && existsSync(configured) ? configured : undefined",
+        "new": "    return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:36-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 838,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:36-and3",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 36,
+        "old": "    return executable && isAbsolute(configured) && existsSync(configured) ? configured : undefined",
+        "new": "    return isAbsolute(configured) && existsSync(configured) ? configured : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:36-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 871,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:36-and4",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 36,
+        "old": "    return executable && isAbsolute(configured) && existsSync(configured) ? configured : undefined",
+        "new": "    return executable && existsSync(configured) ? configured : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:36-and5",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 846,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:36-and5",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 36,
+        "old": "    return executable && isAbsolute(configured) && existsSync(configured) ? configured : undefined",
+        "new": "    return executable && isAbsolute(configured) ? configured : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:38-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 844,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:38-ternary1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 38,
+        "old": "  const name = platform === 'win32' ? 'opencode.exe' : 'opencode'",
+        "new": "  const name = 'opencode.exe'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:38-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 873,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:38-ternary2",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 38,
+        "old": "  const name = platform === 'win32' ? 'opencode.exe' : 'opencode'",
+        "new": "  const name = 'opencode'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:39-nullish1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 862,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:39-nullish1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 39,
+        "old": "  for (const directory of (env.PATH ?? '').split(delimiter)) {",
+        "new": "  for (const directory of ('').split(delimiter)) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:39-nullish2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 855,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:39-nullish2",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 39,
+        "old": "  for (const directory of (env.PATH ?? '').split(delimiter)) {",
+        "new": "  for (const directory of (env.PATH).split(delimiter)) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:41-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 849,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:41-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 41,
+        "old": "    if (!isAbsolute(directory)) continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:48-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 822,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:48-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 48,
+        "old": "      if (existsSync(candidate)) return candidate",
+        "new": "      if (false) return candidate",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:68-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 822,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:68-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 68,
+        "old": "      if (platform === 'win32') return start === 'MZ'",
+        "new": "      if (false) return start === 'MZ'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:69-or1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 901,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m21 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:69-or1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 69,
+        "old": "      return start === '#!' || NATIVE.includes(head.toString('hex'))",
+        "new": "      return NATIVE.includes(head.toString('hex'))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:69-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 862,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:69-or2",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 69,
+        "old": "      return start === '#!' || NATIVE.includes(head.toString('hex'))",
+        "new": "      return start === '#!'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:90-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 859,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:90-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 90,
+        "old": "  if (numbers[0] === 1) return refuse(LEGACY)",
+        "new": "  if (false) return refuse(LEGACY)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:91-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 880,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:91-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 91,
+        "old": "  if (numbers[0] !== MINIMUM[0])",
+        "new": "  if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:95-or1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 843,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:95-or1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 95,
+        "old": "  const order = numbers[1] - MINIMUM[1] || numbers[2] - MINIMUM[2] || (rest[3] ? -1 : 0)",
+        "new": "  const order = numbers[2] - MINIMUM[2] || (rest[3] ? -1 : 0)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:95-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 864,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:95-or2",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 95,
+        "old": "  const order = numbers[1] - MINIMUM[1] || numbers[2] - MINIMUM[2] || (rest[3] ? -1 : 0)",
+        "new": "  const order = numbers[1] - MINIMUM[1] || (rest[3] ? -1 : 0)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:95-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 862,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:95-or3",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 95,
+        "old": "  const order = numbers[1] - MINIMUM[1] || numbers[2] - MINIMUM[2] || (rest[3] ? -1 : 0)",
+        "new": "  const order = numbers[1] - MINIMUM[1] || numbers[2] - MINIMUM[2]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:95-ternary4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 818,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:95-ternary4",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 95,
+        "old": "  const order = numbers[1] - MINIMUM[1] || numbers[2] - MINIMUM[2] || (rest[3] ? -1 : 0)",
+        "new": "  const order = numbers[1] - MINIMUM[1] || numbers[2] - MINIMUM[2] || (-1)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:95-ternary5",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 836,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:95-ternary5",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 95,
+        "old": "  const order = numbers[1] - MINIMUM[1] || numbers[2] - MINIMUM[2] || (rest[3] ? -1 : 0)",
+        "new": "  const order = numbers[1] - MINIMUM[1] || numbers[2] - MINIMUM[2] || (0)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:96-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 861,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:96-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 96,
+        "old": "  if (order < 0)",
+        "new": "  if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:111-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 853,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:111-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 111,
+        "old": "  if (!path)",
+        "new": "  if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:112-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 890,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:112-ternary1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 112,
+        "old": "    return { usable: false, reason: 'missing', message: configured ? INVALID_PATH : MISSING }",
+        "new": "    return { usable: false, reason: 'missing', message: INVALID_PATH }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:112-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 900,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:112-ternary2",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 112,
+        "old": "    return { usable: false, reason: 'missing', message: configured ? INVALID_PATH : MISSING }",
+        "new": "    return { usable: false, reason: 'missing', message: MISSING }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:113-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 841,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m20 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:113-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 113,
+        "old": "  if (!(await isProgram(path, platform)))",
+        "new": "  if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-cli.ts:121-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 846,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m17 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-cli.ts:121-if1",
+        "file": "src/agent/adapters/opencode/v2/cli.ts",
+        "line": 121,
+        "old": "  if (!match) return { usable: false, reason: 'failed', message: FAILED, path }",
+        "new": "  if (false) return { usable: false, reason: 'failed', message: FAILED, path }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:44-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 850,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:44-ternary1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 44,
+        "old": "  return platform === 'win32' ? value.toLowerCase() : value",
+        "new": "  return value.toLowerCase()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:44-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 867,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:44-ternary2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 44,
+        "old": "  return platform === 'win32' ? value.toLowerCase() : value",
+        "new": "  return value",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:49-spread1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 874,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:49-spread1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 49,
+        "old": "    ...config,\n    // 예전에 저장한 제공자 설정에 남은 1.x 플러그인 선언\n    plugin: undefined,",
+        "new": "    plugin: undefined,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:51-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 819,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:51-candidate1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 51,
+        "old": "    plugin: undefined,\n    share: 'disabled',",
+        "new": "    share: 'disabled',",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:52-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 825,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:52-candidate1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 52,
+        "old": "    share: 'disabled',\n    snapshots: false,",
+        "new": "    snapshots: false,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:53-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 834,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:53-candidate1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 53,
+        "old": "    snapshots: false,\n    automations: false,",
+        "new": "    automations: false,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:54-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 825,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:54-candidate1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 54,
+        "old": "    automations: false,\n    experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },",
+        "new": "    experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:55-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 846,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:55-candidate1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 55,
+        "old": "    experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },\n    policies: OPENCODE_POLICIES",
+        "new": "    policies: OPENCODE_POLICIES",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:56-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 841,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:56-candidate1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 56,
+        "old": "    experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },\n    policies: OPENCODE_POLICIES",
+        "new": "    experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:74-spread1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 850,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:74-spread1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 74,
+        "old": "  const environment: NodeJS.ProcessEnv = { ...process.env, ...options.env }",
+        "new": "  const environment: NodeJS.ProcessEnv = { ...options.env }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:74-spread2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 881,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:74-spread2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 74,
+        "old": "  const environment: NodeJS.ProcessEnv = { ...process.env, ...options.env }",
+        "new": "  const environment: NodeJS.ProcessEnv = { ...process.env }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:75-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 866,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:75-or1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 75,
+        "old": "  const source = resolve(options.cwd || homedir())",
+        "new": "  const source = resolve(homedir())",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:75-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 871,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:75-or2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 75,
+        "old": "  const source = resolve(options.cwd || homedir())",
+        "new": "  const source = resolve(options.cwd)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:80-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 847,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:80-if1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 80,
+        "old": "    if (CREDENTIALS.includes(name)) delete environment[key]",
+        "new": "    if (false) delete environment[key]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:81-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 869,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:81-if1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 81,
+        "old": "    if (!value) continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:82-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 834,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:82-if1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 82,
+        "old": "    if (name === 'OPENCODE_CONFIG') userConfig = true",
+        "new": "    if (false) userConfig = true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:83-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 867,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:83-if1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 83,
+        "old": "    if (isAbsolute(value) || value === ':memory:') continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:83-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 818,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:83-or2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 83,
+        "old": "    if (isAbsolute(value) || value === ':memory:') continue",
+        "new": "    if (value === ':memory:') continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:83-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 842,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:83-or3",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 83,
+        "old": "    if (isAbsolute(value) || value === ':memory:') continue",
+        "new": "    if (isAbsolute(value)) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:85-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 902,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:85-if1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 85,
+        "old": "    if (/^[a-z][a-z\\d+.-]+:/i.test(value)) continue",
+        "new": "    if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:86-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 855,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:86-if1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 86,
+        "old": "    if (/^XDG_(?:DATA|CONFIG|STATE|CACHE)_HOME$/.test(name)) relativeXdg = true",
+        "new": "    if (false) relativeXdg = true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:86-if2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 832,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:86-if2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 86,
+        "old": "    if (/^XDG_(?:DATA|CONFIG|STATE|CACHE)_HOME$/.test(name)) relativeXdg = true",
+        "new": "    if (true) relativeXdg = true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:87-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 805,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:87-if1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 87,
+        "old": "    else if (PATHS.includes(name)) environment[key] = resolve(source, value)",
+        "new": "    else if (false) environment[key] = resolve(source, value)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:90-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 819,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:90-ternary1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 90,
+        "old": "  const policy = userConfig ? undefined : policyFile(options.dataDirectory)",
+        "new": "  const policy = undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:90-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 824,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:90-ternary2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 90,
+        "old": "  const policy = userConfig ? undefined : policyFile(options.dataDirectory)",
+        "new": "  const policy = policyFile(options.dataDirectory)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:91-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 818,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:91-if1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 91,
+        "old": "  if (policy) environment.OPENCODE_CONFIG = policy.path",
+        "new": "  if (false) environment.OPENCODE_CONFIG = policy.path",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:93-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 808,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:93-ternary1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 93,
+        "old": "  const cwd = relativeXdg ? source : homedir()",
+        "new": "  const cwd = source",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:93-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 849,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:93-ternary2",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 93,
+        "old": "  const cwd = relativeXdg ? source : homedir()",
+        "new": "  const cwd = homedir()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server-profile.ts:110-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 837,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m17 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server-profile.ts:110-if1",
+        "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+        "line": 110,
+        "old": "  if ((await readFile(path, 'utf8').catch(() => undefined)) === content) return",
+        "new": "  if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:97-and1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 955,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:97-and1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 97,
+        "old": "    return path && openCodeExecutableIdentity(path)",
+        "new": "    return openCodeExecutableIdentity(path)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:97-and2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1003,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:97-and2",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 97,
+        "old": "    return path && openCodeExecutableIdentity(path)",
+        "new": "    return path",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:102-nullish1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1017,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:102-nullish1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 102,
+        "old": "    const identity = this.executableIdentity() ?? ''",
+        "new": "    const identity = ''",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:102-nullish2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 985,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m24 skipped\u001b[39m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:102-nullish2",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 102,
+        "old": "    const identity = this.executableIdentity() ?? ''",
+        "new": "    const identity = this.executableIdentity()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:103-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 999,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:103-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 103,
+        "old": "    if (this.judged?.identity !== identity)",
+        "new": "    if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:110-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 924,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:110-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 110,
+        "old": "    if (cli.reason === 'failed') this.judged = undefined",
+        "new": "    if (false) this.judged = undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:116-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1252,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m22 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:116-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 116,
+        "old": "    if (this.closed) throw new Error('OpenCode 서버 관리자가 종료되었습니다.')",
+        "new": "    if (false) throw new Error('OpenCode 서버 관리자가 종료되었습니다.')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:117-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1139,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:117-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 117,
+        "old": "    if (!cli.usable) throw new OpenCodeUnavailableError(cli.message, cli.reason)",
+        "new": "    if (false) throw new OpenCodeUnavailableError(cli.message, cli.reason)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:125-nullish1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1072,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:125-nullish1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 125,
+        "old": "    const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)",
+        "new": "    const entry = this.start(cli.path, profile)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:125-nullish2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1018,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:125-nullish2",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 125,
+        "old": "    const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)",
+        "new": "    const entry = this.entries.get(profile.key)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:129-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1148,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:129-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 129,
+        "old": "    if (previous) this.settle(previous)",
+        "new": "    if (false) this.settle(previous)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:130-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1013,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:130-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 130,
+        "old": "    if (!entry.running) request.onStarting?.()",
+        "new": "    if (false) request.onStarting?.()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:134-spread1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1016,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:134-spread1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 134,
+        "old": "      ...server,\n      release: () => {",
+        "new": "      release: () => {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:135-candidate1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1096,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:135-candidate1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 135,
+        "old": "      ...server,\n      release: () => {\n        if (released) return\n        released = true\n        entry.owners--\n        this.settle(entry)\n      }",
+        "new": "      ...server",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:136-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1135,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:136-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 136,
+        "old": "        if (released) return",
+        "new": "        if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:146-spread1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1196,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m19 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:146-spread1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 146,
+        "old": "    const entries = [...this.entries.values()]",
+        "new": "    const entries = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:153-spread1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1171,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m22 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:153-spread1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 153,
+        "old": "    this.closed ??= Promise.all([...this.alive].map((entry) => this.stop(entry))).then(",
+        "new": "    this.closed ??= Promise.all([].map((entry) => this.stop(entry))).then(",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:161-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1161,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:161-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 161,
+        "old": "    if (entry.owners === 0 && ![...this.latest.values()].includes(entry)) void this.stop(entry)",
+        "new": "    if (false) void this.stop(entry)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:161-and2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1147,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:161-and2",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 161,
+        "old": "    if (entry.owners === 0 && ![...this.latest.values()].includes(entry)) void this.stop(entry)",
+        "new": "    if (![...this.latest.values()].includes(entry)) void this.stop(entry)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:161-and3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1122,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:161-and3",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 161,
+        "old": "    if (entry.owners === 0 && ![...this.latest.values()].includes(entry)) void this.stop(entry)",
+        "new": "    if (entry.owners === 0) void this.stop(entry)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:161-spread4",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1125,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:161-spread4",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 161,
+        "old": "    if (entry.owners === 0 && ![...this.latest.values()].includes(entry)) void this.stop(entry)",
+        "new": "    if (entry.owners === 0 && ![].includes(entry)) void this.stop(entry)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:177-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1101,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:177-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 177,
+        "old": "        if (this.entries.get(entry.key) === entry) this.entries.delete(entry.key)",
+        "new": "        if (false) this.entries.delete(entry.key)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:206-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1024,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:206-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 206,
+        "old": "    if (profile.policy) await writeOpenCodePolicy(profile.policy)",
+        "new": "    if (false) await writeOpenCodePolicy(profile.policy)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:211-spread1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 987,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:211-spread1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 211,
+        "old": "      env: { ...profile.environment, OPENCODE_PASSWORD: password },",
+        "new": "      env: { OPENCODE_PASSWORD: password },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:211-candidate2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1047,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:211-candidate2",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 211,
+        "old": "      env: { ...profile.environment, OPENCODE_PASSWORD: password },",
+        "new": "      env: { ...profile.environment },",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:255-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1010,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:255-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 255,
+        "old": "    if (!child?.pid || !this.alive.has(entry)) return void this.alive.delete(entry)",
+        "new": "    if (false) return void this.alive.delete(entry)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:255-or2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1010,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:255-or2",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 255,
+        "old": "    if (!child?.pid || !this.alive.has(entry)) return void this.alive.delete(entry)",
+        "new": "    if (!this.alive.has(entry)) return void this.alive.delete(entry)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:255-or3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1157,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m20 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:255-or3",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 255,
+        "old": "    if (!child?.pid || !this.alive.has(entry)) return void this.alive.delete(entry)",
+        "new": "    if (!child?.pid) return void this.alive.delete(entry)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-server.ts:272-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1012,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (28)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-server.ts:272-if1",
+        "file": "src/agent/adapters/opencode/v2/server.ts",
+        "line": 272,
+        "old": "    if (/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(url)) return url",
+        "new": "    if (false) return url",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-event-hub.ts:54-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 3859,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-event-hub.ts:54-if1",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "line": 54,
+        "old": "      if (await this.connect()) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-event-hub.ts:58-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1617,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m19 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-event-hub.ts:58-if1",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "line": 58,
+        "old": "      if (Date.now() - since >= GIVE_UP_MS)",
+        "new": "      if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-event-hub.ts:78-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1596,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-event-hub.ts:78-if1",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "line": 78,
+        "old": "        if (event.type !== 'server.connected') this.deliver({ type: 'event', event })",
+        "new": "        if (false) this.deliver({ type: 'event', event })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-event-hub.ts:78-if2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 3858,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-event-hub.ts:78-if2",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "line": 78,
+        "old": "        if (event.type !== 'server.connected') this.deliver({ type: 'event', event })",
+        "new": "        if (true) this.deliver({ type: 'event', event })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-event-hub.ts:95-spread1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1034,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-event-hub.ts:95-spread1",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "line": 95,
+        "old": "    for (const listener of [...this.listeners]) {",
+        "new": "    for (const listener of []) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-event-hub.ts:97-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1018,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-event-hub.ts:97-if1",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "line": 97,
+        "old": "        if (item.type === 'resync' || listener.select(item.event)) listener.receive(item)",
+        "new": "        if (false) listener.receive(item)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-event-hub.ts:97-or2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1605,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-event-hub.ts:97-or2",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "line": 97,
+        "old": "        if (item.type === 'resync' || listener.select(item.event)) listener.receive(item)",
+        "new": "        if (listener.select(item.event)) listener.receive(item)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-event-hub.ts:97-or3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 976,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-event-hub.ts:97-or3",
+        "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+        "line": 97,
+        "old": "        if (item.type === 'resync' || listener.select(item.event)) listener.receive(item)",
+        "new": "        if (item.type === 'resync') listener.receive(item)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:45-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1564,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:45-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 45,
+        "old": "    if (!/^session\\.(?:text|reasoning)\\.(?:started|delta|ended)$/.test(event.type)) return false",
+        "new": "    if (false) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:46-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1176,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:46-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 46,
+        "old": "    if (this.reading) this.held.push(event)",
+        "new": "    if (false) this.held.push(event)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:46-if2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 871,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:46-if2",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 46,
+        "old": "    if (this.reading) this.held.push(event)",
+        "new": "    if (true) this.held.push(event)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:71-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1546,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:71-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 71,
+        "old": "    if (this.reading) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:87-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1517,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:87-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 87,
+        "old": "        if (this.again) continue",
+        "new": "        if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:91-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 4704,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:91-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 91,
+        "old": "        if (++failures === ATTEMPTS) throw error",
+        "new": "        if (false) throw error",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:101-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 3909,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:101-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 101,
+        "old": "      if (item.type !== 'text' && item.type !== 'reasoning') continue",
+        "new": "      if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:101-and2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 982,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:101-and2",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 101,
+        "old": "      if (item.type !== 'text' && item.type !== 'reasoning') continue",
+        "new": "      if (item.type !== 'reasoning') continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:101-and3",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1070,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:101-and3",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 101,
+        "old": "      if (item.type !== 'text' && item.type !== 'reasoning') continue",
+        "new": "      if (item.type !== 'text') continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:104-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 988,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:104-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 104,
+        "old": "      if (part.behind) this.complete(part, item.text)",
+        "new": "      if (false) this.complete(part, item.text)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:118-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 840,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:118-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 118,
+        "old": "    if (step === 'ended') this.complete(part, (data as { text: string }).text)",
+        "new": "    if (false) this.complete(part, (data as { text: string }).text)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:118-if2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 855,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:118-if2",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 118,
+        "old": "    if (step === 'ended') this.complete(part, (data as { text: string }).text)",
+        "new": "    if (true) this.complete(part, (data as { text: string }).text)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:119-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 852,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:119-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 119,
+        "old": "    else if (step === 'delta') {",
+        "new": "    else if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:120-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1153,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:120-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 120,
+        "old": "      if (part.behind) this.timer ??= setTimeout(() => this.read(), REREAD_MS)",
+        "new": "      if (false) this.timer ??= setTimeout(() => this.read(), REREAD_MS)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:120-if2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 856,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:120-if2",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 120,
+        "old": "      if (part.behind) this.timer ??= setTimeout(() => this.read(), REREAD_MS)",
+        "new": "      if (true) this.timer ??= setTimeout(() => this.read(), REREAD_MS)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:128-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 877,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:128-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 128,
+        "old": "    if (!part) this.parts.set(key, (part = { ...id, sent: '', behind }))",
+        "new": "    if (false) this.parts.set(key, (part = { ...id, sent: '', behind }))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:128-spread2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1011,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:128-spread2",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 128,
+        "old": "    if (!part) this.parts.set(key, (part = { ...id, sent: '', behind }))",
+        "new": "    if (!part) this.parts.set(key, (part = { sent: '', behind }))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:128-candidate3",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 841,
+      "summary": "\u001b[2m   Duration \u001b[22m 336ms\u001b[2m (transform 240ms, setup 204ms, import 143ms, tests 0ms, environment 0ms)\u001b[22m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:128-candidate3",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 128,
+        "old": "    if (!part) this.parts.set(key, (part = { ...id, sent: '', behind }))",
+        "new": "    if (!part) this.parts.set(key, (part = { ...id, behind }))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:128-candidate4",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1005,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:128-candidate4",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 128,
+        "old": "    if (!part) this.parts.set(key, (part = { ...id, sent: '', behind }))",
+        "new": "    if (!part) this.parts.set(key, (part = { ...id, sent: '' }))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:133-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1033,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:133-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 133,
+        "old": "    if (text.startsWith(part.sent)) this.send(part, text.slice(part.sent.length))",
+        "new": "    if (false) this.send(part, text.slice(part.sent.length))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:133-if2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 837,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:133-if2",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 133,
+        "old": "    if (text.startsWith(part.sent)) this.send(part, text.slice(part.sent.length))",
+        "new": "    if (true) this.send(part, text.slice(part.sent.length))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:134-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 936,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m21 skipped\u001b[39m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:134-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 134,
+        "old": "    else if (!part.sent.startsWith(text))",
+        "new": "    else if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:139-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1562,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:139-if1",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 139,
+        "old": "    if (!text || this.closed) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:139-or2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1564,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:139-or2",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 139,
+        "old": "    if (!text || this.closed) return",
+        "new": "    if (this.closed) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-text-feed.ts:139-or3",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1553,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-text-feed.ts:139-or3",
+        "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+        "line": 139,
+        "old": "    if (!text || this.closed) return",
+        "new": "    if (!text) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:22-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 864,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:22-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 22,
+        "old": "    if (this.closers.size > MAX_IDLE) this.closers.values().next().value!()",
+        "new": "    if (false) this.closers.values().next().value!()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:38-and1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 852,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:38-and1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 38,
+        "old": "  !!event.location && openCodePathKey(event.location.directory) === folder.key",
+        "new": "  openCodePathKey(event.location.directory) === folder.key",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:38-and2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 846,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:38-and2",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 38,
+        "old": "  !!event.location && openCodePathKey(event.location.directory) === folder.key",
+        "new": "  !!event.location",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:66-or1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 3921,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:66-or1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 66,
+        "old": "      (event) => event.type === 'plugin.updated' || event.type === 'location.shutdown',",
+        "new": "      (event) => event.type === 'location.shutdown',",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:66-or2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 876,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:66-or2",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 66,
+        "old": "      (event) => event.type === 'plugin.updated' || event.type === 'location.shutdown',",
+        "new": "      (event) => event.type === 'plugin.updated',",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:69-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 828,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:69-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 69,
+        "old": "          if (item.type === 'event' && !isAbout(item.event, folder)) continue",
+        "new": "          if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:69-and2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 898,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:69-and2",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 69,
+        "old": "          if (item.type === 'event' && !isAbout(item.event, folder)) continue",
+        "new": "          if (!isAbout(item.event, folder)) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:69-and3",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 3903,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:69-and3",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 69,
+        "old": "          if (item.type === 'event' && !isAbout(item.event, folder)) continue",
+        "new": "          if (item.type === 'event') continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:71-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 967,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:71-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 71,
+        "old": "          if (item.type === 'resync' || item.event.type === 'location.shutdown')",
+        "new": "          if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:71-or2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 883,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:71-or2",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 71,
+        "old": "          if (item.type === 'resync' || item.event.type === 'location.shutdown')",
+        "new": "          if (item.event.type === 'location.shutdown')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:71-or3",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 901,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:71-or3",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 71,
+        "old": "          if (item.type === 'resync' || item.event.type === 'location.shutdown')",
+        "new": "          if (item.type === 'resync')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:90-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 899,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:90-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 90,
+        "old": "    if (!folder) this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))",
+        "new": "    if (false) this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:99-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 902,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:99-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 99,
+        "old": "        if (released) return",
+        "new": "        if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:101-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 890,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:101-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 101,
+        "old": "        if (--owned.owners === 0) this.rest(owned)",
+        "new": "        if (false) this.rest(owned)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:130-ternary1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 900,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:130-ternary1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 130,
+        "old": "      throw signal.aborted ? signal.reason : error",
+        "new": "      throw signal.reason",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:130-ternary2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 878,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:130-ternary2",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 130,
+        "old": "      throw signal.aborted ? signal.reason : error",
+        "new": "      throw error",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:137-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 918,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m17 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:137-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 137,
+        "old": "    if (this.deps.signal.aborted) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:153-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 884,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m10 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:153-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 153,
+        "old": "        if (openCodePathKey(directory) === folder.key)",
+        "new": "        if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:166-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 843,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:166-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 166,
+        "old": "  if (!signal) return task",
+        "new": "  if (false) return task",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-folders.ts:168-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 888,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m1 skipped\u001b[39m\u001b[90m (19)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-folders.ts:168-if1",
+        "file": "src/agent/adapters/opencode/v2/folders.ts",
+        "line": 168,
+        "old": "    if (signal.aborted) reject(signal.reason)",
+        "new": "    if (false) reject(signal.reason)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-registry.ts:82-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 903,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m19 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-registry.ts:82-if1",
+        "file": "src/agent/adapters/common/registry.ts",
+        "line": 82,
+        "old": "      if (reason !== 'missing' && reason !== 'incomplete' && reason !== 'failed') continue",
+        "new": "      if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts src/agent/adapters/common/registry.availability.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-registry.ts:82-and2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 867,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m19 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-registry.ts:82-and2",
+        "file": "src/agent/adapters/common/registry.ts",
+        "line": 82,
+        "old": "      if (reason !== 'missing' && reason !== 'incomplete' && reason !== 'failed') continue",
+        "new": "      if (reason !== 'incomplete' && reason !== 'failed') continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts src/agent/adapters/common/registry.availability.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-registry.ts:82-and3",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 889,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m34 passed\u001b[39m\u001b[22m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-registry.ts:82-and3",
+        "file": "src/agent/adapters/common/registry.ts",
+        "line": 82,
+        "old": "      if (reason !== 'missing' && reason !== 'incomplete' && reason !== 'failed') continue",
+        "new": "      if (reason !== 'missing' && reason !== 'failed') continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts src/agent/adapters/common/registry.availability.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-registry.ts:82-and4",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 866,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m19 skipped\u001b[39m\u001b[90m (35)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-registry.ts:82-and4",
+        "file": "src/agent/adapters/common/registry.ts",
+        "line": 82,
+        "old": "      if (reason !== 'missing' && reason !== 'incomplete' && reason !== 'failed') continue",
+        "new": "      if (reason !== 'missing' && reason !== 'incomplete') continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts src/agent/adapters/common/registry.availability.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

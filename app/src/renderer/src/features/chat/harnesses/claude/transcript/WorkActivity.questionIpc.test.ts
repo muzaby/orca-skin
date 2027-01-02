@@ -5,6 +5,7 @@ import { TranscriptView } from '../../../components/transcript/TranscriptView'
 import { Composer } from '../../../components/Composer'
 import { getActiveChatSession, ingestChatEvent, useChatStore } from '../../../store/chatStore'
 import { installChatStoreHarness } from '../../../store/chatStore.testHarness'
+import { legacyToSessionEvent } from '../../../legacySessionEvent.testfixture'
 
 // 실제 컴포넌트 callback/재렌더와 기존 preload facade까지 현행 TranscriptView + Composer로 관측한다.
 const h = vi.hoisted(() => ({
@@ -99,13 +100,15 @@ it('keeps the pending Work ask in Composer, sends its actual answer callback to 
       }
     ]
   })
-  ingestChatEvent({
-    type: 'permission.requested',
-    sessionId: 's',
-    approvalId: 'question-approval',
-    origin: 'agent',
-    action: { kind: 'ask_question', request: { requestId: 'question-approval', questions } }
-  })
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'permission.requested',
+      sessionId: 's',
+      approvalId: 'question-approval',
+      origin: 'agent',
+      action: { kind: 'ask_question', request: { requestId: 'question-approval', questions } }
+    })
+  )
   function render(): string {
     h.index = 0
     h.option = undefined
@@ -148,13 +151,15 @@ it('keeps the pending Work ask in Composer, sends its actual answer callback to 
     }
   })
   expect(getActiveChatSession().pendingAsks).toEqual([])
-  ingestChatEvent({
-    type: 'tool.call.completed',
-    sessionId: 's',
-    toolRunId: 'question-tool',
-    result: { answers: { '어떤 범위를 작성할까요?': '전체' } },
-    isError: false
-  })
+  ingestChatEvent(
+    legacyToSessionEvent({
+      type: 'tool.call.completed',
+      sessionId: 's',
+      toolRunId: 'question-tool',
+      result: { answers: { '어떤 범위를 작성할까요?': '전체' } },
+      isError: false
+    })
+  )
   const resolved = render()
   expect(resolved).not.toContain('data-ask-user-input')
   expect(resolved.split('어떤 범위를 작성할까요?')).toHaveLength(2)

@@ -1,0 +1,106 @@
+# 실제 OpenCode 2.x CLI로 도는 시험을 배포 타깃과 같은 Windows 러너에서 돌린다(0369 D-011 · 0370).
+# CLI가 버전마다 약 270 MB라 ci.yml에 넣지 않고, 2.x 어댑터가 바뀔 때만 따로 돈다.
+# - tests: 지원하는 가장 낮은 버전과 고정 버전으로 도는 시험. 실패하면 막는다.
+# - probe: 측정값만 job 로그에 남긴다. 버전을 올릴 때 수동으로 돌린다.
+# 저장소에 쓰지 않으며 비밀값도 쓰지 않는다.
+name: OpenCode 2.x on Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/opencode-2x-windows.yml'
+      - 'app/package.json'
+      - 'app/scripts/opencode-cli.mjs'
+      - 'app/scripts/e2e/opencode-v2-*'
+      - 'app/src/agent/adapters/opencode/v2/**'
+  pull_request:
+    paths:
+      - '.github/workflows/opencode-2x-windows.yml'
+      - 'app/package.json'
+      - 'app/scripts/opencode-cli.mjs'
+      - 'app/scripts/e2e/opencode-v2-*'
+      - 'app/src/agent/adapters/opencode/v2/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opencode-2x-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # 시험이 electron을 부르지 않으므로 설치 스크립트(electron 다운로드)는 돌리지 않는다
+      - name: Install dependencies (scripts off)
+        run: npm ci --ignore-scripts
+
+      - name: Real CLI tests
+        run: node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-
+
+      - name: Adapter tests
+        if: always()
+        run: node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v2
+
+  probe:
+    if: github.event_name == 'workflow_dispatch'
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: server 2.6.7
+            script: 0370-opencode-v2-server/evidence/server-probe.mjs
+            cli: 2.6.7
+            cases: start stop paths folder mcp reconnect
+          - name: server 2.4.6
+            script: 0370-opencode-v2-server/evidence/server-probe.mjs
+            cli: 2.4.6
+            cases: start stop paths folder mcp reconnect
+          - name: npm
+            script: 0370-opencode-v2-server/evidence/server-probe.mjs
+            cli: 2.6.7
+            cases: install update
+          - name: bun
+            script: 0370-opencode-v2-server/evidence/server-probe.mjs
+            cli: 2.6.7
+            cases: bun
+          - name: policy 2.6.7
+            script: 0369-opencode-v2-replacement/evidence/opencode-2x-probe.mjs
+            cli: 2.6.7
+            cases: ''
+          - name: policy 2.4.6
+            script: 0369-opencode-v2-replacement/evidence/opencode-2x-probe.mjs
+            cli: 2.4.6
+            cases: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install OpenCode CLI ${{ matrix.cli }} and client 2.6.7
+        shell: bash
+        run: npm install --prefix "$RUNNER_TEMP/opencode" --no-audit --no-fund @opencode/client@2.6.7 @opencode/cli@${{ matrix.cli }}
+
+      - name: Probe
+        shell: bash
+        run: node docs/handoff/${{ matrix.script }} "$RUNNER_TEMP/opencode" ${{ matrix.cases }}

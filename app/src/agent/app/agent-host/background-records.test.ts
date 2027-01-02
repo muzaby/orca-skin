@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { BackgroundEvent } from '../../../shared/background-task'
+import type { BackgroundFact } from '../../../shared/background-task'
 import { createBackgroundRecords } from './background-records'
 
 // 0324 EP-16′ — 백그라운드 작업 기록의 동기 복원 읽기.
-const event = (taskId: string): BackgroundEvent => ({ taskId }) as unknown as BackgroundEvent
+const event = (taskId: string): BackgroundFact => ({ taskId }) as unknown as BackgroundFact
 
 describe('백그라운드 작업 기록', () => {
   it('받아 둔 기록은 동기 읽기가 한 번만 쓴다 — 다음 읽기는 비어 있다', async () => {

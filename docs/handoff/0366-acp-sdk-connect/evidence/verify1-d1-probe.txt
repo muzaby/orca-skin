@@ -1,0 +1,94 @@
+// 0366 verify 1 · D1 재현 시험. 앱 시험 묶음에는 넣지 않는다(지금 head 에서 red).
+// 돌리는 법: app/src/agent/app/agent-host/d1.test.ts 로 복사 →
+//   cd app && node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/d1.test.ts → 복사본 삭제
+import { afterEach, expect, it, vi } from 'vitest'
+import { MessageChannel } from 'node:worker_threads'
+import { makeClassifiedError } from '../../../node/infra/errors'
+import { setHostEnvironment } from '../../../node/infra/host-environment'
+import { installTestHostEnvironment } from '../../../node/infra/host-environment.testfixture'
+import { SessionRuntime } from '../../features/sessions/session-runtime'
+import { applyBackgroundEvent, emptyBackgroundState } from '../../../shared/background-task'
+import { backgroundTaskDisplay } from '../../../renderer/src/features/chat/lib/canonicalBackground'
+import { acpAgentApp, createAcpAgentOutput } from '../../adapters/common/acp-agent-app'
+import { AgentBootstrap } from './bootstrap'
+
+vi.mock('../../../node/infra/net/net-fetch', () => ({ netFetch: vi.fn() }))
+afterEach(() => setHostEnvironment(null))
+
+const source = (sequence: number) => ({
+  generation: 'g', sequence, receivedAt: sequence, replay: false, uuid: 'u' + sequence
+})
+const facts = [
+  { type: 'background.connection', sessionId: 's1', source: source(0), state: 'connected' },
+  { type: 'background.task', sessionId: 's1', source: source(1), taskId: 't', phase: 'started',
+    patch: { status: 'running', isBackgrounded: true } },
+  { type: 'background.snapshot', sessionId: 's1', source: source(2), tasks: [{ taskId: 't' }] }
+]
+
+// gap -1: 두 메시지가 한 번에 배달된다. 0 이상: 그 ms 만큼 띄운다. none: 먼저 닫는 것 없이 종료만.
+const cases = ['none', 'install', 'discard'].flatMap((mode) =>
+  [-1, 5].map((gap) => [mode, gap] as [string, number])
+)
+it.each(cases)('%s · 간격 %i — 종료 전에 닫힌 채널의 마지막 사실도 받는다', async (mode, gap) => {
+  installTestHostEnvironment()
+  const seen: any[] = []
+  const run = Promise.withResolvers<any>()
+  const runtime = new SessionRuntime({
+    id: 'claude', acpPrompt: true, complete: async () => '',
+    classifyError: (e: unknown) => makeClassifiedError('stream_error', String(e)),
+    sendMessage: () => {
+      const output = createAcpAgentOutput()
+      const state = (update: object) =>
+        output.update({ sessionId: 's1', update: { sessionUpdate: 'state_update', ...update } as any })
+      const agent = acpAgentApp(output, {
+        classifyError: (e: unknown) => makeClassifiedError('stream_error', String(e)),
+        cancel: async () => undefined,
+        close: () => { state({ state: 'idle', stopReason: 'cancelled' }); run.resolve({ unbound: [] }) },
+        prompt: () => {
+          for (const fact of facts)
+            output.update({ sessionId: 's1',
+              update: { sessionUpdate: '_com.orcinus-orca/background_fact', fact } as any })
+          state({ state: 'running' })
+          state({ state: 'idle', stopReason: 'end_turn' })
+          return new Promise<any>(() => undefined)
+        }
+      } as any)
+      return {
+        agent, run: () => run.promise, close: () => run.resolve({ unbound: [] }),
+        setPermissionMode: async () => {}, setModel: async () => {},
+        stopTask: async () => {}, backgroundTask: async () => false
+      } as any
+    }
+  } as any)
+  for await (const _ of runtime.send({
+    sessionId: 's1', text: 'hi', cwd: '/w', extensions: { skills: [] }, promptUuid: 'main',
+    onProviderEvent: (v: any) => seen.push(v)
+  } as any)) void _
+  const host = new AgentBootstrap({ shell: {}, transport: {}, toShell: () => undefined } as never) as any
+  host.register()
+  host.supervisor.releaseRuntime('s1', runtime)
+
+  const first = new MessageChannel()
+  const shell = new MessageChannel()
+  let saved: any[] = []
+  const ended = new Promise<void>((done) => {
+    first.port2.on('message', () => {
+      if (mode === 'install') host.prepareInstall()
+      if (mode === 'discard') host.supervisor.discardRuntime('s1')
+    })
+    shell.port2.on('message', () => void host.shutdown().then(() => { saved = [...seen]; done() }))
+  })
+  await new Promise((r) => setTimeout(r, 20))
+  first.port1.postMessage(1)
+  if (gap >= 0) await new Promise((r) => setTimeout(r, gap))
+  shell.port1.postMessage(1)
+  await ended
+  first.port1.close()
+  shell.port1.close()
+
+  const state = saved.reduce((s, f) => applyBackgroundEvent(s, f), emptyBackgroundState())
+  const shown = Object.values(state.tasks).map((t: any) => backgroundTaskDisplay(state, t).status)
+  expect({ connection: state.connection, shown }).toEqual({
+    connection: 'terminated', shown: ['unconfirmed']
+  })
+})

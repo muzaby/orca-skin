@@ -1,0 +1,1251 @@
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index 8db5b0685..e0e57011e 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -558,6 +558,7 @@ const OPENCODE_V2 = [
+   'event-hub',
+   'events',
+   'folders',
++  'history',
+   'index',
+   'instructions',
+   'managed-mcp',
+@@ -1186,6 +1187,31 @@ export const ALLOWED = {
+         file: 'scripts/e2e/opencode-v2-catalog.testfixture.ts',
+         reason: '위 다섯 시험이 함께 쓰는 실제 어댑터와 가짜 MCP(0372)'
+       },
++      {
++        file: 'scripts/e2e/opencode-v2-history.cli.integration.test.ts',
++        reason:
++          '실제 OpenCode 2.x CLI 통합 — 1.x에서 나눈 대화 잇기와 옮기는 동안의 처리 실측(0373 AT-01)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-reopen.cli.integration.test.ts',
++        reason: '실제 OpenCode 2.x CLI 통합 — 앱에서 나눈 대화와 다시 연 대화의 대조(0373 AT-02)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-outside.cli.integration.test.ts',
++        reason: '실제 OpenCode 2.x CLI 통합 — 터미널에서 더하거나 지운 대화 실측(0373 AT-03)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-app.testfixture.ts',
++        reason: '위 세 시험이 함께 쓰는 앱의 대화 저장과 이어 듣기 코드(0373)'
++      },
++      {
++        file: 'scripts/e2e/node-sqlite.testfixture.ts',
++        reason: '위 세 시험이 앱의 저장소로 쓰는 Node의 SQLite(0373)'
++      },
++      {
++        file: 'scripts/e2e/opencode-1x.testfixture.ts',
++        reason: '1.x가 남긴 저장소와 그때 앱이 보관한 대화를 되살린다(0373)'
++      },
+       {
+         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
+         reason:
+diff --git a/app/src/agent/adapters/opencode/v2/adapter.test.ts b/app/src/agent/adapters/opencode/v2/adapter.test.ts
+index cb82a743f..0933d6bad 100644
+--- a/app/src/agent/adapters/opencode/v2/adapter.test.ts
++++ b/app/src/agent/adapters/opencode/v2/adapter.test.ts
+@@ -1,10 +1,12 @@
+ import { homedir } from 'node:os'
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import type { AppLogger } from '../../../../node/infra/log/log-manager'
++import { setRootLogger } from '../../../../node/infra/log/registry'
+ import type { TurnRequest } from '../../common/turn'
+ import { OpenCodeAdapter } from './adapter'
+ import { untilAborted } from './client'
+ import { converse } from './conversation.testfixture'
+-import { FakeOpenCode, refusal } from './fake-server.testfixture'
++import { FakeOpenCode, refusal, transport } from './fake-server.testfixture'
+ 
+ let server: FakeOpenCode
+ let adapter: OpenCodeAdapter
+@@ -12,7 +14,10 @@ beforeEach(() => {
+   server = new FakeOpenCode()
+   adapter = new OpenCodeAdapter(server.servers, () => undefined)
+ })
+-afterEach(() => void vi.useRealTimers())
++afterEach(() => {
++  vi.useRealTimers()
++  setRootLogger(null)
++})
+ const settings = {
+   providerKey: 'mock',
+   provider: 'mock',
+@@ -289,3 +294,91 @@ describe('대화가 아닌 일', () => {
+     expect(listener).toHaveBeenCalledOnce()
+   })
+ })
++
++describe('대화의 원본', () => {
++  const request = { sessionId: 's', cwd: '/work', env: { A: '1' }, providerSettings: settings }
++  const get = vi.fn()
++  const warn = vi.fn()
++  beforeEach(() => {
++    adapter = new OpenCodeAdapter(
++      server.servers,
++      () => undefined,
++      () => 'SHARED'
++    )
++    const logger = { warn: warn.mockReset(), child: () => logger } as unknown as AppLogger
++    setRootLogger(logger)
++    get.mockReset().mockResolvedValue({
++      id: 's',
++      location: { directory: '/work' },
++      time: { created: 1, updated: 2 }
++    })
++    Object.assign(server.client.session, { get })
++    Object.assign(server.client, { message: { list: async () => ({ data: [], cursor: {} }) } })
++    const { acquire } = server.servers
++    Object.assign(server.servers, {
++      acquireReader: async (input: never) =>
++        Object.assign(await acquire(input), { database: async () => '/data/opencode.db' })
++    })
++  })
++
++  it('대화와 같은 인자로 서버만 빌려 읽고 놓는다', async () => {
++    expect(await adapter.readHistory(request)).toMatchObject({
++      status: 'ready',
++      snapshot: { sessionId: 's', cwd: '/work', messages: [] }
++    })
++    expect(server.acquired).toMatchObject([
++      {
++        engine: 'mock',
++        config: settings.settings,
++        env: { A: '1' },
++        cwd: '/work',
++        instructions: 'SHARED'
++      }
++    ])
++    expect(server.calls).toEqual(['server.release'])
++  })
++
++  it.each<[string, unknown, string | undefined]>([
++    [
++      '띄우지 못한 까닭을 알린다',
++      new Error('OpenCode를 설치해 주세요.'),
++      'OpenCode를 설치해 주세요.'
++    ],
++    ['까닭 없이 다시 시도하라는 말만 알린다', transport(), undefined]
++  ])('서버를 빌리지 못하면 %s', async (_, error, message) => {
++    Object.assign(server.servers, { acquireReader: () => Promise.reject(error) })
++    const result = await adapter.readHistory(request)
++    expect(warn).toHaveBeenCalledWith('opencode.history.failed', { error: message ?? 'Transport' })
++    expect(result).toEqual({
++      status: 'unavailable',
++      message: message ?? expect.stringMatching(/읽지 못했습니다/)
++    })
++  })
++
++  it.each([
++    ['서버의 오류', refusal('UnauthorizedError'), 'UnauthorizedError'],
++    ['읽다가 난 오류', new TypeError('앱의 버그'), '앱의 버그']
++  ])('%s는 종류만 기록하고, 원문 없이 알리고, 서버를 놓는다', async (_, error, reason) => {
++    get.mockRejectedValue(error)
++    expect(await adapter.readHistory(request)).toEqual({
++      status: 'unavailable',
++      message: 'OpenCode 원본 대화를 읽지 못했습니다. 다시 시도해 주세요.'
++    })
++    expect(warn).toHaveBeenCalledWith('opencode.history.failed', { error: reason })
++    expect(server.calls).toEqual(['server.release'])
++  })
++
++  it('지워진 대화를 이을 빈 세션을 만든다. 제목을 주어 서버가 모델을 부르지 않게 한다', async () => {
++    const create = vi.fn().mockResolvedValue({ id: 'new' })
++    Object.assign(server.client.session, { create })
++    expect(await adapter.recoverSession(request)).toEqual({ sessionId: 'new', freshStart: false })
++    expect(create).toHaveBeenCalledWith({
++      location: { directory: server.directory },
++      title: expect.stringMatching(/./)
++    })
++    expect(server.calls).toEqual(['folder.release', 'server.release'])
++    create.mockRejectedValue(refusal('ServiceUnavailableError'))
++    await expect(adapter.recoverSession(request)).rejects.toThrow()
++    expect(server.calls).toHaveLength(4)
++  })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/adapter.ts b/app/src/agent/adapters/opencode/v2/adapter.ts
+index 75dd9d14a..f78d9c168 100644
+--- a/app/src/agent/adapters/opencode/v2/adapter.ts
++++ b/app/src/agent/adapters/opencode/v2/adapter.ts
+@@ -10,16 +10,20 @@ import type {
+ } from '../../../../node/adapters/common/types'
+ import type { HarnessListedModel } from '../../common/harness-config'
+ import type { TurnRequest } from '../../common/turn'
++import { getLogger } from '../../../../node/infra/log/registry'
+ import { openCodeCatalog, OpenCodeLists } from './catalog'
+ import { openCodeChannel, type OpenCodeChannel, type OpenCodeConnection } from './channel'
+ import { openCodeChanges } from './choice'
+ import { OPENCODE_DESCRIPTOR } from './descriptor'
+-import { classifyOpenCodeError } from './errors'
++import { classifyOpenCodeError, isOwnError, openCodeErrorReason } from './errors'
++import { readOpenCodeHistory } from './history'
+ import type { OpenCodeFolderMcp } from './mcp'
+-import type { OpenCodeServers } from './server'
++import type { OpenCodeServerLease, OpenCodeServerRequest, OpenCodeServers } from './server'
+ 
+ /** 셸은 에이전트 호스트를 3초 뒤에 강제로 끝낸다. 서버를 닫는 시간(`CLOSE_MS` · `KILL_MS`)까지 합해 그보다 짧아야 한다. */
+ const END_MS = 1_000
++/** 비우면 서버가 제목을 만드느라 모델을 한 번 더 부른다. */
++const TITLE = 'Orcinus orca'
+ 
+ type Request = Pick<TurnRequest, 'cwd' | 'env' | 'providerSettings'> & {
+   instructions?: string
+@@ -148,6 +152,43 @@ export class OpenCodeAdapter implements SessionAdapter {
+     return channel
+   }
+ 
++  /** 원본에서 대화를 읽는다. 모델을 부르지 않고 폴더도 열지 않는다. */
++  readHistory: NonNullable<SessionAdapter['readHistory']> = async (req) => {
++    let server: OpenCodeServerLease | undefined
++    try {
++      server = await this.servers.acquireReader(
++        serverRequest({ ...req, instructions: this.instructions() })
++      )
++      return await readOpenCodeHistory(req, server)
++    } catch (error) {
++      const reason = openCodeErrorReason(error)
++      getLogger().child('opencode').warn('opencode.history.failed', { error: reason })
++      return {
++        status: 'unavailable',
++        message:
++          !server && isOwnError(error)
++            ? error.message
++            : 'OpenCode 원본 대화를 읽지 못했습니다. 다시 시도해 주세요.'
++      }
++    } finally {
++      server?.release()
++    }
++  }
++
++  /** 원본이 지워진 대화를 이어 갈 새 세션을 만든다. 보관한 대화는 첫 입력과 함께 넣는다. */
++  recoverSession: NonNullable<SessionAdapter['recoverSession']> = async (req) => {
++    const connection = await this.connect({ ...req, instructions: this.instructions() })
++    try {
++      const { id } = await connection.client.session.create({
++        location: { directory: connection.directory },
++        title: TITLE
++      })
++      return { sessionId: id, freshStart: false }
++    } finally {
++      connection.release()
++    }
++  }
++
+   /** 대화를 남기지 않고 한 번 답을 받는다. 제목을 만드는 데 쓴다. */
+   async complete({ prompt, model, signal, ...req }: CompleteRequest): Promise<string> {
+     const connection = await this.connect(
+@@ -159,7 +200,7 @@ export class OpenCodeAdapter implements SessionAdapter {
+       await connection.ready(signal)
+       const chosen = await openCodeChanges(connection, {}, { model }, signal)
+       const { id: sessionID } = await client.session.create(
+-        { location: { directory }, title: 'Orcinus orca', ...chosen },
++        { location: { directory }, title: TITLE, ...chosen },
+         { signal }
+       )
+       try {
+@@ -186,23 +227,13 @@ export class OpenCodeAdapter implements SessionAdapter {
+   }
+ 
+   private async connect(
+-    { cwd, env, providerSettings, instructions }: Request,
++    request: Request,
+     signal?: AbortSignal,
+     onStarting?: () => void
+   ): Promise<Connection> {
+-    const server = await this.servers.acquire(
+-      {
+-        engine: providerSettings?.providerKey ?? '',
+-        config: providerSettings?.settings,
+-        env,
+-        cwd,
+-        instructions,
+-        onStarting
+-      },
+-      signal
+-    )
++    const server = await this.servers.acquire({ ...serverRequest(request), onStarting }, signal)
+     try {
+-      const folder = await server.folders.acquire(cwd, signal)
++      const folder = await server.folders.acquire(request.cwd, signal)
+       return {
+         ...server,
+         directory: folder.directory,
+@@ -219,3 +250,17 @@ export class OpenCodeAdapter implements SessionAdapter {
+     }
+   }
+ }
++
++/** 같은 엔진 · 환경 · 지시문이면 같은 서버를 쓴다. */
++const serverRequest = ({
++  cwd,
++  env,
++  providerSettings,
++  instructions
++}: Request): OpenCodeServerRequest => ({
++  engine: providerSettings?.providerKey ?? '',
++  config: providerSettings?.settings,
++  env,
++  cwd,
++  instructions
++})
+diff --git a/app/src/agent/adapters/opencode/v2/errors.test.ts b/app/src/agent/adapters/opencode/v2/errors.test.ts
+index 2b27ba942..0312f977a 100644
+--- a/app/src/agent/adapters/opencode/v2/errors.test.ts
++++ b/app/src/agent/adapters/opencode/v2/errors.test.ts
+@@ -1,5 +1,10 @@
+ import { describe, expect, it } from 'vitest'
+-import { classifyOpenCodeError, OpenCodeChannelError, openCodeErrorTag } from './errors'
++import {
++  classifyOpenCodeError,
++  OpenCodeChannelError,
++  openCodeErrorReason,
++  openCodeErrorTag
++} from './errors'
+ 
+ const api = (tag: string, fields: object = {}): Error =>
+   Object.assign(new Error('secret'), { name: tag, _tag: tag, ...fields })
+@@ -99,6 +104,23 @@ describe('오류 분류', () => {
+       })
+   })
+ 
++  it.each([
++    ['앱이 만든 오류', new Error('없습니다.'), '없습니다.'],
++    ['서버 API의 오류', api('SessionNotFoundError'), 'SessionNotFoundError'],
++    [
++      '연결 오류',
++      Object.assign(new Error('secret'), { name: 'ClientError', reason: 'Transport' }),
++      'Transport'
++    ],
++    [
++      '까닭이 없는 연결 오류',
++      Object.assign(new Error('secret'), { name: 'ClientError' }),
++      'ClientError'
++    ]
++  ])('로그에는 %s의 종류만 적는다', (_name, error, reason) => {
++    expect(openCodeErrorReason(error)).toBe(reason)
++  })
++
+   it('서버 API의 오류만 종류가 있다', () => {
+     expect(openCodeErrorTag(api('SessionNotFoundError'))).toBe('SessionNotFoundError')
+     expect(openCodeErrorTag(new Error('x'))).toBeUndefined()
+diff --git a/app/src/agent/adapters/opencode/v2/errors.ts b/app/src/agent/adapters/opencode/v2/errors.ts
+index c05624fab..a859a220c 100644
+--- a/app/src/agent/adapters/opencode/v2/errors.ts
++++ b/app/src/agent/adapters/opencode/v2/errors.ts
+@@ -19,6 +19,18 @@ export function openCodeErrorTag(error: unknown): string | undefined {
+   return error instanceof Error && '_tag' in error ? String(error._tag) : undefined
+ }
+ 
++/** 앱이 만든 오류인지. 그 문구만 그대로 보여 준다. */
++export function isOwnError(error: unknown): error is Error {
++  return error instanceof Error && !openCodeErrorTag(error) && error.name !== 'ClientError'
++}
++
++/** 로그에 적을 까닭. 서버의 원문에는 인증값이 섞일 수 있어 종류만 적는다. */
++export function openCodeErrorReason(error: unknown): string {
++  if (isOwnError(error)) return error.message
++  const { _tag, reason, name } = error as { _tag?: string; reason?: string; name?: string }
++  return String(_tag ?? reason ?? name)
++}
++
+ /**
+  * 서버와 제공자의 오류를 앱의 분류로 옮긴다. 제공자의 원문에는 인증값이 섞일 수 있어 정해진 문구만 내보낸다.
+  * `overflow` — 같은 답변에서 자동 요약이 실패했다. 서버는 문맥 한도 초과를 따로 알려 주지 않는다.
+@@ -32,8 +44,7 @@ export function classifyOpenCodeError(error: unknown, overflow = false): Classif
+       'stream_error',
+       'OpenCode가 첨부 파일을 읽지 못했습니다. 파일이 그대로 있는지 확인해 주세요.'
+     )
+-  if (error instanceof Error && !openCodeErrorTag(error) && error.name !== 'ClientError')
+-    return result('provider_connection_error', error.message)
++  if (isOwnError(error)) return result('provider_connection_error', error.message)
+ 
+   const { type, status, message, response } = isRecord(error) ? error : {}
+   if (status === 403 && isRestrictedFreeTier(message, response))
+diff --git a/app/src/agent/adapters/opencode/v2/events.ts b/app/src/agent/adapters/opencode/v2/events.ts
+index 7a0143eb6..caf39a8e2 100644
+--- a/app/src/agent/adapters/opencode/v2/events.ts
++++ b/app/src/agent/adapters/opencode/v2/events.ts
+@@ -1,4 +1,6 @@
+ import type { ProviderReportedTelemetry } from '../../../../shared/ipc'
++import type { ReceivedMessageOrigin } from '../../../../shared/session-schedules'
++import { withReceivedInputFormat } from '../../../shared/received-input'
+ import type { HarnessEvent } from '../../common/harness-event'
+ import type { OpenCodeEvent } from './client'
+ import {
+@@ -298,5 +300,21 @@ export class OpenCodeAnswer {
+ 
+ const partKey = (part: OpenCodeTextPart): string => `${part.messageID}/${part.kind}/${part.ordinal}`
+ 
+-const textOf = (content: readonly { type: string; text?: string }[]): string =>
++export const textOf = (content: readonly { type: string; text?: string }[]): string =>
+   content.flatMap((item) => (item.type === 'text' ? [item.text] : [])).join('\n')
++
++/** 사용자가 쓰지 않은 입력. 실패한 하위 작업의 결과에는 제공자의 원문이 그대로 들어 있어 바꿔 보인다. */
++export function receivedInput({
++  text,
++  metadata
++}: {
++  text: string
++  metadata?: Readonly<Record<string, unknown>>
++}): {
++  text: string
++  origin: ReceivedMessageOrigin
++} {
++  const failed = metadata?.state === 'error'
++  const shown = failed ? text.replace(/>\n[\s\S]*\n</, '>\n하위 작업이 실패했습니다.\n<') : text
++  return { text: shown, origin: withReceivedInputFormat(shown, { kind: 'automatic' }) }
++}
+diff --git a/app/src/agent/adapters/opencode/v2/history.test.ts b/app/src/agent/adapters/opencode/v2/history.test.ts
+new file mode 100644
+index 000000000..ab14c9c14
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/history.test.ts
+@@ -0,0 +1,259 @@
++import { describe, expect, it } from 'vitest'
++import type { AppMessagePart } from '../../../../shared/ipc'
++import { projectOpenCodeMessages } from './history'
++
++type Message = Parameters<typeof projectOpenCodeMessages>[0][number]
++
++const model = { providerID: 'mock', id: 'm1' }
++const at = (created: number): { time: { created: number } } => ({ time: { created } })
++const make = (type: Message['type'], fields: object, id = `${type}-1`): Message =>
++  ({ id, type, ...at(1), ...fields }) as unknown as Message
++const user = (fields: object, id?: string): Message => make('user', { text: '', ...fields }, id)
++const answer = (content: object[], fields: object = {}, id?: string): Message =>
++  make('assistant', { agent: 'build', model, content, ...fields }, id)
++const text = (value: string): AppMessagePart => ({ type: 'text', text: value })
++const tool = (state: object, fields: object = {}): object => ({
++  type: 'tool',
++  id: 'call',
++  name: 'read',
++  state: { input: { path: 'a' }, ...state },
++  time: { created: 100, ran: 120, completed: 150 },
++  ...fields
++})
++const call: AppMessagePart = {
++  type: 'tool_call',
++  toolRunId: 'call',
++  toolName: 'Read',
++  args: { path: 'a', file_path: 'a' },
++  providerTool: { name: 'read', input: { path: 'a' } }
++}
++const parts = (...messages: Message[]): AppMessagePart[] =>
++  projectOpenCodeMessages(messages).flatMap((message) => message.parts)
++
++describe('사용자의 메시지', () => {
++  it.each<[string, object, AppMessagePart[]]>([
++    ['글', { text: '첫 줄\n\n둘째' }, [text('첫 줄\n\n둘째')]],
++    ['앱이 고른 스킬', { text: '도와', skills: [{ id: 's', name: 'demo' }] }, [text('/demo 도와')]],
++    ['글 없이 고른 스킬', { skills: [{ id: 's', name: 'demo' }] }, [text('/demo')]],
++    [
++      '터미널에서 글에 적은 스킬',
++      {
++        text: '/demo 도와',
++        skills: [{ id: 's', name: 'demo', mention: { start: 0, end: 5, text: '/demo' } }]
++      },
++      [text('/demo 도와')]
++    ],
++    [
++      '첨부',
++      {
++        text: '봐',
++        files: [
++          { mime: 'text/plain', source: { type: 'uri', uri: 'file:///a.txt' }, name: 'a.txt' },
++          { mime: 'image/png', source: { type: 'inline' }, name: 'dot.png' },
++          { mime: 'image/png', source: { type: 'inline' } }
++        ]
++      },
++      [
++        text('봐'),
++        { type: 'file', path: 'file:///a.txt' },
++        { type: 'file', path: 'dot.png' },
++        { type: 'file', path: '' }
++      ]
++    ],
++    [
++      '옮기면서 잃은 첨부',
++      {
++        text: '앞\n\n[Attachment unavailable after migration: a (1).txt (text/plain)]\n\n뒤'
++      },
++      [text('앞\n\n뒤'), { type: 'file', path: 'a (1).txt' }]
++    ],
++    [
++      '첨부만',
++      { files: [{ source: { type: 'inline' }, name: 'a' }] },
++      [{ type: 'file', path: 'a' }]
++    ]
++  ])('%s', (_, fields, expected) => {
++    expect(parts(user(fields))).toEqual(expected)
++  })
++
++  it('터미널에서 부른 스킬은 이름만 보인다', () => {
++    expect(parts(make('skill', { skill: 's', name: 'demo', text: '본문' }))).toEqual([
++      text('/demo')
++    ])
++  })
++
++  it('자동으로 들어간 글은 사용자가 쓴 글과 가른다. 하위 작업의 오류 원문은 보이지 않는다', () => {
++    const [plain, failed] = parts(
++      make('synthetic', { text: '자동' }),
++      make('synthetic', { text: '<task>\nsecret\n</task>', metadata: { state: 'error' } })
++    )
++    expect(plain).toEqual({ ...text('자동'), origin: { kind: 'automatic', format: 'plain' } })
++    expect(JSON.stringify(failed)).not.toContain('secret')
++  })
++})
++
++describe('답변', () => {
++  it.each<[string, object[], AppMessagePart[]]>([
++    [
++      '생각과 글. 빈 것은 뺀다',
++      [
++        { type: 'reasoning', text: '음' },
++        { type: 'text', text: '' },
++        { type: 'text', text: '답' }
++      ],
++      [{ type: 'reasoning', text: '음' }, text('답')]
++    ],
++    ['인자를 받는 중인 도구', [tool({ status: 'streaming', input: '{' })], []],
++    ['도는 도구', [tool({ status: 'running' })], [call]],
++    [
++      '끝난 도구',
++      [
++        tool({
++          status: 'completed',
++          content: [
++            { type: 'text', text: '가' },
++            { type: 'text', text: '나' }
++          ],
++          metadata: { files: [] }
++        })
++      ],
++      [
++        call,
++        {
++          type: 'tool_result',
++          toolRunId: 'call',
++          result: '가\n나',
++          isError: false,
++          durationMs: 30,
++          structuredOutput: { files: [] }
++        }
++      ]
++    ],
++    [
++      '실패한 도구. 1.x에서 옮긴 것은 돈 시각이 없다',
++      [
++        tool(
++          { status: 'error', error: { type: 'tool', message: '없음' } },
++          { time: { created: 100, completed: 150 } }
++        )
++      ],
++      [
++        call,
++        { type: 'tool_result', toolRunId: 'call', result: '없음', isError: true, durationMs: 50 }
++      ]
++    ],
++    [
++      '끝난 시각이 없는 도구',
++      [tool({ status: 'error', error: { message: '끊김' } }, { time: { created: 100, ran: 120 } })],
++      [
++        call,
++        { type: 'tool_result', toolRunId: 'call', result: '끊김', isError: true, durationMs: 0 }
++      ]
++    ]
++  ])('%s', (_, content, expected) => {
++    expect(parts(answer(content))).toEqual(expected)
++  })
++
++  it('실패는 고칠 방법으로 알리고, 사용자가 멈춘 것은 실패가 아니다', () => {
++    const [shown, ...rest] = parts(
++      answer([], { error: { type: 'provider.auth', message: 'secret' } })
++    )
++    expect(shown).toMatchObject({ type: 'error', error: { category: 'auth_error' } })
++    expect(rest).toEqual([])
++    expect(JSON.stringify(shown)).not.toContain('secret')
++    expect(parts(answer([], { error: { type: 'aborted', message: '' } }))).toEqual([])
++  })
++
++  it.each<[string, object, AppMessagePart[]]>([
++    ['도는 중', { status: 'running' }, []],
++    [
++      '끝남',
++      { status: 'exited', output: { output: '7\n' } },
++      [{ type: 'tool_result', toolRunId: 'sh', result: '7\n', isError: false }]
++    ],
++    [
++      '출력 없음',
++      { status: 'killed' },
++      [{ type: 'tool_result', toolRunId: 'sh', result: '', isError: false }]
++    ]
++  ])('터미널에서 직접 실행한 명령 — %s', (_, fields, result) => {
++    expect(parts(make('shell', { shellID: 'sh', command: 'ls', ...fields }))).toEqual([
++      {
++        type: 'tool_call',
++        toolRunId: 'sh',
++        toolName: 'Bash',
++        args: { command: 'ls' },
++        providerTool: { name: 'shell', input: { command: 'ls' } }
++      },
++      ...result
++    ])
++  })
++
++  it.each([
++    ['completed', 'auto', [{ type: 'compact_boundary', trigger: 'auto' }]],
++    ['completed', 'manual', [{ type: 'compact_boundary', trigger: 'manual' }]],
++    ['failed', 'manual', []],
++    ['running', 'auto', []]
++  ])('요약 %s %s', (status, reason, expected) => {
++    expect(parts(make('compaction', { status, reason }))).toEqual(expected)
++  })
++
++  it('화면에 없는 종류는 건너뛴다', () => {
++    const types = [
++      'system',
++      'idle',
++      'agent-switched',
++      'model-switched',
++      'location-switched'
++    ] as const
++    expect(projectOpenCodeMessages(types.map((type) => make(type, { text: 'x' })))).toEqual([])
++  })
++})
++
++describe('묶기', () => {
++  const part = (value: string): object => ({ type: 'text', text: value })
++
++  it('한 질문에 이어진 답변은 하나다. 끝나면 새 답변이다', () => {
++    const shown = projectOpenCodeMessages([
++      user({ text: '물음', ...at(10) }, 'u1'),
++      answer([part('하나')], at(20), 'a1'),
++      answer([part('둘')], at(30), 'a2'),
++      make('compaction', { status: 'completed', reason: 'auto', ...at(40) }, 'c1'),
++      make('idle', at(50), 'i1'),
++      answer([part('셋')], at(60), 'a3'),
++      user({ text: '또', ...at(70) }, 'u2'),
++      answer([part('넷')], at(80), 'a4')
++    ])
++    expect(shown).toEqual([
++      { id: 'u1', role: 'user', createdAt: 10, parts: [text('물음')] },
++      {
++        id: 'a1',
++        role: 'assistant',
++        createdAt: 20,
++        parts: [text('하나'), text('둘'), { type: 'compact_boundary', trigger: 'auto' }],
++        sourceIds: ['a1', 'a2', 'c1']
++      },
++      { id: 'a3', role: 'assistant', createdAt: 60, parts: [text('셋')] },
++      { id: 'u2', role: 'user', createdAt: 70, parts: [text('또')] },
++      { id: 'a4', role: 'assistant', createdAt: 80, parts: [text('넷')] }
++    ])
++  })
++
++  it('1.x에서 떼어 놓은 자동 글만 그 질문에 붙인다', () => {
++    const auto = (id: string, created = 10): Message =>
++      make('synthetic', { text: id, ...at(created) }, id)
++    const ids = (...messages: Message[]): (string[] | undefined)[] =>
++      projectOpenCodeMessages(messages).map(({ sourceIds }) => sourceIds)
++    const asked = user({ text: '물음', ...at(10) }, 'msg_2c64a275d001AAAA')
++    expect(ids(asked, auto('msg_2c64a275d001BBBB'))).toEqual([
++      ['msg_2c64a275d001AAAA', 'msg_2c64a275d001BBBB']
++    ])
++    // 시각이나 ID의 앞부분이 다르면 따로 들어온 것이다
++    expect(ids(asked, auto('msg_2c64a275d001BBBB', 11))).toHaveLength(2)
++    expect(ids(asked, auto('msg_9999a275d001BBBB'))).toHaveLength(2)
++    // 답변이나 다른 질문에는 붙이지 않는다
++    const same = 'msg_2c64a275d001AAAA'
++    expect(ids(answer([part('답')], at(10), same), auto('msg_2c64a275d001BBBB'))).toHaveLength(2)
++    expect(ids(asked, user({ text: '또', ...at(10) }, 'msg_2c64a275d001BBBB'))).toHaveLength(2)
++  })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/history.ts b/app/src/agent/adapters/opencode/v2/history.ts
+new file mode 100644
+index 000000000..350b15200
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/history.ts
+@@ -0,0 +1,270 @@
++import { createHash } from 'node:crypto'
++import type { AppMessagePart } from '../../../../shared/ipc'
++import type {
++  NativeHistoryMessage,
++  NativeHistoryRequest,
++  NativeHistoryResult
++} from '../../../../node/adapters/common/native-history'
++import type { OpenCodeClient } from './client'
++import { classifyOpenCodeError, openCodeErrorTag } from './errors'
++import { receivedInput, textOf } from './events'
++import type { OpenCodeServer } from './server'
++import { openCodePathKey } from './server-profile'
++import type { OpenCodeAssistantMessage, OpenCodeMessage } from './text-feed'
++import { normalizeOpenCodeTool } from './tools'
++
++type Session = Awaited<ReturnType<OpenCodeClient['session']['get']>>
++type MessageOf<T extends OpenCodeMessage['type']> = Extract<OpenCodeMessage, { type: T }>
++type Migration = Awaited<ReturnType<OpenCodeClient['experimental']['migration']['v1']['status']>>
++type Unread = Extract<NativeHistoryResult, { message: string }>
++
++/** 화면의 메시지로 바꾸는 규칙이 바뀌면 이 값도 바꾼다. 그래야 보관한 대화를 다시 읽는다. */
++const KIND = 'opencode-2'
++const PAGE = 200
++const MIGRATION_MS = 30_000
++const POLL_MS = 200
++
++const digest = (value: unknown): string =>
++  createHash('sha256').update(JSON.stringify(value)).digest('hex')
++
++/** 대화의 원본을 읽는다. 모델은 부르지 않는다. */
++export async function readOpenCodeHistory(
++  { sessionId, cwd, previous }: NativeHistoryRequest,
++  { client, database }: Pick<OpenCodeServer, 'client' | 'database'>
++): Promise<NativeHistoryResult> {
++  const session = await findSession(client, sessionId)
++  if ('message' in session) return session
++  if (openCodePathKey(session.location.directory) !== openCodePathKey(cwd))
++    return {
++      status: 'migration-required',
++      message: 'OpenCode 원본 세션의 작업 폴더가 다릅니다. 원래 작업 폴더에서 다시 열어 주세요.'
++    }
++  const { updated, busy = 0, idle = 0 } = session.time
++  if (busy > idle)
++    return {
++      status: 'busy',
++      message: 'OpenCode 원본 응답이 진행 중이어서 대화 갱신을 잠시 보류했습니다.'
++    }
++  // 저장 위치는 대화를 이어 쓰는 데 필요하지 않다. 모르면 갱신만 미룬다.
++  const path = await database().catch(() => undefined)
++  if (!path)
++    return {
++      status: 'busy',
++      message: 'OpenCode의 저장 위치를 확인하지 못해 대화 갱신을 보류했습니다.'
++    }
++  // 1.x와 같은 식이다. 다르면 1.x가 보관한 대화를 다른 대화로 본다.
++  const sourceKey = digest([path, cwd])
++  const known = previous?.snapshot.sourceKey === sourceKey ? previous : undefined
++  const checkpoint = known?.cursor?.checkpoint
++  const own = checkpoint?.kind === KIND
++  if (own && checkpoint.updated === updated) return { status: 'unchanged' }
++
++  const all = await readMessages(client, sessionId)
++  if ((await client.session.get({ sessionID: sessionId })).time.updated !== updated)
++    return {
++      status: 'busy',
++      message: 'OpenCode 원본 이력이 변경 중이어서 갱신을 보류했습니다.'
++    }
++  // 되돌린 것은 다음 질문을 보낼 때 지워진다. 그때까지 원본에 남아 있다.
++  const end = all.findIndex(({ id }) => id === session.revert?.messageID)
++  const messages = end < 0 ? all : all.slice(0, end)
++  const archive = known?.snapshot.messages.slice(0, own ? Number(checkpoint.kept) : undefined) ?? []
++  const { kept, rest } = keepArchive(archive, messages)
++  const revision = String(updated)
++  return {
++    status: 'ready',
++    cursor: {
++      version: 1,
++      sourceKey,
++      revision,
++      checkpoint: { kind: KIND, updated, kept: kept.length }
++    },
++    snapshot: {
++      sessionId,
++      cwd,
++      sourceKey,
++      revision,
++      messages: [...kept, ...projectOpenCodeMessages(rest)],
++      raw: { session, messages: all }
++    }
++  }
++}
++
++/**
++ * 2.x는 뜬 뒤에 1.x의 대화를 오래된 것부터 옮기고, 아직 옮기지 않은 대화는 없다고 답한다.
++ * 다 옮겼다는 답을 받고도 없어야 지워진 것이다.
++ */
++async function findSession(client: OpenCodeClient, sessionID: string): Promise<Session | Unread> {
++  const end = Date.now() + MIGRATION_MS
++  let migration: Migration | undefined
++  for (;;) {
++    const found = await client.session.get({ sessionID }).catch((error) => {
++      if (openCodeErrorTag(error) !== 'SessionNotFoundError') throw error
++    })
++    if (found) return found
++    if (migration?.status === 'completed')
++      return { status: 'missing', message: 'OpenCode 원본 세션을 찾을 수 없습니다.' }
++    if (migration?.status === 'error')
++      return {
++        status: 'unavailable',
++        message:
++          'OpenCode가 이전 버전의 대화를 옮기지 못했습니다. 보관한 대화는 그대로 있습니다. 앱을 다시 시작해도 같으면 새 대화에서 이어 주세요.'
++      }
++    if (Date.now() >= end) {
++      const { numerator = 0, denominator } =
++        migration?.status === 'running' ? migration.progress : {}
++      const count = denominator ? `(${numerator}/${denominator})` : ''
++      return {
++        status: 'unavailable',
++        message: `OpenCode가 이전 버전의 대화를 옮기고 있습니다${count}. 잠시 뒤에 다시 보내 주세요.`
++      }
++    }
++    if (migration) await new Promise((resolve) => setTimeout(resolve, POLL_MS))
++    migration = await client.experimental.migration.v1.status()
++  }
++}
++
++async function readMessages(client: OpenCodeClient, sessionID: string): Promise<OpenCodeMessage[]> {
++  const found: OpenCodeMessage[] = []
++  let cursor: string | null | undefined
++  do {
++    const page = await client.message.list({
++      sessionID,
++      limit: PAGE,
++      ...(cursor ? { cursor } : { order: 'asc' })
++    })
++    found.push(...page.data)
++    cursor = page.cursor.next
++  } while (cursor)
++  return found
++}
++
++/**
++ * 1.x가 보관한 메시지는 그대로 둔다. 2.x로 옮기면서 없어진 것이 거기에는 남아 있다.
++ * 원본에 남은 마지막 메시지 뒤의 것은 버린다 — 사용자가 되돌린 것이다.
++ */
++function keepArchive(
++  archive: readonly NativeHistoryMessage[],
++  messages: readonly OpenCodeMessage[]
++): { kept: NativeHistoryMessage[]; rest: OpenCodeMessage[] } {
++  const places = new Map<string, number>()
++  archive.forEach(({ id, sourceIds = [] }, index) => {
++    for (const source of [id, ...sourceIds]) places.set(source, index)
++  })
++  const last = messages.findLastIndex(({ id }) => places.has(id))
++  if (last < 0) return { kept: [], rest: [...messages] }
++  const { id, type } = messages[last]
++  // 요약한 글의 ID는 옮기면서 없어진다
++  const count = places.get(id)! + (type === 'compaction' ? 2 : 1)
++  return { kept: archive.slice(0, count), rest: messages.slice(last + 1) }
++}
++
++/** 서버의 메시지를 화면의 메시지로 바꾼다. 답변하는 동안 보이던 것과 같고, 이어진 답변은 하나로 합친다. */
++export function projectOpenCodeMessages(
++  messages: readonly OpenCodeMessage[]
++): NativeHistoryMessage[] {
++  const shown: NativeHistoryMessage[] = []
++  let answering = false
++  for (const message of messages) {
++    const { id, type, time } = message
++    if (type === 'idle') answering = false
++    const parts = partsOf(message)
++    if (!parts) continue
++    const previous = shown.at(-1)
++    const role = ['user', 'skill', 'synthetic'].includes(type) ? 'user' : 'assistant'
++    if (previous && (role === 'user' ? isSplit(previous, message) : answering)) {
++      previous.parts.push(...parts)
++      ;(previous.sourceIds ??= [previous.id]).push(id)
++    } else shown.push({ id, role, parts, createdAt: time.created })
++    answering = role === 'assistant'
++  }
++  return shown
++}
++
++/** 2.x는 1.x의 사용자 메시지에 자동으로 붙은 글을 앞부분이 같은 ID로 떼어 놓는다. */
++const isSplit = (previous: NativeHistoryMessage, { id, type, time }: OpenCodeMessage): boolean =>
++  type === 'synthetic' &&
++  previous.role === 'user' &&
++  previous.createdAt === time.created &&
++  previous.id.slice(0, 16) === id.slice(0, 16)
++
++function partsOf(message: OpenCodeMessage): AppMessagePart[] | undefined {
++  switch (message.type) {
++    case 'user':
++      return userParts(message)
++    case 'skill':
++      return [{ type: 'text', text: `/${message.name}` }]
++    case 'synthetic':
++      return [{ type: 'text', ...receivedInput(message) }]
++    case 'assistant':
++      return answerParts(message)
++    case 'shell':
++      return shellParts(message)
++    case 'compaction':
++      return message.status === 'completed'
++        ? [{ type: 'compact_boundary', trigger: message.reason }]
++        : undefined
++  }
++  return undefined
++}
++
++/** 2.x가 옮기지 못한 첨부 자리에 적는 글 */
++const LOST = /^\[Attachment unavailable after migration: (.+) \([^()]*\)\]$/
++
++function userParts({ text, files = [], skills = [] }: MessageOf<'user'>): AppMessagePart[] {
++  const paragraphs = text.split('\n\n')
++  const lost = paragraphs.flatMap((line) => LOST.exec(line)?.[1] ?? [])
++  const written = paragraphs.filter((line) => !LOST.test(line)).join('\n\n')
++  // 앱은 스킬의 이름을 글에서 빼고 넘긴다. 터미널은 글에 적힌 자리를 함께 넘긴다.
++  const names = skills.filter(({ mention }) => !mention).map(({ name }) => `/${name}`)
++  const shown = [...names, written].filter(Boolean).join(' ')
++  const paths = files.map(({ source, name = '' }) => (source.type === 'uri' ? source.uri : name))
++  return [
++    ...(shown ? [{ type: 'text' as const, text: shown }] : []),
++    ...[...paths, ...lost].map((path) => ({ type: 'file' as const, path }))
++  ]
++}
++
++function answerParts({ content, error }: OpenCodeAssistantMessage): AppMessagePart[] {
++  const parts = content.flatMap((item): AppMessagePart[] => {
++    if (item.type !== 'tool') return item.text ? [{ type: item.type, text: item.text }] : []
++    const { id, name, state, time } = item
++    if (state.status === 'streaming') return []
++    const call = toolCall(id, name, state.input)
++    if (state.status === 'running') return [call]
++    const failed = state.status === 'error'
++    const started = time.ran ?? time.created
++    return [
++      call,
++      {
++        type: 'tool_result',
++        toolRunId: id,
++        result: failed ? state.error.message : textOf(state.content),
++        isError: failed,
++        durationMs: Math.max(0, (time.completed ?? started) - started),
++        structuredOutput: state.metadata
++      }
++    ]
++  })
++  if (error && error.type !== 'aborted')
++    parts.push({ type: 'error', error: classifyOpenCodeError(error) })
++  return parts
++}
++
++/** 사용자가 터미널에서 직접 실행한 명령 */
++function shellParts({ shellID, command, status, output }: MessageOf<'shell'>): AppMessagePart[] {
++  const call = toolCall(shellID, 'shell', { command })
++  if (status === 'running') return [call]
++  const result = output?.output ?? ''
++  return [call, { type: 'tool_result', toolRunId: shellID, result, isError: false }]
++}
++
++function toolCall(
++  toolRunId: string,
++  tool: string,
++  given: Readonly<Record<string, unknown>>
++): AppMessagePart {
++  const { name, input } = normalizeOpenCodeTool(tool, given)
++  const providerTool = { name: tool, input: { ...given } }
++  return { type: 'tool_call', toolRunId, toolName: name, args: input, providerTool }
++}
+diff --git a/app/src/agent/adapters/opencode/v2/server.engine.test.ts b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
+index 739959f19..eeefdedb7 100644
+--- a/app/src/agent/adapters/opencode/v2/server.engine.test.ts
++++ b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
+@@ -7,7 +7,7 @@ import { PassThrough } from 'node:stream'
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+ import type { OpenCodeEvent } from './client'
+ import { until } from './fake-server.testfixture'
+-import { OpenCodeServers } from './server'
++import { openCodeDatabasePath, OpenCodeServers } from './server'
+ 
+ interface Fake {
+   child: ChildProcess
+@@ -67,10 +67,12 @@ vi.mock('./client', () => ({
+ let root = ''
+ let servers: OpenCodeServers
+ let quick = true
++const readDatabase = vi.fn<(executable: string, profile: object) => Promise<string>>()
+ beforeEach(() => {
+   root = mkdtempSync(join(tmpdir(), 'oo-engine-'))
+   Object.assign(state, { fakes: [], released: [], models: undefined })
+   quick = true
++  readDatabase.mockReset().mockResolvedValue('/data/opencode.db')
+   const cli = join(root, process.platform === 'win32' ? 'opencode.exe' : 'opencode')
+   writeFileSync(cli, process.platform === 'win32' ? 'MZ' : '#!/bin/sh\n')
+   servers = new OpenCodeServers({
+@@ -78,6 +80,7 @@ beforeEach(() => {
+     executablePath: () => cli,
+     fetchImpl: fetch,
+     readVersion: async () => 'opencode v2.6.7',
++    readDatabase,
+     mcp: {},
+     spawnProcess: ((_file: string, _args: string[], { env }: { env: NodeJS.ProcessEnv }) => {
+       const child = Object.assign(new EventEmitter(), {
+@@ -226,3 +229,46 @@ it('목록을 바꾸는 이벤트를 모아서 한 번 알린다', async () => {
+   emit('plugin.updated')
+   await until(() => changed.mock.calls.length === 2, '다음 알림')
+ })
++
++describe('이력을 읽으려고 빌린 서버', () => {
++  it('대화와 같은 서버이고, 채운 모델을 확인하지 않는다', async () => {
++    state.models = vi.fn()
++    const reader = await servers.acquireReader(engine({ m1: {} }))
++    expect(state.models).not.toHaveBeenCalled()
++    reader.release()
++    expect((await servers.acquire(engine({ m1: {} }))).client).toBe(reader.client)
++    expect(state.models).toHaveBeenCalledOnce()
++    expect(state.fakes).toHaveLength(1)
++  })
++
++  it('저장 위치는 서버와 같은 환경에서 한 번만 묻는다. 실패하면 다음에 다시 묻는다', async () => {
++    readDatabase.mockRejectedValueOnce(new Error('timeout'))
++    const reader = await servers.acquireReader({ ...engine({}), env: { MARK: '1' } })
++    expect(readDatabase).not.toHaveBeenCalled()
++    await expect(reader.database()).rejects.toThrow('timeout')
++    expect(await Promise.all([reader.database(), reader.database()])).toEqual([
++      '/data/opencode.db',
++      '/data/opencode.db'
++    ])
++    const again = await servers.acquire({ ...engine({}), env: { MARK: '1' } })
++    expect(await again.database()).toBe('/data/opencode.db')
++    expect(readDatabase).toHaveBeenCalledTimes(2)
++    expect(readDatabase).toHaveBeenCalledWith(
++      expect.stringContaining('opencode'),
++      expect.objectContaining({ environment: expect.objectContaining({ MARK: '1' }) })
++    )
++  })
++
++  const path = join(tmpdir(), '내 폴더', 'opencode.db')
++  it.each([
++    [`home  /h\ndb    ${path}\nlog   /l\n`, path],
++    [`db ${path}\r\nlog /l\r\n`, path],
++    [`mydb  /other\ndb  ${path}`, path],
++    ['db  :memory:\n', undefined],
++    ['home  /h\n', undefined],
++    ['', undefined]
++  ])('저장 위치 %j', (paths, expected) => {
++    if (expected) expect(openCodeDatabasePath(paths)).toBe(expected)
++    else expect(() => openCodeDatabasePath(paths)).toThrow('저장 위치')
++  })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
+index 28fde6887..4bb8fc346 100644
+--- a/app/src/agent/adapters/opencode/v2/server.ts
++++ b/app/src/agent/adapters/opencode/v2/server.ts
+@@ -1,6 +1,6 @@
+ import { execFile, spawn, type ChildProcess } from 'node:child_process'
+ import { randomBytes } from 'node:crypto'
+-import { join } from 'node:path'
++import { isAbsolute, join } from 'node:path'
+ import { createInterface } from 'node:readline'
+ import type { Readable } from 'node:stream'
+ import type { HarnessUnavailableReason } from '../../../../shared/ipc'
+@@ -63,6 +63,8 @@ export interface OpenCodeServer {
+   readonly events: OpenCodeEventHub
+   readonly folders: OpenCodeFolders
+   readonly policy: OpenCodePolicySource
++  /** 대화가 저장된 파일의 경로. 앱은 이 파일을 열지 않는다. */
++  database(): Promise<string>
+   /** 서버가 끝나면 abort된다. */
+   readonly signal: AbortSignal
+ }
+@@ -92,7 +94,7 @@ interface Dependencies {
+   /** 있으면 MCP를 앱이 등록하고 연결한다. */
+   mcp?: OpenCodeMcpSettings
+ }
+-const defaults = { spawnProcess: spawn, readVersion, killTree }
++const defaults = { spawnProcess: spawn, readVersion, readDatabase, killTree }
+ 
+ /** 이 앱이 띄운 서버만 다룬다. 이미 떠 있는 서버나 터미널의 OpenCode에는 접속하지 않는다. */
+ export class OpenCodeServers {
+@@ -160,6 +162,11 @@ export class OpenCodeServers {
+     return (await this.lease(request, signal)).lease
+   }
+ 
++  /** 모델을 쓰지 않을 때. 모델을 확인하느라 폴더를 열지 않는다. */
++  async acquireReader(request: OpenCodeServerRequest): Promise<OpenCodeServerLease> {
++    return (await this.lease(request)).lease
++  }
++
+   private async lease(
+     request: OpenCodeServerRequest,
+     signal?: AbortSignal
+@@ -323,10 +330,16 @@ export class OpenCodeServers {
+       { client, events, idle: this.idle, signal, mcp: mcp && own },
+       this.deps.folderIdleMs
+     )
++    let path: Promise<string> | undefined
++    const database = (): Promise<string> =>
++      (path ??= this.deps.readDatabase(executable, profile).catch((error) => {
++        path = undefined
++        throw error
++      }))
+     getLogger()
+       .child('opencode')
+       .info('opencode.server.started', { version, ms: Date.now() - started })
+-    return { version, started, client, events, folders, policy, signal }
++    return { version, started, client, events, folders, policy, database, signal }
+   }
+ 
+   /** 여러 MCP가 함께 이어지면 이벤트도 함께 온다. 모아서 한 번 알린다. */
+@@ -394,17 +407,40 @@ async function listeningAddress(output: Readable): Promise<string> {
+   throw new Error('OpenCode 서버의 주소를 읽지 못했습니다.')
+ }
+ 
+-function readVersion(executable: string): Promise<string> {
++function run(
++  executable: string,
++  args: string[],
++  options?: { cwd: string; env: NodeJS.ProcessEnv }
++): Promise<string> {
+   return new Promise((resolve, reject) => {
+     execFile(
+       executable,
+-      ['--version'],
+-      { encoding: 'utf8', timeout: START_MS, windowsHide: true },
++      args,
++      { encoding: 'utf8', timeout: START_MS, windowsHide: true, ...options },
+       (error, stdout) => (error ? reject(error) : resolve(stdout))
+     )
+   })
+ }
+ 
++function readVersion(executable: string): Promise<string> {
++  return run(executable, ['--version'])
++}
++
++/** 서버의 API는 저장 위치를 알려 주지 않는다. 같은 환경에서 명령으로 묻는다. */
++async function readDatabase(
++  executable: string,
++  { cwd, environment }: Pick<OpenCodeServerProfile, 'cwd' | 'environment'>
++): Promise<string> {
++  return openCodeDatabasePath(await run(executable, ['debug', 'paths'], { cwd, env: environment }))
++}
++
++/** `opencode debug paths`가 적는 `db` 줄 */
++export function openCodeDatabasePath(paths: string): string {
++  const path = /^db\s+(.+)$/m.exec(paths)?.[1].trim() ?? ''
++  if (!isAbsolute(path)) throw new Error('OpenCode의 저장 위치를 읽지 못했습니다.')
++  return path
++}
++
+ /** Windows는 부모만 끝내면 자식이 남는다. 다른 OS에서는 서버가 신호를 받고 자식을 정리한다. */
+ function killTree(child: ChildProcess): Promise<void> {
+   if (process.platform !== 'win32') {
+diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
+index abca4a237..4f5455435 100644
+--- a/app/src/agent/adapters/opencode/v2/session.test.ts
++++ b/app/src/agent/adapters/opencode/v2/session.test.ts
+@@ -679,7 +679,11 @@ describe('답변의 끝', () => {
+     await until(() => ended.mock.calls.length)
+     const last = server.session(S).messages.findLast(({ type }) => type === 'assistant')!
+     expect(errors()).toMatchObject([
+-      { responseInputIds: ['질문'], nativeMessageId: last.id, message: /인증/ }
++      {
++        responseInputIds: ['질문'],
++        nativeMessageId: last.id,
++        message: expect.stringMatching(/인증/)
++      }
+     ])
+     expect(outputs.at(-1)!.signals).toMatchObject([
+       { kind: 'ended', stopReason: 'error', error: { message: expect.stringMatching(/인증/) } }
+diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
+index 18f943132..290f9574b 100644
+--- a/app/src/agent/adapters/opencode/v2/session.ts
++++ b/app/src/agent/adapters/opencode/v2/session.ts
+@@ -1,7 +1,6 @@
+ import type { AcpContentBlock, AcpStopReason } from '../../../../shared/acp/v2'
+ import type { BackgroundFact } from '../../../../shared/background-task'
+ import type { ApprovalResolution, ClassifiedError, PermissionAction } from '../../../../shared/ipc'
+-import { withReceivedInputFormat } from '../../../shared/received-input'
+ import {
+   ACP_INTERNAL_ERROR,
+   ACP_REQUEST_CANCELLED,
+@@ -14,7 +13,12 @@ import { OpenCodeBackground, type OpenCodeJob } from './background'
+ import { untilAborted, type OpenCodeClient, type OpenCodeEvent } from './client'
+ import { classifyOpenCodeError, OpenCodeChannelError, openCodeErrorTag } from './errors'
+ import type { OpenCodeEventHub, OpenCodeHubItem } from './event-hub'
+-import { OpenCodeAnswer, type OpenCodeEventOf, type OpenCodeToolCall } from './events'
++import {
++  OpenCodeAnswer,
++  receivedInput,
++  type OpenCodeEventOf,
++  type OpenCodeToolCall
++} from './events'
+ import { OpenCodeInstructions } from './instructions'
+ import type { OpenCodePolicyGuard } from './policy'
+ import { openCodePathKey } from './server-profile'
+@@ -572,8 +576,8 @@ export class OpenCodeSession {
+       input.result.resolve(id)
+       if (this.ready.size) void this.flushReady()
+     } else if (payload) {
+-      const { text, metadata } = payload
+-      const shown = metadata?.state === 'error' ? failedResult(text) : text
++      const { metadata } = payload
++      const { text, origin } = receivedInput(payload)
+       const facts = this.background.end(
+         String(metadata?.shellID ?? metadata?.childID),
+         metadata?.state
+@@ -582,8 +586,8 @@ export class OpenCodeSession {
+       this.inserted({
+         messageId: id,
+         nativeMessageId: id,
+-        content: [{ type: 'text', text: shown }],
+-        origin: withReceivedInputFormat(shown, { kind: 'automatic' })
++        content: [{ type: 'text', text }],
++        origin
+       })
+     }
+   }
+@@ -1221,7 +1225,3 @@ async function settleStep(
+     clearTimeout(timer)
+   }
+ }
+-
+-/** 실패한 하위 작업의 결과에는 제공자의 원문이 그대로 들어 있다. */
+-const failedResult = (text: string): string =>
+-  text.replace(/>\n[\s\S]*\n</, '>\n하위 작업이 실패했습니다.\n<')
+diff --git a/app/src/agent/adapters/opencode/v2/tools.test.ts b/app/src/agent/adapters/opencode/v2/tools.test.ts
+index 2b47b312d..785641302 100644
+--- a/app/src/agent/adapters/opencode/v2/tools.test.ts
++++ b/app/src/agent/adapters/opencode/v2/tools.test.ts
+@@ -21,6 +21,12 @@ it.each([
+   ],
+   ['subagent', { agent: 'general' }, 'Task', { agent: 'general', subagent_type: 'general' }],
+   ['shell', { command: 'ls' }, 'Bash', { command: 'ls' }],
++  // 1.x에서 옮겨 온 대화의 이름과 칸
++  ['read', { filePath: 'a' }, 'Read', { filePath: 'a', file_path: 'a' }],
++  ['write', { filePath: 'a' }, 'Write', { filePath: 'a', file_path: 'a' }],
++  ['edit', { filePath: 'a' }, 'Edit', { filePath: 'a', file_path: 'a' }],
++  ['bash', { command: 'ls' }, 'Bash', { command: 'ls' }],
++  ['task', { subagent_type: 'general' }, 'Task', { subagent_type: 'general' }],
+   ['glob', {}, 'Glob', {}],
+   ['grep', {}, 'Grep', {}],
+   ['webfetch', {}, 'WebFetch', {}],
+diff --git a/app/src/agent/adapters/opencode/v2/tools.ts b/app/src/agent/adapters/opencode/v2/tools.ts
+index 6edba630c..5cb2cc396 100644
+--- a/app/src/agent/adapters/opencode/v2/tools.ts
++++ b/app/src/agent/adapters/opencode/v2/tools.ts
+@@ -1,25 +1,28 @@
+-/** 화면과 앱이 쓰는 도구 이름. 여기 없는 이름(MCP · `patch`)은 그대로 쓴다. */
++/** 화면과 앱이 쓰는 도구 이름. 여기 없는 이름(MCP · `patch`)은 그대로 쓴다. `bash`와 `task`는 1.x의 이름이다. */
+ const NAMES: Readonly<Record<string, string>> = {
+   read: 'Read',
+   write: 'Write',
+   edit: 'Edit',
+   shell: 'Bash',
++  bash: 'Bash',
+   glob: 'Glob',
+   grep: 'Grep',
+   webfetch: 'WebFetch',
+   websearch: 'WebSearch',
+   subagent: 'Task',
++  task: 'Task',
+   todowrite: 'TodoWrite',
+   question: 'AskUserQuestion',
+   skill: 'Skill'
+ }
+ 
+-/** 화면이 다른 이름으로 읽는 입력 칸. */
++/** 화면이 다른 이름으로 읽는 입력 칸. `filePath`는 1.x의 이름이다. */
+ const INPUTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+-  read: { path: 'file_path' },
+-  write: { path: 'file_path' },
++  read: { path: 'file_path', filePath: 'file_path' },
++  write: { path: 'file_path', filePath: 'file_path' },
+   edit: {
+     path: 'file_path',
++    filePath: 'file_path',
+     oldString: 'old_string',
+     newString: 'new_string',
+     replaceAll: 'replace_all'

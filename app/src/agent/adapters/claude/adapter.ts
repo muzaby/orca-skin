@@ -26,6 +26,7 @@ import type {
   SDKMessage
 } from '@anthropic-ai/claude-agent-sdk'
 import type { Base64ImageSource } from '@anthropic-ai/sdk/resources/messages'
+import { acpChildToolRun } from '../../../shared/acp-child-session'
 import { PRODUCT_SLUG } from '../../../shared/product'
 import { gitRootLineage } from '../../../node/adapters/common/git-root'
 import { pluginPathKey } from '../../../node/adapters/claude/project-path'
@@ -44,18 +45,24 @@ import type {
   AskQuestion,
   ClassifiedError,
   DiffRequirementAnchor,
-  NormalizedEvent,
   PermissionAction,
   ProviderDescriptor
 } from '../../../shared/ipc'
-import { PLAN_APPROVED_MODE, type NormalizedPermissionMode } from '../../../shared/permission-mode'
+import {
+  NORMALIZED_MODES,
+  PLAN_APPROVED_MODE,
+  type NormalizedPermissionMode
+} from '../../../shared/permission-mode'
 import type { SessionSchedule } from '../../../shared/session-schedules'
 import { getTemporaryFilesPath } from '../../../node/infra/config/temp-path'
 import { formatAttachmentPromptBlock } from '../common/attachment-prompt'
 import { formatDiffRequirementsPrompt } from '../common/diff-requirements'
 import type { AdapterSpawnEnvPatch } from '../common/harness-config'
-import type { NativeHistoryRequest, NativeHistoryResult } from '../../../node/adapters/common/native-history'
-import { recoveredPrompt, routeNativeSession } from '../../../node/adapters/common/recovery'
+import type {
+  NativeHistoryRequest,
+  NativeHistoryResult
+} from '../../../node/adapters/common/native-history'
+import { recoveredPrompt } from '../../../node/adapters/common/recovery'
 import { isRiskyTool } from '../common/risky-tools'
 import { runtimeApprovalToolNames } from '../../../node/adapters/common/runtime-tool-policy'
 import type {
@@ -64,15 +71,9 @@ import type {
   TurnContinuation,
   TurnRequest
 } from '../common/turn'
-import type {
-  CompleteRequest,
-  LiveTurn,
-  ProviderMessageBatch,
-  SessionAdapter
-} from '../../../node/adapters/common/types'
+import type { CompleteRequest, LiveTurn, SessionAdapter } from '../../../node/adapters/common/types'
 import {
   adaptExecutionConfig,
-  adaptHooks,
   adaptPlugins,
   adaptSkills,
   adaptSystemPrompt,
@@ -89,6 +90,27 @@ import { buildEditPreview, nodeEditPreviewReader } from './edit-preview'
 import { claudeErrorClassifier, errorEvent } from './error-classifier'
 import { resolveClaudeExecutable, resolveClaudeExecutableIdentity } from './executable'
 import { ClaudeInputReceipts } from './input-receipts'
+import { ClaudeAcpSignals, type ClaudeReceivedInput } from './acp-signals'
+import { acpChildSession, createAcpContent } from '../common/acp-content'
+import { ACP_CONFIG_DEFAULT, createAcpConfig } from '../common/acp-config'
+import type { EffortLevel } from '../../../shared/ipc'
+
+// effort 설정 옵션의 선택지 — SDK `applyFlagSettings({ effortLevel })` 가 받는 값(`shared/ipc.ts` EffortLevel).
+const EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
+import { applyAcpSignals, createAcpLifecycle } from '../common/acp-lifecycle'
+import type { HarnessEvent } from '../common/harness-event'
+import { sendProviderValues } from '../common/acp-background-facts'
+import { acpUserRequester } from '../common/acp-requests'
+import { acpAgentApp, createAcpAgentOutput } from '../common/acp-agent-app'
+import {
+  ACP_INTERNAL_ERROR,
+  ACP_INVALID_PARAMS,
+  ACP_REQUEST_CANCELLED,
+  AcpPortError,
+  acpPromptUnsentError,
+  withAcpContent
+} from '../common/acp-port'
+import { createAcpPromptQueue, type AcpPromptHand } from '../common/acp-prompt'
 import { claudeToNormalized, type MapContext } from './map'
 import { readClaudeNativeHistory } from './native-history'
 import { claudeNativePaths } from '../../../node/adapters/claude/native-paths'
@@ -124,6 +146,10 @@ function sdkPackageVersion(): string {
   ).version
   return sdkVersion
 }
+
+// 멈출 수 없는 터미널·도구 호출 — 모르는 · 끝난 · cancel 능력을 알리지 않은 대상(ACP -32602).
+const notCancellable = (): AcpPortError =>
+  new AcpPortError({ code: ACP_INVALID_PARAMS, message: 'Not cancellable' })
 
 // SDK 가 spawn 할 claude 실행 파일 경로(**앱 동봉 번들 단일 출처** — 호스트 설치본은 안 본다,
 // 0215 D-028). 부팅 1회 해석. undefined 면 옵션을 생략해 SDK 기본 해석에 위임(dev/비패키징 —
@@ -184,7 +210,11 @@ interface CanUseToolOptions {
 }
 
 export function makeCanUseTool(
-  requestApproval?: (action: PermissionAction, signal?: AbortSignal) => Promise<ApprovalResolution>,
+  requestApproval?: (
+    action: PermissionAction,
+    signal?: AbortSignal,
+    toolCallId?: string
+  ) => Promise<ApprovalResolution>,
   opts: CanUseToolOptions = {}
 ): CanUseTool {
   type CanUseToolArgs = Parameters<CanUseTool>
@@ -223,6 +253,9 @@ export function makeCanUseTool(
         isRiskyTool(toolName) ||
         opts.runtimeApprovalToolNames?.has(toolName) === true)
     const childRequest = options?.agentID !== undefined
+    // 요청이 속한 세션과 requires_action 은 요청기(처리기 client 로 가는 ACP 요청)가 정한다(ADR-023).
+    const ask = (action: PermissionAction, waitSignal?: AbortSignal): Promise<ApprovalResolution> =>
+      requestApproval!(action, waitSignal, options?.toolUseID)
     // 첫 await 전에 원래 main 턴 소유권을 잡는다. await 뒤 최신 턴 getter를 다시 읽지 않는다.
     const mainSignal = needsApproval && !childRequest ? opts.getMainApprovalSignal?.() : undefined
     const approvalSignal = mainSignal
@@ -237,7 +270,7 @@ export function makeCanUseTool(
       const questions = Array.isArray((input as { questions?: unknown }).questions)
         ? (input as { questions: AskQuestion[] }).questions
         : []
-      const res = await requestApproval(
+      const res = await ask(
         {
           kind: 'ask_question',
           request: { requestId: '', questions },
@@ -269,7 +302,7 @@ export function makeCanUseTool(
         ...files,
         narrative: childRequest ? undefined : opts.getPlanNarrative?.()
       })
-      const res = await requestApproval(
+      const res = await ask(
         {
           kind: 'plan_review',
           request: { requestId: '', plan: resolved.plan },
@@ -312,7 +345,7 @@ export function makeCanUseTool(
       requestApproval &&
       (isRiskyTool(toolName) || opts.runtimeApprovalToolNames?.has(toolName))
     ) {
-      const res = await requestApproval(
+      const res = await ask(
         {
           kind: 'tool_approval',
           toolName,
@@ -385,6 +418,8 @@ export class ClaudeAdapter implements SessionAdapter {
     return readClaudeNativeHistory(req)
   }
   readonly id = 'claude' as const
+  // 모든 입력을 포트 prompt 로 받는다 — 처리기는 채널을 열기만 하고 prompt 를 보낸다(0353 · ADR-021).
+  readonly acpPrompt = true as const
 
   agentSpawnEnv(agentKind: AgentKind): AdapterSpawnEnvPatch {
     return claudeAgentKindEnv(agentKind)
@@ -508,10 +543,7 @@ export class ClaudeAdapter implements SessionAdapter {
 
   sendMessage(req: TurnRequest): LiveTurn {
     const prepared = claudePreparation(req.prepared)
-    const live = this.openChannel(req, prepared)
-    return req.nativeSessionId && req.sessionId
-      ? routeNativeSession(live, req.nativeSessionId, req.sessionId)
-      : live
+    return this.openChannel(req, prepared)
   }
 
   private openChannel(req: TurnRequest, prepared: ClaudeTurnPreparation): LiveTurn {
@@ -523,7 +555,6 @@ export class ClaudeAdapter implements SessionAdapter {
       signal,
       extensions,
       env,
-      requestApproval,
       permissionMode,
       model,
       effort,
@@ -540,7 +571,6 @@ export class ClaudeAdapter implements SessionAdapter {
     }
     const contextEnv = envLookup(env, settings, process.env)
     const executionModel = modelForCli(model, contextEnv, settings?.model)
-    let appliedEffort = effort
 
     // 매퍼 컨텍스트 — sessionId 는 init(=session.updated)에서 갱신된다(resume 면 초기값이 그 id).
     // handoffArrival(0127): 핸드오프 도착 턴 표식 — 경계 이전 승계 컨텍스트 usage 를 매퍼가 무효화.
@@ -585,16 +615,92 @@ export class ClaudeAdapter implements SessionAdapter {
       prepared.nativeDefinitions
     )
     let appliedChoices = canonicalJson(prepared.choices)
-    const initialInputs = [
-      ...(req.preludes ?? []).map((b) => ({ content: batchContent(b), uuid: b.uuid })),
-      {
-        content: batchContent({ ...req, text: recoveredPrompt(req.recovery?.history, text) }),
-        ...(req.promptUuid !== undefined ? { uuid: req.promptUuid } : {})
-      }
-    ]
-    if (req.recovery && req.promptUuid) req.recovery.onPrompt(req.promptUuid)
+    // 열기만 하는 채널(0353)은 입력을 넣지 않는다 — 프렐류드·본 프롬프트는 `session/prompt` 로 차례로 온다.
+    const initialInputs = req.openOnly
+      ? []
+      : [
+          ...(req.preludes ?? []).map((b) => ({ content: batchContent(b), uuid: b.uuid })),
+          {
+            content: batchContent({ ...req, text: recoveredPrompt(req.recovery?.history, text) }),
+            ...(req.promptUuid !== undefined ? { uuid: req.promptUuid } : {})
+          }
+        ]
+    if (!req.openOnly && req.recovery && req.promptUuid) req.recovery.onPrompt(req.promptUuid)
     const receipts = new ClaudeInputReceipts()
-    const checkInitial = !!this.extensionControl || !!startup.targets.length
+    // 채널이 내는 것(ADR-030) — 하네스 신호는 수명 기계를 지나 ACP 갱신이 된다.
+    const output = createAcpAgentOutput()
+    const lifecycle = createAcpLifecycle(output, sessionId ?? '')
+    // 사용자 응답 요청(ADR-023) — main 요청은 채널 세션, 하위 에이전트 요청은 그 작업(task_id = agentID)을 띄운
+    // Agent 도구의 하위 세션이다. 그 작업을 아직 모르면 요청을 낼 세션이 없다 — 허락이 아니다.
+    const approve = acpUserRequester(output, lifecycle, (action, toolCallId) => {
+      const agentId = action.providerRequest?.agentId
+      if (agentId === undefined) return { toolCallId }
+      const parent = ctx.taskToolUseById?.get(agentId)
+      return parent ? { sessionId: acpChildSession(parent), toolCallId } : undefined
+    })
+    const acpSignals = new ClaudeAcpSignals()
+    // Claude 는 작업을 하나씩 멈출 수 있다(SDK stopTask) — 터미널 · 합성 도구 호출 · 하위 세션에 cancel 능력을 알린다(ADR-025).
+    const acpContent = createAcpContent(undefined, { cancel: true })
+    // 설정 옵션(ADR-020) — 모델·권한 모드·effort. 적용은 SDK 라이브 setter 다(채널을 다시 띄우지 않는다).
+    const modelChoices = req.modelOptions ?? []
+    const acpConfig = createAcpConfig(
+      [
+        {
+          configId: 'model',
+          name: '모델',
+          category: 'model',
+          initial: model ?? ACP_CONFIG_DEFAULT,
+          options: () => modelChoices,
+          accepts: (value) =>
+            modelChoices.length === 0 || modelChoices.some((choice) => choice.value === value),
+          apply: (value) =>
+            handle.setModel(
+              modelForCli(
+                value === ACP_CONFIG_DEFAULT ? undefined : value,
+                contextEnv,
+                settings?.model
+              )
+            )
+        },
+        {
+          configId: 'permission_mode',
+          name: '권한 모드',
+          category: 'mode',
+          initial: permissionMode ?? 'default',
+          options: () => NORMALIZED_MODES.map((mode) => ({ value: mode, name: mode })),
+          accepts: (value) => (NORMALIZED_MODES as readonly string[]).includes(value),
+          apply: async (value) => {
+            await handle.setPermissionMode(
+              toClaudePermissionMode(value as NormalizedPermissionMode)
+            )
+          }
+        },
+        {
+          configId: 'effort',
+          name: '생각 수준',
+          category: 'thought_level',
+          initial: effort ?? ACP_CONFIG_DEFAULT,
+          options: () => EFFORT_LEVELS.map((level) => ({ value: level, name: level })),
+          accepts: (value) => (EFFORT_LEVELS as readonly string[]).includes(value),
+          apply: async (value) => {
+            await handle.applyFlagSettings({ effortLevel: value as EffortLevel })
+          }
+        }
+      ],
+      (configOptions) =>
+        lifecycle.apply({
+          kind: 'update',
+          update: { sessionUpdate: 'config_option_update', configOptions }
+        })
+    )
+    acpConfig.announce()
+    if (!req.openOnly) {
+      for (const b of req.preludes ?? [])
+        acpSignals.deliver(b.uuid, [{ type: 'text', text: b.text }])
+      if (req.promptUuid !== undefined)
+        acpSignals.deliver(req.promptUuid, [{ type: 'text', text: req.text }])
+    }
+    const checkInitial = !req.openOnly && (!!this.extensionControl || !!startup.targets.length)
     if (!checkInitial) for (const item of initialInputs) receipts.submitted(item.content, item.uuid)
     const input = createSessionInputStream(checkInitial ? [] : initialInputs)
     const pushInput = (content: TurnInputContent, uuid?: string): boolean => {
@@ -608,13 +714,11 @@ export class ClaudeAdapter implements SessionAdapter {
     // 경계마다 드레인해 [compact 구분선 → 요약 메시지] 순서로 합류시킨다.
     const compactSummaries: string[] = []
 
-    // 턴 종료 신호 대기열 (0211 ΔV6 D-115). `Stop` hook 은 스트림 밖에서 도착하므로 압축 요약과
-    // 같은 형태로 적재하고 events() 가 SDK 메시지 경계마다 드레인한다. 예약 스냅샷도
-    // 동기적으로 복사만 하며 hook 안에서 조회나 renderer 응답을 기다리지 않는다.
-    let turnEndSignals = 0
+    // 예약 스냅샷 대기열. `Stop` hook 은 스트림 밖에서 도착하므로 압축 요약과 같은 형태로 적재하고
+    // SDK 메시지 경계마다 드레인한다 — hook 안에서 조회나 renderer 응답을 기다리지 않는다.
     const scheduleSnapshots: SessionSchedule[][] = []
     const capturedOutputs: Array<{
-      event: Extract<NormalizedEvent, { type: 'output.captured' }>
+      event: Extract<HarnessEvent, { type: 'output.captured' }>
       signal: AbortSignal
       responseScope?: number
     }> = []
@@ -729,11 +833,10 @@ export class ClaudeAdapter implements SessionAdapter {
                 }
               }
             : {}),
-          // hooks = 중립 정규화 훅 + 어댑터 내부 훅 병합 위에
-          // 어댑터 내부 PostCompact(압축 요약 수집, manual 만·0064) 를 덧씌운다.
+          // hooks = 어댑터 내부 정책 조각(계획 파일·출력 파일·입력 수신·턴 종료·작업 폴더 가드·MCP 제외)을
+          // 병합한 위에 어댑터 내부 PostCompact(압축 요약 수집, manual 만·0064) 를 덧씌운다.
           ...withPostCompactHook(
             mergeHooks(
-              adaptHooks(extensions.hooks, routeSessionId),
               makePlanFileHook(planFileCell, plansDir),
               makeOutputFilesHook(
                 extensions.outputFiles,
@@ -758,14 +861,12 @@ export class ClaudeAdapter implements SessionAdapter {
                   responseScope++
                 }
                 receipts.prompt(input)
+                for (const signal of acpSignals.hook()) lifecycle.apply(signal)
               }),
-              // 턴 종료(Stop) — git 변경 목록 싱크의 유일한 계기다(0211 ΔV6 D-115, §10 EP-46 ①).
+              // 턴 종료(Stop) — 예약 목록의 정본을 읽는다.
               makeTurnEndHook((input) => {
                 const schedules = readClaudeSessionSchedules(input)
-                if (schedules !== undefined) {
-                  scheduleSnapshots.push(schedules)
-                }
-                turnEndSignals += 1
+                if (schedules !== undefined) scheduleSnapshots.push(schedules)
               }),
               // 격리 가드(PreToolUse) — 모든 툴·모든 모드보다 먼저 밖 경로를 자른다(0075). 안·예외는
               // pass-through 라 아래 canUseTool/permissionMode 흐름은 그대로 유지된다.
@@ -774,24 +875,19 @@ export class ClaudeAdapter implements SessionAdapter {
             ),
             (summary) => compactSummaries.push(summary)
           ),
-          // canUseTool — AskUserQuestion·ExitPlanMode·위험 도구를 requestApproval 로 게이트하고
-          // 안전 도구는 allow passthrough. 콜백 미주입(opencode 등) 시 옵션 자체를 생략해 현행
-          // 자동 통과 동작을 유지한다.
-          ...(requestApproval
-            ? {
-                canUseTool: makeCanUseTool(requestApproval, {
-                  getMainApprovalSignal: req.getMainApprovalSignal,
-                  providerGeneration: backgroundMapper.generation,
-                  runtimeApprovalToolNames: runtimeToolApprovalNames,
-                  ...(req.planApprovalMode ? { planApprovalMode: req.planApprovalMode } : {}),
-                  // 매퍼가 쓰는 **같은 ctx** 를 읽는다(0215 EP-01) — 이 인자를 빼면 계획을
-                  // 입력에 싣지 않는 모델에서 우측 패널이 다시 빈다.
-                  getPlanNarrative: () => ctx.lastAssistantText,
-                  getPlanFiles,
-                  ...(isSubagentBlocked ? { isSubagentBlocked } : {})
-                })
-              }
-            : {}),
+          // canUseTool — AskUserQuestion·ExitPlanMode·위험 도구를 사용자 응답 요청(ADR-023)으로 게이트하고
+          // 안전 도구는 allow passthrough.
+          canUseTool: makeCanUseTool(approve, {
+            getMainApprovalSignal: req.getMainApprovalSignal,
+            providerGeneration: backgroundMapper.generation,
+            runtimeApprovalToolNames: runtimeToolApprovalNames,
+            ...(req.planApprovalMode ? { planApprovalMode: req.planApprovalMode } : {}),
+            // 매퍼가 쓰는 **같은 ctx** 를 읽는다(0215 EP-01) — 이 인자를 빼면 계획을
+            // 입력에 싣지 않는 모델에서 우측 패널이 다시 빈다.
+            getPlanNarrative: () => ctx.lastAssistantText,
+            getPlanFiles,
+            ...(isSubagentBlocked ? { isSubagentBlocked } : {})
+          }),
           // 권한 모드 (정규화 6종 → SDK PermissionMode). 부재 시 SDK 기본(default) 동작.
           // 시작 모드를 명시할 때 bypass 가용성도 함께 연다(0261 D-001·D-004) — CLI 는 이 플래그(또는
           // bypass 시작) 없이 spawn 한 채널의 라이브 `setPermissionMode('bypassPermissions')` 를 거부한다.
@@ -872,6 +968,48 @@ export class ClaudeAdapter implements SessionAdapter {
           : { kind: 'rejectedBeforeAccept', reason: 'stream_closed' }
       }
     }
+    // `session/prompt`(0353 · ADR-021) — 앞 입력들과 본 prompt 묶음을 한 번의 입장으로 넘긴다(지금 스폰 입력과 같다).
+    // 요청 키가 SDK 메시지 uuid 다(echo 상관키 — 처리기의 배치 uuid). 열기만 한 채널의 `promptUuid` prompt 에
+    // 복구 이력을 붙인다.
+    const handPrompts: AcpPromptHand = async (group, control) => {
+      const outputStyle = this.preferences?.()?.outputStyle ?? DEFAULT_CLAUDE_OUTPUT_STYLE
+      if (outputStyle !== appliedOutputStyle) {
+        await handle.applyFlagSettings({ outputStyle })
+        appliedOutputStyle = outputStyle
+      }
+      const items = group.map(({ input: next, key, content }) => {
+        const recovering = req.openOnly === true && key === req.promptUuid
+        return {
+          uuid: key ?? randomUUID(),
+          content,
+          recovering,
+          message: batchContent(
+            recovering ? { ...next, text: recoveredPrompt(req.recovery?.history, next.text) } : next
+          )
+        }
+      })
+      const outcome = await admitInput(() => {
+        if (!control.handing()) return false
+        for (const item of items) {
+          acpSignals.deliver(item.uuid, item.content)
+          if (!pushInput(item.message, item.uuid)) return false
+          submittedPrompt = item.uuid
+        }
+        return true
+      }, control.signal)
+      if (outcome.kind === 'restartBeforeAccept')
+        throw acpPromptUnsentError('restart', ACP_REQUEST_CANCELLED, '하네스 입력 자원이 바뀌었다')
+      if (outcome.kind !== 'accepted')
+        throw acpPromptUnsentError(
+          'failed',
+          ACP_INTERNAL_ERROR,
+          '입력 스트림이 닫혔다',
+          new Error('submission_rejected:stream_closed')
+        )
+      for (const item of items) if (item.recovering) req.recovery?.onPrompt(item.uuid)
+      return items.map((item) => item.uuid)
+    }
+    const prompts = createAcpPromptQueue(lifecycle, handPrompts)
     let closed = false
     const close = (): void => {
       if (closed) return
@@ -879,6 +1017,7 @@ export class ClaudeAdapter implements SessionAdapter {
       capturedOutputs.length = 0
       input.close()
       receipts.close()
+      lifecycle.close()
       handle.close?.()
     }
 
@@ -887,7 +1026,7 @@ export class ClaudeAdapter implements SessionAdapter {
     // init 이 늦으면 ctx.sessionId 가 아직 '' — 그 동안은 보류한다(sessionId 없는 이벤트는
     // persist 가 드롭해 재로드에서 요약이 유실된다, 0064 r4). 스트림 종료 시엔 최종 드레인이
     // 표시만이라도 살리도록 무조건 비운다.
-    function* drainCompactSummaries(force = false): Iterable<NormalizedEvent> {
+    function* drainCompactSummaries(force = false): Iterable<HarnessEvent> {
       if (ctx.sessionId === '' && !force) return
       while (compactSummaries.length > 0) {
         yield {
@@ -898,17 +1037,7 @@ export class ClaudeAdapter implements SessionAdapter {
       }
     }
 
-    // 대기 중인 턴 종료 신호를 `turn.ended` 이벤트로 비운다 (0211 ΔV6 D-115, §10 EP-46 ②).
-    // `Stop` 은 SDK `result` 보다 먼저 완료되므로 메시지 뒤 드레인이 [결과 → 종료] 순서를
-    // 만든다 — 순서가 반대여도 renderer 의 tick 은 같은 값이라 계기는 성립한다.
-    function* drainTurnEnded(): Iterable<NormalizedEvent> {
-      while (turnEndSignals > 0) {
-        turnEndSignals -= 1
-        yield { type: 'turn.ended', sessionId: ctx.sessionId }
-      }
-    }
-
-    function* drainSchedules(): Iterable<NormalizedEvent> {
+    function* drainSchedules(): Iterable<HarnessEvent> {
       while (scheduleSnapshots.length > 0) {
         const schedules = scheduleSnapshots.shift()!
         ctx.sessionSchedules = schedules
@@ -961,14 +1090,30 @@ export class ClaudeAdapter implements SessionAdapter {
         revision: readClaudeProjectSettings(cwd, nativePaths.root, configDirSpecified).revision
       })
     }
-    async function* eventBatches(): AsyncIterable<ProviderMessageBatch> {
-      let sequence = 0
+    // 하네스가 스스로 넣은 입력 — SDK 메시지마다, 그리고 답 없이 흐름이 끝날 때 남은 것을 같은 모양으로 알린다.
+    const receivedInputs = (events: readonly HarnessEvent[]): ClaudeReceivedInput[] =>
+      events.flatMap((event) =>
+        event.type === 'input.received'
+          ? [
+              {
+                uuid: event.uuid ?? randomUUID(),
+                text: event.text,
+                origin: event.origin,
+                ...(event.nativeMessageId ? { nativeMessageId: event.nativeMessageId } : {})
+              }
+            ]
+          : []
+      )
+    const pump = async (): Promise<void> => {
       try {
         for await (const msg of handle) {
           if (msg.type === 'system' && msg.subtype === 'init') {
             observeClaudePluginNames(msg.plugins ?? [])
             resources.observePlugins(msg.plugins ?? [])
             resources.observeCommands(msg.slash_commands ?? [])
+            const mainInit = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
+            if (mainInit && typeof msg.session_id === 'string')
+              lifecycle.bind(routeSessionId(msg.session_id))
           }
           const provider = backgroundMapper.map(msg, ctx.sessionId)
           if (!provider) continue
@@ -978,7 +1123,7 @@ export class ClaudeAdapter implements SessionAdapter {
               receipts.pastResponse(msg) ||
               (typeof msg.uuid === 'string' && ctx.resultUuids?.has(msg.uuid)))
           ) {
-            yield { sequence: sequence++, events: [], providerEvents: provider.events }
+            sendProviderValues(output, provider.events, routeSessionId)
             continue
           }
           const mainMessage = !('parent_tool_use_id' in msg) || msg.parent_tool_use_id == null
@@ -990,7 +1135,7 @@ export class ClaudeAdapter implements SessionAdapter {
             responseOpen = true
             responseScope++
           }
-          const events = claudeToNormalized(msg, ctx).flatMap<NormalizedEvent>((event) => {
+          const events = claudeToNormalized(msg, ctx).flatMap<HarnessEvent>((event) => {
             if (
               event.type === 'error' &&
               !event.responseInputIds &&
@@ -1024,6 +1169,7 @@ export class ClaudeAdapter implements SessionAdapter {
             (msg.subtype === 'init' || msg.subtype === 'status')
           ) {
             const mode = fromClaudePermissionMode(msg.permissionMode)
+            if (mode) acpConfig.report('permission_mode', mode)
             if (mode && typeof msg.session_id === 'string' && msg.session_id.trim() !== '') {
               // init 은 session.updated 소비 전이므로 composition 이 세션을 확정할 때까지 보류한다.
               // status 는 표시/controller 에만 전달하고 세션 생성 이벤트로 바꾸지 않는다.
@@ -1044,7 +1190,7 @@ export class ClaudeAdapter implements SessionAdapter {
             }
           }
           if (msg.type === 'assistant' || msg.type === 'stream_event' || msg.type === 'result') {
-            events.unshift(...receipts.response(msg, ctx.sessionId))
+            receipts.response(msg, ctx.sessionId)
             events.unshift(...receipts.drain(ctx.sessionId))
           }
           if (msg.type === 'result') receipts.finishResponse()
@@ -1075,22 +1221,30 @@ export class ClaudeAdapter implements SessionAdapter {
           // hook 은 다음 SDK 메시지(compact_boundary/result)보다 먼저 완료되므로 메시지 뒤
           // 드레인이 [구분선 → 요약] 순서를 만든다.
           events.push(...drainCompactSummaries())
-          events.push(...drainTurnEnded())
-          yield { sequence: sequence++, events, providerEvents: provider.events }
+          // 백그라운드 이벤트를 먼저 — 작업 종류를 알아야 셸 작업을 하위 세션으로 내지 않는다(ADR-024).
+          applyAcpSignals(
+            lifecycle,
+            withAcpContent(acpSignals.map(msg, receivedInputs(events)), [
+              ...acpContent.background(provider.events),
+              ...acpContent.map(events)
+            ])
+          )
+          sendProviderValues(output, provider.events, routeSessionId)
         }
         const summaries = [
           ...receipts.drain(ctx.sessionId),
           ...drainSchedules(),
-          ...drainCompactSummaries(true),
-          ...drainTurnEnded()
+          ...drainCompactSummaries(true)
         ]
-        if (summaries.length > 0) yield { sequence: sequence++, events: summaries }
+        // 답 없이 닫힌 흐름에 남은 입력 — 여기서 알리지 않으면 저장되지도 보이지도 않는다.
+        for (const signal of acpSignals.map(undefined, receivedInputs(summaries)))
+          lifecycle.apply(signal)
+        for (const signal of acpContent.map(summaries)) lifecycle.apply(signal)
       } catch (err) {
-        const events: NormalizedEvent[] = [
-          ...receipts.drain(ctx.sessionId),
-          ...drainSchedules(),
-          ...drainTurnEnded()
-        ]
+        const events: HarnessEvent[] = [...receipts.drain(ctx.sessionId), ...drainSchedules()]
+        // 남은 입력은 실패보다 먼저다 — 실패는 그 입력 뒤에 일어났다.
+        for (const signal of acpSignals.map(undefined, receivedInputs(events)))
+          lifecycle.apply(signal)
         // 의도적 중단(턴 취소 / 계획 거부)은 에러가 아니므로 error 이벤트를 내지 않는다
         // (user_cancelled 로 분류되지만 emit 안 함 — 설계 결정 3).
         if (!abortController.signal.aborted) {
@@ -1102,9 +1256,15 @@ export class ClaudeAdapter implements SessionAdapter {
           // The iterator itself failed during this submitted response, rather than replaying
           // a provider terminal. A queued/rolled-back input still lacks a committed owner.
           if (submittedPrompt) event.responseInputIds = [submittedPrompt]
-          events.push(event)
+          // 분류된 실패는 구간을 닫는 idle 이 싣는다(0362) — 실패 신호를 끝보다 먼저 준다. 다른 갱신의 차례는 그대로다.
+          for (const signal of acpContent.map([event])) lifecycle.apply(signal)
+          lifecycle.apply({
+            kind: 'ended',
+            stopReason: 'error',
+            error: { code: ACP_INTERNAL_ERROR, message: classified.message }
+          })
         }
-        if (events.length > 0) yield { sequence: sequence++, events }
+        for (const signal of acpContent.map(events)) lifecycle.apply(signal)
       } finally {
         // 어떤 경로로 끝나든 입력 스트림을 닫아(멱등) 핸들/서브프로세스 누수를 막는다.
         close()
@@ -1113,6 +1273,51 @@ export class ClaudeAdapter implements SessionAdapter {
     }
 
     return {
+      agent: acpAgentApp(output, {
+        // 모든 Orcinus orca 입력(0353) — 블록을 턴 입력으로 되돌려 지금과 같은 SDK 사용자 메시지를 만든다.
+        prompt: (request) => prompts.prompt(request),
+        classifyError: (error) => this.classifyError(error, 'sendMessage'),
+        cancel: async ({ sessionId }) => {
+          // 하위 세션의 session/cancel — 그 하위 작업만 멈춘다. 전경이면 먼저 백그라운드로 돌린다(SDK stopTask 는
+          // 백그라운드 작업만 멈춘다). 멈출 수 없는 하위 세션이면 아무것도 하지 않는다.
+          if (acpChildToolRun(sessionId) !== undefined) {
+            const target = acpContent.cancellable({ sessionId })
+            if (!target) return undefined
+            if (target.foreground) await handle.backgroundTasks(target.foreground)
+            await handle.stopTask(target.taskId)
+            return undefined
+          }
+          // 넘기기 전의 prompt 는 바로 거부한다 — 처리기가 그 입력을 사용자에게 돌려준다.
+          prompts.cancelUnsent()
+          lifecycle.cancelRequested()
+          // 중단 영수증(0151 AC10) — `undefined`(구형 CLI = `interrupt_receipt_v1` 미보유)는 **그대로** 전파한다. 빈
+          // 배열로 뭉개면 "잔여 없음" 과 "잔여 미상" 이 구분되지 않는다. `cancel_queued:true` 는 공개 `interrupt()`
+          // 시그니처에 인자가 없어 도달 불가하므로(`sdk.mjs` 가 `{subtype:"interrupt"}` 하드코딩) 잔여 취소는 이 경로로
+          // 할 수 없다.
+          const res = await handle.interrupt()
+          if (!res || !Array.isArray(res.still_queued)) return undefined
+          return { stillQueued: res.still_queued.filter((u): u is string => typeof u === 'string') }
+        },
+        setConfigOption: (request) => acpConfig.set(request),
+        // terminal/cancel · tool_call/cancel — 알린 cancel 능력이 살아 있는 대상만(ADR-025). 응답은 받았다는 뜻이다.
+        cancelTerminal: async ({ terminalId }) => {
+          const target = acpContent.cancellable({ terminalId })
+          if (!target) throw notCancellable()
+          await handle.stopTask(target.taskId)
+          return {}
+        },
+        cancelToolCall: async ({ toolCallId }) => {
+          const target = acpContent.cancellable({ toolCallId })
+          if (!target) throw notCancellable()
+          await handle.stopTask(target.taskId)
+          return {}
+        },
+        // Orcinus orca 확장 — 전경 하위 에이전트를 백그라운드로(ACP v2 에 없는 요청, ADR-025).
+        backgroundToolCall: async ({ toolCallId }) => ({
+          backgrounded: await handle.backgroundTasks(toolCallId)
+        }),
+        close
+      }),
       inputResourcesChanged: () =>
         deploymentChanged() || canonicalJson(latestChoices()) !== appliedChoices,
       ...(checkInitial
@@ -1145,33 +1350,14 @@ export class ClaudeAdapter implements SessionAdapter {
       reinitialize: async () => {
         await handle.reinitialize()
       },
-      eventBatches: (async function* () {
-        for await (const batch of eventBatches()) {
-          yield {
-            ...batch,
-            events: batch.events.map((event) =>
-              req.recovery && event.type === 'input.echo' && event.uuid === req.promptUuid
-                ? { ...event, text: req.text }
-                : event
-            )
-          }
-        }
-      })(),
+      run: async () => {
+        await pump()
+        return { unbound: lifecycle.unbound }
+      },
       close,
-      // 후속 턴은 model/permissionMode/effort를 라이브 적용한 뒤 입력을 push한다.
-      // providerSettings/extensions는 respawn 경계(호출자 소관)다. setter 실패는 입력 전송
-      // 전에 던져지며 SessionRuntime이 그 턴을 오류로 마감한다.
+      // 후속 턴은 입력만 push 한다. 모델·권한 모드·effort 는 처리기가 그 전에 ACP 설정 옵션으로 바꾼다(ADR-020).
+      // providerSettings/extensions는 respawn 경계(호출자 소관)다.
       pushTurn: async (next) => {
-        if (next.model !== undefined) {
-          await handle.setModel(modelForCli(next.model, contextEnv, settings?.model))
-        }
-        if (next.permissionMode !== undefined) {
-          await handle.setPermissionMode(toClaudePermissionMode(next.permissionMode))
-        }
-        if (next.effort !== undefined && next.effort !== appliedEffort) {
-          await handle.applyFlagSettings({ effortLevel: next.effort })
-          appliedEffort = next.effort
-        }
         const outputStyle = this.preferences?.()?.outputStyle ?? DEFAULT_CLAUDE_OUTPUT_STYLE
         if (outputStyle !== appliedOutputStyle) {
           await handle.applyFlagSettings({ outputStyle })
@@ -1179,6 +1365,8 @@ export class ClaudeAdapter implements SessionAdapter {
         }
         return admitInput(
           () => {
+            if (next.promptUuid !== undefined)
+              acpSignals.deliver(next.promptUuid, [{ type: 'text', text: next.text }])
             const pushed = pushInput(batchContent(next), next.promptUuid)
             if (pushed) submittedPrompt = next.promptUuid
             return pushed
@@ -1190,21 +1378,15 @@ export class ClaudeAdapter implements SessionAdapter {
       // 라이브 control — 스트리밍 입력 모드라야 동작하는 SDK Query 메서드에 위임.
       // SDK 0.3.337 은 `{ mode? }` 응답을 돌려주지만 포트 계약은 `Promise<void>` 다 — 응답은 버리고 거부는
       // 그대로 전파한다(0342 D-005). 실효 모드는 CLI `system/init`·`system/status` 로 안다(0249 ΔV3).
+      // ACP 밖 직접 제어 — SDK 거부를 그대로 던지고(0212 AC25), 성공하면 설정 옵션에 알린다(ADR-020).
       setPermissionMode: async (mode) => {
         await handle.setPermissionMode(toClaudePermissionMode(mode))
+        acpConfig.report('permission_mode', mode)
       },
-      // 중단 영수증(0151 AC10) — SDK 0.3.2xx 의 `interrupt()` 는 `SDKControlInterruptResponse |
-      // undefined` 를 돌려준다(`sdk.d.ts:2293`). 구 구현은 이를 폐기해 "중단 뒤에도 실행될 잔여"
-      // 를 앱이 알 수 없었다. `undefined`(구형 CLI = `interrupt_receipt_v1` 미보유)는 **그대로**
-      // 전파한다 — 빈 배열로 뭉개면 "잔여 없음" 과 "잔여 미상" 이 구분되지 않는다.
-      // `cancel_queued:true` 는 공개 `interrupt()` 시그니처에 인자가 없어 도달 불가하므로
-      // (`sdk.mjs` 가 `{subtype:"interrupt"}` 하드코딩) 잔여 취소는 이 경로로 할 수 없다.
-      interrupt: async () => {
-        const res = await handle.interrupt()
-        if (!res || !Array.isArray(res.still_queued)) return undefined
-        return { stillQueued: res.still_queued.filter((u): u is string => typeof u === 'string') }
+      setModel: async (model) => {
+        await handle.setModel(modelForCli(model, contextEnv, settings?.model))
+        acpConfig.report('model', model ?? ACP_CONFIG_DEFAULT)
       },
-      setModel: (model) => handle.setModel(modelForCli(model, contextEnv, settings?.model)),
       // 서브에이전트 단위 중단 — task_started/notification 의 task_id 로 stopTask.
       stopTask: (taskId) => handle.stopTask(taskId),
       // foreground 서브에이전트를 백그라운드로(필요 시 stopTask 전 fallback). tool_use id 로 단건.

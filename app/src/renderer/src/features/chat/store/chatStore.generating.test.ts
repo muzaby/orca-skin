@@ -6,6 +6,7 @@ import {
   useChatStore
 } from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 let stop: () => void
 beforeEach(() => {
@@ -19,7 +20,9 @@ describe('0254 generating subscription', () => {
     stop = subscribeGeneratingSessions(listener)
     expect(listener.mock.calls).toEqual([[new Set(['s'])]])
     for (let index = 0; index < 10; index++) {
-      ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'x' } })
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'x' } })
+      )
       flushRaf()
     }
     expect(listener).toHaveBeenCalledTimes(1)

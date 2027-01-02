@@ -16,13 +16,13 @@ import {
 } from '../../../store/chatStore'
 import { usePruneDisclosures } from '../../common/transcript/usePruneDisclosures'
 import { transcriptPresentation } from '../../../lib/agentPresentation'
-import { errorCategoryKey } from '../../../lib/errorLabels'
 import { UserTurn } from '../../common/transcript/UserTurn'
 import { MessageMeta } from '../../common/transcript/MessageMeta'
 import { ArtifactCards } from '../../common/transcript/ArtifactCards'
 import { TranscriptViewport } from '../../../components/transcript/TranscriptViewport'
 import { PendingAssistantStatus } from '../../../components/transcript/PendingAssistantStatus'
 import { PendingSteerTurn } from '../../common/transcript/PendingSteerTurn'
+import { RetryStatus } from '../../common/transcript/RetryStatus'
 import { TurnErrorBanner } from '../../common/transcript/TurnErrorBanner'
 import type { TranscriptTimelineProps } from '../../contracts'
 import { OpenCodeAssistantSegment } from './AssistantSegment'
@@ -246,18 +246,5 @@ function OpenCodeTextSegment({
       sourceParts={(sourceParts?.length ?? 0) > 1 ? sourceParts : undefined}
       streaming={streaming}
     />
-  )
-}
-
-function RetryStatus(): React.JSX.Element | null {
-  const { tr } = useI18n()
-  const retry = useChatSession((session) => session.retry)
-  if (!retry) return null
-  const category = errorCategoryKey(retry.category)
-  return (
-    <div className="text-caption font-medium text-bad">
-      {tr('errors.retrying', { attempt: retry.attempt, max: retry.max })} ·{' '}
-      {category ? tr(category) : retry.category}
-    </div>
   )
 }

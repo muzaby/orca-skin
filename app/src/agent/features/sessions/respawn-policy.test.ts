@@ -5,7 +5,6 @@ describe('decideRespawn', () => {
   const unchanged = {
     channelAlive: true,
     providerBoundaryChanged: false,
-    modelChanged: false,
     providerSettingsChanged: false,
     runtimeEnvChanged: false,
     executionCwdRecovered: false,
@@ -19,7 +18,6 @@ describe('decideRespawn', () => {
 
   it.each([
     ['provider boundary', { providerBoundaryChanged: true }],
-    ['model', { modelChanged: true }],
     ['provider settings', { providerSettingsChanged: true }],
     // 0188 — settings 는 그대로인데 `options.env` 의 토큰·URL·모델 변수만 바뀐 경우.
     ['runtime config env', { runtimeEnvChanged: true }],

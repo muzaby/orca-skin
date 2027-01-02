@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import { claudeToNormalized, type MapContext } from './map'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../common/harness-event'
 
 const ctx = (): MapContext => ({ sessionId: 's1', cwd: '/w' })
-const map = (context: MapContext, value: unknown): NormalizedEvent[] =>
+const map = (context: MapContext, value: unknown): HarnessEvent[] =>
   claudeToNormalized(value as SDKMessage, context)
 const start = (name: string, input: unknown, parent?: string): Record<string, unknown> => ({
   type: 'assistant',
@@ -75,7 +75,7 @@ describe('confirmed Claude cron receipts', () => {
 describe('confirmed Claude dynamic wakeup receipts', () => {
   const wakeup = { scheduledFor: 1_900_000_000_000, clampedDelaySeconds: 60, wasClamped: false }
   const existing = { id: 'cron1', schedule: '* * * * *', prompt: 'check', recurring: true }
-  const scheduleEvents = (events: NormalizedEvent[]): NormalizedEvent[] =>
+  const scheduleEvents = (events: HarnessEvent[]): HarnessEvent[] =>
     events.filter((event) => event.type === 'session.schedules')
 
   it('keeps the first wakeup alive before Stop without inventing a schedule ID', () => {

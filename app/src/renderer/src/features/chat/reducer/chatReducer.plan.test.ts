@@ -1,10 +1,10 @@
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 import { describe, it, expect } from 'vitest'
 import { DEFAULT_DIFF_VIEW, chatReducer, initialChatState, type ChatState } from './chatReducer'
 import type {
   DiffRequirementItem,
   GitDiffPatch,
   GitDiffSummary,
-  NormalizedEvent,
   PlanReviewRequest
 } from '../../../../../shared/ipc'
 
@@ -56,13 +56,15 @@ const requirement = (id: string, filePath = 'src/a.ts'): DiffRequirementItem => 
   }
 })
 
-const recv = (ev: NormalizedEvent): { type: 'RECV_EVENT'; event: NormalizedEvent } => ({
+const recv = (
+  ev: LegacySessionEvent
+): { type: 'RECV_EVENT'; event: ReturnType<typeof legacyToSessionEvent> } => ({
   type: 'RECV_EVENT',
-  event: ev
+  event: legacyToSessionEvent(ev)
 })
 
 // ExitPlanMode 는 permission.requested(action.kind='plan_review')로 도착한다(B2).
-const planEvent = (): NormalizedEvent => ({
+const planEvent = (): LegacySessionEvent => ({
   type: 'permission.requested',
   approvalId: REVIEW.requestId,
   origin: 'agent',
@@ -147,18 +149,13 @@ describe('chatReducer — 계획 검토(plan_review)', () => {
     expect(chatReducer(dirty, { type: 'NEW_CHAT' }).planComments).toEqual([])
   })
 
-  it('CANCEL_CHAT / error / NEW_CHAT 가 카드를 비운다', () => {
-    const withPlan = chatReducer(initialChatState, recv(planEvent()))
+  it('CANCEL_CHAT / 턴 종료 / NEW_CHAT 가 카드를 비운다', () => {
+    // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003).
+    const withPlan = chatReducer({ ...initialChatState, sessionId: 's1' }, recv(planEvent()))
     expect(chatReducer(withPlan, { type: 'CANCEL_CHAT' }).pendingPlanReview).toBeNull()
     expect(chatReducer(withPlan, { type: 'NEW_CHAT' }).pendingPlanReview).toBeNull()
     expect(
-      chatReducer(
-        withPlan,
-        recv({
-          type: 'error',
-          error: { category: 'schema_validation_error', message: 'x', retryable: false }
-        })
-      ).pendingPlanReview
+      chatReducer(withPlan, recv({ type: 'turn.ended', sessionId: 's1' })).pendingPlanReview
     ).toBeNull()
   })
 })

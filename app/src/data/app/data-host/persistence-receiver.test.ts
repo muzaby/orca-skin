@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 저장기 → infra/ipc/send → electron 런타임 체인을 끊는다 — 이 스위트는 electron 바이너리 없이 돈다.
 
-import type { BackgroundEvent } from '../../../shared/background-task'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { BackgroundFact } from '../../../shared/background-task'
+import { providerRecordPayload } from '../../../shared/background-fact-event'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { resolveAgentProfile } from '../../../node/features/agents/profiles'
 import { recoverSessionHistory } from '../../features/chat/recovery'
@@ -22,7 +23,7 @@ import * as stall from '../../../node/infra/perf/stall-monitor'
 import { createPersistenceReceiver } from './persistence-receiver'
 
 type AgentTurn = TurnContext
-type Usage = { recordTurnUsage: (turn: TurnContext, ev: NormalizedEvent) => void }
+type Usage = { recordTurnUsage: (turn: TurnContext, usage: unknown) => void }
 
 const connections: Database.Database[] = []
 
@@ -86,11 +87,11 @@ function agentTurn(overrides: Partial<Record<string, unknown>> = {}): AgentTurn 
 // 한 입력 열을 두 경로가 같은 모양으로 받는다.
 interface Driver {
   turn: AgentTurn
-  event(ev: NormalizedEvent): void
+  event(event: SessionEvent): void
   ask(): void
   commit(text: string): Promise<number | null>
   end(): void
-  provider(event: BackgroundEvent, committed: () => void): void
+  provider(event: BackgroundFact, committed: () => void): void
   forget(sessionId: string): void
   settle(): Promise<void>
 }
@@ -108,9 +109,14 @@ function direct(db: DbQueries, usage: Usage, turn = agentTurn()): Driver {
   const writer = writerFor(db)
   return {
     turn,
-    event(ev) {
-      if (ev.type === 'telemetry') usage.recordTurnUsage(turn, ev)
-      writer.persist(turn, ev)
+    event(event) {
+      if (event.type === 'session.state' && event.acp?.sessionUpdate === 'usage_update') {
+        usage.recordTurnUsage(
+          turn,
+          (event.acp._meta as Record<string, unknown> | undefined)?.['com.orcinus-orca/usage']
+        )
+      }
+      writer.persist(turn, event)
     },
     ask() {
       const answers = turn.pendingAskAnswers.splice(0).map((a) => {
@@ -198,22 +204,28 @@ function stream(
     }
     return {
       turn,
-      event(ev) {
+      event(event) {
         // 세션 id 는 같은 이벤트에서 정해진다 — 시작 필드에 실린다.
-        if (ev.type === 'session.updated') turn.dbSessionId = ev.sessionId
+        if (event.type === 'session.info' && event.oo?.patch) turn.dbSessionId = event.sessionId
         // 답을 채운 질문 도구에 늦게 온 빈 결과는 보내기 전에 저장된 답으로 바뀐다 — 답은 실행 쪽 턴 상태만
         // 안다(송신기의 몫, `persistence-sender.test.ts`). 수신기는 바뀐 결과를 받는다.
-        if (ev.type === 'tool.call.completed') {
-          const resolved = turn.askResolved.get(ev.toolRunId)
+        if (event.type === 'session.tool' && event.acp?.sessionUpdate === 'tool_call_update') {
+          const resolved = turn.askResolved.get(event.acp.toolCallId)
           if (resolved) {
-            ev.result = {
-              answers: resolved.answers,
-              ...(resolved.response !== undefined ? { response: resolved.response } : {})
+            event = {
+              ...event,
+              oo: {
+                ...event.oo,
+                askAnswer: {
+                  answers: resolved.answers,
+                  ...(resolved.response !== undefined ? { response: resolved.response } : {})
+                }
+              }
             }
           }
         }
         begin()
-        agent.notify('turn.event', { turnKey, ev })
+        agent.notify('turn.event', { turnKey, event })
       },
       ask() {
         begin()
@@ -246,7 +258,7 @@ function stream(
         agent.notify('turn.end', { turnKey })
       },
       provider(event, committed) {
-        void agent.request('provider.event', event).then(
+        void agent.request('provider.event', providerRecordPayload(event)).then(
           () => committed(),
           () => undefined
         )
@@ -262,35 +274,58 @@ function stream(
 }
 
 const S = 'session-1'
-const session = (): NormalizedEvent =>
-  ({ type: 'session.updated', sessionId: S, patch: {} }) as NormalizedEvent
-const text = (value: string, parentToolRunId?: string): NormalizedEvent =>
-  ({
-    type: 'message.completed',
-    sessionId: S,
-    message: { text: value },
-    ...(parentToolRunId ? { parentToolRunId } : {})
-  }) as NormalizedEvent
-const started = (toolRunId: string, toolName: string, parentToolRunId?: string): NormalizedEvent =>
-  ({
-    type: 'tool.call.started',
-    sessionId: S,
-    toolRunId,
-    toolName,
-    args: { for: toolRunId },
-    ...(parentToolRunId ? { parentToolRunId } : {})
-  }) as NormalizedEvent
-const completed = (toolRunId: string, result: unknown, parentToolRunId?: string): NormalizedEvent =>
-  ({
-    type: 'tool.call.completed',
-    sessionId: S,
-    toolRunId,
-    result,
-    isError: false,
-    ...(parentToolRunId ? { parentToolRunId } : {})
-  }) as NormalizedEvent
-const telemetry = (): NormalizedEvent => ({ type: 'telemetry', sessionId: S }) as NormalizedEvent
-const background = (sequence: number, taskId: string): BackgroundEvent => ({
+const session = (sessionId = S): SessionEvent => ({
+  type: 'session.info',
+  sessionId,
+  oo: { patch: {} }
+})
+const text = (value: string, parentToolRunId?: string, sessionId = S): SessionEvent => ({
+  type: 'session.message',
+  sessionId: parentToolRunId ? `subagent:${parentToolRunId}` : sessionId,
+  acp: { sessionUpdate: 'agent_message', messageId: 'm1', content: [{ type: 'text', text: value }] }
+})
+const started = (
+  toolRunId: string,
+  toolName: string,
+  parentToolRunId?: string,
+  sessionId = S
+): SessionEvent => ({
+  type: 'session.tool',
+  sessionId: parentToolRunId ? `subagent:${parentToolRunId}` : sessionId,
+  acp: {
+    sessionUpdate: 'tool_call_update',
+    toolCallId: toolRunId,
+    status: 'in_progress',
+    name: toolName,
+    rawInput: { for: toolRunId }
+  }
+})
+const completed = (toolRunId: string, result: unknown, parentToolRunId?: string): SessionEvent => ({
+  type: 'session.tool',
+  sessionId: parentToolRunId ? `subagent:${parentToolRunId}` : S,
+  acp: {
+    sessionUpdate: 'tool_call_update',
+    toolCallId: toolRunId,
+    status: 'completed',
+    rawOutput: result
+  }
+})
+const telemetry = (): SessionEvent => ({
+  type: 'session.state',
+  sessionId: S,
+  acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+})
+const usageUpdate = (): SessionEvent => ({
+  type: 'session.state',
+  sessionId: S,
+  acp: {
+    sessionUpdate: 'usage_update',
+    used: 0,
+    size: 1000,
+    _meta: { 'com.orcinus-orca/usage': { inputTokens: 1, outputTokens: 1 } }
+  }
+})
+const background = (sequence: number, taskId: string): BackgroundFact => ({
   type: 'background.task',
   sessionId: S,
   source: { generation: 'g1', replay: false, sequence, receivedAt: sequence },
@@ -304,7 +339,15 @@ const COLUMNS: Record<string, (d: Driver) => Promise<void>> = {
   '일반 응답': async (d) => {
     d.event(session())
     expect(await d.commit('first words')).toEqual(expect.any(Number))
-    d.event({ type: 'message.reasoning', sessionId: S, text: 'thinking' } as NormalizedEvent)
+    d.event({
+      type: 'session.message',
+      sessionId: S,
+      acp: {
+        sessionUpdate: 'agent_thought',
+        messageId: 'm0',
+        content: [{ type: 'text', text: 'thinking' }]
+      }
+    })
     d.event(text('the answer'))
     d.event(telemetry())
     d.end()
@@ -408,7 +451,10 @@ describe('턴 저장 스트림의 받는 끝', () => {
       fields: { dbSessionId: S, agentKind: 'code' }
     })
     const event = (messageKey: string): void =>
-      receiver.notify('turn.event', { turnKey, ev: { ...text(messageKey), messageKey } })
+      receiver.notify('turn.event', {
+        turnKey,
+        event: { ...(text(messageKey) as SessionEvent<'session.message'>), oo: { messageKey } }
+      })
     event('a:first')
     expect(db.findMessageByKey(S, 'a:first')?.role).toBe('assistant')
     const commit = { turnKey, batch: { text: 'steer', messageKey: 'u:steer', createdAt: 2 } }
@@ -455,9 +501,10 @@ describe('턴 저장 스트림의 받는 끝', () => {
     const receiver = createPersistenceReceiver({ db, usage: () => undefined, notifyAgent })
     const frames = PERSISTENCE_SCENARIOS.artifact!
     // 게시 기록은 세션이 생긴 뒤, 도구 호출이 시작되기 전에 생긴다.
-    const startedAt = frames.findIndex(
-      (frame) => (frame.payload as { ev?: { type?: string } }).ev?.type === 'tool.call.started'
-    )
+    const startedAt = frames.findIndex((frame) => {
+      const ev = (frame.payload as { event?: { type?: string; acp?: { status?: string } } }).event
+      return ev?.type === 'session.tool' && ev.acp?.status === 'in_progress'
+    })
     await replayFrames(receiver, frames.slice(0, startedAt))
     db.artifacts.createPublication({
       publicationId: 'pub-1',
@@ -476,9 +523,20 @@ describe('턴 저장 스트림의 받는 끝', () => {
     await replayFrames(receiver, frames.slice(startedAt))
     expect(notifyAgent).not.toHaveBeenCalled()
     const started = frames
-      .map((frame) => (frame.payload as { ev?: { type?: string; messageKey?: string } }).ev)
-      .find((ev) => ev?.type === 'tool.call.started')
-    const key = started?.messageKey
+      .map(
+        (frame) =>
+          (
+            frame.payload as {
+              event?: {
+                type?: string
+                acp?: { status?: string }
+                oo?: { messageKey?: string }
+              }
+            }
+          ).event
+      )
+      .find((ev) => ev?.type === 'session.tool' && ev.acp?.status === 'in_progress')
+    const key = started?.oo?.messageKey
     expect(key).toEqual(expect.any(String))
     const owner = db.findMessageByKey(S, key!)
     expect(owner).toBeDefined()
@@ -535,6 +593,7 @@ describe('턴 저장 스트림의 받는 끝', () => {
     const d = stream(db, usage).drive()
     d.event(session())
     d.event(text('answer'))
+    d.event(usageUpdate())
     d.event(telemetry())
     await d.settle()
     expect(seen).toEqual([expect.any(Number)])
@@ -555,7 +614,7 @@ describe('턴 저장 스트림의 받는 끝', () => {
     receiver.notify('turn.event', {
       turnKey: 'turn_1',
       fields: { providerKey: 'after', dbSessionId: S },
-      ev: session()
+      event: session()
     })
     expect(db.getSessionById(S)).toMatchObject({ provider_key: 'after', backend: 'opencode' })
   })
@@ -593,9 +652,9 @@ describe('턴 저장 스트림의 받는 끝', () => {
 
   it('에이전트 호스트가 죽으면 열린 턴 둘을 복구 규칙으로 바로 마감한다 (AC29′)', async () => {
     const open = (d: Driver, sessionId: string): void => {
-      d.event({ type: 'session.updated', sessionId, patch: {} } as NormalizedEvent)
-      d.event({ ...started(`tool-${sessionId}`, 'Bash'), sessionId } as NormalizedEvent)
-      d.event({ ...text(`partial ${sessionId}`), sessionId } as NormalizedEvent)
+      d.event(session(sessionId))
+      d.event(started(`tool-${sessionId}`, 'Bash', undefined, sessionId))
+      d.event(text(`partial ${sessionId}`, undefined, sessionId))
     }
     const a = openDb()
     for (const id of ['s-a', 's-b']) open(direct(a.db, noUsage), id)
@@ -627,6 +686,7 @@ describe('턴 저장 스트림의 받는 끝', () => {
     let now = 0
     const persist = vi.spyOn(writer, 'persist').mockImplementation(() => {
       now += 60
+      return undefined
     })
     const d = stream(db, noUsage, { writer, clock: () => now }).drive()
     d.event(text('slow'))

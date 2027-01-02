@@ -295,6 +295,13 @@ export const SEMANTIC_DELAYS = [
     count: 1,
     reason: 'provider 설정 데이터'
   },
+  {
+    file: 'scripts/e2e/opencode-v2-mcp-late.cli.integration.test.ts',
+    value: '2_500',
+    count: 1,
+    reason:
+      '실제 서버에 주는 MCP 시작 제한의 설정 데이터 — 서버가 질문을 잡아 두는 2초보다 조금 길어야 한다(0372 AT-01)'
+  },
   // ΔV2 — now 식 바인딩 해석과 `+=` 형태가 새로 센 자리. 전부 가짜·주입 시계와 데이터다.
   {
     file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
@@ -815,7 +822,11 @@ export function runCli(
     TEST_ROOTS.flatMap(({ dir, prefix }) => {
       const base = join(appDir, dir)
       return existsSync(base)
-        ? list(base).map((rel) => ({ key: prefix + rel, abs: join(base, rel), label: `${dir}/${rel}` }))
+        ? list(base).map((rel) => ({
+            key: prefix + rel,
+            abs: join(base, rel),
+            label: `${dir}/${rel}`
+          }))
         : []
     })
   const labelOf = (key) => (key.startsWith('scripts/') ? key : `${TEST_ROOT}/${key}`)
@@ -839,10 +850,14 @@ export function runCli(
   const budgetKeys = new Set(budgetFiles.map((file) => file.key))
   for (const entry of entries)
     if (!budgetKeys.has(entry.file))
-      scaleErrors.push(`${labelOf(entry.file)} SEMANTIC_DELAYS { value: ${entry.value} } — 대상 파일이 없다`)
+      scaleErrors.push(
+        `${labelOf(entry.file)} SEMANTIC_DELAYS { value: ${entry.value} } — 대상 파일이 없다`
+      )
   for (const entry of allowed)
     if (!budgetKeys.has(entry.file))
-      scaleErrors.push(`${labelOf(entry.file)} UNRESOLVED_ALLOWED { reason: ${entry.reason} } — 대상 파일이 없다`)
+      scaleErrors.push(
+        `${labelOf(entry.file)} UNRESOLVED_ALLOWED { reason: ${entry.reason} } — 대상 파일이 없다`
+      )
   if (argv.includes('--report')) for (const line of report) console.log(line)
   let fixtureError = null
   let fixtureSource = null

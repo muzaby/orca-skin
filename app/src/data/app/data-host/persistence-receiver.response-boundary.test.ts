@@ -31,18 +31,9 @@ describe('Work response boundary composition (data)', () => {
       await replayFrames(receiver, frames)
       expect(notifyAgent).not.toHaveBeenCalled()
 
-      // 송신기가 낸 경계 이벤트가 보낸 순서 그대로 저장돼 재로드에서도 같은 열로 나온다.
-      const sent = frames
-        .filter((frame) => frame.method === 'turn.event')
-        .map((frame) => (frame.payload as { ev: { type: string; boundary?: unknown } }).ev)
-        .filter((ev) => ev.type === 'response.boundary')
-        .map((ev) => ev.boundary)
-      expect(sent.map((boundary) => (boundary as { phase: string }).phase)).toEqual([
-        'begin',
-        'end',
-        'begin',
-        'end'
-      ])
+      // Work 구간은 ACP 상태 갱신의 세그먼트 id 로 정해지고(0360 D-006), 저장은 그 id 로 시작·끝 조각을 쓴다.
+      // 끝 사유는 end_turn 이라 ended 다. 구간은 첫 표시 내용이 있는 어시스턴트 메시지에서 열리고, 스티어 뒤 이어진
+      // 어시스턴트 메시지에서 닫힌다 — 재로드에서도 같은 열로 나온다.
       const restored = loadSession(queries, 's1', () => '/fallback')!
       expect(restored.messages.map((message) => message.role)).toEqual([
         'user',
@@ -55,9 +46,13 @@ describe('Work response boundary composition (data)', () => {
           .flatMap((message) => message.parts)
           .filter((part) => part.type === 'response_boundary')
           .map((part) => part.boundary)
-      ).toEqual(sent)
-      expect(sent[1]).toMatchObject({ outcome: 'unknown' })
-      expect(sent[3]).toMatchObject({ outcome: 'ended' })
+      ).toEqual([
+        { phase: 'begin', id: 'seg-1' },
+        { phase: 'end', id: 'seg-1', outcome: 'ended' }
+      ])
+      const [, firstAnswer, , lastAnswer] = restored.messages
+      expect(firstAnswer!.parts.map((part) => part.type)).toContain('response_boundary')
+      expect(lastAnswer!.parts.map((part) => part.type)).toContain('response_boundary')
       expect(
         restored.messages
           .filter((message) => message.role === 'assistant')

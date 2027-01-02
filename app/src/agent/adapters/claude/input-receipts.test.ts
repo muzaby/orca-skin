@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ClaudeInputReceipts } from './input-receipts'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../common/harness-event'
 
-const echo = (text: string, uuid: string): Extract<NormalizedEvent, { type: 'input.echo' }> => ({
+const echo = (text: string, uuid: string): Extract<HarnessEvent, { type: 'input.echo' }> => ({
   type: 'input.echo' as const,
   sessionId: 's1',
   text,
@@ -11,28 +11,31 @@ const echo = (text: string, uuid: string): Extract<NormalizedEvent, { type: 'inp
 })
 
 describe('Claude input hook correlation', () => {
-  it('uses merged and later changed response UUIDs to confirm each submitted input once', () => {
+  it('응답이 읽었다고 한 넘긴 입력은 뒤이은 하네스 훅을 하네스 입력으로 알리지 않는다', () => {
     const receipts = new ClaudeInputReceipts()
     receipts.submitted('first', 'u1')
     receipts.submitted('second', 'u2')
-    receipts.prompt({ prompt: 'first\nsecond' })
-    expect(receipts.response({ user_message_uuids: ['u1', 'unknown'] }, 's1')).toEqual([
-      echo('first', 'u1')
-    ])
-    expect(
-      receipts.response({ user_message_uuid: 'u2', user_message_uuids: ['u1', 'u2'] }, 's1')
-    ).toEqual([echo('second', 'u2')])
-    expect(receipts.response({ user_message_uuids: ['u1', 'u2'] }, 's1')).toEqual([])
+    receipts.response({ user_message_uuids: ['u1', 'unknown'] }, 's1')
+    expect(receipts.drain('s1')).toEqual([])
+    // first 는 확인돼 목록에서 빠졌다 — 같은 글의 훅은 하네스가 스스로 넣은 입력이다. second 는 아직 넘긴 입력이다.
+    receipts.prompt({ prompt: 'second' })
+    expect(receipts.drain('s1')).toEqual([])
+    receipts.prompt({ prompt: 'first' })
+    expect(receipts.drain('s1')).toMatchObject([{ type: 'input.received', text: 'first' }])
   })
 
-  it('does not attribute child responses or absent UUID metadata to queued inputs', () => {
+  it('하위 응답과 id 없는 응답은 넘긴 입력을 확인하지 않는다', () => {
     const receipts = new ClaudeInputReceipts()
     receipts.submitted('queued', 'u1')
-    expect(
-      receipts.response({ parent_tool_use_id: 'child', user_message_uuid: 'u1' }, 's1')
-    ).toEqual([])
-    expect(receipts.response({}, 's1')).toEqual([])
-    expect(receipts.response({ user_message_uuid: 'u1' }, 's1')).toEqual([echo('queued', 'u1')])
+    receipts.response({ parent_tool_use_id: 'child', user_message_uuid: 'u1' }, 's1')
+    receipts.response({}, 's1')
+    receipts.drain('s1')
+    receipts.prompt({ prompt: 'queued' })
+    expect(receipts.drain('s1')).toEqual([])
+    receipts.response({ user_message_uuid: 'u1' }, 's1')
+    receipts.drain('s1')
+    receipts.prompt({ prompt: 'queued' })
+    expect(receipts.drain('s1')).toMatchObject([{ type: 'input.received', text: 'queued' }])
   })
   it('recognizes coalesced prelude and prompt even when SDK echoes a prelude before the hook', () => {
     const receipts = new ClaudeInputReceipts()

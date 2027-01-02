@@ -12,13 +12,13 @@ const SessionId = z.string().min(1)
 // 수명 이벤트 — 셸은 이 다섯 가지로만 턴·세션 상태를 안다.
 export const LifecycleEventSchema = z.discriminatedUnion('type', [
   // 턴의 첫 이벤트.
-  z.object({ type: z.literal('turn.started'), sessionId: SessionId }),
+  z.object({ type: z.literal('session.busy'), sessionId: SessionId }),
   // 턴이 끝났다(완료·오류·취소).
-  z.object({ type: z.literal('turn.ended'), sessionId: SessionId }),
-  // 사용자의 승인을 기다린다. 그 세션의 `turn.ended` 가 지운다.
+  z.object({ type: z.literal('session.idle'), sessionId: SessionId }),
+  // 사용자의 승인을 기다린다. 그 세션의 `session.idle` 이 지운다.
   z.object({ type: z.literal('approval.pending'), sessionId: SessionId }),
   // 세션이 폐기됐다.
-  z.object({ type: z.literal('session.ended'), sessionId: SessionId }),
+  z.object({ type: z.literal('session.deleted'), sessionId: SessionId }),
   // 하네스 스트림이 종료 없이 끊겼다.
   z.object({ type: z.literal('harness.exited'), sessionId: SessionId })
 ])

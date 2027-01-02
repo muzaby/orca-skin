@@ -20,7 +20,7 @@
 | **RuntimeSupervisor** | `features/sessions` | SessionRuntime 집합 소유 — 등록/승격/조회 + 단일 멱등 teardown(`release`)·abort. **turn teardown(release) ≠ runtime close(releaseRuntime)** 분리. |
 | **SessionRuntime** | `features/sessions` | 세션 1개의 런타임 핸들. `send()` 1회 = 턴 프레임 1개. close 정책 2종(§1.3). 상태: `cold·live·busy·interrupting·error·closed`. |
 | **RuntimePool** | `features/sessions` | Persistent(장수명) idle 핸들을 세션 키로 보관. LRU 축출(기본 cap 5, bootstrap 주입). **IdleCloseTimer 폐기(0067)** — 세션 수명 = 프로그램 종료 or LRU 축출만. |
-| **TurnCoordinator** | `features/chat` | 한 SessionRuntime 의 `NormalizedEvent` 스트림 소비 → 턴-로컬 reduce → **2 병렬 독립 sink(persist ∥ forward)** 팬아웃. retry·중단/실패 settle·terminal 합성 소유. |
+| **TurnCoordinator** | `features/chat` | 한 SessionRuntime 의 `SessionEvent` 스트림 소비 → 턴-로컬 reduce → **2 병렬 독립 sink(persist ∥ forward)** 팬아웃. retry·중단/실패 settle·terminal 합성 소유. |
 | **PendingMessageQueue** | `features/chat` | **모든 사용자 프롬프트**가 커밋(DB 영속) 전 지나는 세션별 스테이징 통로(§1.4). |
 | **ActiveTurnTracker** | `features/sessions` | `{ projectId; turns: ActiveTurnRef[] }` 신원 목록(IPC `concurrency`). 보고 있는 세션은 신원으로 제외하고 응답 중 표시로 산술하지 않는다. 격리(worktree) 세션의 응답은 목록에 넣지 않는다. RuntimeSupervisor의 runtime cap 회계와 별개. |
 
@@ -34,7 +34,7 @@
 
 `orcinus_orca_artifacts`는 기존 RuntimeToolRegistry와 ExtensionBuilder snapshot을 통해 모델에게 `publish_artifact`와 사용 지침을 제공한다. `SessionRuntime`은 query마다 고정 작업 경로·추가 경로, 확정 세션 대기, 취소 신호를 도구 문맥으로 전달한다. 세션은 TurnCoordinator의 history 저장과 registry 승격 뒤 확정된다. warm 채널은 문맥을 유지하며 interrupt는 진행 준비를 취소하고 다음 호출용 신호를 만든다. close/respawn은 이전 문맥을 종료한다.
 
-게시 서비스는 파일과 세션 참조를 먼저 확정하고 작은 게시 ID 영수증을 반환한다. `artifact.published` 알림은 목록만 갱신한다. HistoryWriter가 실제 도구 결과의 toolRunId·영수증 소유권·원래 tool_call을 확인한 뒤 해당 메시지에 part를 붙이고 `tool.call.completed.artifact`를 relay한다. 연결 전에 종료된 게시도 목록에는 남으며 최신 assistant 메시지로 추정 연결하지 않는다. 저장 수명은 [persistence.md](persistence.md), IPC 형상은 [IPC_CONTRACT](../../IPC_CONTRACT.md)를 따른다.
+게시 서비스는 파일과 세션 참조를 먼저 확정하고 작은 게시 ID 영수증을 반환한다. `artifact.published` 알림은 목록만 갱신한다. HistoryWriter가 실제 도구 결과의 toolCallId·영수증 소유권·원래 tool_call을 확인한 뒤 해당 메시지에 part를 붙이고 `session.tool` 의 `oo.artifact` 를 relay한다. 연결 전에 종료된 게시도 목록에는 남으며 최신 assistant 메시지로 추정 연결하지 않는다. 저장 수명은 [persistence.md](persistence.md), IPC 형상은 [IPC_CONTRACT](../../IPC_CONTRACT.md)를 따른다.
 
 ### 1.2 SessionRuntime 상태 (`contracts/session-state.ts`)
 
@@ -52,9 +52,10 @@
 ### 1.3 장수명 세션 채널 (close 정책)
 
 - **effort 라이브 적용**: `SessionRuntime`이 후속 요청의 effort를 `pushTurn`에 전달하고 ClaudeAdapter가 마지막 적용값과 다를 때만 입력 전송 전에 `applyFlagSettings({ effortLevel })`를 호출한다. 성공 후에만 적용값을 기록하므로 실패한 턴은 입력을 보내지 않고 다음 전송에서 재시도한다.
-- **`persistent`** + 어댑터 `pushTurn` 구현(claude): 한 번의 spawn(SDK `query`/서브프로세스)이 세션 수명 동안 살아남는다. **단일 채널 pump**가 provider 원본 메시지 단위 `ProviderMessageBatch`를 소비하며 **프레임(1 프레임 = 1 턴)** 으로 절단한다. 배치 전 이벤트를 같은 목적지에 넣은 뒤 terminal 전이를 적용하므로 한 원본 메시지의 `[telemetry,error]`가 서로 다른 턴으로 갈라지지 않는다. terminal에서는 프레임만 닫고 채널은 유지하며 후속 턴은 `pushTurn`으로 잇는다.
-- **`oneshot`** 또는 `pushTurn` 미구현(mock): 턴-스코프(매 턴 fresh spawn, terminal 에서 핸들 close) — 0067 이전 동작 보존.
-- **프레임 밖 이벤트**(CLI 가 자기 큐 잔존분을 자동 픽업해 시작한 턴): `SessionRuntime` 의 `unframed` 버퍼 + `hasUnframedBacklog` 로 노출 → 자동 연속 프레임 오픈(배선은 `app/chat-turn/post-turn.ts`).
+- **`persistent`** + 어댑터 `acpPrompt` / `pushTurn` 구현(claude·opencode): 한 번의 spawn(SDK `query`/서브프로세스)이 세션 수명 동안 살아남는다. 처리기는 채널마다 ACP 연결을 하나 맺고([ADR-030](../../decisions/030-acp-sdk-connect.md)) `run()`을 한 번 부르며, 그 연결로 온 갱신을 받은 차례대로 세션 이벤트로 바꿔 **프레임(1 프레임 = 1 턴)** 에 넣는다. 프레임은 채널 세션의 `idle`이 닫고 채널은 유지한다 — 그 응답의 사용량과 마지막 내용은 `idle`보다 먼저 온다. 중단한 응답의 `idle`은 다음 프레임 맨 앞에 실려 창에만 가고, 끝 사유 없는 `idle`(남은 실패)은 프레임을 닫지 않는다. `acpPrompt` 어댑터는 채널을 `openOnly` 로 연 뒤 모든 입력을 ACP `session/prompt` 로 제출한다([ADR-021](../../decisions/021-acp-prompt-submission.md)).
+- **`oneshot`** 또는 미지원(mock): 턴-스코프(매 턴 fresh spawn, terminal 에서 핸들 close) — 0067 이전 동작 보존.
+- **프레임 밖 이벤트**(CLI 가 자기 큐 잔존분을 자동 픽업해 시작한 턴): `SessionRuntime` 의 `unframed` 버퍼 + `hasUnframedBacklog` 로 노출 → 자동 연속 프레임 오픈(배선은 `app/chat-turn/post-turn.ts`). 상태 · 설정 · 백그라운드 표시처럼 답이 아닌 갱신은 프레임을 열지 않고 다음 프레임 앞에 실린다.
+- **채널 내리기**(축출·재시작·종료·채널 사망): 하네스를 바로 닫고 `session/close` 의 답까지 온 갱신을 흘린 뒤 프레임과 연결을 끝낸다. 다음 spawn 과 앱 종료는 이것이 끝난 뒤다.
 - **채널 사망 시**(서브프로세스 종료·스트림 에러): 다음 `send` 는 spawn+resume 콜드 패스. 이월 잔여(미소비 flushed 재주입 + held)는 `takeForRespawn` 이 프렐류드 배치로 앞세운다.
 - **provider 경계 respawn(0118)**: env/providerSettings 는 spawn-바운드(`pushTurn` 미전달)이므로, 유휴 세션 send 에서 providerKey 가 바뀌면(`crossesProviderBoundary`, `features/harnesses`) 호출자(`app/chat-turn/runtime-entry.ts`)가 `teardownChannel()` 로 채널을 내려 그 턴을 spawn+resume 콜드 패스로 보낸다 — 위 이월 경로가 그대로 동작.
 - **settings 변경 respawn(0125)**: 같은 provider 라도 `settings.json` 이 제자리 수정(토큰 로테이션·base URL 교체)되면 spawn 시점 주입본(`SessionRuntime.spawnedProviderSettings` 기록)과 이번 턴 해석본의 내용 비교(`providerSettingsChangedSinceSpawn`, `features/harnesses`)로 동일하게 respawn 한다 — 미변경 상시 경로는 resolve 캐시 동일 참조 fast-path.
@@ -68,7 +69,7 @@ Decision rationale: [ADR-007](../../decisions/007-queued-input-next-turn.md).
 
 | 진입 / 동작 | 전달 경로 | 대기 항목 |
 |---|---|---|
-| 유휴 세션 전송 | `chat:send` → `reserveItem` → 최초 프롬프트 또는 `pushTurn` | 즉시 예약 |
+| 유휴 세션 전송 | `chat:send` → `reserveItem` → ACP `session/prompt` (또는 옛 길 `pushTurn`) | 즉시 예약 |
 | 응답 중 전송 | `chat:send` → held → 응답 종료 → post-turn `reserveHeld(sessionId)` → 다음 턴 | 응답 종료까지 취소 가능 |
 | 즉시 보내기 | `chat:steerSendNow` → `decideSendNow` → `interruptResponse` → 잔여 드레인 → post-turn flush | 대기 전부를 입력 순서대로 병합 |
 
@@ -77,12 +78,12 @@ Decision rationale: [ADR-007](../../decisions/007-queued-input-next-turn.md).
 | 상태 | 의미 | 취소 |
 |---|---|---|
 | **held** | enqueue 직후, 아직 CLI 입력으로 전달하지 않음 | `chat:steerCancel` 가능. '중단'은 전량 취소·draft 복원 |
-| **flushed** | 턴 프롬프트 또는 프렐류드로 예약·전달한 배치 | 취소 거부 후 `message.submitted(true)`로 재동기화 |
+| **flushed** | 턴 프롬프트 또는 프렐류드로 예약·전달한 배치 | 취소 거부 후 `prompt.queued` / 전달 상태 갱신으로 재동기화 |
 | **consumed** | 소비 확정(`confirm` → `drainConfirmed`) | 확정됨 |
 
-턴 시작 배치의 소비 증거는 프레임의 첫 모델 출력이다. 큐 내부의 `steer` 배치와 user echo 확인 규칙은 유지하지만 현재 전달 생산 경로에서는 사용하지 않는다. 커밋은 `message.committed`를 통해 DB 영속·preview·renderer 승격으로 이어지며, `chat:send` 시점 선영속은 없다.
+포트 prompt 어댑터(`confirmsByInsertion`)에서 대기 배치의 소비 확정은 하네스 삽입(`user_message`)과 `session/prompt` 응답 `messageId` 대조로 처리기가 내는 표지 `processor.inserted`다 — 첫 모델 출력으로 확정하지 않는다([ADR-022](../../decisions/022-acp-insertion-confirm.md)). `confirmsByInsertion` 을 알리지 않는 지금 길 런타임(개발 모드 mock 등)만 첫 모델 출력 확정과 어댑터 echo 를 유지한다. 커밋은 `prompt.accepted`를 통해 DB 영속·preview·renderer 승격으로 이어지며, `chat:send` 시점 선영속은 없다.
 
-중단 후 재개 정책은 `features/chat/post-turn.ts`의 `abortResumePolicy`가 소유한다. `TurnContext.abortContinuation`의 `'reception'`은 태스크 중지 후 수신 재개, `'send-now'`는 태스크를 유지한 채 재개이며, 새 연속 턴에는 이 표식을 상속하지 않는다. renderer는 `message.queued/submitted/committed/cancelled`로 큐를 관찰하고 `sendNowRequested`는 버튼 숨김에만 사용한다.
+중단 후 재개 정책은 `features/chat/post-turn.ts`의 `abortResumePolicy`가 소유한다. `TurnContext.abortContinuation`의 `'reception'`은 태스크 중지 후 수신 재개, `'send-now'`는 태스크를 유지한 채 재개이며, 새 연속 턴에는 이 표식을 상속하지 않는다. renderer는 `prompt.queued`·`prompt.accepted`·`prompt.cancelled`로 큐를 관찰하고 `sendNowRequested`는 버튼 숨김에만 사용한다.
 
 ### 1.5 자원 상한 (cap / LRU)
 
@@ -91,7 +92,7 @@ Decision rationale: [ADR-007](../../decisions/007-queued-input-next-turn.md).
 
 ### 1.6 Rate Limit / 재시도
 
-- SDK Rate Limit 은 내부 처리. **턴 재시도는 TurnCoordinator 소유**(`MAX_RETRIES = 2`, backoff `[1s, 2s]`) — 프레임 에러 시 `send()` 재호출(respawn+resume 콜드 패스). 입력을 보내는 턴은 같은 초기 예약을 다시 보낼 수 있을 때만 재시도한다: backoff 전에 상태를 바꾸지 않고 확인하고(`canReopenInitialSubmission`), backoff 뒤 커밋된 같은 claim을 재개방해(`reopenInitialSubmission` → `PendingMessageQueue.reopenMany`) 다시 spawn한다. 예약이 held로 되돌아갔거나 다른 경로로 넘어가 재개방할 수 없으면 재시도 표시 없이 원래 오류로 끝나며, 그 입력은 같은 체인에서 자동 재전송하지 않는다(`post-turn.ts`). 체인이 끝날 때 마지막 턴 입력 중 held에 남은 것은 대기열에서 빼고 `message.cancelled`로 회신해 입력창으로 돌려준다(`send.ts` finally, 세션 ID가 있을 때만). 새 전송의 admission fence(`canCommitMany`)는 `submitting`만 통과한다. spawn admission 거부는 `engine.spawn.started` 기록 전에 판정하고, 재시도마다 `chat.turn.retrying` warn을 남긴다(0301). 실행 시간 자체로 턴을 중단하지 않는다.
+- SDK Rate Limit 은 내부 처리. **턴 재시도는 TurnCoordinator 소유**(`MAX_RETRIES = 2`, backoff `[1s, 2s]`) — 프레임 에러 시 `send()` 재호출(respawn+resume 콜드 패스). 입력을 보내는 턴은 같은 초기 예약을 다시 보낼 수 있을 때만 재시도한다: backoff 전에 상태를 바꾸지 않고 확인하고(`canReopenInitialSubmission`), backoff 뒤 커밋된 같은 claim을 재개방해(`reopenInitialSubmission` → `PendingMessageQueue.reopenMany`) 다시 spawn한다. 예약이 held로 되돌아갔거나 다른 경로로 넘어가 재개방할 수 없으면 재시도 표시 없이 원래 오류로 끝나며, 그 입력은 같은 체인에서 자동 재전송하지 않는다(`post-turn.ts`). 체인이 끝날 때 마지막 턴 입력 중 held에 남은 것은 대기열에서 빼고 `prompt.cancelled`로 회신해 입력창으로 돌려준다(`send.ts` finally, 세션 ID가 있을 때만). 새 전송의 admission fence(`canCommitMany`)는 `submitting`만 통과한다. spawn admission 거부는 `engine.spawn.started` 기록 전에 판정하고, 재시도마다 `session.notice` (`oo.retry`) 와 warn 로그를 남긴다(0301). 실행 시간 자체로 턴을 중단하지 않는다.
 - 사용자에게 보여줄 에러: `error / sdk.crashed` 또는 `error / internal` (recoverable 표기, [provider-runtime.md](./provider-runtime.md) ErrorClassifier).
 
 ---
@@ -108,8 +109,8 @@ Decision rationale: [ADR-007](../../decisions/007-queued-input-next-turn.md).
 handle(CHANNELS.chatSend, SendChatMessageSchema, /* 실패=error 이벤트 */, async (req, wc) => {
   queue.enqueue(sessionId, payload)        // 세션별 pending message queue (§1.4)
   // idle → flushItem 으로 턴 스폰/pushTurn, busy → held(예약)만
-  // TurnCoordinator 가 SessionRuntime 스트림을 소비 → bus.emit('turn.event')
-  //   → usage → history(영속) → title → relay(sendChatEvent → wc.send)  (§2.4 순서)
+  // TurnCoordinator 가 SessionRuntime 스트림을 소비 → publisher.publish({ route: 'turn' })
+  //   → 저장 송신 → title → relay(세션 순서 → sendChatEvent → wc.send)  (§2.4 순서)
 })
 ```
 
@@ -126,17 +127,22 @@ handle(CHANNELS.chatSend, SendChatMessageSchema, /* 실패=error 이벤트 */, a
 - 에러는 직렬화 가능한 `ClassifiedError`(`shared/ipc.ts` — `category: ErrorCategory`·`message`·`retryable`)로 변환한다([IPC_CONTRACT.md](../../IPC_CONTRACT.md) §4). 정규화는 `infra/errors` + [provider-runtime.md](./provider-runtime.md) ErrorClassifier.
 - 민감 정보 (자격증명 / 파일 전체 경로 등) 는 마스킹 의무.
 
-### 2.4 단일 턴 이벤트 파이프라인 (`infra/bus`)
+### 2.4 세션 이벤트 출구 (세션 발행기)
 
-어댑터 스트림 + 합성 이벤트는 `bus.emit('turn.event')`(TypedBus, `contracts/bus-events.ts`) **단일 팬아웃**으로 흐른다. **구독 등록 순서 = 불변식의 SSOT, 에이전트 호스트 조립 `app/agent-host/bootstrap.ts` 한 곳이 소유**:
+에이전트 호스트가 세션 이벤트를 내는 출구는 **세션 발행기 하나**다(`publish({ route, … })` — `turn` · `relay` · `direct` · `background`). 구현은 `app/src/agent/features/sessions/session-publisher.ts`, 계약은 `app/src/agent/contracts/session-publisher.ts`이고, 조립 `app/src/agent/app/agent-host/bootstrap.ts` 가 단계 함수를 주입한다. 결정 근거는 [ADR-016](../../decisions/016-session-publisher.md).
 
 ```
-에이전트 호스트:  저장 송신(critical) → title(제목) → relay(renderer 중계)
-데이터 호스트:    usage(집계) → history(영속)        # 저장 스트림 수신기, 도착 순서대로
+turn      : 저장 송신(critical) → title(제목) → relay(세션 순서 중계)
+relay     : 세션 순서 중계 (저장하지 않는 턴 이벤트 · 승인 · 사용자 행 · 사용자 중단)
+direct    : 창으로 바로 (세션 범위 갱신 · 저장 실패 종료)
+background: 방송 (턴 뒤 백그라운드 갱신, 저장 확인 뒤 공개)
+데이터 호스트:  usage(집계) → history(영속)        # 저장 스트림 수신기, 도착 순서대로
 ```
 
-- 저장 송신 = **critical**(throw = 턴 실패 전파), `title`·`relay` = **격리**(구독자 throw 가 파이프라인을 안 죽임). 화면 중계는 저장 응답을 기다리지 않는다 — 저장이 실패하면 데이터 호스트가 알리고 그 턴이 오류로 끝난다. 프로세스 사이 경로는 [실행 모델](../execution-model.md).
-- 순서 근거·회귀 테스트는 [`app/src/agent/AGENTS.md`](../../../app/src/agent/AGENTS.md)("단일 턴 이벤트 파이프라인") + `features/chat/turn-coordinator.test.ts` · `app/scripts/policy/host-assemblies-order.test.ts` · `app/data-host/persistence-receiver.test.ts`. 버스를 타면 안 되는 forward-only 이벤트(합성 error·turn.retrying·`message.committed`)는 coordinator 가 `forward` sink 를 직접 호출한다.
+- `turn` 의 저장 송신 = **critical**(throw = 턴 실패 전파). 제목·중계·직접 전송·방송은 **격리**(예외는 `session.publisher.stage-failed` 로 보고하고 계속). 화면 중계는 저장 응답을 기다리지 않는다 — 저장이 실패하면 데이터 호스트가 알리고 그 턴이 오류로 끝난다. 프로세스 사이 경로는 [실행 모델](../execution-model.md).
+- 저장 스트림 페이로드: `turn.event` · `turn.artifactEvent` · `turn.failureEvent` 는 `app/src/shared/session-events.ts` 의 `SessionEvent`(`event` 키)를 싣고, ACP 값은 처리기가 받은 갱신 그대로다. 데이터 호스트 수신기·기록기는 세션 이벤트를 직접 소비한다([ADR-027](../../decisions/027-session-events-storage.md)).
+- 세션 순서: 같은 세션의 산출물 확인 대기 줄이 뒤 중계를 지킨다(세션 키 `turn.dbSessionId`, 없으면 그 턴). 세션을 옮기는 `rebind` 는 옛 줄도 푼다.
+- 순서 근거·회귀 테스트는 [`app/src/agent/AGENTS.md`](../../../app/src/agent/AGENTS.md)("세션 이벤트 출구") + `features/chat/turn-coordinator.test.ts` · `app/scripts/policy/host-assemblies-order.test.ts` · `app/data-host/persistence-receiver.test.ts`. 출구 전수 스윕은 `app/scripts/policy/session-event-exits.test.ts`.
 
 ---
 

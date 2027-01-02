@@ -41,7 +41,7 @@ describe('수명 이벤트 방출', () => {
   it('세션의 lease 가 생기면 턴 시작 1건이다', () => {
     const t = setup()
     t.set([lease('s1')])
-    expect(t.events()).toEqual(['turn.started:s1'])
+    expect(t.events()).toEqual(['session.busy:s1'])
   })
 
   it('lease 가 그대로인 변화 통지는 아무것도 보내지 않는다', () => {
@@ -49,23 +49,23 @@ describe('수명 이벤트 방출', () => {
     t.set([lease('s1')])
     t.set([lease('s1')])
     t.emitter.leasesChanged()
-    expect(t.events()).toEqual(['turn.started:s1'])
+    expect(t.events()).toEqual(['session.busy:s1'])
   })
 
   it('세션의 lease 가 사라지면 턴 종료 1건이다', () => {
     const t = setup()
     t.set([lease('s1')])
     t.set([])
-    expect(t.events()).toEqual(['turn.started:s1', 'turn.ended:s1'])
+    expect(t.events()).toEqual(['session.busy:s1', 'session.idle:s1'])
   })
 
   it('세션별로 따로 센다 — 한 세션의 해제가 다른 세션을 끝내지 않는다', () => {
     const t = setup()
     t.set([lease('s1'), lease('s2')])
     t.set([lease('s2')])
-    expect(t.events()).toEqual(['turn.started:s1', 'turn.started:s2', 'turn.ended:s1'])
+    expect(t.events()).toEqual(['session.busy:s1', 'session.busy:s2', 'session.idle:s1'])
     t.set([])
-    expect(t.events().at(-1)).toBe('turn.ended:s2')
+    expect(t.events().at(-1)).toBe('session.idle:s2')
   })
 
   it('승격은 새 식별자의 시작을 먼저, 옛 식별자의 종료를 나중에 보낸다', () => {
@@ -74,9 +74,9 @@ describe('수명 이벤트 방출', () => {
     t.set([{ ...client }])
     t.set([{ ...session }])
     expect(t.events()).toEqual([
-      'turn.started:client:abc',
-      'turn.started:s9',
-      'turn.ended:client:abc'
+      'session.busy:client:abc',
+      'session.busy:s9',
+      'session.idle:client:abc'
     ])
 
     // 셸이 받는 이벤트의 모양과 순서는 계약 표본이다 — 셸 쪽 `lifecycle-state.contract.test.ts` 가 같은 표본을 적용한다.
@@ -95,8 +95,8 @@ describe('수명 이벤트 방출', () => {
 
   it('세션 폐기는 세션 종료 1건이다', () => {
     const t = setup()
-    t.emitter.sessionEnded('s1')
-    expect(t.events()).toEqual(['session.ended:s1'])
+    t.emitter.sessionDeleted('s1')
+    expect(t.events()).toEqual(['session.deleted:s1'])
   })
 
   it('채널 오류 종료는 하네스 종료 1건이다 — 세션 미확정이면 보내지 않는다', () => {

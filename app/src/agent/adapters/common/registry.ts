@@ -79,7 +79,7 @@ export class AdapterRegistry {
     if (this.closed) return
     for (const [id, adapter] of this.adapters) {
       const reason = this.availability(id).unavailableReason
-      if (reason !== 'missing' && reason !== 'failed') continue
+      if (reason !== 'missing' && reason !== 'incomplete' && reason !== 'failed') continue
       let identity: string | undefined
       try {
         identity = adapter.executableIdentity?.()
@@ -105,10 +105,10 @@ export class AdapterRegistry {
     return this.adapters.get(this.active) ?? null
   }
 
-  close(): void {
+  async close(): Promise<void> {
     this.closed = true
     this.listeners.clear()
-    for (const adapter of this.adapters.values()) adapter.close?.()
+    await Promise.all([...this.adapters.values()].map((adapter) => adapter.close?.()))
   }
 
   getActiveId(): Backend | null {

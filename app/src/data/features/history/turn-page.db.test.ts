@@ -393,11 +393,13 @@ describe('turn pages from the published SQLite generation', () => {
   })
 
   it('AC19 recomputes the withinUnit floor when the ordinal of its message changes', async () => {
-    const keys = Array.from({ length: 10 }, (_, i) => {
-      const first = 'm:' + local('user', String(i))
-      for (let n = 0; n < (i === 7 ? 140 : 1); n++) local('assistant', String(n))
-      return first
-    })
+    const keys = sqlite.transaction(() =>
+      Array.from({ length: 10 }, (_, i) => {
+        const first = 'm:' + local('user', String(i))
+        for (let n = 0; n < (i === 7 ? 140 : 1); n++) local('assistant', String(n))
+        return first
+      })
+    )()
     const tail = await latest()
     if (tail.status !== 'ok') throw Error(tail.status)
     const cursor = tail.session.history.before!

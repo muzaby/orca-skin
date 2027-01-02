@@ -1,5 +1,5 @@
 import type { Event, OpencodeClient } from '@opencode-ai/sdk/v2/client'
-import type { PermissionAction } from '../../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../../shared/ipc'
 import { isRecord } from '../../../../shared/obj'
 import type { TurnRequest } from '../../common/turn'
 import { normalizeOpenCodeTool } from './map'
@@ -17,7 +17,9 @@ export async function replyToApproval(
   client: OpencodeClient,
   event: Extract<Event, { type: 'permission.asked' | 'question.asked' }>,
   req: TurnRequest,
-  signal: AbortSignal
+  signal: AbortSignal,
+  approve:
+    ((action: PermissionAction, signal?: AbortSignal) => Promise<ApprovalResolution>) | undefined
 ): Promise<void> {
   const p = event.properties
   const action: PermissionAction =
@@ -42,7 +44,7 @@ export async function replyToApproval(
             }))
           }
         }
-  const resolution = (await req.requestApproval?.(action, signal)) ?? { behavior: 'deny' as const }
+  const resolution = (await approve?.(action, signal)) ?? { behavior: 'deny' as const }
   signal.throwIfAborted()
   if (event.type === 'permission.asked') {
     await client.permission.reply(

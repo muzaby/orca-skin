@@ -40,7 +40,7 @@ Orcinus orca 는 한 프로세스가 아니다. 창이 멈추지 않도록 **실
 | 창 포트 | 창 ↔ 각 호스트 | 그 호스트가 소유한 채널의 요청·통지. 셸의 JS 와 preload 를 지나지 않는다 — preload 다리가 셸이 넘긴 포트를 페이지 메인 월드의 renderer 전송층에 넘긴다 | `app/src/shared/channel-owner.ts` · `app/src/shared/host-protocol.ts` · `app/src/shared/host-channels.ts` |
 | 피어 포트 | 에이전트 호스트 ↔ 데이터 호스트 | 턴 저장 스트림 · 턴 준비 조회 · 설정 사본 · 교차 요청 | `app/src/node/shared/peer-protocol.ts` |
 | 셸 서비스 | 각 호스트 → 셸 | Electron 권한 작업 | `app/src/shared/host-protocol.ts` |
-| 수명 이벤트 | 에이전트 호스트 → 셸 | 턴 시작·끝 · 승인 대기 · 세션 끝 · 하네스 종료 | `app/src/main/app/shell/lifecycle-state.ts` |
+| 수명 이벤트 | 에이전트 호스트 → 셸 | `session.busy` · `session.idle` · `approval.pending` · `session.deleted` · `harness.exited` | `app/src/main/app/shell/lifecycle-state.ts` · 결정 근거 [ADR-029](../decisions/029-shell-lifecycle-names.md) |
 
 - **채널마다 처리하는 프로세스는 하나다.** renderer 전송층(`renderer/src/shared/api/transport/`)이 채널 소유
   표를 보고 preload 다리(셸 IPC)·에이전트 포트·데이터 포트 중 하나를 고른다. 다리는 셸 채널만 연다.
@@ -95,7 +95,7 @@ Orcinus orca 는 한 프로세스가 아니다. 창이 멈추지 않도록 **실
 
 - 에이전트 호스트의 범용 SQLite 열기(`app/src/node/infra/db/file-database.ts`)는 하네스가 자기 저장소를 SQLite 로 두는 경우(네이티브 이력 읽기)를 위한 것이다. 앱 DB 는 열지 않는다.
 - 두 호스트가 나누는 것은 계약(`app/src/node/shared/peer-protocol.ts`)과 공용 호스트 인프라(`app/src/node/app/host-process.ts` · `app/src/node/app/host-runtime.ts` · `app/src/node/app/host-port-server.ts` · `app/src/node/app/host-shell-client.ts`)다. 서로의 조립 폴더는 타입으로만 import 한다.
-- 배치 규칙 (m) 은 진입점 다섯에서 값 참조로 닿는 호스트들의 결합(단일 주체 → 그 자리 · node 쪽 둘 이상 → `src/node/` · 창 쪽 섞임 또는 창 쪽 타입 참조 → `src/shared/`)이 파일 위치와 같은지 본다. 진입점에서 닿지 않는 파일은 `ALLOWED.m.unreached` 에 `fork-extension`(→ `src/data/`) 또는 `tooling`(→ `src/node/`)으로 등록해야 통과한다(fail-closed).
+- 배치 규칙 (m) 은 진입점 다섯에서 값 참조로 닿는 호스트들의 결합(단일 주체 → 그 자리 · node 쪽 둘 이상 → `src/node/` · 창 쪽 섞임 또는 창 쪽 타입 참조 → `src/shared/`)이 파일 위치와 같은지 본다. 진입점에서 닿지 않는 파일은 `ALLOWED.m.unreached` 에 `fork-extension`(→ `src/data/`) · `staged`(→ `src/agent/`) · `tooling`(→ `src/node/`) 중 하나로 등록해야 통과한다(fail-closed).
 
 - 시험 경계 규칙 (n) 은 `app/src` 아래 시험 소스(`*.test`·`*.testfixture`·`*.testlib`·`*.testHarness`)의 참조 — `import`·`export … from`·`import =`·`import()`·`require()`·`new URL(…, import.meta.url)`·`vi.mock` 류 — 가 시험이 사는 주체 + 그 아래 공용 영역 안인지 본다. 방향표는 production 규칙 (e) 와 같고(`TEST_ALLOWED`), 형식 전용 참조는 면제이며 리터럴이 아니거나 풀리지 않는 참조는 위반이다. 같은 방향표를 vitest 의 실행 중 읽기 가드(`scripts/vitest-setup.mjs`)가 fs 읽기·목록마다 판정해, 정적 규칙이 못 보는 소스 판독도 그 시험을 red 로 만든다. `scripts/policy/`(저장소 규칙 스윕)·`scripts/e2e/`(실제 CLI·SDK 통합)의 시험은 `ALLOWED.n` 에 파일·사유로 등록된 집합과 같아야 하고, 등록된 시험은 실행 중 읽기도 허용된다.
 

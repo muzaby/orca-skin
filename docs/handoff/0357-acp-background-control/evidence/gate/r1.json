@@ -1,0 +1,1660 @@
+{
+  "version": 1,
+  "handoff": "0357",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "d7c12a028ac63cf71d775b79ea9912bc6060a2f4",
+  "dirty": true,
+  "roundBase": "38b531451",
+  "previous": null,
+  "startedAt": "2026-12-15T10:12:51.956Z",
+  "finishedAt": "2026-12-15T10:15:42.135Z",
+  "elapsedSeconds": 170,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/session-runtime.acp-cancel.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/claude-acp-cancel.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/opencode-acp-cancel.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/acp-cancel.contract.test.ts",
+      "target": "app/src/shared/acp/cancel.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/claude-acp-cancel.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-cancel.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/acp-control-adr.test.ts",
+      "target": "app/scripts/policy/acp-control-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/common/acp-content.background.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1420,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/shared/acp/cancel.contract.test.ts src/shared/acp/v2.contract.test.ts src/shared/acp/elicitation.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3669,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts src/agent/adapters/common/acp-content.recorded.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2497,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m20 passed\u001b[39m\u001b[22m\u001b[90m (20)\u001b[39m"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.acp-cancel.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/acp-session-state.background.test.ts src/agent/features/chat/stop-subagent.test.ts src/agent/features/chat/background-controller.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2046,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m41 passed\u001b[39m\u001b[22m\u001b[90m (41)\u001b[39m"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-acp-cancel.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3494,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-control-adr.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1223,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-acp-background.cli.integration.test.ts scripts/e2e/claude-acp-content.cli.integration.test.ts scripts/e2e/claude-acp-port.cli.integration.test.ts scripts/e2e/opencode-acp-port.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 7944,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m4 skipped\u001b[39m\u001b[90m (12)\u001b[39m"
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-background-adr.test.ts scripts/policy/acp-user-requests-adr.test.ts scripts/policy/acp-insertion-adr.test.ts scripts/policy/acp-prompt-adr.test.ts scripts/policy/acp-config-adr.test.ts scripts/policy/acp-content-adr.test.ts scripts/policy/acp-session-processor-adr.test.ts scripts/policy/opencode-acp-port-docs.test.ts scripts/policy/acp-agent-port-adr.test.ts scripts/policy/session-protocol-docs.test.ts scripts/policy/session-publisher-adr.test.ts scripts/policy/legacy-hook-contract.test.ts scripts/policy/product-identity.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2722,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m84 passed\u001b[39m\u001b[22m\u001b[90m (84)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "70-71",
+      "cite": "SD-01 · D-004 — 터미널: 알린 cancel 능력(null 이면 거둠) · exitStatus 면 끝",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "79-85",
+      "cite": "SD-01 · D-004 — 도구 호출: cancel 능력 · 끝 상태(completed·failed·cancelled)면 끝",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "89-94",
+      "cite": "SD-01 · D-004 — 하위 세션: cancel 능력 · 작업 _meta 의 taskId · idle 이면 끝",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "99-111",
+      "cite": "SD-01 · D-003·D-004 — 작업 id → 터미널(같은 id) · 합성 도구 호출(task:id) · 하위 세션(taskId) 순, cancel 능력이 있고 끝나지 않은 것만",
+      "terms": 10,
+      "inRound": 10
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1499-1510",
+      "cite": "SD-01 · D-001·D-003 — 포트 어댑터는 대상 종류대로 terminal/cancel · tool_call/cancel · 하위 session/cancel, 대상이나 요청이 없으면 거부(문구 고정) · 지금 길 어댑터는 어댑터 함수",
+      "terms": 11,
+      "inRound": 11
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1519-1529",
+      "cite": "SD-01 · D-002·D-008 — 백그라운드로 보내기는 그 도구 호출 세션의 확장 요청, 채널·세션을 모르거나 확장이 없거나 거부하면 false · 지금 길 어댑터는 어댑터 함수",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "246-262",
+      "cite": "AR-01 · D-004·D-006 — 멈출 수 있는 대상: cancel 을 지원하는 대응의 알린 터미널(끝나지 않음) · 세운 도구 호출(끝나지 않음) · 하위 세션(끝나지 않음, 전경이면 띄운 도구 id)",
+      "terms": 17,
+      "inRound": 17
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "136-137",
+      "cite": "AR-01·AR-02 · D-004 — cancel 을 지원하는 채널만 능력을 알리고 끝에서 거둔다",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "488-498",
+      "cite": "AR-01 · D-004 — 끝난 하위 세션은 멈출 대상이 아니고 능력을 거둔다",
+      "terms": 13,
+      "inRound": 5
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1386-1391",
+      "cite": "AR-01 · D-006 — 하위 세션 cancel: 전경이면 먼저 백그라운드로 돌린 뒤 멈춘다 · 멈출 수 없으면 아무것도 안 함",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1399-1418",
+      "cite": "AR-01 · D-003·D-005 — terminal/cancel · tool_call/cancel 은 작업의 SDK stopTask, 모르면 -32602 · 확장 background 는 SDK backgroundTasks, 모르는 메서드 -32601",
+      "terms": 3,
+      "inRound": 3
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "result": "pass",
+      "ms": 2086,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+      "result": "pass",
+      "ms": 2157,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "result": "pass",
+      "ms": 1572,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+      "result": "pass",
+      "ms": 2250,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+      "result": "pass",
+      "ms": 2083,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1496,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "        target?.kind === 'terminal'",
+        "new": "        target?.kind === 'tool_call'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "reason": "SD-01 · D-003 — 터미널은 terminal/cancel(도구 호출 대상과의 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2049,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "old": "? { taskId } : { taskId, foreground }",
+        "new": "? { taskId, foreground } : { taskId }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "reason": "AR-01 · D-006 — 전경 하위 작업만 먼저 백그라운드로(전경·백그라운드 갈래의 맞바꿈)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1587,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "old": "      if (update.state?.state === 'idle') known.done = true",
+        "new": "      if (update.state?.state === 'running') known.done = true",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "reason": "SD-01 · D-004 — 하위 세션은 idle 이면 끝(running 과의 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:70-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1576,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:70-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 70,
+        "old": "      if (update.capabilities !== undefined) known.cancel = Boolean(update.capabilities?.cancel)",
+        "new": "      if (false) known.cancel = Boolean(update.capabilities?.cancel)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:71-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1538,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:71-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 71,
+        "old": "      if (update.exitStatus) known.exited = true",
+        "new": "      if (false) known.exited = true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:79-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1492,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:79-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 79,
+        "old": "      if (update.capabilities !== undefined) known.cancel = Boolean(update.capabilities?.cancel)",
+        "new": "      if (false) known.cancel = Boolean(update.capabilities?.cancel)",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:81-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1537,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:81-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 81,
+        "old": "        update.status === 'completed' ||\n        update.status === 'failed' ||\n        update.status === 'cancelled'",
+        "new": "        false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:81-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1553,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:81-or2",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 81,
+        "old": "        update.status === 'completed' ||\n        update.status === 'failed' ||\n        update.status === 'cancelled'",
+        "new": "        update.status === 'failed' || update.status === 'cancelled'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:82-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1515,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:82-or1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 82,
+        "old": "        update.status === 'completed' ||\n        update.status === 'failed' ||\n        update.status === 'cancelled'",
+        "new": "        update.status === 'completed' || update.status === 'cancelled'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:83-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1611,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:83-or1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 83,
+        "old": "        update.status === 'completed' ||\n        update.status === 'failed' ||\n        update.status === 'cancelled'",
+        "new": "        update.status === 'completed' || update.status === 'failed'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:89-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1537,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:89-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 89,
+        "old": "      if (update.capabilities !== undefined) known.cancel = Boolean(update.capabilities?.cancel)",
+        "new": "      if (false) known.cancel = Boolean(update.capabilities?.cancel)",
+        "occ": 2,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:93-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1536,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:93-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 93,
+        "old": "      if (typeof task?.taskId === 'string') known.taskId = task.taskId",
+        "new": "      if (false) known.taskId = task.taskId",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:94-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1512,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:94-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 94,
+        "old": "      if (update.state?.state === 'idle') known.done = true",
+        "new": "      if (false) known.done = true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:101-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1555,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:101-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 101,
+        "old": "      if (terminal?.cancel && !terminal.exited)",
+        "new": "      if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:101-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1530,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:101-and2",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 101,
+        "old": "      if (terminal?.cancel && !terminal.exited)",
+        "new": "      if (!terminal.exited)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:101-and3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1517,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:101-and3",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 101,
+        "old": "      if (terminal?.cancel && !terminal.exited)",
+        "new": "      if (terminal?.cancel)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:105-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1544,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:105-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 105,
+        "old": "      if (tool?.cancel && !tool.final)",
+        "new": "      if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:105-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1556,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:105-and2",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 105,
+        "old": "      if (tool?.cancel && !tool.final)",
+        "new": "      if (!tool.final)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:105-and3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1597,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:105-and3",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 105,
+        "old": "      if (tool?.cancel && !tool.final)",
+        "new": "      if (tool?.cancel)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:108-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1561,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:108-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 108,
+        "old": "        if (child.taskId === taskId && child.cancel && !child.done)",
+        "new": "        if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:108-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1532,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:108-and2",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 108,
+        "old": "        if (child.taskId === taskId && child.cancel && !child.done)",
+        "new": "        if (child.cancel && !child.done)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:108-and3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1550,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:108-and3",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 108,
+        "old": "        if (child.taskId === taskId && child.cancel && !child.done)",
+        "new": "        if (child.taskId === taskId && !child.done)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:108-and4",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1526,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:108-and4",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 108,
+        "old": "        if (child.taskId === taskId && child.cancel && !child.done)",
+        "new": "        if (child.taskId === taskId && child.cancel)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1499-ternary1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1592,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1499-ternary1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1499,
+        "old": "    const acp = this.adapter.acpPrompt ? live.acp : undefined",
+        "new": "    const acp = live.acp",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1499-ternary2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1606,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1499-ternary2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1499,
+        "old": "    const acp = this.adapter.acpPrompt ? live.acp : undefined",
+        "new": "    const acp = undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1500-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1505,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1500-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1500,
+        "old": "    if (acp) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1500-if2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1603,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1500-if2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1500,
+        "old": "    if (acp) {",
+        "new": "    if (true) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1504-ternary1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1566,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1504-ternary1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1504,
+        "old": "        target?.kind === 'terminal'\n          ? acp.cancelTerminal?.({ sessionId: target.sessionId, terminalId: target.terminalId })\n          : target?.kind === 'tool_call'\n            ? acp.cancelToolCall?.({ sessionId: target.sessionId, toolCallId: target.toolCallId })\n            : target && acp.cancel({ sessionId: target.sessionId })",
+        "new": "        acp.cancelTerminal?.({ sessionId: target.sessionId, terminalId: target.terminalId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1504-ternary2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1552,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1504-ternary2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1504,
+        "old": "        target?.kind === 'terminal'\n          ? acp.cancelTerminal?.({ sessionId: target.sessionId, terminalId: target.terminalId })\n          : target?.kind === 'tool_call'\n            ? acp.cancelToolCall?.({ sessionId: target.sessionId, toolCallId: target.toolCallId })\n            : target && acp.cancel({ sessionId: target.sessionId })",
+        "new": "        target?.kind === 'tool_call'\n            ? acp.cancelToolCall?.({ sessionId: target.sessionId, toolCallId: target.toolCallId })\n            : target && acp.cancel({ sessionId: target.sessionId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1506-ternary1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1522,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1506-ternary1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1506,
+        "old": "          : target?.kind === 'tool_call'\n            ? acp.cancelToolCall?.({ sessionId: target.sessionId, toolCallId: target.toolCallId })\n            : target && acp.cancel({ sessionId: target.sessionId })",
+        "new": "          : acp.cancelToolCall?.({ sessionId: target.sessionId, toolCallId: target.toolCallId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1506-ternary2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1559,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1506-ternary2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1506,
+        "old": "          : target?.kind === 'tool_call'\n            ? acp.cancelToolCall?.({ sessionId: target.sessionId, toolCallId: target.toolCallId })\n            : target && acp.cancel({ sessionId: target.sessionId })",
+        "new": "          : target && acp.cancel({ sessionId: target.sessionId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1508-and1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1524,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1508-and1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1508,
+        "old": "            : target && acp.cancel({ sessionId: target.sessionId })",
+        "new": "            : acp.cancel({ sessionId: target.sessionId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1508-and2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1476,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1508-and2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1508,
+        "old": "            : target && acp.cancel({ sessionId: target.sessionId })",
+        "new": "            : target",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1509-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1543,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1509-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1509,
+        "old": "      if (!stop) throw new Error('This task cannot be stopped')",
+        "new": "      if (false) throw new Error('This task cannot be stopped')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1519-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1614,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1519-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1519,
+        "old": "    if (!live) return false",
+        "new": "    if (false) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1520-ternary1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1602,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1520-ternary1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1520,
+        "old": "    const acp = this.adapter.acpPrompt ? live.acp : undefined",
+        "new": "    const acp = live.acp",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1520-ternary2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1548,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1520-ternary2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1520,
+        "old": "    const acp = this.adapter.acpPrompt ? live.acp : undefined",
+        "new": "    const acp = undefined",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1521-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1559,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1521-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1521,
+        "old": "    if (!acp) return live.backgroundTask(toolUseId)",
+        "new": "    if (false) return live.backgroundTask(toolUseId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1523-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1545,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1523-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1523,
+        "old": "    if (sessionId === undefined) return false",
+        "new": "    if (false) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:247-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2081,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:247-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 247,
+        "old": "      if (options.cancel !== true) return undefined",
+        "new": "      if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:248-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2102,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:248-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 248,
+        "old": "      if ('terminalId' in target) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:250-ternary1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2036,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:250-ternary1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 250,
+        "old": "        return known && !known.exited ? { taskId: target.terminalId } : undefined",
+        "new": "        return { taskId: target.terminalId }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:250-ternary2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2039,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:250-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 250,
+        "old": "        return known && !known.exited ? { taskId: target.terminalId } : undefined",
+        "new": "        return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:250-and3",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2130,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:250-and3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 250,
+        "old": "        return known && !known.exited ? { taskId: target.terminalId } : undefined",
+        "new": "        return !known.exited ? { taskId: target.terminalId } : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:250-and4",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2061,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:250-and4",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 250,
+        "old": "        return known && !known.exited ? { taskId: target.terminalId } : undefined",
+        "new": "        return known ? { taskId: target.terminalId } : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:252-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2050,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:252-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 252,
+        "old": "      if ('toolCallId' in target) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:254-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2112,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:254-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 254,
+        "old": "          if (acpTaskToolCall(taskId) === target.toolCallId)",
+        "new": "          if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:255-ternary1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2080,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:255-ternary1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 255,
+        "old": "            return known.final ? undefined : { taskId }",
+        "new": "            return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:255-ternary2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2057,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:255-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 255,
+        "old": "            return known.final ? undefined : { taskId }",
+        "new": "            return { taskId }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:259-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2108,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:259-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 259,
+        "old": "      if (taskId === undefined || childDone.has(target.sessionId)) return undefined",
+        "new": "      if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:259-or2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2107,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:259-or2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 259,
+        "old": "      if (taskId === undefined || childDone.has(target.sessionId)) return undefined",
+        "new": "      if (childDone.has(target.sessionId)) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:259-or3",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2153,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:259-or3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 259,
+        "old": "      if (taskId === undefined || childDone.has(target.sessionId)) return undefined",
+        "new": "      if (taskId === undefined) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:262-ternary1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2114,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:262-ternary1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 262,
+        "old": "      return backgrounded.has(taskId) || members.has(taskId) ? { taskId } : { taskId, foreground }",
+        "new": "      return { taskId }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:262-ternary2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1989,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:262-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 262,
+        "old": "      return backgrounded.has(taskId) || members.has(taskId) ? { taskId } : { taskId, foreground }",
+        "new": "      return { taskId, foreground }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:262-or3",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2090,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:262-or3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 262,
+        "old": "      return backgrounded.has(taskId) || members.has(taskId) ? { taskId } : { taskId, foreground }",
+        "new": "      return members.has(taskId) ? { taskId } : { taskId, foreground }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:262-or4",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2048,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:262-or4",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 262,
+        "old": "      return backgrounded.has(taskId) || members.has(taskId) ? { taskId } : { taskId, foreground }",
+        "new": "      return backgrounded.has(taskId) ? { taskId } : { taskId, foreground }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:136-ternary1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2100,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:136-ternary1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 136,
+        "old": "  const can = options.cancel === true ? { capabilities: { cancel: {} } } : {}",
+        "new": "  const can = { capabilities: { cancel: {} } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:136-ternary2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2127,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:136-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 136,
+        "old": "  const can = options.cancel === true ? { capabilities: { cancel: {} } } : {}",
+        "new": "  const can = {}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:137-ternary1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2124,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:137-ternary1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 137,
+        "old": "  const cannot = options.cancel === true ? { capabilities: null } : {}",
+        "new": "  const cannot = { capabilities: null }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:137-ternary2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2150,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:137-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 137,
+        "old": "  const cannot = options.cancel === true ? { capabilities: null } : {}",
+        "new": "  const cannot = {}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:488-if1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 2088,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:488-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 488,
+        "old": "            if (event.taskId) childTask.set(id, event.taskId)",
+        "new": "            if (false) childTask.set(id, event.taskId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:491-if1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 2206,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:491-if1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 491,
+        "old": "            if (ended) childDone.add(id)",
+        "new": "            if (false) childDone.add(id)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:498-spread1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 2243,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:498-spread1",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 498,
+        "old": "                ...(ended ? cannot : {}),\n                _meta: { [META + 'task']: task }",
+        "new": "                _meta: { [META + 'task']: task }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:498-ternary2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 2778,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:498-ternary2",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 498,
+        "old": "                ...(ended ? cannot : {}),",
+        "new": "                ...(cannot),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-content.ts:498-ternary3",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 2045,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-content.ts:498-ternary3",
+        "file": "src/agent/adapters/common/acp-content.ts",
+        "line": 498,
+        "old": "                ...(ended ? cannot : {}),",
+        "new": "                ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:1386-if1",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 2142,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:1386-if1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 1386,
+        "old": "          if (sessionId.startsWith('subagent:')) {",
+        "new": "          if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:1388-if1",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 2110,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:1388-if1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 1388,
+        "old": "            if (!target) return",
+        "new": "            if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:1389-if1",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 2120,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:1389-if1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 1389,
+        "old": "            if (target.foreground) await handle.backgroundTasks(target.foreground)",
+        "new": "            if (false) await handle.backgroundTasks(target.foreground)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:1401-if1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 2074,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:1401-if1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 1401,
+        "old": "          if (!target) throw notCancellable()",
+        "new": "          if (false) throw notCancellable()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:1407-if1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 2185,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:1407-if1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 1407,
+        "old": "          if (!target) throw notCancellable()",
+        "new": "          if (false) throw notCancellable()",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:1413-if1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 2142,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:1413-if1",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "line": 1413,
+        "old": "          if (request.method !== OO_BACKGROUND_TOOL_CALL)",
+        "new": "          if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

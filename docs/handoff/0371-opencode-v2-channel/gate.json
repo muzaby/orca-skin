@@ -1,0 +1,498 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "5872c8353c138dccdb107dcdfd806db2b843573c",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-port.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-port.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-permission.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-permission.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-lifecycle.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-subtask.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-subtask.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-channel.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-channel.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/channel.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/channel.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/conversation.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/conversation.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/fake-server.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/fake-server.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-runtime.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-wiring.contract.test.ts",
+      "target": "app/src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/server.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.lifecycle.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/folders.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/folders.lifecycle.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/event-stream.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/event-stream.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/cli.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/cli.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/opencode-v2-boundary.test.mjs",
+      "target": "app/scripts/opencode-v2-boundary.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-layout.test.mjs",
+      "target": "app/scripts/execution-layout.test.mjs"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/policy.test.ts",
+        "src/agent/adapters/opencode/v2/approval.test.ts",
+        "src/agent/adapters/opencode/v2/mcp-exclusion.test.ts",
+        "src/agent/adapters/opencode/v2/server-profile.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/session.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/events.test.ts",
+        "src/agent/adapters/opencode/v2/text-feed.test.ts",
+        "src/agent/adapters/opencode/v2/tools.test.ts",
+        "src/agent/adapters/opencode/v2/errors.test.ts",
+        "src/agent/adapters/opencode/v2/background.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/channel.test.ts",
+        "src/agent/adapters/opencode/v2/choice.test.ts",
+        "src/agent/adapters/opencode/v2/wait-phase.test.ts",
+        "src/agent/adapters/opencode/v2/adapter.test.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/common/acp-agent-app.test.ts",
+        "src/agent/adapters/common/registry.test.ts",
+        "src/agent/features/extensions/common/builder.test.ts",
+        "src/agent/app/chat-turn/send.agent-profile.test.ts",
+        "src/agent/app/agent-host/bootstrap.shutdown.test.ts",
+        "src/main/app/tray-residency.test.ts"
+      ],
+      "task": "T5"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "tests": [
+        "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "tests": [
+        "src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts"
+      ],
+      "task": "T5"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": [
+        "scripts/opencode-v2-boundary.test.mjs",
+        "scripts/execution-layout.test.mjs"
+      ],
+      "command": "node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs && node scripts/check-ui-thread.mjs",
+      "task": "T6"
+    },
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "tests": [
+        "src/agent/adapters/opencode/v2/channel.contract.test.ts",
+        "src/agent/adapters/opencode/v2/fake-server.testfixture.ts",
+        "src/agent/adapters/opencode/v2/conversation.testfixture.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-11",
+      "level": "ST",
+      "tests": [
+        "src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
+        "src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "src/agent/adapters/opencode/v2/event-stream.contract.test.ts",
+        "src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "src/agent/adapters/opencode/v2/server.test.ts"
+      ],
+      "task": "T6"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/opencode-v2-port.cli.integration.test.ts",
+        "scripts/e2e/opencode-v2-permission.cli.integration.test.ts",
+        "scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts",
+        "scripts/e2e/opencode-v2-subtask.cli.integration.test.ts",
+        "scripts/e2e/opencode-v2-channel.testfixture.ts"
+      ],
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-port.cli.integration.test.ts scripts/e2e/opencode-v2-permission.cli.integration.test.ts scripts/e2e/opencode-v2-lifecycle.cli.integration.test.ts scripts/e2e/opencode-v2-subtask.cli.integration.test.ts",
+      "task": "T6"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/opencode/v2/policy.ts",
+      "lines": "25-82",
+      "cite": "AC14 \"정책이 실제로 풀렸으면 질문을 보내지 않고, 답변 중이면 멈춘다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/opencode/v2/approval.ts",
+      "lines": "52-71",
+      "cite": "AC11 \"거부하면 명령을 실행하지 않고 답변이 끝난다\" · AC13 \"이번 질문에서 뺀 MCP의 도구는 자동 수락이어도 거절한다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/opencode/v2/approval.ts",
+      "lines": "107-141",
+      "cite": "AC11 \"멈춘 답변의 요청에는 허용으로 답하지 않는다\" · AC21 \"끊긴 사이의 글 · 승인 요청 · 끝을 온 순서대로 한 번씩 잇는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/opencode/v2/mcp-exclusion.ts",
+      "lines": "9-32",
+      "cite": "AC13 \"이번 질문에서 뺀 MCP의 도구는 자동 수락이어도 거절한다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/mcp-exclusion.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+      "lines": "91-93",
+      "cite": "AC15 \"모델에 보이는 내장 도구는 켠 목록과 같다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "400-405",
+      "cite": "AC12 \"다른 대화의 요청에는 답하지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|하위 작업\"",
+      "task": "T3"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "217-232",
+      "cite": "AC22 \"넘긴 입력은 답하거나, 돌려주거나, 실패로 알리는 것 가운데 하나로 끝난다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"입력을 넘긴다|기다리던 입력\"",
+      "task": "T3"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "481-494",
+      "cite": "AC1 \"같은 질문을 두 번 보내도 한 번만 묻는다\" · AC22 \"넘긴 입력은 답하거나, 돌려주거나, 실패로 알리는 것 가운데 하나로 끝난다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|서버가 스스로|끊긴 뒤\"",
+      "task": "T3"
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "546-557",
+      "cite": "AC22 \"앞 답변의 늦은 끝이 새 답변을 닫지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트|답변의 끝\"",
+      "task": "T3"
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "568-574",
+      "cite": "AC11 \"기다리던 질문은 이어서 답한다\" · AC17 \"언제 멈춰도 남는 답변이 없고, 답하지 않은 질문은 돌려준다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"기다리던 입력|답변의 끝|정책이 풀렸다|끊긴 뒤\"",
+      "task": "T3"
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "663-719",
+      "cite": "AC17 \"언제 멈춰도 남는 답변이 없고, 답하지 않은 질문은 돌려준다\" · AC18 \"대화를 끝내면 하위 작업과 백그라운드 명령까지 모두 없어진다\" · AC14 \"정책이 실제로 풀렸으면 질문을 보내지 않고, 답변 중이면 멈춘다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기|정책\"",
+      "task": "T3"
+    },
+    {
+      "id": "C12",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "736-742",
+      "cite": "AC16 \"답변이 모두 끝나면 대화에 권한 규칙도 지시문도 남지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"지시문\"",
+      "task": "T3"
+    },
+    {
+      "id": "C13",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "794-801",
+      "cite": "AC21 \"끊긴 사이의 글 · 승인 요청 · 끝을 온 순서대로 한 번씩 잇는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
+      "task": "T3"
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "813-818",
+      "cite": "AC21 \"끊긴 사이의 글 · 승인 요청 · 끝을 온 순서대로 한 번씩 잇는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 뒤\"",
+      "task": "T3"
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "474-475",
+      "cite": "AC1 \"앞 입력과 본 질문은 한 번에 답한다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+      "task": "T4"
+    },
+    {
+      "id": "C16",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "256-273",
+      "cite": "AC26 \"도는 하위 작업 하나를 멈추면 그것이 시작한 명령까지 없어지고, 답변과 다른 하위 작업은 계속 돈다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+      "task": "T3"
+    },
+    {
+      "id": "C17",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "367-372",
+      "cite": "AC26 \"도는 하위 작업 하나를 멈추면 그것이 시작한 명령까지 없어지고, 답변과 다른 하위 작업은 계속 돈다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+      "task": "T4"
+    },
+    {
+      "id": "C18",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "lines": "423-434",
+      "cite": "AC26 \"멈출 수 있다고 알리는 것은 도는 하위 작업뿐이다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+      "task": "T4"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/opencode/v2/approval.ts",
+      "old": "return reply(behavior === 'allow' ? 'once' : 'reject')",
+      "new": "return reply(behavior === 'allow' ? ('always' as 'once') : 'reject')",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/approval.test.ts",
+      "reason": "AC13 · D-204 — 1.x처럼 서버에 허용이 남아 다른 대화에서 묻지 않는다",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/opencode/v2/policy.ts",
+      "old": "RELOAD_MS = 5_000",
+      "new": "RELOAD_MS = 60_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/policy.test.ts",
+      "reason": "D-203 — 되돌리지 못한 정책을 1분 기다린다",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+      "old": "[...own('plugins'), ...PLUGINS]",
+      "new": "[...PLUGINS, ...own('plugins')]",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "reason": "자리 맞바꿈 — 엔진 설정의 목록이 앱이 켠 목록을 이긴다(AC15)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "if (name !== 'subagent' || typeof sessionID !== 'string') return",
+      "new": "if (typeof sessionID !== 'string') return",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"받는 이벤트\"",
+      "reason": "AC12 · D-205 — 플러그인 도구가 적은 다른 대화를 이 대화의 하위 작업으로 본다",
+      "task": "T3"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "SETTLE_MS = 5_000",
+      "new": "SETTLE_MS = 60_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"멈추기와 끝내기\"",
+      "reason": "D-202 — 멈추지 않는 답변을 1분 붙든다",
+      "task": "T3"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "old": "? 'steer' : 'queue'",
+      "new": "? 'queue' : 'steer'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"질문을 서버의 입력으로 바꾼다\"",
+      "reason": "자리 맞바꿈 — 앞 입력마다 모델을 따로 부르고, 답변 중에 보낸 질문이 도는 답변에 섞인다(AC1 · D-201)",
+      "task": "T4"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "old": "acpPromptUnsentError(retired ? 'restart' : 'retry',",
+      "new": "acpPromptUnsentError(retired ? 'retry' : 'restart',",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"채널이 끝나거나|없는 에이전트\"",
+      "reason": "자리 맞바꿈 — 서버가 끝난 뒤의 질문을 다시 보내지 않는다(AC22)",
+      "task": "T4"
+    },
+    {
+      "id": "M8",
+      "file": "src/agent/adapters/opencode/v2/adapter.ts",
+      "old": "END_MS = 1_000",
+      "new": "END_MS = 3_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/adapter.test.ts",
+      "reason": "AC18 · D-207 — 서버를 닫기 전에 셸이 에이전트 호스트를 강제로 끝낸다",
+      "task": "T4"
+    },
+    {
+      "id": "M9",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "old": "CLOSE_MS = 800",
+      "new": "CLOSE_MS = 3_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
+      "reason": "AC18 · D-207 — 프로세스 트리를 끝내기 전에 셸이 에이전트 호스트를 강제로 끝낸다",
+      "task": "T6"
+    },
+    {
+      "id": "M10",
+      "file": "src/agent/features/extensions/common/builder.ts",
+      "old": "shared: joinSections(sections.filter(({ shared }) => shared))",
+      "new": "shared: joinSections(sections)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 src/agent/features/extensions/common/builder.test.ts",
+      "reason": "AC16 · D-206 — 한 대화에만 넣을 지시문이 서버 설정에 남아 모든 대화에 들어간다",
+      "task": "T5"
+    },
+    {
+      "id": "M11",
+      "file": "src/main/app/tray-residency.ts",
+      "old": "deps.app.quit()",
+      "new": "void deps.app",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 src/main/app/tray-residency.test.ts",
+      "reason": "AC24 · D-208 — Windows에서 로그아웃하면 대화를 끝내지 않은 채 꺼진다",
+      "task": "T5",
+      "mode": "replace_last"
+    },
+    {
+      "id": "M12",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "await Promise.allSettled(stops)",
+      "new": "void Promise.allSettled(stops)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+      "reason": "AC26 · D-212 — 명령보다 하위 작업이 먼저 멈춰, 명령의 결과로 하위 작업이 다시 시작한다",
+      "task": "T3"
+    },
+    {
+      "id": "M13",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "const commands = jobs.filter((job) => job.sessionID === sessionID)",
+      "new": "const commands = jobs",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"작업 하나만 멈추기\"",
+      "reason": "AC26 · D-212 — 다른 하위 작업과 그 명령까지 멈춘다",
+      "task": "T3"
+    },
+    {
+      "id": "M14",
+      "file": "src/agent/adapters/opencode/v2/channel.ts",
+      "old": "'com.orcinus-orca/task': { taskId }",
+      "new": "'com.orcinus-orca/task': { taskId: toolUseId }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/channel.test.ts -t \"작업 하나만 멈추기\"",
+      "reason": "자리 맞바꿈 — 작업 번호가 아니라 도구 호출의 번호를 알려 앱이 멈출 작업을 찾지 못한다(AC26)",
+      "task": "T4"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "정책 · 승인 · 뺀 MCP · 도구 목록",
+      "budgetSeconds": 103
+    },
+    {
+      "id": "T2",
+      "title": "이벤트 → 앱의 내용 · 백그라운드 · 오류",
+      "budgetSeconds": 5
+    },
+    {
+      "id": "T3",
+      "title": "세션 — 넘긴 입력 · 답변의 끝 · 멈추기 · 다시 읽기",
+      "budgetSeconds": 265
+    },
+    {
+      "id": "T4",
+      "title": "채널 · 어댑터 · 세션 처리기",
+      "budgetSeconds": 92
+    },
+    {
+      "id": "T5",
+      "title": "공통 코드 — 지시문 나누기 · 종료",
+      "budgetSeconds": 22
+    },
+    {
+      "id": "T6",
+      "title": "실제 CLI 시험 · 배치 등록 · 0370 회귀 · 문서",
+      "budgetSeconds": 113
+    }
+  ]
+}

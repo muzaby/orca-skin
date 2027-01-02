@@ -1,4 +1,4 @@
-# Backend Architecture — Adapters (어댑터·ExtensionBuilder·파일/리소스·Hook 정규화)
+# Backend Architecture — Adapters (어댑터·ExtensionBuilder·파일/리소스·Hook 경계)
 
 > 이 문서의 독자: AI agent (1순위), 팀 동료 (2순위)
 > 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [provider-runtime.md](./provider-runtime.md), [overview.md](./overview.md), [adapter-design 흡수], [../../claude-code-spec.md](../../claude-code-spec.md)
@@ -18,8 +18,8 @@ OpenCode 웜업·로그인 프리 모델 조회·전역 감시·컴포저 준비
 
 Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `features/agents/profiles.ts`의 고정 프로필을 app 컴포지션 루트가 선택하고 `ExtensionBuilder`에 지침·key만 전달한다. 어댑터는 제품 종류를 해석하지 않고 기존 `TurnExtensions`의 prompt·도구·plugin 입력을 실행한다. 별도 플러그인 인터페이스나 에이전트 등록 플랫폼은 없다.
 
-실행 계약 정본은 [adapters/common/types.ts](../../../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`·`ProviderMessageBatch`다. `sendMessage(req: TurnRequest)`는 `LiveTurn`을 반환하고 `eventBatches`에 정규화 이벤트 묶음을 제공한다.
-설치 확인/안내 외에 `describe()`·`complete()`·`classifyError()`와 LiveTurn 제어도 어댑터 책임이다. `readHistory()`는 알려진 native 세션의 ID·cwd·실행 설정을 받아 읽기 전용 snapshot 또는 접근 상태를 반환한다. 입력은 [adapters/common/turn.ts](../../../app/src/agent/adapters/common/turn.ts), 조회 계약은 [adapters/common/native-history.ts](../../../app/src/node/adapters/common/native-history.ts), 와이어는 [shared/ipc.ts](../../../app/src/shared/ipc.ts)의 `NormalizedEvent`를 참조한다.
+실행 계약 정본은 [adapters/common/types.ts](../../../app/src/node/adapters/common/types.ts)의 `SessionAdapter`·`LiveTurn`이다. `sendMessage(req: TurnRequest)`는 `LiveTurn`을 반환한다. 하네스가 한 일은 `LiveTurn.agent`(SDK `agent()` 앱)의 ACP 연결로만 나가고, 처리기는 채널을 띄우며 그 앱에 연결한 뒤 `run()`을 한 번 불러 채널을 끝까지 돌린다 — 흐름이 끝나면 풀리고 흐름이 실패하면 거부되며, 어느 세션에도 묶이지 못한 실패는 결과의 `unbound`로 온다.
+설치 확인/안내 외에 `describe()`·`complete()`·`classifyError()`와 LiveTurn 제어도 어댑터 책임이다. `readHistory()`는 알려진 native 세션의 ID·cwd·실행 설정을 받아 읽기 전용 snapshot 또는 접근 상태를 반환한다. 입력은 [adapters/common/turn.ts](../../../app/src/agent/adapters/common/turn.ts), 조회 계약은 [adapters/common/native-history.ts](../../../app/src/node/adapters/common/native-history.ts), 와이어는 [shared/session-events.ts](../../../app/src/shared/session-events.ts)의 `SessionEvent`를 참조한다.
 
 ### 1.2 등록된 백엔드 (현재 — Phase 3 SDK)
 
@@ -38,7 +38,7 @@ Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `feat
 
 #### OpenCode 실행과 native 저장소
 
-`opencode/v1/activity.ts`는 소유 prompt의 task metadata가 지정한 child만 수집한다. child 텍스트·도구는 root 세션과 parentToolRunId로 저장하며 도구 ID는 native session으로 구분한다. child 종료·오류·usage는 root 응답을 종료하지 않는다. task와 셸의 수신 상태·로그는 providerEvents의 background.call journal로 보존한다. native background launch는 실제 완료 통지를 받을 때까지 canonical 작업을 pending으로 유지하며 독립 프로세스 제어는 제공하지 않는다. 추가 컨텍스트 폴더는 system 문맥의 JSON 목록으로 전달하며 native 도구 승인은 유지한다.
+`opencode/v1/activity.ts`는 소유 prompt의 task metadata가 지정한 child만 수집한다. child 텍스트·도구는 root 세션과 parentToolRunId로 저장하며 도구 ID는 native session으로 구분한다. child 종료·오류·usage는 root 응답을 종료하지 않는다. task와 셸의 수신 상태·로그는 ACP 확장 `_com.orcinus-orca/background_fact`로 낸 `background.call` 사실의 journal로 보존한다. native background launch는 실제 완료 통지를 받을 때까지 canonical 작업을 pending으로 유지하며 독립 프로세스 제어는 제공하지 않는다. 추가 컨텍스트 폴더는 system 문맥의 JSON 목록으로 전달하며 native 도구 승인은 유지한다.
 
 앱은 `createOpenCodeAdapter`를 통해 `SessionAdapter`를 받고, `opencode/implementation.ts`의 전송·서버 수명·설정 로더 계약만 사용한다. 구체 adapter/server 생성은 `opencode/v1/index.ts`가 담당한다. 버전 디렉터리를 직접 소비하거나 버전 구현끼리 참조하는 import는 ESLint가 차단한다. 다른 버전 구현은 같은 계약을 제공하고 중립 진입점에서 선택해야 하며, 현재 실행 가능한 구현은 1.x다.
 
@@ -56,7 +56,7 @@ Work와 Code는 실행 backend와 별개인 제품 에이전트 종류다. `feat
 
 `OpenCodeAdapter`는 `/v2/client`의 legacy 호환 API(`/session`, `/global/event`)를 사용한다. 정적 엔진 catalog는 문서에서 파생하며 서버를 시작하지 않는다. OpenCode composer에 작업폴더가 정해지면 `prepareComposer`가 실행 설정에 맞는 directory lease를 확보한다. `/agent`와 `/provider`는 독립적으로 요청·반영하며 별도 config/SSE/session/MCP/command 조회를 선행하지 않는다. native `/agent`가 plugin 초기화와 config hook을 포함한 자신의 의존성을 처리한다. 실행 연결에서는 `opencode/v1/session-context.ts`가 소유 server URL·인증 generation별 SDK client와 전역 SSE를 공유한다. 메시지 제출은 global 연결과 native config 준비를 확인하며 일반 입력은 명령 목록을 기다리지 않고 slash 입력은 성공한 동일 instance의 목록으로 dispatch한다.
 
-`opencode/v1/channel.ts`는 해당 directory의 공유 이벤트를 기존 activity mapper에 전달하고 같은 LiveTurn의 pushTurn으로 후속 입력을 제출한다. session ID·prompt parent ID·event/part ID로 소유권과 중복을 격리하며, 응답 idle은 해당 프레임만 종료한다. 한 채널은 자신의 lease/구독만 해제하고 idle 기한의 물리 회수 또는 adapter 종료가 공유 작업을 취소한다. native instance 폐기는 해당 directory 준비를 무효화하고, stream 실패는 안전한 원인을 전달해 현재 연결을 종료한다. 이후 소유 background의 완료 입력과 응답은 기존 SessionRuntime pump·listen 경로로 받는다. Desktop과의 실행 규칙 대응 및 적응 지점은 [시작 시퀀스 대응표](../../handoff/0274-opencode-desktop-startup/desktop-sequence.md)를 참조한다.
+`opencode/v1/channel.ts`는 해당 directory의 공유 이벤트를 기존 activity mapper에 전달하고 연결로 온 `session/prompt`(또는 직접 호출용 `pushTurn`)의 입력을 제출한다. session ID·prompt parent ID·event/part ID로 소유권과 중복을 격리하며, 응답 idle은 해당 프레임만 종료한다. 한 채널은 자신의 lease/구독만 해제하고 idle 기한의 물리 회수 또는 adapter 종료가 공유 작업을 취소한다. native instance 폐기는 해당 directory 준비를 무효화하고, stream 실패는 안전한 원인을 전달해 현재 연결을 종료한다. 이후 소유 background의 완료 입력과 응답은 기존 SessionRuntime pump·listen 경로로 받는다. Desktop과의 실행 규칙 대응 및 적응 지점은 [시작 시퀀스 대응표](../../handoff/0274-opencode-desktop-startup/desktop-sequence.md)를 참조한다.
 
 Composer 선택지는 첫 제출 전부터 SDK의 agents/providers 응답으로 준비한다. 플러그인이 해석한 visible primary/all 에이전트와 모델 variant 이름만 안전 DTO로 전달한다. directory 세대별로 각 부분의 성공값과 진행 요청을 공유하며 화면 재개방·첫 제출는 이를 재사용한다. 초기 조회는 native 초기화 예산을 포함하고 성공 후 명시 재조회는 짧은 재검증 예산을 사용한다. 한 소비자의 취소가 다른 소비자의 요청을 끊지 않는다. 성공한 빈 목록은 제거로 적용하고 조회 실패에는 같은 세대의 마지막 성공 목록을 보존한다. 기본 입력은 metadata를 기다리지 않으며 명시 agent는 agent 목록만, 명시 variant는 모델 목록도 검증한다. 관측한 목록에 없는 선택은 일반 입력과 native command 모두에서 제외한다.
 
@@ -101,7 +101,7 @@ Claude는 네이티브 MCP의 최초 OFF를 적용할 때 시작 중인 연결�
 | 턴 실행 env | 비어 있지 않으면 `Options.env` | `adaptEnv`; provider settings의 env와 별도 입력 |
 | 파일 기반 MCP·스킬 | 로컬 plugin 경로 | 배포가 산출물을 만들고 `adaptPlugins`가 매니페스트 확인 |
 | 인프로세스 도구 | `mcpServers` | `claude/runtime-tools.ts`의 `adaptRuntimeTools` — 대화 query 는 `allowedTools` 를 쓰지 않는다 |
-| 시스템 지침·스킬 선택·hook | 대화 query 옵션 조각 | `adaptSystemPrompt`·`adaptSkills`·`adaptHooks` |
+| 시스템 지침·스킬 선택·hook | 대화 query 옵션 조각 | `adaptSystemPrompt`·`adaptSkills`·SDK hook 조각(`mergeHooks`, §3.2) |
 
 제목용 `complete`는 도구 없는 단발 실행이고, 대화는 plugin·runtime tool·권한 hook을 사용한다. Claude native 루트는 `claude/native-paths.ts`가 `CLAUDE_CONFIG_DIR` 또는 기본 `~/.claude`로 해석하며 설정 불러오기·skills·plan·workspace guard·native 이력 조회가 이를 사용한다. 사용자 skills는 래퍼 plugin으로 전달하고 엔진 설정은 실행 오버라이드로 유지한다. 정확한 호출 옵션은 [claude.ts](../../../app/src/agent/adapters/claude/adapter.ts)가 정본이다.
 
@@ -127,9 +127,9 @@ Claude는 네이티브 MCP의 최초 OFF를 적용할 때 시작 중인 연결�
 
 `build(sessionId, projectId, profile?)`는 resume이면 세션에 연결된 프로젝트를, 새 채팅이면 전달된 프로젝트를 읽는다. 프로젝트 지침은 `# Project`, Work 프로필은 `# Agent` 섹션으로 합성한다([system-prompt.md](./system-prompt.md) §2A). 지침은 매 턴 재조회하지만 SDK append는 query 생성 시 적용된다. `agentProfileKey` 변경은 최초·자동 연속 실행의 공통 respawn 판정을 거치고, 같은 key는 기존 warm 채널을 유지한다. 스킬 목록은 bootstrap의 스캔 캐시를 읽는다.
 
-### 1.5 SDKMessage → NormalizedEvent 정규화
+### 1.5 SDKMessage → HarnessEvent 해석과 ACP v2 출력
 
-`adapters/claude/map.ts` 의 `claudeToNormalized` 가 SDK 메시지를 `NormalizedEvent` 로 직접 정규화한다(순수 함수). 와이어(`oo:chat:event`)의 유일한 페이로드는 `NormalizedEvent` 이고, variant 전수는 [IPC_CONTRACT.md §3](../../IPC_CONTRACT.md) 이 SSOT, SDKMessage → variant 매핑표는 [provider-runtime.md §2](./provider-runtime.md) 가 갖는다. 구 `ChatEvent` 어휘는 제거됐다([GLOSSARY.md](../../GLOSSARY.md) NormalizedEvent 항목).
+`adapters/claude/map.ts` 가 SDK 메시지를 어댑터 내부 `HarnessEvent` 로 해석하고, 공통 대응기(`adapters/common/acp-content.ts`)가 이를 ACP v2 갱신·확장으로 바꾼다. 창·호스트 간 와이어(`oo:chat:event`)는 `SessionEvent` 이고, 종류 전수는 [IPC_CONTRACT.md §3](../../IPC_CONTRACT.md) 이 SSOT, SDKMessage → `HarnessEvent` 매핑표는 [provider-runtime.md §2](./provider-runtime.md) 가 갖는다.
 
 ### 1.6 인증 만료 감지
 
@@ -146,7 +146,7 @@ SDK 가 throw 하는 에러 메시지/코드에서 `401` / `OAuth` / `expired` �
 | `result.total_cost_usd` / `usage` / `modelUsage` / `duration_ms` | ✅ | 구현 | `ProviderReportedTelemetry` 로 정규화(cost·model·캐시 토큰·duration·numTurns) → UsagePanel (provider-runtime.md §8) |
 | `options.permissionMode` / `canUseTool` | ✅ | 구현 | `shared/permission-mode.ts` + `features/approvals/permission-mode-controller.ts`(세션 SSOT); `canUseTool` 은 RISKY_TOOLS(`adapters/common/risky-tools.ts`) 승인 브리지. **기본 정책값은 PRD OQ9 로 열려 있다** |
 | `options.allowDangerouslySkipPermissions` | ✅ | 구현 | 대화 query 가 `permissionMode` 를 명시할 때 `true` — 장수명 채널의 라이브 `bypass` 전환 전제([claude-code-spec §5.5](../../claude-code-spec.md)). 제목 생성 `complete()` 는 넘기지 않는다 |
-| `options.hooks` (PreToolUse / Stop …) | ✅ | 구현 | `adaptHooks(extensions.hooks)` + 어댑터 내부 훅(workspace guard PreToolUse · Stop git sync · Stop 출력 수집)을 `claude/adapter.ts` 가 병합 — in-process 콜백(§3.2.5) |
+| `options.hooks` (PreToolUse / Stop …) | ✅ | 구현 | 어댑터 내부 정책 SDK hook(작업 폴더 가드 · MCP 제외 · 계획 파일 · 출력 파일 · 입력 수신 · 턴 종료 · 압축 요약)을 `claude/adapter.ts` 가 `mergeHooks` 로 병합 — 관찰 전용·허가 없음(§3.2, ADR-014) |
 | `createSdkMcpServer` + `tool()` | ✅ | 구현 | 인프로세스 runtime tool(`claude/runtime-tools.ts` `adaptRuntimeTools` → `mcpServers`) — 산출물 게시 도구 등 |
 | `options.mcpServers` | ✅ (runtime tool 전용) | 구현 | 파일 기반 MCP 는 plugin `.mcp.json` 으로 로드([standardization.md §5.1](./standardization.md)); `options.mcpServers` 는 인프로세스 runtime tool 서버에만 쓴다 |
 | `options.skills` + `settingSources: ['project','local']` | ✅ | 구현 | `adaptSkills`·`adaptSettingSources`(§1.3) — 사용자 전역 settings 는 상속하지 않고, native 루트의 사용자 skills는 wrapper plugin 으로 전달 |
@@ -175,7 +175,7 @@ opencode 등 다중 어댑터 환경 대비:
 ### 1.9 새 백엔드 추가 체크리스트
 
 1. `src/agent/adapters/<id>.ts` 생성
-2. 현행 `SessionAdapter`·`LiveTurn` 구현 + 해당 SDK 이벤트를 `NormalizedEvent[]`를 담은 `ProviderMessageBatch`로 변환
+2. 현행 `SessionAdapter`·`LiveTurn` 구현 + 해당 SDK 이벤트를 `HarnessEvent`로 해석하고 공통 대응기(`adapters/common/acp-content.ts`)와 수명 기계(`acp-lifecycle.ts`)로 ACP v2 갱신을 낸다. 응답을 닫는 `idle`은 그 응답의 사용량·마지막 내용보다 뒤에 낸다
 3. `adapters/common/registry.ts` 에 등록
 4. `Backend` union 에 ID 추가 (`src/shared/ipc.ts`)
 5. 하네스별 native 경로·`readHistory()`·설정 오버라이드 및 Skills 지원 범위 정의
@@ -210,7 +210,7 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레�
 - ExtensionDeployer 가 `sources` 를 `dist/<engine>/plugins/orcinus-orca/{skills,.mcp.json}` plugin 패키지로 렌더하고(0058), `adaptPlugins()` 가 그 경로를 `options.plugins` 로 주입한다. 세션 cwd 로 복사하지 않는다.
 - `adaptSkills()`·`adaptSettingSources()`(§1.3) — `settingSources: ['project','local']` 로 사용자 전역 settings 를 상속하지 않고, native 루트의 사용자 skills는 별도 wrapper plugin 으로 전달한다.
 - 파일 기반 MCP 는 plugin `.mcp.json` 으로 로드되고(`${VAR}` 는 배포 시 resolver 가 해석 — [security.md §1.4](./security.md)), `options.mcpServers` 는 인프로세스 runtime tool 서버에만 쓴다. provider settings 는 query flag(`options.settings`)로 주입한다(TRD §6.8).
-- agents·commands 는 engine-specific 이라 배포하지 않는다(§3.1). 런타임 hook 은 `options.hooks` in-process 경로다(§3.2.5).
+- agents·commands 는 engine-specific 이라 배포하지 않는다(§3.1). 런타임 hook 은 `options.hooks` in-process 경로다(§3.2).
 
 ### 2.2 어댑터별 Skills 경로 분리 (Future 채택 결정)
 
@@ -236,9 +236,9 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레�
 ---
 
 
-## 3. 자산 변환 매트릭스 + Hook 정규화 모델
+## 3. 자산 변환 매트릭스 + Hook 경계
 
-> 구 `ADAPTER_DESIGN_REVIEW.md` §5·§6 흡수 (2026-06-04). 어댑터 *위* Tier A capability 계층의 자산 변환 + hook 정규화 설계 근거. 2계층 개요는 §1.4(ExtensionBuilder) 참조. 본 모델의 권한 결정(allow/deny/ask)은 [provider-runtime.md §3](./provider-runtime.md) 의 `ApprovalResolution` 2분기와 합류 검토 대상이다.
+> 구 `ADAPTER_DESIGN_REVIEW.md` §5·§6 흡수 (2026-06-04). 어댑터 *위* Tier A capability 계층의 자산 변환 + hook 경계 근거. 2계층 개요는 §1.4(ExtensionBuilder) 참조. 본 모델의 권한 결정(allow/deny/ask)은 [provider-runtime.md §3](./provider-runtime.md) 의 `ApprovalResolution` 2분기와 합류 검토 대상이다.
 
 ### 3.1 자산별 변환기 매트릭스
 
@@ -249,7 +249,7 @@ OpenCode 적용 시의 추가 선행조건·레이어별 gate는 [마이그레�
 | **MCP** | `mcp.json` (`OoMcpConfig`) | `resolveMcpConfig` → plugin `.mcp.json`(`dist/<engine>/plugins/orcinus-orca/`, 배포 시 `${VAR}` 해석); 인프로세스 runtime tool 은 `options.mcpServers` | (opencode 변환기 미구현 — `opencode.json` `mcp` 는 목표 형식) | ✅ claude 축 구현됨 |
 | **Skill** | `skills/<n>/SKILL.md` | `dist/<engine>/plugins/orcinus-orca/skills/` 배포 → `options.plugins` 로 로드(`settingSources: ['project','local']`) | 네이티브 글로빙 경로로 심링크/복사 | ✅ 변환 불필요(양 백엔드 공통) |
 | **systemPrompt** | 중립 문자열(프로젝트 지침) | `preset:'claude_code' + append` | opencode system prompt 옵션 | ⏳ |
-| **Hook(런타임)** | **런타임 전용** — 배포 자산 아님 | `options.hooks` in-process 콜백(claude-side `NormalizedHookSet`, §3.2.5) | 네이티브 플러그인 모듈 | ❌ 정규화 안 함(§3.2) |
+| **Hook(런타임)** | **런타임 전용** — 배포 자산 아님 | `options.hooks` SDK 조각 = 어댑터 내부 정책(§3.2) | 네이티브 플러그인 모듈 | ❌ 정규화 안 함(ADR-014) |
 
 → "어댑터를 Orcinus orca 범용 데이터 계층으로"라는 질문의 답은 이 표다: **어댑터는 표의 *세로 한 칸*(자기 백엔드 열)만 안다. 가로(자산 종류)와 정규 소스(Tier A)는 어댑터 밖이 소유한다.**
 
@@ -265,119 +265,28 @@ OpenCode의 설정 파일 목록은 초안·nav discovery에만 사용하며 실
 
 ---
 
-### 3.2 Hook 정규화 모델
+### 3.2 Hook — 관찰 전용 · SDK hook 은 어댑터 내부 정책
 
-> **결론 (2026-06-05 정정 — [standardization.md §2](./standardization.md) 채택)**: Hook 은 **cross-tool 표준이 부재**하고 엔진별 실행 모델이 근본적으로 다르므로(shell exit code / in-process throw / config matcher) **정규화하지 않고 엔진별로 분리**한다. 배포 계층에서 사용자 작성 hook 의 **파일 배포는 추후 claude plugin 지원으로 연기**한다(engine-specific — §3.1, standardization.md §2). 런타임 hook(`options.hooks` in-process, §3.2.5)은 그와 별개로 어댑터 구현 디테일로 유지된다.
+> **결정 ([ADR-014](../../decisions/014-hooks-observe-only.md))**: 허가·거부·입력 변경을 돌려주는 **정규화 hook 계약은 두지 않는다**. hook 은 관찰만 하고, 차단은 어댑터의 엔진별 정책과 승인 요청(Claude `canUseTool` → ACP `session/request_permission`)이 맡는다. Decision rationale: ADR-014.
 >
-> 아래 §3.2.1~3.2.4 의 기술 분석은 **이 결론의 근거로 보존**한다 — 분석이 입증하는 것은 정확히 "교차-엔진 정규화는 out-of-process 브릿지 비용·표현력 손실·이벤트 택소노미 갭으로 손익이 맞지 않는다"는 점이다. (이전 라운드는 같은 분석에서 "정규화 가능 표면이 크다"는 *반대 결론*을 냈으나, 표준화 설계 채택으로 입장을 정정한다.) 단, **claude-side in-process `NormalizedHookSet`** 은 교차-tool 표준이 아니라 *claude 어댑터 구현 디테일*로서 코드에 존재하며 유지된다(§3.2.5).
+> 엔진 hook 자산(`sources/hooks/<engine>`)은 배포하지 않는다. Claude 플러그인 패키지에도 `hooks/` 디렉토리를 만들지 않는다.
 
-#### 3.2.1 왜 hook 이 "어려운" 자산인가 (MCP 와의 차이)
+#### Claude SDK hook — 어댑터 내부 정책
 
-MCP/skill 은 **정적 선언 데이터**다 — 디스크 파일을 다른 형식의 디스크 파일/옵션으로 변환하면 끝. Hook 은 **실행 시점 콜백 + 양방향 제어 흐름**이다 — 이벤트가 발생하고(런타임), 로직이 결정을 *되돌려*(allow/block/inject) 에이전트 진행을 바꾼다. 정적 변환만으로는 안 되고 *실행 주체*가 어딘가 있어야 한다. 그 실행 주체의 위치가 백엔드마다 다른 게 난점의 핵심이다 (§3.2.4).
+`ClaudeAdapter` 가 `query()` 옵션의 `hooks` 를 조립한다(`app/src/agent/adapters/claude/adapter.ts`). 각 정책은 `ClaudeHookFragment`(SDK `Options['hooks']`)를 돌려주고, `mergeHooks` 가 이벤트별 매처를 조각 순서대로 잇고, `withPostCompactHook` 이 PostCompact 를 더한다.
 
-#### 3.2.2 중립 이벤트 어휘 — `NormalizedHookEvent`
+| 정책 | 이벤트 · 매처 | 하는 일 | 구현 | 결정 |
+|---|---|---|---|---|
+| 계획 파일 | PostToolUse `Write\|Edit` · Stop | 계획 파일 추적과 셀 정리 | `plan-file.ts` | 없음 |
+| 출력 파일 | PostToolUse `Write\|Edit` · Stop (출력 파일 켜진 턴만) | 산출물 수집 | `output-files.ts` | 없음 |
+| 입력 수신 | UserPromptSubmit | 입력 접수 기록 | `adapt.ts` `makeInputReceiptHook` | 없음 |
+| 턴 종료 | Stop | git 변경 목록 싱크 신호 | `adapt.ts` `makeTurnEndHook` | 없음 |
+| 작업 폴더 가드 | PreToolUse | 작업 폴더 밖 쓰기 차단 | `workspace-guard.ts` | deny 또는 통과 |
+| MCP 제외 | PreToolUse | 연결을 확인하지 못한 MCP 도구 차단 | `mcp-exclusion.ts` | deny 또는 통과 |
+| 압축 요약 | PostCompact (manual 만) | 압축 요약을 결과 메시지로 승격 | `adapt.ts` `withPostCompactHook` | 없음 |
 
-claude SDK 이벤트(`docs/spec/claude/agent-sdk/hooks.md`)를 Orcinus orca 중립 어휘로 매핑한다. **교집합을 코어로, 백엔드 전용은 메타데이터로 표시**한다.
+**불변식**: SDK hook 은 `allow` 를 내지 않는다. 밖 쓰기와 확인 못 한 MCP 는 `deny`, 그 밖은 결정을 내지 않아 승인 콜백이 정한다. 이 조립 모양은 `app/src/agent/adapters/claude/adapter.sdk-hooks.test.ts` 가 잠근다.
 
-| `NormalizedHookEvent` | claude 이벤트 | opencode 대응(추정) | 코어/전용 |
-|---|---|---|---|
-| `before-tool` | `PreToolUse` | tool.execute.before | 코어(양쪽) |
-| `after-tool` | `PostToolUse` | tool.execute.after | 코어 |
-| `on-prompt` | `UserPromptSubmit` | chat.message | 코어 |
-| `on-turn-end` | `Stop` | session.idle | 코어 |
-| `on-session-start` / `on-session-end` | `SessionStart`/`SessionEnd` | session.* | 코어 |
-| `on-subagent-end` | `SubagentStop` | (확인 필요) | claude 우선 |
-| `on-notification` | `Notification` | (확인 필요) | claude 우선 |
-| `before-compact` | `PreCompact` | (없을 수 있음) | claude 전용 |
-| (없음) | `WorktreeCreate` 등 claude TS 전용 다수 | — | claude 전용 |
-
-**한계 명시**: claude 의 hook 이벤트 목록(`hooks.md` 표)은 opencode 보다 훨씬 풍부하다(`PostToolBatch`, `Worktree*`, `TeammateIdle` 등). → (설계 — 미구현, 코드 현실은 §3.2.5) `NormalizedHookEvent` 의 각 항목에 **`supportedBackends` 메타**를 달고, 미지원 백엔드에서는 UI 에서 해당 hook 을 비활성/경고한다. 정규화는 *교집합* 에서 무손실, *전용 영역* 은 §3.2.5 이스케이프 해치로.
-
-#### 3.2.3 중립 입출력 형식
-
-```ts
-interface NormalizedHookContext {        // 핸들러가 받는 것 (claude HookInput 의 중립화)
-  event: NormalizedHookEvent
-  sessionId: string
-  cwd: string
-  toolName?: string                // before/after-tool
-  toolInput?: unknown              // before-tool
-  toolOutput?: unknown             // after-tool
-  prompt?: string                  // on-prompt
-  signal: AbortSignal
-  raw: unknown                     // 백엔드 원본 payload 패스스루 (필드명/구조 미스매치 흡수, §3.2.5)
-}
-
-interface NormalizedHookDecision {       // 핸들러가 돌려주는 것 (claude HookOutput 의 중립화)
-  decision?: 'allow' | 'deny' | 'ask'  // ↔ permissionDecision (claude 'defer' 는 제외 — §3.2.5)
-  reason?: string                  // ↔ permissionDecisionReason / stopReason
-  injectContext?: string           // ↔ additionalContext / systemMessage (대화에 컨텍스트 주입)
-  updatedToolInput?: unknown       // ↔ updatedInput (before-tool 입력 변형)
-  updatedToolOutput?: unknown      // ↔ updatedToolOutput (after-tool 결과 변형)
-  continue?: boolean               // ↔ continue
-}
-
-type NormalizedHookHandler = (ctx: NormalizedHookContext) => Promise<NormalizedHookDecision> | NormalizedHookDecision
-```
-
-여러 핸들러가 같은 이벤트에 등록되면 **충돌 해소 규칙을 정규 규칙으로 명문화**한다(claude 의 우선순위와 일치): `deny > ask > allow`. (claude 고유의 `defer` 는 §3.2.5 escape-hatch.)
-
-claude 의 `HookCallback`/`HookOutput`(`hooks.md` 예제 참조)과 **거의 1:1 매핑**된다. `.env` 보호 예제(`hooks.md`)를 중립 핸들러로 쓰면:
-
-```ts
-const protectEnv: NormalizedHookHandler = (ctx) =>
-  (ctx.toolName?.match(/Write|Edit/) && String((ctx.toolInput as any)?.file_path).endsWith('.env'))
-    ? { decision: 'deny', reason: 'Cannot modify .env files' }
-    : { decision: 'allow' }
-```
-
-**한계 명시**: ① claude 의 `hookSpecificOutput`(불투명·이벤트별 확장 필드)과 `defer`(쿼리 종료 후 재개) 결정은 중립 형식으로 완전 흡수 불가 → §3.2.5 이스케이프 해치. ② 백엔드 payload 필드명/구조 미스매치(`tool_input`(snake) vs opencode 필드)는 코어가 공통 필드만 약속하고 원본은 `raw` 로 패스스루 — 어댑터가 `raw` 를 채운다.
-
-#### 3.2.4 디스패치 분기점 — 정규화의 진짜 경계
-
-여기가 "정규화 가능 / 불가능"이 갈리는 지점이다.
-
-- **claude (인프로세스)**: SDK 가 `query().options.hooks` 로 **인프로세스 TS 콜백**을 받는다. → Orcinus orca 가 hook 로직을 `NormalizedHookHandler`(인프로세스 함수)로 소유하고, claude 어댑터는 이를 claude `HookCallback` 으로 **얇게 래핑**해 넘기면 된다. **claude 단독 운영에서는 거의 완전 정규화** — 어휘·입출력·로직 전부 Orcinus orca 소유, 어댑터는 시그니처 어댑팅만.
-
-- **opencode (out-of-process `serve`)**: opencode 는 HTTP 서버로 동작하고 hook 을 **별도 TS 플러그인 코드 모듈**로 로드한다. Orcinus orca 메인 프로세스의 인프로세스 콜백을 직접 호출할 수 없다. 두 가지 길:
-  - **(A) 코드생성 브릿지**: opencode config 에 *thin 플러그인 모듈*을 생성해 두고, 그 모듈이 발생 이벤트를 Orcinus orca 메인으로(local HTTP/IPC) 되돌려 `NormalizedHookHandler` 를 실행 → 결정을 회신. 임의 TS 로직을 그대로 살릴 수 있으나, **`before-tool` 같은 동기 게이팅은 왕복(round-trip) 레이턴시**가 붙는다(도구 실행을 막아 세우고 메인의 응답을 기다림). 후처리/로깅 계열(`after-tool`, `on-*`)은 비동기라 비용이 작다.
-  - **(B) 선언형 변환**: 단순·선언형 hook(예: "이 도구는 차단", "이 프롬프트에 이 텍스트 주입")만 opencode 네이티브 형식으로 정적 변환. **임의 TS 로직은 표현 불가** → 표현력 손실.
-
-→ **정규화 불가 영역이 이만큼으로 좁혀진다**: ① opencode 의 out-of-process 브릿지 비용(레이턴시) + ② (B 경로 선택 시) 표현력 한계 + ③ §3.2.2 의 백엔드 전용 이벤트. **이벤트 어휘·결정 형식·핸들러 로직 자체는 정규화된다.**
-
-#### 3.2.5 코드 현실: claude-side in-process `NormalizedHookSet` (교차-tool 표준 아님)
-
-> **코드 진실**: 위 §3.2.2~3.2.4 가 설계한 중립 모델은 **`Normalized*` 이름으로 코드가 됐다** — `adapters/common/hooks.ts`
-> (`NormalizedHookEvent` 9종 · `NormalizedHookContext` · `NormalizedHookDecision` · `NormalizedHookHandler` ·
-> `NormalizedHookSet` · `resolveHookDecisions`), `adapters/claude/adapt.ts`(`adaptHooks()` + `NORMALIZED_TO_CLAUDE_EVENT`),
-> `claude/adapt.test.ts`(`describe('adaptHooks')`), `adapters/common/turn.ts` 의 `TurnExtensions.hooks: NormalizedHookSet`,
-> `features/extensions/common/builder.ts`(현재 `hooks: { normalized: {} }` — 빈 핸들러; 어댑터 내부 훅은 `claude/adapter.ts` 가 병합). 이는 **claude 어댑터가 SDK
-> `query().options.hooks` 로 넘기는 in-process 콜백**의 형태이며, **교차-엔진(claude+opencode) 정규화 표준이 아니다**.
-> §3.2 정정에 따라 `normalized` 는 *앱이 주입하는 claude 전용 in-process hook* 의 컨테이너로 재해석하고,
-> `backendSpecific` 슬롯이 엔진별 분리(§2 채택)의 코드 표현이다. opencode 의 hook 은 `backendSpecific.opencode`
-> (네이티브 플러그인 모듈 경로)로 분리되며 `normalized` 로 합치지 않는다.
-
-```ts
-// 정본은 `adapters/common/hooks.ts`
-interface NormalizedHookSet {
-  // 양 백엔드가 어댑트하는 중립 코어 (§3.2.2 교집합 이벤트만)
-  normalized: Partial<Record<NormalizedHookEvent, NormalizedHookHandler[]>>
-
-  // 환원 불가 영역을 위한 탈출구 — 정규화하지 않고 그대로 전달
-  backendSpecific?: {
-    claude?: unknown     // 예: 선언형 hooks.json 조각, hookSpecificOutput 사용 콜백
-    opencode?: unknown   // 예: opencode 네이티브 플러그인 모듈 경로
-  }
-}
-```
-
-이 구조는 §2 채택과 정합한다: 교차-tool hook 표준이 없으므로 `normalized` 는 *claude 단일 엔진의 in-process 콜백*에 한정하고(범용 정규화 야망 폐기), 엔진별로 묶이는 hook 은 `backendSpecific` 으로 분리한다. 배포 계층의 사용자 작성 hook 파일은 코드 타입이 아니라 `sources/hooks/<engine>/` 디렉토리로 엔진별 분리된다([standardization.md §5.1](./standardization.md)).
-
-#### 3.2.6 보안 주의 — hook 은 임의 코드 실행
-
-Hook 은 정의상 도구 호출/세션 시점에 **임의 로직**을 실행한다. claude 선언형 hook 은 shell 명령까지 돈다. 정규 소스 `~/.config/orcinus-orca/hooks/` 를 도입한다면:
-- 출처 신뢰 모델(누가 hook 을 넣을 수 있는가)을 명시하고,
-- renderer 에는 hook *메타*만 노출(코드 본문 비노출),
-- 비밀은 security.md 의 불변식대로 hook 코드에 평문 인라인 금지(secret-store 경유).
+관찰용 에이전트 hook API 와 UI hook 은 아직 없다. 각각 새 ADR 로 정한다(ADR-014 §후속).
 
 ---

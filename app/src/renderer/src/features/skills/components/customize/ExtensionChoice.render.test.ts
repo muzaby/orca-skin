@@ -1,3 +1,4 @@
+import { load } from 'cheerio'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
@@ -13,28 +14,33 @@ const resource = (patch: Partial<NativeResource>): NativeResource => ({
   canToggle: true,
   ...patch
 })
-const details = (patch: Partial<NativeResource>, failedTarget?: boolean): string =>
-  renderToStaticMarkup(
-    createElement(ExtensionChoice, {
-      entry: { backend: 'opencode', resource: resource(patch) },
-      details: true,
-      ...(failedTarget === undefined ? {} : { failedTarget })
-    })
+const choice = (patch: Partial<NativeResource>): ReturnType<typeof load> =>
+  load(
+    renderToStaticMarkup(
+      createElement(ExtensionChoice, { entry: { backend: 'opencode', resource: resource(patch) } })
+    )
   )
 
-// 0333 AC7 — a fixed row shows why, and only a supported row offers a retry.
-it('explains a fixed row and keeps a harness reason ahead of the generic one', () => {
-  expect(details({ canToggle: false })).toContain('하네스에서 변경할 수 없는 항목입니다')
-  expect(details({ canToggle: false, controlReason: '이 세션에 미등록' })).toContain(
-    '이 세션에 미등록'
-  )
-  expect(details({ canToggle: true })).toBe('')
-})
-
-it('offers a retry for a failed supported row and for a failed save, never for a fixed row', () => {
-  expect(details({ status: 'failed', canToggle: true, selected: true })).toContain('다시 시도')
-  expect(details({ status: 'failed', canToggle: false, selected: true })).not.toContain('다시 시도')
-  const saveFailed = details({ status: 'connected', canToggle: true }, true)
-  expect(saveFailed).toContain('설정을 저장하지 못했습니다')
-  expect(saveFailed).toContain('다시 시도')
+// 0367 D-005 — the choice is the switch alone. A detail's meta line names the state once, so neither
+// a fixed row, a failed connection nor a harness reason adds words here.
+it.each<[string, Partial<NativeResource>, { checked: string; disabled: boolean }]>([
+  ['a selected row', { selected: true }, { checked: 'true', disabled: false }],
+  ['an unselected row', { selected: false }, { checked: 'false', disabled: false }],
+  [
+    'a failed connection keeps the saved selection',
+    { status: 'failed', selected: true, enabled: false },
+    { checked: 'true', disabled: false }
+  ],
+  [
+    'a fixed row with a harness reason',
+    { canToggle: false, controlReason: '이 세션에 미등록' },
+    { checked: 'true', disabled: true }
+  ]
+])('draws only the switch for %s', (_label, patch, expected) => {
+  const $ = choice(patch)
+  const toggle = $('[role="switch"]')
+  expect(toggle).toHaveLength(1)
+  expect(toggle.attr('aria-checked')).toBe(expected.checked)
+  expect(toggle.attr('disabled') !== undefined).toBe(expected.disabled)
+  expect($.text()).toBe('')
 })

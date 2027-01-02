@@ -1,0 +1,418 @@
+{
+  "version": 1,
+  "handoff": "0349",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "5575874f028414d7a0af31d908e352f542753444",
+  "dirty": true,
+  "roundBase": "5d5948619a902549db84be0bd2ab19bfdb1f220a",
+  "previous": null,
+  "startedAt": "2026-12-12T01:12:38.204Z",
+  "finishedAt": "2026-12-12T01:12:42.075Z",
+  "elapsedSeconds": 4,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0349-test-pool-cache/tests/test-pools-cache.test.mjs",
+      "target": "app/scripts/test-pools-cache.test.mjs",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0349-test-pool-cache/tests/test-pools-cache.integration.test.mjs",
+      "target": "app/scripts/test-pools-cache.integration.test.mjs",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-03",
+      "level": "UT",
+      "command": "node --test scripts/test-pools-cache.unit.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 103,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "command": "node --test --test-name-pattern=\"classifyTestSource|partitionTestFiles|0341 AC7\" scripts/test-pools.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 151,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "command": "node --test scripts/test-pools-cache.integration.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 674,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/node/infra/test-pools.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 618,
+      "summary": "vitest 3 passed | 1 expected fail (4)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node --test scripts/test-pools-cache.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 102,
+      "summary": "node --test fail 0"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "scripts/test-pools.mjs",
+      "lines": "80-177",
+      "cite": "AC1~AC5 · D-001~D-004 — 크기와 수정 시각이 둘 다 같은 파일만 지난 사유를 다시 쓰고(읽지 않음), 규칙 지문·판이 다르거나 캐시를 못 읽으면 소스로 가르며, 바뀐 것(읽은 파일·항목 수)이 있을 때만 같은 폴더의 임시 파일을 바꿔 넣어 쓰고, 쓰기 실패는 분류를 바꾸지 않는다",
+      "terms": 17,
+      "inRound": 16
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+      "result": "pass",
+      "ms": 128,
+      "summary": "node --test fail 0"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "TM-test-pools.mjs:104-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 110,
+      "summary": "node --test fail 3 · 크기·수정 시각이 같은 파일은 다시 읽지 않는다 — 지난 분류를 그대로 쓴다; 시험 풀 분류 캐시 (0349 AT-01); 맞으면 그 표를 돌려준다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:104-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 104,
+        "old": "    if (cache?.version === POOL_CACHE_VERSION && cache.rules === rules && isRecord(cache.files))",
+        "new": "    if (false)",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:104-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 116,
+      "summary": "node --test fail 1 · version 2 → {}; 0349 칸 2 — 빈 캐시 조건",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:104-and2",
+        "file": "scripts/test-pools.mjs",
+        "line": 104,
+        "old": "    if (cache?.version === POOL_CACHE_VERSION && cache.rules === rules && isRecord(cache.files))",
+        "new": "    if (cache.rules === rules && isRecord(cache.files))",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:104-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 118,
+      "summary": "node --test fail 2 · 분류 규칙의 지문이 다르면 모든 파일을 다시 가른다; 시험 풀 분류 캐시 (0349 AT-01); rules 다름 → {}",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:104-and3",
+        "file": "scripts/test-pools.mjs",
+        "line": 104,
+        "old": "    if (cache?.version === POOL_CACHE_VERSION && cache.rules === rules && isRecord(cache.files))",
+        "new": "    if (cache?.version === POOL_CACHE_VERSION && isRecord(cache.files))",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:104-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 118,
+      "summary": "node --test fail 3 · files 가 null → {}; files 가 배열 → {}; files 가 문자열 → {}",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:104-and4",
+        "file": "scripts/test-pools.mjs",
+        "line": 104,
+        "old": "    if (cache?.version === POOL_CACHE_VERSION && cache.rules === rules && isRecord(cache.files))",
+        "new": "    if (cache?.version === POOL_CACHE_VERSION && cache.rules === rules)",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:112-and1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 102,
+      "summary": "node --test fail 9 · 크기·수정 시각이 같은 파일은 다시 읽지 않는다 — 지난 분류를 그대로 쓴다; 수정 시각만 또는 크기만 바뀐 파일은 다시 가른다; 분류 규칙의 지문이 다르면 모든 파일을 다시 가른다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:112-and1",
+        "file": "scripts/test-pools.mjs",
+        "line": 112,
+        "old": "const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)",
+        "new": "const isRecord = (value) => value !== null && !Array.isArray(value)",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:112-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 111,
+      "summary": "node --test fail 2 · files 가 null → {}; 0349 칸 2 — 빈 캐시 조건; 항목 null → false",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:112-and2",
+        "file": "scripts/test-pools.mjs",
+        "line": 112,
+        "old": "const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)",
+        "new": "const isRecord = (value) => typeof value === 'object' && !Array.isArray(value)",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:112-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 111,
+      "summary": "node --test fail 1 · files 가 배열 → {}; 0349 칸 2 — 빈 캐시 조건",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:112-and3",
+        "file": "scripts/test-pools.mjs",
+        "line": 112,
+        "old": "const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)",
+        "new": "const isRecord = (value) => typeof value === 'object' && value !== null",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:117-and1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 117,
+      "summary": "node --test fail 9 · 크기·수정 시각이 같은 파일은 다시 읽지 않는다 — 지난 분류를 그대로 쓴다; 수정 시각만 또는 크기만 바뀐 파일은 다시 가른다; 분류 규칙의 지문이 다르면 모든 파일을 다시 가른다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:117-and1",
+        "file": "scripts/test-pools.mjs",
+        "line": 117,
+        "old": "    isRecord(entry) &&\n    entry.size === stat.size &&\n    entry.mtimeMs === stat.mtimeMs &&\n    Array.isArray(entry.reasons)",
+        "new": "    entry.size === stat.size && entry.mtimeMs === stat.mtimeMs && Array.isArray(entry.reasons)",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:118-and1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 135,
+      "summary": "node --test fail 2 · 수정 시각만 또는 크기만 바뀐 파일은 다시 가른다; 시험 풀 분류 캐시 (0349 AT-01); 크기만 다름 → false",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:118-and1",
+        "file": "scripts/test-pools.mjs",
+        "line": 118,
+        "old": "    isRecord(entry) &&\n    entry.size === stat.size &&\n    entry.mtimeMs === stat.mtimeMs &&\n    Array.isArray(entry.reasons)",
+        "new": "    isRecord(entry) && entry.mtimeMs === stat.mtimeMs && Array.isArray(entry.reasons)",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:119-and1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 113,
+      "summary": "node --test fail 2 · 수정 시각만 또는 크기만 바뀐 파일은 다시 가른다; 시험 풀 분류 캐시 (0349 AT-01); 시각만 다름 → false",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:119-and1",
+        "file": "scripts/test-pools.mjs",
+        "line": 119,
+        "old": "    isRecord(entry) &&\n    entry.size === stat.size &&\n    entry.mtimeMs === stat.mtimeMs &&\n    Array.isArray(entry.reasons)",
+        "new": "    isRecord(entry) && entry.size === stat.size && Array.isArray(entry.reasons)",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:120-and1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 117,
+      "summary": "node --test fail 1 · 사유가 배열이 아님 → false; 0349 칸 3 — 항목 재사용",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:120-and1",
+        "file": "scripts/test-pools.mjs",
+        "line": 120,
+        "old": "    isRecord(entry) &&\n    entry.size === stat.size &&\n    entry.mtimeMs === stat.mtimeMs &&\n    Array.isArray(entry.reasons)",
+        "new": "    isRecord(entry) && entry.size === stat.size && entry.mtimeMs === stat.mtimeMs",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:166-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 117,
+      "summary": "node --test fail 2 · 크기·수정 시각이 같은 파일은 다시 읽지 않는다 — 지난 분류를 그대로 쓴다; 시험 풀 분류 캐시 (0349 AT-01); 바뀐 것 없는 두 번째 실행은 캐시 파일을 다시 쓰지 않는다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:166-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 166,
+        "old": "    if (reusablePoolEntry(entry, stat)) reasons = entry.reasons",
+        "new": "    if (false) reasons = entry.reasons",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:166-if2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 108,
+      "summary": "node --test fail 7 · 크기·수정 시각이 같은 파일은 다시 읽지 않는다 — 지난 분류를 그대로 쓴다; 수정 시각만 또는 크기만 바뀐 파일은 다시 가른다; 분류 규칙의 지문이 다르면 모든 파일을 다시 가른다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:166-if2",
+        "file": "scripts/test-pools.mjs",
+        "line": 166,
+        "old": "    if (reusablePoolEntry(entry, stat)) reasons = entry.reasons",
+        "new": "    if (true) reasons = entry.reasons",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:172-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 111,
+      "summary": "node --test fail 4 · 크기·수정 시각이 같은 파일은 다시 읽지 않는다 — 지난 분류를 그대로 쓴다; 수정 시각만 또는 크기만 바뀐 파일은 다시 가른다; 캐시를 쓸 수 없어도 분류는 그대로 돌려준다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:172-ternary1",
+        "file": "scripts/test-pools.mjs",
+        "line": 172,
+        "old": "    ;(reasons.length > 0 ? io : unit).push(relPath)",
+        "new": "    ;(io).push(relPath)",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:172-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 105,
+      "summary": "node --test fail 6 · 크기·수정 시각이 같은 파일은 다시 읽지 않는다 — 지난 분류를 그대로 쓴다; 수정 시각만 또는 크기만 바뀐 파일은 다시 가른다; 분류 규칙의 지문이 다르면 모든 파일을 다시 가른다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:172-ternary2",
+        "file": "scripts/test-pools.mjs",
+        "line": 172,
+        "old": "    ;(reasons.length > 0 ? io : unit).push(relPath)",
+        "new": "    ;(unit).push(relPath)",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-test-pools.mjs:175-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 102,
+      "summary": "node --test fail 5 · 크기·수정 시각이 같은 파일은 다시 읽지 않는다 — 지난 분류를 그대로 쓴다; 분류 규칙의 지문이 다르면 모든 파일을 다시 가른다; 읽을 수 없는 캐시는 없는 것으로 본다 — 소스로 가르고 캐시를 다시 쓴다",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-test-pools.mjs:175-if1",
+        "file": "scripts/test-pools.mjs",
+        "line": 175,
+        "old": "  if (changed) writePoolCache(cachePath, { version: POOL_CACHE_VERSION, rules, files: next })",
+        "new": "  if (false) writePoolCache(cachePath, { version: POOL_CACHE_VERSION, rules, files: next })",
+        "occ": 0,
+        "oracle": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

@@ -1,6 +1,23 @@
-import type { NormalizedEvent } from './ipc'
+export type DuplicateToolFixtureEvent =
+  | {
+      type: 'tool.call.started'
+      sessionId: string
+      messageKey: string
+      toolRunId: string
+      toolName: string
+      args: Record<string, unknown>
+    }
+  | {
+      type: 'tool.call.completed'
+      sessionId: string
+      messageKey: string
+      toolRunId: string
+      result: string
+      isError: boolean
+      messageKeySource: 'owner'
+    }
 
-export const duplicateToolResultEvents = (): NormalizedEvent[] => [
+export const duplicateToolResultEvents = (): DuplicateToolFixtureEvent[] => [
   {
     type: 'tool.call.started',
     sessionId: 's1',

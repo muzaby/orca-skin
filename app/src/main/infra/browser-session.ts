@@ -26,7 +26,11 @@ import {
 import { sendOnce } from '../../node/infra/net/net-request'
 import type { PreparedRequest, SendOptions, SendResult } from '../../node/infra/net/transport'
 
-export { isAllowedOrigin, partitionFor, type SessionGroupPolicy } from '../../node/infra/browser-session-policy'
+export {
+  isAllowedOrigin,
+  partitionFor,
+  type SessionGroupPolicy
+} from '../../node/infra/browser-session-policy'
 
 const DEFAULT_TIMEOUT_MS = 300_000
 

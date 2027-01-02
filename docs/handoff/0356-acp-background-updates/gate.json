@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "986558cd7",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/acp-lifecycle.background.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.background.test.ts"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/session-state.background.test.ts",
+      "target": "app/src/agent/features/sessions/acp-session-state.background.test.ts"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/claude-acp-background.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-background.test.ts"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/opencode-acp-background.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-background.test.ts"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/claude-acp-background.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-background.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/acp-background-adr.test.ts",
+      "target": "app/scripts/policy/acp-background-adr.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/common/acp-content.background.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.test.ts",
+        "src/agent/adapters/common/acp-content.test.ts"
+      ]
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/common/acp-lifecycle.background.test.ts",
+        "src/agent/features/sessions/acp-session-state.background.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "src/agent/features/sessions/session-runtime.port-state.test.ts"
+      ]
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "src/agent/adapters/common/acp-content.recorded.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-scope.test.ts"
+      ]
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "task": "T2",
+      "tests": [
+        "src/agent/adapters/claude/adapter.background.test.ts",
+        "src/agent/adapters/claude/background.contract.test.ts",
+        "src/agent/adapters/claude/adapter.acp-port.test.ts",
+        "src/agent/adapters/opencode/v1/activity.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-port.test.ts"
+      ]
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/e2e/claude-acp-background.cli.integration.test.ts"
+      ]
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/policy/acp-background-adr.test.ts"
+      ]
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/e2e/claude-acp-content.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-port.cli.integration.test.ts",
+        "scripts/e2e/opencode-acp-port.cli.integration.test.ts",
+        "scripts/e2e/opencode-acp-content.cli.integration.test.ts"
+      ]
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/policy/acp-user-requests-adr.test.ts",
+        "scripts/policy/acp-insertion-adr.test.ts",
+        "scripts/policy/acp-prompt-adr.test.ts",
+        "scripts/policy/acp-config-adr.test.ts",
+        "scripts/policy/acp-content-adr.test.ts",
+        "scripts/policy/acp-session-processor-adr.test.ts",
+        "scripts/policy/opencode-acp-port-docs.test.ts",
+        "scripts/policy/acp-agent-port-adr.test.ts",
+        "scripts/policy/session-protocol-docs.test.ts",
+        "scripts/policy/session-publisher-adr.test.ts",
+        "scripts/policy/legacy-hook-contract.test.ts",
+        "scripts/policy/product-identity.test.ts"
+      ]
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "104-107",
+      "cite": "AR-01·AR-02 · D-004 — 셸(local_bash) = 터미널 · 에이전트(local_agent) = 하위 세션 · 그 밖 종류 = 합성 도구 호출 · 종류 없고 하위 세션 id 있으면 하위 세션",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "110-114",
+      "cite": "AR-01 · D-005 — 끝 상태(completed·failed·error·killed·stopped)가 터미널 exitStatus · 합성 도구 호출의 끝",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "226-229",
+      "cite": "AR-01 · D-006 — 하네스 스냅숏이 목록을 바꿔 끼우고 ambient 작업은 넣지 않는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "238-243",
+      "cite": "AR-02 · D-006 — 목록 신호가 없으면 백그라운드 시작이 넣고 끝이 뺀다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "244-249",
+      "cite": "AR-01 · D-005 — 목록·알린 터미널의 작업이면 터미널을 알리고 끝이면 exitStatus · 합성 도구 호출은 끝 상태로 닫는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "253-264",
+      "cite": "AR-01·AR-02 · D-006·D-007 — 목록 항목: 하위 세션(띄운 도구를 알 때만 · 소개한 뒤) · 터미널(알린 뒤) · 합성 도구 호출(세운 뒤)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "267-278",
+      "cite": "AR-01 · D-007 — 목록에서 빠지는 터미널·합성 도구 호출은 빼기 전에 끝을 알린다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "279-282",
+      "cite": "AR-01·AR-02 · D-006 — 바뀐 목록만 내고, 처음 빈 목록은 내지 않는다(not reported)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "420-420",
+      "cite": "AR-01 · D-004 — 셸·그 밖의 작업은 하위 세션이 아니다(subagent.task 를 건너뛴다)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "66-67",
+      "cite": "SD-01 · D-006 — 목록을 처음 알린 뒤 모든 state_update 가 지금 목록을 싣는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "144-146",
+      "cite": "SD-01 · D-006 — 같은 목록은 다시 알리지 않고, 바뀐 목록은 지금 상태로 다시 알린다(끝 사유 없음)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "  if (taskType === 'local_bash') return 'terminal'\n  if (taskType === 'local_agent') return 'subagent'",
+      "new": "  if (taskType === 'local_bash') return 'subagent'\n  if (taskType === 'local_agent') return 'terminal'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "reason": "AR-01 · D-004 — 셸 = 터미널 · 에이전트 = 하위 세션(두 종류의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "        if (!leveled) {",
+      "new": "        if (leveled) {",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+      "reason": "AR-01·AR-02 · D-006 — 스냅숏이 있으면 스냅숏, 없으면 작업 단계(두 목록 원천의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "            if (known && known !== 'subagent') break",
+      "new": "            if (known && known === 'subagent') break",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "reason": "AR-01 · D-004 — 하위 세션은 에이전트 작업만(셸·에이전트의 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "  return agentId ? 'subagent' : undefined",
+      "new": "  return agentId ? 'tool' : undefined",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+      "reason": "AR-02 · D-004 — 종류 없는 하위 세션 작업(OpenCode)은 하위 세션(합성 도구 호출과의 맞바꿈)",
+      "task": "T1"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "대응 모듈 백그라운드 · 수명 기계 목록 · 두 채널 배선",
+      "budgetSeconds": 400
+    },
+    {
+      "id": "T2",
+      "title": "어댑터 회귀 · 실제 CLI · 문서",
+      "budgetSeconds": 200
+    }
+  ]
+}

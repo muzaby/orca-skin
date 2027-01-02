@@ -5,7 +5,8 @@ import type {
   SessionMessagesResponses
 } from '@opencode-ai/sdk/v2/client'
 import { createHash } from 'node:crypto'
-import type { AppMessagePart, NormalizedEvent } from '../../../../shared/ipc'
+import type { AppMessagePart } from '../../../../shared/ipc'
+import type { HarnessEvent } from '../../common/harness-event'
 import { withReceivedInputFormat } from '../../../shared/received-input'
 import type {
   NativeHistoryMessage,
@@ -51,7 +52,7 @@ export function nativeHistoryBusy(messages: NativeMessages): boolean {
   )
 }
 
-function projectedPart(event: NormalizedEvent): AppMessagePart | undefined {
+function projectedPart(event: HarnessEvent): AppMessagePart | undefined {
   switch (event.type) {
     case 'message.completed':
       return { type: 'text', text: event.message.text }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 describe('chatReducer worktree isolation', () => {
   it('새 draft 기본값은 off이고 사용자가 켠 뒤 NEW_CHAT에서 다시 off다', () => {
@@ -36,7 +37,11 @@ describe('chatReducer — worktree 폴백 통지 (AC17)', () => {
     const started = { ...initialChatState, sessionId: 's1', cwd: '/wt/repo-1234abcd/work-x' }
     const next = chatReducer(started, {
       type: 'RECV_EVENT',
-      event: { type: 'session.updated', sessionId: 's1', patch: { cwd: '/repo' } }
+      event: legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's1',
+        patch: { cwd: '/repo' }
+      })
     })
     expect(next.cwd).toBe('/repo')
   })
@@ -45,7 +50,7 @@ describe('chatReducer — worktree 폴백 통지 (AC17)', () => {
     const started = { ...initialChatState, sessionId: 's1', cwd: '/repo' }
     const next = chatReducer(started, {
       type: 'RECV_EVENT',
-      event: { type: 'session.updated', sessionId: 's1', patch: {} }
+      event: legacyToSessionEvent({ type: 'session.updated', sessionId: 's1', patch: {} })
     })
     expect(next.cwd).toBe('/repo')
   })

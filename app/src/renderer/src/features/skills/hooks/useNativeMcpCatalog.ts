@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Backend } from '../../../../../shared/ipc'
 import {
-  catalogResourceKey,
   NATIVE_RESOURCE_FRESH_MS,
   type NativeResource,
   type NativeResources
@@ -12,7 +11,6 @@ import { reportError } from '../../../shared/errors'
 /** Native global navigation. Never owns a composer/server/project lease. */
 export function useNativeMcpCatalog(): {
   list: { backend: Backend; resource: NativeResource }[]
-  failedWrites: ReadonlyMap<string, boolean>
   failed: boolean
   loading: boolean
   refresh(): Promise<void>
@@ -22,7 +20,6 @@ export function useNativeMcpCatalog(): {
   const [list, setList] = useState<{ backend: Backend; resource: NativeResource }[]>([])
   const [failed, setFailed] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [failedWrites, setFailedWrites] = useState<ReadonlyMap<string, boolean>>(new Map())
   const loaded = useRef(new Set<Backend>())
   const versions = useRef({ claude: 0, opencode: 0 })
   const failures = useRef(new Set<Backend>())
@@ -136,17 +133,9 @@ export function useNativeMcpCatalog(): {
     }
     try {
       const value = await sessionApi.setGlobalExtension(request)
-      setFailedWrites((previous) => {
-        const next = new Map(previous)
-        next.delete(catalogResourceKey(backend, resource))
-        return next
-      })
       if (value.status === 'applied' && mounted.current && version === versions.current[backend])
         accept(backend, value.resources)
     } catch (error) {
-      setFailedWrites((previous) =>
-        new Map(previous).set(catalogResourceKey(backend, resource), request.enabled)
-      )
       reportError({
         event: 'skills.native.toggle-failed',
         scope: 'native-resources',
@@ -160,7 +149,6 @@ export function useNativeMcpCatalog(): {
   }
   return {
     list,
-    failedWrites,
     failed,
     loading,
     refresh,

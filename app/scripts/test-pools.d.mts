@@ -11,6 +11,13 @@ export declare function classifyTestSource(
   source: string,
   relPath?: string
 ): { pool: 'io' | 'unit'; reasons: string[] }
+export declare const POOL_CACHE_FILE: string
+export declare function poolRulesFingerprint(sources: readonly string[]): string
+export declare function readPoolCache(cachePath: string, rules: string): Record<string, unknown>
+export declare function reusablePoolEntry(
+  entry: unknown,
+  stat: { size: number; mtimeMs: number }
+): boolean
 export declare function partitionTestFiles(appDir: string): {
   io: string[]
   unit: string[]

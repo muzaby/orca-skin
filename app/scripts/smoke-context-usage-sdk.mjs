@@ -188,7 +188,9 @@ try {
   const { SessionRuntime } = await loader.ssrLoadModule(
     '/src/agent/features/sessions/session-runtime.ts'
   )
-  const { primaryModelScore } = await loader.ssrLoadModule('/src/node/shared/usage/primary-model.ts')
+  const { primaryModelScore } = await loader.ssrLoadModule(
+    '/src/node/shared/usage/primary-model.ts'
+  )
   const cases = [
     { group: 'A', mode: 'delta', window: 200_000 },
     { group: 'B', mode: 'p1', window: 200_000 },
@@ -242,11 +244,17 @@ try {
           cwd,
           model: MODEL,
           env,
-          extensions: { skills: [], hooks: { normalized: {} } }
+          extensions: { skills: [] }
         })) {
           eventTypes.push(event.type)
-          if (event.type === 'error') throw new Error(event.error.message)
-          if (event.type === 'telemetry') usages.push(event.usage)
+          if (event.type === 'session.state') {
+            if (event.oo?.error) throw new Error(event.oo.error.message)
+            if (event.oo?.failure) throw new Error('turn failed')
+            if (event.acp?.sessionUpdate === 'usage_update') {
+              const reported = event.acp._meta?.['com.orcinus-orca/usage']
+              if (reported) usages.push(reported)
+            }
+          }
         }
         const requests = fixture.requests.slice(requestStart)
         const mainRequests = requests.filter((request) => request.tools > 0)
@@ -279,7 +287,7 @@ try {
             assert.ok(mainRequests.length >= 2, `${spec.group}: expected a tool loop`)
             assert.equal(mainRequests[0].kind, 'tool_use', `${spec.group}: Read tool request`)
             assert.equal(mainRequests.at(-1)?.kind, 'text', `${spec.group}: tool loop completed`)
-            assert.ok(eventTypes.includes('tool.call.completed'), `${spec.group}: Read tool result`)
+            assert.ok(eventTypes.includes('session.tool'), `${spec.group}: Read tool result`)
           }
         }
         assert.equal(

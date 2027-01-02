@@ -7,7 +7,10 @@ import {
 } from '../../../../node/adapters/opencode/v1/configured-resources'
 import { openCodeContextWindow } from './context-usage'
 import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
-import { openCodeGlobalConfigFiles, openCodeGlobalPluginFingerprint } from '../../../../node/adapters/opencode/v1/global-plugins'
+import {
+  openCodeGlobalConfigFiles,
+  openCodeGlobalPluginFingerprint
+} from '../../../../node/adapters/opencode/v1/global-plugins'
 import { openCodeProjectResources } from './project-settings'
 import { OpenCodeServerPool } from './server'
 import { readUserOpenCodeSettings } from '../../../../node/adapters/opencode/v1/settings'

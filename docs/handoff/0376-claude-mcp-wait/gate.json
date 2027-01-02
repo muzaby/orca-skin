@@ -1,0 +1,434 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "26bacca0be0e49b4f8c3a7bcc58f9eb1344801bb",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0376-claude-mcp-wait/tests/claude-mcp-wait.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-mcp-wait.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0376-claude-mcp-wait/tests/claude-mcp-switch.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-mcp-switch.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0376-claude-mcp-wait/tests/claude-mcp-wait.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/claude-mcp-wait.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0376-claude-mcp-wait/tests/mcp-options.contract.test.ts",
+      "target": "app/src/agent/adapters/claude/mcp-options.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0376-claude-mcp-wait/tests/claude-mcp-wiring.contract.test.ts",
+      "target": "app/src/agent/app/agent-host/claude-mcp-wiring.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0376-claude-mcp-wait/tests/claude-mcp-wait.testfixture.ts",
+      "target": "app/scripts/e2e/claude-mcp-wait.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0376-claude-mcp-wait/tests/mcp-cli.testfixture.ts",
+      "target": "app/src/agent/adapters/claude/mcp-cli.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0333-global-plugin-mcp-turns/tests/claude-input.cli.integration.test.ts",
+      "target": "app/src/agent/app/claude-input.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-live-channel.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-live-channel.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/claude-acp-port.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-port.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/claude-acp-background.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-background.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/claude-acp-cancel.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-cancel.cli.integration.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/mcp-input.test.ts",
+        "src/agent/adapters/claude/mcp-saved-off.test.ts",
+        "src/agent/adapters/claude/adapt.test.ts",
+        "src/agent/app/extension-control.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-03",
+      "level": "ST",
+      "tests": [
+        "src/agent/app/chat-turn/claude-mcp-wait.contract.test.ts",
+        "src/agent/adapters/claude/mcp-cli.testfixture.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/claude-mcp-wait.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/claude/mcp-options.contract.test.ts",
+        "src/agent/app/agent-host/claude-mcp-wiring.contract.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/claude/input-resources.test.ts",
+        "src/agent/adapters/claude/mcp-exclusion.test.ts",
+        "src/agent/adapters/claude/adapter.native-plugins.test.ts",
+        "src/agent/adapters/claude/adapter.acp-prompt.test.ts",
+        "src/agent/adapters/claude/adapter.sdk-hooks.test.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude src/agent/app/chat-turn src/agent/features/sessions && node scripts/check-ui-thread.mjs",
+      "task": "T2"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/claude-mcp-wait.cli.integration.test.ts",
+        "scripts/e2e/claude-mcp-wait.testfixture.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-mcp-wait.cli.integration.test.ts",
+      "task": "T3"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/claude-mcp-switch.cli.integration.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "tests": [
+        "src/agent/app/claude-input.cli.integration.test.ts",
+        "scripts/e2e/claude-live-channel.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-port.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-background.cli.integration.test.ts",
+        "scripts/e2e/claude-acp-cancel.cli.integration.test.ts"
+      ],
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "28-35",
+      "cite": "AC2 \"시간을 넘긴 MCP를 다시 기다리지 않는다\" · AC2 \"껐다 켜거나 설정을 바꾸면 다시 기다린다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "88-104",
+      "cite": "AC1 \"MCP를 기다리는 시간은 모두 합쳐 2초를 넘지 않고\" · AC3 \"기다리다 멈추면 보내지 않고, 다음 질문은 바로 나간다\" · AC10 \"앱에서 켠 MCP가 없는 대화와 사용자가 적은 값은 그대로다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "111-114",
+      "cite": "AC7 \"끈 MCP는 연결 중이어도 바로 끊기고 도구가 다시 나타나지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "125-137",
+      "cite": "AC6 \"그 도구만 빠지고, 되살아나면 다음 질문이 다시 연결해 쓴다\" · AC5 \"대화 id와 앞의 내용이 이어진다\" · AC8 \"도는 작업이 있으면 CLI를 다시 띄우지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "147-156",
+      "cite": "AC3 \"`@`로 지정한 MCP는 연결되거나 실패한 뒤에 보낸다\" · AC3 \"기다리다 멈추면 보내지 않고, 다음 질문은 바로 나간다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "168-182",
+      "cite": "AC1 \"MCP를 기다리는 시간은 모두 합쳐 2초를 넘지 않고\" · AC2 \"시간을 넘긴 MCP를 다시 기다리지 않는다\" · AC3 \"`@`로 지정한 MCP는 연결되거나 실패한 뒤에 보낸다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "195-199",
+      "cite": "AC6 \"그 도구만 빠지고, 되살아나면 다음 질문이 다시 연결해 쓴다\" · AC4 \"늦게 연결된 MCP는 도는 답변이 바로 쓴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "212-219",
+      "cite": "AC1 \"MCP를 기다리는 시간은 모두 합쳐 2초를 넘지 않고\" · AC6 \"그 도구만 빠지고, 되살아나면 다음 질문이 다시 연결해 쓴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "227-227",
+      "cite": "AC6 \"그 도구만 빠지고, 되살아나면 다음 질문이 다시 연결해 쓴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "238-240",
+      "cite": "AC2 \"시간을 넘긴 MCP를 다시 기다리지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "249-249",
+      "cite": "AC10 \"앱에서 켠 MCP가 없는 대화와 사용자가 적은 값은 그대로다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C12",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "lines": "254-259",
+      "cite": "AC3 \"`@`로 지정한 MCP는 연결되거나 실패한 뒤에 보낸다\" · AC6 \"그 도구만 빠지고, 되살아나면 다음 질문이 다시 연결해 쓴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C13",
+      "file": "src/agent/adapters/claude/adapt.ts",
+      "lines": "167-173",
+      "cite": "AC10 \"앱에서 켠 MCP가 없는 대화와 사용자가 적은 값은 그대로다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/adapt.test.ts -t \"adaptMcpWait\"",
+      "task": "T2"
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/adapters/claude/adapt.ts",
+      "lines": "182-184",
+      "cite": "AC1 \"MCP를 기다리는 시간은 모두 합쳐 2초를 넘지 않고\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/adapt.test.ts -t \"adaptMcpWait\"",
+      "task": "T2"
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/adapters/claude/mcp-saved-off.ts",
+      "lines": "25-30",
+      "cite": "AC5 \"대화 id와 앞의 내용이 이어진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-saved-off.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C16",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "415-415",
+      "cite": "AC2 \"껐다 켜거나 설정을 바꾸면 다시 기다린다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/claude-mcp-wiring.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C17",
+      "file": "src/agent/app/agent-host/bootstrap.ts",
+      "lines": "259-259",
+      "cite": "AC2 \"껐다 켜거나 설정을 바꾸면 다시 기다린다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/claude-mcp-wiring.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C18",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "492-492",
+      "cite": "AC9 \"제목과 폴더 이름을 짓는 단발 요청은 MCP를 띄우지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-options.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C19",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "838-838",
+      "cite": "AC1 \"MCP를 기다리는 시간은 모두 합쳐 2초를 넘지 않고\" · AC10 \"앱에서 켠 MCP가 없는 대화와 사용자가 적은 값은 그대로다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-options.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C20",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "929-933",
+      "cite": "AC5 \"대화 id와 앞의 내용이 이어진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-options.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C21",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "936-936",
+      "cite": "AC1 \"MCP를 기다리는 시간은 모두 합쳐 2초를 넘지 않고\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/chat-turn/claude-mcp-wait.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C22",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "951-951",
+      "cite": "AC1 \"MCP를 기다리는 시간은 모두 합쳐 2초를 넘지 않고\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/chat-turn/claude-mcp-wait.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C23",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "985-985",
+      "cite": "AC6 \"그 도구만 빠지고, 되살아나면 다음 질문이 다시 연결해 쓴다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-options.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C24",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "990-995",
+      "cite": "AC1 \"MCP를 기다리는 시간은 모두 합쳐 2초를 넘지 않고\" · AC5 \"대화 id와 앞의 내용이 이어진다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/chat-turn/claude-mcp-wait.contract.test.ts src/agent/adapters/claude/mcp-options.contract.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C25",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1162-1163",
+      "cite": "AC8 \"도는 작업이 있으면 CLI를 다시 띄우지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/chat-turn/claude-mcp-wait.contract.test.ts",
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "old": "const began = Date.now() - waited",
+      "new": "const began = Date.now()",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "reason": "AC5 — 다시 띄운 CLI에서 2초를 처음부터 다시 센다",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "old": "delay(ms, false, {",
+      "new": "delay(ms, true, {",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "reason": "AC1 — 끝나지 않은 연결을 끝난 것으로 보고 막힌 CLI에 질문을 넣는다",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "old": "signal: AbortSignal.any([signal, timer.signal])",
+      "new": "signal: timer.signal",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "reason": "AC3 — 기다리는 동안 멈춰지지 않는다",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "old": "finishes(this.connecting, signal, Date.now() + SAVE_MS)",
+      "new": "finishes(this.connecting, signal)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-input.test.ts",
+      "reason": "AC1 — 같은 프로젝트의 다른 대화가 남의 연결을 끝까지 기다린다",
+      "task": "T1"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/claude/mcp-input.ts",
+      "old": "    await this.read(signal)\n    const began = Date.now() - waited\n",
+      "new": "    const began = Date.now() - waited\n    await this.read(signal)\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/chat-turn/claude-mcp-wait.contract.test.ts",
+      "reason": "AC1 — CLI가 뜨는 시간이 2초를 먹어 정상 MCP가 첫 질문에서 빠진다(D-701)",
+      "task": "T2"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/adapters/claude/mcp-saved-off.ts",
+      "old": "    for await (const message of cli) void message\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-saved-off.test.ts",
+      "reason": "AC5 — 꺼짐이 지워지기 전에 CLI를 다시 띄운다",
+      "task": "T2"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "extensionControl?.deploymentRevision?.()].join()",
+      "new": "undefined].join()",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/claude-mcp-wiring.contract.test.ts",
+      "reason": "AC2 — MCP의 주소를 고쳐 다시 배포해도 늦던 것을 기다리지 않는다",
+      "task": "T2"
+    },
+    {
+      "id": "M8",
+      "file": "src/agent/app/agent-host/bootstrap.ts",
+      "old": "choiceRevision: () => this.mirror.getAll().nativeExtensionRevision",
+      "new": "choiceRevision: () => this.deployment?.revision",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/claude-mcp-wiring.contract.test.ts",
+      "reason": "AC2 — 형제 자리와 맞바꿈: 껐다 켜도 늦던 것을 기다리지 않는다",
+      "task": "T2"
+    },
+    {
+      "id": "M9",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "mcp = { excluded, unregistered: [], restart: false, waited }",
+      "new": "mcp = { excluded: [], unregistered: [], restart: false, waited }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mcp-options.contract.test.ts",
+      "reason": "AC6 — 상태를 읽지 못했는데 도구를 막지 않는다(0337 D-001)",
+      "task": "T2"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "MCP를 맞추고 기다리는 규칙",
+      "budgetSeconds": 150
+    },
+    {
+      "id": "T2",
+      "title": "CLI에 넘기는 옵션 · 다시 띄우기 · 배선 · 어댑터 회귀",
+      "budgetSeconds": 200
+    },
+    {
+      "id": "T3",
+      "title": "실제 CLI 시험과 회귀",
+      "budgetSeconds": 150
+    }
+  ]
+}

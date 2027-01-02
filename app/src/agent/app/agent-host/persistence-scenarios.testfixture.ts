@@ -3,8 +3,12 @@
 // 시간·무작위 값은 호출하는 쪽이 고정한다(Date · node:crypto randomUUID).
 
 import { expect } from 'vitest'
-import type { BackgroundEvent } from '../../../shared/background-task'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { BackgroundFact } from '../../../shared/background-task'
+import type { LegacySessionEvent } from '../../../shared/message-identity.testfixture'
+import type { SessionEvent } from '../../../shared/session-events'
+
+// 창은 두 모양이 섞인다 — 저장 송신의 세션 이벤트와 직접 경로(`sendChat`)의 옛 정규화 이벤트(0360 §10-A).
+export type WindowEvent = LegacySessionEvent | SessionEvent
 import {
   ST01_ARTIFACT_RECEIPT,
   ST01_CONFIRMED_FAILURE,
@@ -15,19 +19,73 @@ import {
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { OoBusEvents } from '../../contracts/bus-events'
 import { ClaudeBackgroundMapper } from '../../adapters/claude/background'
 import { BackgroundController } from '../../features/chat/background-controller'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { PendingMessageQueue } from '../../features/chat/pending-message-queue'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
+import { createSessionPublisher } from '../../features/sessions/session-publisher'
+import { createAcpContent } from '../../adapters/common/acp-content'
+import {
+  sessionEventOfAcp,
+  sessionPatchEvent,
+  type ProcessorEvent
+} from '../../contracts/session-facts'
+import { SEGMENT_META } from '../../../shared/session-segment'
 import type { PersistenceSender } from './persistence-sender'
+
+function toScenarioEvents(
+  content: ReturnType<typeof createAcpContent>,
+  ev: LegacySessionEvent,
+  options?: { segment?: string; stop?: 'end_turn' | 'error'; openSegment?: boolean }
+): SessionEvent[] {
+  const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
+  const out: SessionEvent[] = []
+  if (ev.type === 'session.updated') {
+    out.push(sessionPatchEvent(sessionId, ev.patch))
+  }
+  if (options?.openSegment && options.segment !== undefined) {
+    out.push(
+      sessionEventOfAcp(sessionId, {
+        sessionUpdate: 'state_update',
+        state: 'running',
+        _meta: { [SEGMENT_META]: options.segment }
+      })
+    )
+  }
+  for (const signal of content.map([ev as never])) {
+    if (signal.kind === 'update' && !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')) {
+      const event: SessionEvent =
+        signal.update.sessionUpdate === 'session_info_update'
+          ? ({
+              type: 'session.info',
+              sessionId: signal.session ?? sessionId,
+              acp: signal.update
+            } as SessionEvent)
+          : sessionEventOfAcp(
+              signal.session ?? sessionId,
+              signal.update as Parameters<typeof sessionEventOfAcp>[1]
+            )
+      out.push(event)
+    }
+  }
+  if (ev.type === 'telemetry') {
+    out.push(
+      sessionEventOfAcp(sessionId, {
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: options?.stop ?? 'end_turn',
+        ...(options?.segment !== undefined ? { _meta: { [SEGMENT_META]: options.segment } } : {})
+      })
+    )
+  }
+  return out
+}
 
 // VP-02 ST-01 — 메시지 식별: 첫 입력 · 도구 · 질문 답 · steer · 늦은 도구 결과 · 실패 영수증.
 export async function runIdentityScenario(
   sender: PersistenceSender,
-  window: NormalizedEvent[],
+  window: WindowEvent[],
   settle: () => Promise<void>
 ): Promise<void> {
   const owner = { id: 1, send: () => undefined } as unknown as ClientRef
@@ -44,19 +102,55 @@ export async function runIdentityScenario(
     pendingAskAnswers: [],
     openToolRuns: new Map()
   } as unknown as TurnContext<ClientRef>
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ turn, ev }) => sender.onTurnEvent(turn, ev), { critical: true })
-  bus.on('turn.event', ({ turn, ev }) => sender.relay(turn, ev))
-  const emit = (ev: NormalizedEvent): void => bus.emit('turn.event', { turn, ev })
+  const publisher = createSessionPublisher<ClientRef>({
+    persist: (t, ev) => sender.onTurnEvent(t, ev),
+    title: () => {},
+    relay: (t, ev) => sender.relay(t, ev),
+    sendChat: () => {},
+    broadcastBackground: () => {},
+    reportStageError: () => {}
+  })
+  const content = createAcpContent(() => 'acp-id')
+  const emit = (ev: LegacySessionEvent): void => {
+    if (ev.type === 'error') {
+      const errorEv = {
+        type: 'session.state',
+        sessionId: ev.sessionId,
+        oo: {
+          error: ev.error,
+          ...(ev.messageKey ? { messageKey: ev.messageKey } : {}),
+          ...(ev.failure ? { failure: ev.failure } : {})
+        }
+      } as SessionEvent
+      sender.relay(turn, errorEv)
+      return
+    }
+    if (ev.type === 'subagent.task' && ev.phase === 'settled' && ev.background) {
+      publisher.publish({
+        route: 'turn',
+        turn,
+        event: {
+          type: 'session.task',
+          sessionId: ev.sessionId,
+          oo: {
+            notice: {
+              toolCallId: ev.toolUseId,
+              status: ev.status,
+              ...(ev.summary !== undefined ? { summary: ev.summary } : {})
+            }
+          }
+        } as SessionEvent
+      })
+    }
+    for (const se of toScenarioEvents(content, ev)) {
+      publisher.publish({ route: 'turn', turn, event: se })
+    }
+  }
   const committed = (ids: string[], text: string, id: number, key: string, at: number): void =>
     sender.relay(turn, {
-      type: 'message.committed',
+      type: 'prompt.accepted',
       sessionId: ST01_SESSION_ID,
-      ids,
-      text,
-      messageId: id,
-      createdAt: at,
-      messageKey: key
+      oo: { ids, text, rowId: id, createdAt: at, messageKey: key }
     })
 
   const initialRowId = await sender.commitUserMessage!(turn, {
@@ -104,9 +198,15 @@ export async function runIdentityScenario(
   turn.askPendingIds.push('tool-q')
   turn.pendingAskAnswers.push({ toolUseId: 'tool-q', answers: { q1: 'yes' } })
   sender.flushAskAnswers!(turn, turn.owner)
-  expect(window.some((e) => e.type === 'tool.call.completed' && e.toolRunId === 'tool-q')).toBe(
-    false
-  )
+  // 세션 이벤트는 도구 id 를 `acp.toolCallId` 에, 상태를 `acp.status` 에 싣는다.
+  const acpOf = (e: object): Record<string, unknown> =>
+    ((e as { acp?: object }).acp ?? {}) as Record<string, unknown>
+  const isToolStart = (e: WindowEvent): boolean =>
+    e.type === 'session.tool' &&
+    acpOf(e).toolCallId === 'tool-q' &&
+    acpOf(e).status === 'in_progress'
+  const isToolDone = (e: WindowEvent): boolean =>
+    e.type === 'session.tool' && acpOf(e).toolCallId === 'tool-q' && acpOf(e).status === 'completed'
 
   const steerRowId = await sender.commitUserMessage!(turn, {
     text: 'mid steer prompt',
@@ -132,7 +232,7 @@ export async function runIdentityScenario(
     type: 'telemetry',
     sessionId: ST01_SESSION_ID,
     usage: { inputTokens: 10, outputTokens: 5 }
-  } as NormalizedEvent)
+  } as LegacySessionEvent)
   emit({
     type: 'message.completed',
     sessionId: ST01_SESSION_ID,
@@ -146,7 +246,7 @@ export async function runIdentityScenario(
     background: true,
     status: 'completed',
     summary: 'done'
-  } as NormalizedEvent)
+  } as LegacySessionEvent)
   const recommitRowId = await sender.commitUserMessage!(turn, {
     text: 'mid steer prompt',
     createdAt: 2,
@@ -166,7 +266,12 @@ export async function runIdentityScenario(
     sessionId: ST01_SESSION_ID,
     error: { category: 'stream_error', message: 'confirmed continuation failure', retryable: true }
   } as const
-  const receipt = await sender.commitFailure!(turn, acceptedError, {
+  const acceptedSessionError: SessionEvent<'session.state'> = {
+    type: 'session.state',
+    sessionId: ST01_SESSION_ID,
+    oo: { error: acceptedError.error }
+  }
+  const receipt = await sender.commitFailure!(turn, acceptedSessionError, {
     failureId: 'st01-accepted-fault',
     ownerUserMessageKey: ST01_USER_STEER_ID,
     occurredAt: 7
@@ -176,12 +281,16 @@ export async function runIdentityScenario(
   emit({ ...acceptedError, messageKey: receipt.assistantMessageKey, failure: receipt })
   sender.finalizeTurn!(turn)
   await settle()
+  // 질문 도구 — 시작 프레임이 창에 있어야(양성 짝) 답 뒤 도구 완료 없음 검사가 공허하지 않다. 답은 `oo.settled` 로 간다.
+  // 두 검사는 시나리오가 끝난 창에서 본다.
+  expect(window.some(isToolStart)).toBe(true)
+  expect(window.some(isToolDone)).toBe(false)
 }
 
 // Work 응답 경계 — 첫 입력과 steer 커밋 둘레의 실제 코디네이터 스트림.
 export async function runBoundaryScenario(
   sender: PersistenceSender,
-  window: NormalizedEvent[],
+  window: WindowEvent[],
   settle: () => Promise<void>
 ): Promise<void> {
   const turn = {
@@ -209,27 +318,41 @@ export async function runBoundaryScenario(
   queue.enqueue('s1', { text: 'steer' }, 2, 'second')
   const second = queue.reserveHeld('s1')!
   queue.commitMany('s1', [second])
-  const text: NormalizedEvent = {
-    type: 'message.completed',
-    sessionId: 's1',
-    message: { text: 'searchable answer' }
-  }
+  const content = createAcpContent(() => 'acp-id')
   const runtime = {
-    send: async function* () {
-      yield text
-      yield { type: 'input.echo', sessionId: 's1', text: second.text, uuid: second.uuid } as const
-      yield text
-      yield { type: 'telemetry', sessionId: 's1' } as const
+    send: async function* (): AsyncIterable<ProcessorEvent> {
+      yield* toScenarioEvents(
+        content,
+        {
+          type: 'message.completed',
+          sessionId: 's1',
+          message: { text: 'searchable answer' }
+        },
+        { segment: 'seg-1', openSegment: true }
+      )
+      yield { type: 'processor.inserted', sessionId: 's1', text: second.text, uuid: second.uuid }
+      yield* toScenarioEvents(content, {
+        type: 'message.completed',
+        sessionId: 's1',
+        message: { text: 'searchable answer' }
+      })
+      yield* toScenarioEvents(content, { type: 'telemetry', sessionId: 's1' } as LegacySessionEvent, {
+        segment: 'seg-1'
+      })
     }
   } as unknown as CoordinatorRuntime
-  const bus = new TypedBus<OoBusEvents<ClientRef>>()
-  bus.on('turn.event', ({ turn, ev }) => sender.onTurnEvent(turn, ev), { critical: true })
-  bus.on('turn.event', ({ turn, ev }) => sender.relay(turn, ev))
+  const publisher = createSessionPublisher<ClientRef>({
+    persist: (t, ev) => sender.onTurnEvent(t, ev),
+    title: () => {},
+    relay: (t, ev) => sender.relay(t, ev),
+    sendChat: (_owner, ev) => void window.push(ev),
+    broadcastBackground: () => {},
+    reportStageError: () => {}
+  })
   const coordinator = new TurnCoordinator({
     runtime,
-    bus,
+    publisher,
     persist: sender,
-    forward: { relay: sender.relay, forward: (_owner, ev) => void window.push(ev) },
     registry: { promote: () => {} },
     classifyError: () => ({ category: 'stream_error', message: 'failed', retryable: false }),
     activeTurns: { begin: () => {}, confirm: () => {}, end: () => {} },
@@ -252,9 +375,9 @@ export const BACKGROUND_OUTPUT_FILE = '/work/background/out.txt'
 // `journaled(event)` 는 그 이벤트의 저장 요청이 이미 나갔는지 알려 준다(공개 전 저장 순서).
 export async function runBackgroundScenario(
   sender: PersistenceSender,
-  published: BackgroundEvent[],
+  published: BackgroundFact[],
   settle: () => Promise<void>,
-  journaled: (event: BackgroundEvent) => boolean
+  journaled: (event: BackgroundFact) => boolean
 ): Promise<{ controller: BackgroundController; mapper: ClaudeBackgroundMapper }> {
   const controller = new BackgroundController({
     tracker: new BackgroundTaskTracker(),
@@ -286,7 +409,7 @@ export async function runBackgroundScenario(
     isNewSession: false,
     askResolved: new Map()
   } as unknown as TurnContext<ClientRef>
-  sender.onTurnEvent(turn, { type: 'session.updated', sessionId: 's', patch: {} })
+  sender.onTurnEvent(turn, sessionPatchEvent('s', {}))
   await settle()
   expect(controller.state('s').generation).toBe(mapper.generation)
   receive({
@@ -319,7 +442,7 @@ export const ARTIFACT_TOOL_NAME = 'mcp__orcinus_orca_artifacts__publish_artifact
 // `publish()` 는 세션이 생긴 뒤 데이터 쪽에 게시 기록이 생기는 자리다(에이전트 시험은 비워 둔다).
 export async function runArtifactScenario(
   sender: PersistenceSender,
-  window: NormalizedEvent[],
+  window: WindowEvent[],
   settle: () => Promise<void>,
   publish: () => void
 ): Promise<{ ownerKey: string | undefined }> {
@@ -336,11 +459,14 @@ export async function runArtifactScenario(
     askPendingIds: [],
     pendingAskAnswers: []
   } as unknown as TurnContext<ClientRef>
-  const event = (ev: NormalizedEvent): void => {
-    sender.onTurnEvent(turn, ev)
-    sender.relay(turn, ev)
+  const content = createAcpContent(() => 'acp-id')
+  const event = (ev: LegacySessionEvent): void => {
+    for (const se of toScenarioEvents(content, ev)) {
+      sender.onTurnEvent(turn, se)
+      sender.relay(turn, se)
+    }
   }
-  event({ type: 'session.updated', sessionId: S, patch: {} } as NormalizedEvent)
+  event({ type: 'session.updated', sessionId: S, patch: {} } as LegacySessionEvent)
   await settle()
   publish()
   event({
@@ -349,11 +475,12 @@ export async function runArtifactScenario(
     toolRunId: 'publisher',
     toolName: ARTIFACT_TOOL_NAME,
     args: { for: 'publisher' }
-  } as NormalizedEvent)
-  const original = window.at(-1)
-  const ownerKey = original?.type === 'tool.call.started' ? original.messageKey : undefined
+  } as LegacySessionEvent)
+  // 창은 세션 이벤트다(0360) — 도구 시작 갱신의 묶음 키는 `oo.messageKey` 에 실린다.
+  const original = window.at(-1) as { type: string; oo?: { messageKey?: string } } | undefined
+  const ownerKey = original?.type === 'session.tool' ? original.oo?.messageKey : undefined
   await sender.commitUserMessage!(turn, { text: 'steer', createdAt: Date.now() })
-  event({ type: 'message.completed', sessionId: S, message: { text: 'next' } } as NormalizedEvent)
+  event({ type: 'message.completed', sessionId: S, message: { text: 'next' } } as LegacySessionEvent)
   event({
     type: 'tool.call.completed',
     sessionId: S,
@@ -364,12 +491,12 @@ export async function runArtifactScenario(
       publicationId: ARTIFACT_PUBLICATION_ID
     }),
     isError: false
-  } as NormalizedEvent)
+  } as LegacySessionEvent)
   event({
     type: 'message.completed',
     sessionId: S,
     message: { text: 'after receipt' }
-  } as NormalizedEvent)
+  } as LegacySessionEvent)
   await settle()
   return { ownerKey }
 }

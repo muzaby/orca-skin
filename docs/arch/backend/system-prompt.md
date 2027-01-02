@@ -74,6 +74,9 @@ Project instructions:
   반환(4블록 버그 회피). 빈/공백 필드는 줄/섹션 생략. **프로젝트 name·지침은 `# Project` 섹션 안에
   함께 포맷화**되며, `name` 부재(프로젝트 없음)면 섹션 통째(지침 포함) 생략. 지침은 다줄 가능이라
   `Project instructions:` 라벨 줄 + 다음 줄부터 본문. 헤더는 `# Orcinus orca` 상시라 `append = 헤더`(빈 문자열 불가).
+- **둘로 나눈 것도 함께 준다**: builder 는 같은 섹션을 `systemPromptParts` 로도 싣는다 — `shared`(`# Orcinus orca`·`# Tools`·`# User`)는
+  모든 대화에 같고 `session`(`# Agent`·`# Project`)은 대화마다 다르다. 대화에 넣은 지시문이 터미널에 남는 하네스가
+  `shared` 를 하네스 설정에, `session` 만 대화에 둔다.
 - **실행환경 재주입 안 함**: cwd/platform/date/도구목록은 preset 동적섹션(`excludeDynamicSections:false`)이
   이미 주입 → 헤더는 preset 이 주지 못하는 Orcinus orca framing(GUI/markdown 표면)만 얹는다.
 - 근거 코드: `features/extensions/common/system-header.ts`(+`.test.ts`)·`builder.ts`(조립)·`app/agent-host/bootstrap.ts`(version/settings 사본 주입).

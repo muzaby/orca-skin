@@ -47,6 +47,8 @@ import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
 import { getTemporaryFilesPath } from '../../../node/infra/config/temp-path'
 import { sendPrepared } from './prepared.testfixture'
+import { acpApprovalClient } from '../common/acp-requests.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 // Native catalog discovery must not read the developer's installed plugins.
 const isolatedConfig = join(tmpdir(), `orcinus-orca-executable-config-${randomUUID()}`)
@@ -69,7 +71,7 @@ describe('claudeExecutableOption 배선', () => {
       text: 'hello',
       // workspace 가드가 cwd 를 루트로 요구한다(claude.cwd.test.ts 와 같은 최소 형태).
       cwd: '/ws/project',
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     }
     await sendPrepared(new ClaudeAdapter(), req)
     expect(optionsOfFirstCall().pathToClaudeCodeExecutable).toBe(SENTINEL)
@@ -104,8 +106,7 @@ describe('Claude 공통 실행 옵션', () => {
         providerSettings,
         extensions: {
           ...(kind === 'work' ? { agentProfileKey: 'work:fixture' } : {}),
-          skills: [],
-          hooks: { normalized: {} }
+          skills: []
         }
       })
       const conversation = optionsOfFirstCall()
@@ -164,7 +165,7 @@ describe('Claude 공통 실행 옵션', () => {
       sessionId: null,
       text: 'hello',
       cwd: '/ws/project',
-      extensions: { skills: [], hooks: { normalized: {} }, runtimeTools },
+      extensions: { skills: [], runtimeTools },
       runtimeToolContext: {
         cwd: '/ws/project',
         extraDirs: [],
@@ -222,7 +223,6 @@ describe('Claude 공통 실행 옵션', () => {
         env: { CLAUDE_CONFIG_DIR: join(pluginRoot, 'isolated-config') },
         extensions: {
           skills: [],
-          hooks: { normalized: {} },
           pluginRoots: [pluginRoot],
           runtimeTools
         }
@@ -255,7 +255,7 @@ describe('Claude 공통 실행 옵션', () => {
         cwd: '/ws/project',
         providerSettings,
         env,
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       const conversation = optionsOfFirstCall()
       for (const options of [completion, conversation]) {
@@ -319,17 +319,18 @@ describe('Claude 공통 실행 옵션', () => {
         .mockResolvedValueOnce({ behavior: 'allow', updatedInput: { command: 'approved command' } })
         .mockResolvedValueOnce({ behavior: 'deny', message: 'fixture deny' })
       queryMock.mockClear()
-      await sendPrepared(new ClaudeAdapter(), {
-        sessionId: null,
-        text: 'hello',
-        cwd: '/ws/project',
-        requestApproval,
-        extensions: {
-          ...(kind === 'work' ? { agentProfileKey: 'work:fixture' } : {}),
-          skills: [],
-          hooks: { normalized: {} }
-        }
-      })
+      connectAcp(
+        await sendPrepared(new ClaudeAdapter(), {
+          sessionId: 'fixture-session',
+          text: 'hello',
+          cwd: '/ws/project',
+          extensions: {
+            ...(kind === 'work' ? { agentProfileKey: 'work:fixture' } : {}),
+            skills: []
+          }
+        }),
+        acpApprovalClient(requestApproval)
+      )
       const options = optionsOfFirstCall()
       expect(options).not.toHaveProperty('allowedTools')
       expect(options).not.toHaveProperty('tools')
@@ -366,7 +367,7 @@ describe('Claude 공통 실행 옵션', () => {
             requestId: 'fixture-request'
           }
         },
-        context.signal
+        expect.any(AbortSignal)
       )
     }
   )
@@ -401,7 +402,7 @@ describe('Claude 공통 실행 옵션', () => {
         text: 'hello',
         cwd: '/ws/project',
         ...prepared,
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       const options = optionsOfFirstCall()
       expect(options.env?.CLAUDE_CODE_USE_POWERSHELL_TOOL).toBe('0')
@@ -424,7 +425,7 @@ describe('allowDangerouslySkipPermissions (0261 AC3 · EP-01)', () => {
     sessionId: null,
     text: 'hello',
     cwd: '/ws/project',
-    extensions: { skills: [], hooks: { normalized: {} } }
+    extensions: { skills: [] }
   }
 
   it.each([
@@ -462,7 +463,6 @@ it('passes an external MCP selected outside the bundle even without runtime tool
     cwd: '/ws/project',
     extensions: {
       skills: [],
-      hooks: { normalized: {} },
       managedMcp: {
         revision: 1,
         users: {},

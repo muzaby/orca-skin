@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { AppMessagePart, LoadedMessage, NormalizedEvent } from '../../../../../shared/ipc'
+import type { AppMessagePart, LoadedMessage } from '../../../../../shared/ipc'
 import { userMessageId } from '../../../../../shared/message-id'
 import { transcriptIndexFor } from '../lib/transcriptIndex'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
+import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
 
 const msg = (
   id: string,
@@ -22,13 +23,20 @@ const load = (messages: LoadedMessage[], complete = true): ChatState =>
     complete
   })
 
-const recv = (state: ChatState, event: NormalizedEvent): ChatState =>
-  chatReducer(state, { type: 'RECV_EVENT', event })
+// Work 구간 조각(시작·끝)은 Work 세션에만 쓰인다(R1·R2) — 구간 시험은 이 로드를 쓴다.
+const loadWork = (messages: LoadedMessage[], complete = true): ChatState =>
+  chatReducer(initialChatState, {
+    type: 'LOAD_SESSION',
+    session: { id: 's', backend: 'claude', agentKind: 'work', title: null, messages },
+    complete
+  })
+
+const recv = (state: ChatState, event: LegacySessionEvent): ChatState =>
+  chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
 
 describe('VP-07 chatReducer message identity (r1~r17)', () => {
   it.each([
     { type: 'message.reasoning', text: 'thought' },
-    { type: 'response.boundary', boundary: { id: 'r', phase: 'begin' } },
     { type: 'message.completed', message: { text: 'answer' } },
     { type: 'tool.call.started', toolName: 'Read', toolRunId: 't', args: {} },
     { type: 'tool.call.completed', toolRunId: 't', result: 'found', isError: false },
@@ -62,6 +70,30 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
     const live = recv(partial, { ...addressed, messageKeySource: undefined })
     expect(live.heldPatches.size).toBe(0)
     expect(live.messages[0].id).toBe('a:past')
+  })
+
+  it('routes a response boundary begin to its original message after a later turn, with its first display content', () => {
+    const before = loadWork([
+      msg('a:original', 'assistant'),
+      msg('u:next', 'user'),
+      msg('a:next', 'assistant')
+    ])
+    const begun = recv(before, {
+      type: 'response.boundary',
+      sessionId: 's',
+      boundary: { id: 'r', phase: 'begin' },
+      messageKey: 'a:original'
+    })
+    // R1: 시작 조각은 구간의 첫 표시 내용과 함께 쓴다 — 내용이 없으면 메시지를 건드리지 않는다.
+    expect(begun.messages).toBe(before.messages)
+    const next = recv(begun, {
+      type: 'message.completed',
+      sessionId: 's',
+      message: { text: 'answer' },
+      messageKey: 'a:original'
+    })
+    expect(next.messages[0].parts.map((part) => part.type)).toEqual(['response_boundary', 'text'])
+    expect(next.messages[2]).toBe(before.messages[2])
   })
 
   it('r1, r2, r3, r4, r9 route parts by messageKey without copying earlier messages', () => {
@@ -285,6 +317,7 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
         parts: [{ type: 'tool_result' }, { type: 'artifact', artifact: receipt }]
       })
     }
+    // R1: 표시 내용 없는 시작 조각은 보류 목록에 남지 않는다.
     const withBoundary = recv(second, {
       type: 'response.boundary',
       sessionId: 's',
@@ -294,8 +327,7 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
     })
     expect(withBoundary.heldPatches.get('a:past')?.map(({ part }) => part.type)).toEqual([
       'tool_result',
-      'artifact',
-      'response_boundary'
+      'artifact'
     ])
     const heldText = recv(second, {
       type: 'message.reasoning',
@@ -647,8 +679,8 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
     expect(steerOnly.transcriptChanges.log.at(-1)).toEqual({ kind: 'append', ids: ['u:c'] })
   })
 
-  it('r14 replaces same tool_result and response_boundary merge key in place while keeping begin/end separate', () => {
-    let s = load([msg('a:1', 'assistant', { type: 'text', text: 'hi' })])
+  it('r14 replaces same tool_result in place, keeps response_boundary begin/end separate, and never rewrites a closed segment', () => {
+    let s = loadWork([msg('a:1', 'assistant', { type: 'text', text: 'hi' })])
     s = recv(s, {
       type: 'tool.call.completed',
       sessionId: 's',
@@ -675,21 +707,31 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
       sessionId: 's',
       boundary: { id: 'rb1', phase: 'begin', kind: 'work' },
       messageKey: 'a:1'
-    } as NormalizedEvent)
+    } as LegacySessionEvent)
+    // 시작 조각은 구간의 첫 표시 내용 앞에 쓴다(R1) — 표시 내용을 하나 둔다.
+    s = recv(s, {
+      type: 'tool.call.completed',
+      sessionId: 's',
+      toolRunId: 't2',
+      result: 'v2',
+      isError: false,
+      messageKey: 'a:1'
+    })
     s = recv(s, {
       type: 'response.boundary',
       sessionId: 's',
       boundary: { id: 'rb1', phase: 'end', outcome: 'ended' },
       messageKey: 'a:1'
-    } as NormalizedEvent)
-    expect(s.messages[0].parts).toHaveLength(4)
+    } as LegacySessionEvent)
+    expect(s.messages[0].parts).toHaveLength(5)
     s = recv(s, {
       type: 'response.boundary',
       sessionId: 's',
       boundary: { id: 'rb1', phase: 'end', outcome: 'ended' },
       messageKey: 'a:1'
-    } as NormalizedEvent)
-    expect(s.messages[0].parts).toHaveLength(4)
+    } as LegacySessionEvent)
+    // 닫힌 구간의 끝은 다시 쓰지 않는다(R2): 반복된 끝·열린 적 없는 구간의 끝·닫힌 뒤의 끝은 조각을 더하거나 바꾸지 않는다.
+    expect(s.messages[0].parts).toHaveLength(5)
     s = recv(s, {
       type: 'response.boundary',
       sessionId: 's',
@@ -702,29 +744,51 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
       messageKey: 'a:1',
       boundary: { id: 'rb1', phase: 'end', outcome: 'aborted' }
     })
-    expect(s.messages[0].parts.slice(2)).toEqual([
-      { type: 'response_boundary', boundary: { id: 'rb1', phase: 'begin', kind: 'work' } },
-      { type: 'response_boundary', boundary: { id: 'rb1', phase: 'end', outcome: 'aborted' } },
-      { type: 'response_boundary', boundary: { id: 'other', phase: 'end', outcome: 'failed' } }
+    expect(s.messages[0].parts).toHaveLength(5)
+    const boundaryTail = s.messages[0].parts.slice(2)
+    expect(boundaryTail.map((part) => part.type)).toEqual([
+      'response_boundary',
+      'tool_result',
+      'response_boundary'
     ])
-    expect(s.transcriptChanges.log.at(-1)).toEqual({ kind: 'replace', id: 'a:1', partsFrom: 3 })
+    expect(boundaryTail[0]).toEqual({
+      type: 'response_boundary',
+      boundary: { id: 'rb1', phase: 'begin' }
+    })
+    expect(boundaryTail[2]).toEqual({
+      type: 'response_boundary',
+      boundary: { id: 'rb1', phase: 'end', outcome: 'ended' }
+    })
+    expect(s.transcriptChanges.log.at(-1)).toEqual({ kind: 'replace', id: 'a:1', partsFrom: 4 })
   })
 
   it.each([true, false])(
     'r15 restores held boundary and output on a same-session reset with preserveLocalState=%s',
     (preserveLocalState) => {
-      let state = load([], false)
+      // R1·R2: 끝 조각은 열린 구간이 있을 때만 쓰이므로 시작·표시 내용·끝을 보류로 보낸다(Work 세션).
+      let state = loadWork([], false)
       const artifact = { publicationId: 'held' } as Extract<
         AppMessagePart,
         { type: 'artifact' }
       >['artifact']
-      const end = {
-        type: 'response.boundary' as const,
-        sessionId: 's',
-        messageKey: 'a:past',
-        messageKeySource: 'owner' as const
-      }
-      state = recv(state, { ...end, boundary: { id: 'r', phase: 'end', outcome: 'failed' } })
+      const owner = { sessionId: 's', messageKey: 'a:past', messageKeySource: 'owner' as const }
+      state = recv(state, {
+        type: 'response.boundary',
+        ...owner,
+        boundary: { id: 'r', phase: 'begin' }
+      })
+      state = recv(state, {
+        type: 'tool.call.completed',
+        ...owner,
+        toolRunId: 'work',
+        result: 'ok',
+        isError: false
+      })
+      state = recv(state, {
+        type: 'response.boundary',
+        ...owner,
+        boundary: { id: 'r', phase: 'end', outcome: 'failed' }
+      })
       state = recv(state, { type: 'output.captured', sessionId: 's', responseId: 'r', artifact })
       state = recv(state, {
         type: 'output.captured',
@@ -737,13 +801,14 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
       const session = {
         id: 's',
         backend: 'claude' as const,
-        agentKind: 'code' as const,
+        agentKind: 'work' as const,
         title: null,
         messages: [
           msg(
             'a:past',
             'assistant',
             { type: 'response_boundary', boundary: { phase: 'begin', id: 'r' } },
+            { type: 'tool_result', toolRunId: 'work', result: 'ok', isError: false },
             { type: 'response_boundary', boundary: { phase: 'end', id: 'r', outcome: 'ended' } }
           )
         ]
@@ -753,6 +818,7 @@ describe('VP-07 chatReducer message identity (r1~r17)', () => {
       const partial = chatReducer(state, { ...reset, complete: false })
       expect(partial.messages[0].parts).toEqual([
         session.messages[0].parts[0],
+        { type: 'tool_result', toolRunId: 'work', result: 'ok', isError: false },
         { type: 'response_boundary', boundary: { phase: 'end', id: 'r', outcome: 'failed' } },
         { type: 'artifact', artifact }
       ])

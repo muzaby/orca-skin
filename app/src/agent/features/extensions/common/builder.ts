@@ -8,10 +8,10 @@
 // buildSystemHeader(순수)가 조립한다. (정적 정책 append 체인 prompts/ 는 handoff 0062 에서 제거.)
 //
 
-import type { Settings, SkillInfo } from '../../../../shared/ipc'
+import type { Backend, Settings, SkillInfo } from '../../../../shared/ipc'
 import type { TurnExtensions } from '../../../adapters/common/turn'
 import type { RuntimeToolSource } from '../../../../data/adapters/common/runtime-tools'
-import { buildSystemHeader } from './system-header'
+import { joinSections, systemHeaderSections, withHarnessInstructions } from './system-header'
 
 export interface ExtensionProfile {
   agentInstructions?: string
@@ -38,6 +38,23 @@ export class ExtensionBuilder {
     private readonly runtimeTools?: RuntimeToolSource,
     private readonly managedMcp?: import('../../../../node/adapters/common/managed-mcp').ManagedMcpSource
   ) {}
+
+  /**
+   * 모든 대화에 같은 지시문. 대화를 보낼 때의 `systemPromptParts.shared`(하네스 지시문까지 붙인 것)와 같다.
+   * 입력란의 목록이나 제목처럼 대화가 아닌 일도 같은 값을 넘겨야 대화와 서버 하나를 함께 쓴다.
+   */
+  sharedInstructions(harnessId: Backend): string {
+    const { language, accountInstructions, harnesses } = this.settings()
+    const sections = systemHeaderSections({
+      ooVersion: this.ooVersion,
+      language,
+      accountInstructions
+    })
+    return withHarnessInstructions(
+      joinSections(sections.filter(({ shared }) => shared)),
+      harnesses?.[harnessId]?.instructions
+    )
+  }
 
   // sessionId 가 있으면 resume 경로(세션→프로젝트 조회), 없으면 새 채팅(projectId 직접 조회).
   // 새 채팅이면 projectId 를, resume 면 null 을 넘긴다.
@@ -68,7 +85,7 @@ export class ExtensionBuilder {
     // 헤더의 '# Project' 섹션 안에 name 과 함께 포맷화되어 편입된다(라운드 2). 헤더는 '# Orcinus orca' 상시라
     // 빈 문자열이 될 수 없으므로 append = 헤더 단일 문자열이다.
     const s = this.settings()
-    const systemPromptAppend = buildSystemHeader({
+    const sections = systemHeaderSections({
       ooVersion: this.ooVersion,
       agentInstructions: profile?.agentInstructions,
       language: s.language,
@@ -87,9 +104,11 @@ export class ExtensionBuilder {
       ...(pluginRoots.length > 0 ? { pluginRoots } : {}),
       // 가시화 메타 (어댑트는 어댑터의 항상-on skills 경로가 구동).
       skills: this.skills(),
-      // 현재 hooks 소스는 비어 있음 → adaptHooks 가 {} → options.hooks 미주입.
-      hooks: { normalized: {} },
-      systemPromptAppend
+      systemPromptAppend: joinSections(sections),
+      systemPromptParts: {
+        shared: joinSections(sections.filter(({ shared }) => shared)),
+        session: joinSections(sections.filter(({ shared }) => !shared))
+      }
     }
   }
 }

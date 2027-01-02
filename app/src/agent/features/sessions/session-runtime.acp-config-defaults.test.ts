@@ -1,0 +1,131 @@
+// 0352 ST-02 · SD-01 — 값이 없는 턴별 설정의 뜻(보호 시험 · 설계 턴 작성(ΔV1), 구현자 수정 불가).
+// 모델·권한 모드·effort 는 값이 없으면 그대로이고, 에이전트·변형은 하네스 기본값이다 — 0352 전 OpenCode 는 둘을 prompt
+// 마다 실었고 없으면 기본값으로 보냈다(verify 1 D1). 받지 않는 에이전트·변형은 기본값으로 되돌려 그 설정 없이 보낸다.
+// 0364(S-12): 흉내 채널은 응답의 시작과 끝을 옛 이벤트 묶음 대신 ACP `state_update` 로 알린다.
+// 0366(S-12): 설정 요청은 SDK 연결로 간다.
+import { expect, it } from 'vitest'
+import type { AcpSessionConfigOption } from '../../../shared/acp/v2'
+import type { TurnContinuation, TurnRequest } from '../../adapters/common/turn'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
+import { AcpPortError } from '../../adapters/common/acp-port'
+import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
+import { makeClassifiedError } from '../../../node/infra/errors'
+import { SessionRuntime } from './session-runtime'
+
+type Channel = ReturnType<RuntimeSessionAdapter['sendMessage']>
+
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+
+const option = (configId: string, currentValue: string): AcpSessionConfigOption => ({
+  configId,
+  name: configId,
+  type: 'select',
+  currentValue,
+  options: [{ value: currentValue, name: currentValue }]
+})
+
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+function fixture(advertised: Record<string, string>, failures: Record<string, number> = {}) {
+  const log: string[] = []
+  const pushed: TurnContinuation[] = []
+  const config = { ...advertised }
+  const { agent, client, settled } = fakeAcpAgent({
+    setConfigOption: async (request) => {
+      log.push(`set ${request.configId}=${String(request.value)}`)
+      const code = failures[request.configId]
+      if (code !== undefined) throw new AcpPortError({ code, message: 'fixture' })
+      config[request.configId] = String(request.value)
+      announce()
+      return { configOptions: Object.entries(config).map(([id, value]) => option(id, value)) }
+    }
+  })
+  const announce = (): void =>
+    client.update({
+      sessionId: 's1',
+      update: {
+        sessionUpdate: 'config_option_update',
+        configOptions: Object.entries(config).map(([id, value]) => option(id, value))
+      }
+    })
+  const answer = (): void => {
+    client.update({ sessionId: 's1', update: { sessionUpdate: 'state_update', state: 'running' } })
+    client.update({
+      sessionId: 's1',
+      update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+    })
+  }
+  const live = {
+    agent,
+    run: () => {
+      answer()
+      return new Promise(() => {})
+    },
+    close: () => {},
+    pushTurn: async (next: TurnContinuation) => {
+      log.push(`push ${next.text}`)
+      pushed.push(next)
+      answer()
+      return { kind: 'accepted' }
+    },
+    setPermissionMode: async (mode: string) => {
+      log.push(`live-mode ${mode}`)
+    },
+    setModel: async () => {},
+    stopTask: async () => {},
+    backgroundTask: async () => false
+  } as unknown as Channel
+  const adapter = {
+    id: 'claude',
+    complete: async () => '',
+    sendMessage: () => {
+      announce()
+      return live
+    },
+    classifyError: (error: unknown) => makeClassifiedError('stream_error', String(error))
+  } as RuntimeSessionAdapter
+  const runtime = new SessionRuntime(adapter, 'persistent')
+  const base: TurnRequest = {
+    sessionId: 's1',
+    text: 'first',
+    cwd: '/w',
+    extensions: { skills: [] }
+  }
+  const send = async (req: Partial<TurnRequest>): Promise<void> => {
+    for await (const event of runtime.send({ ...base, ...req })) void event
+    await settled()
+  }
+  return { runtime, log, pushed, send }
+}
+
+it('0352 ST-02 에이전트·변형이 없는 턴은 기본값으로 되돌리고, 이미 기본값이면 보내지 않는다', async () => {
+  const f = fixture({ model: 'm', agent: 'default', variant: 'default' })
+  await f.send({ model: 'm' })
+  await tick()
+  f.log.length = 0
+  await f.send({ text: 'second', model: 'm', harnessAgent: 'plan', modelVariant: 'high' })
+  expect(f.log).toEqual(['set agent=plan', 'set variant=high', 'push second'])
+  f.log.length = 0
+  await f.send({ text: 'third', model: 'm' })
+  expect(f.log).toEqual(['set agent=default', 'set variant=default', 'push third'])
+  f.log.length = 0
+  await f.send({ text: 'fourth', model: 'm' })
+  expect(f.log).toEqual(['push fourth'])
+})
+
+it('0352 ST-02 받지 않는 변형은 기본값으로 되돌려 그 설정 없이 보낸다', async () => {
+  const rejected = fixture({ model: 'm', variant: 'high' }, { variant: -32602 })
+  await rejected.send({ model: 'm', modelVariant: 'high' })
+  await tick()
+  rejected.log.length = 0
+  await rejected.send({ text: 'second', model: 'm', modelVariant: 'nope' })
+  expect(rejected.log).toEqual(['set variant=nope', 'set variant=default', 'push second'])
+})
+
+it('0352 ST-02 모델·권한 모드·effort 는 값이 없으면 그대로다', async () => {
+  const f = fixture({ model: 'sonnet', permission_mode: 'plan', effort: 'high' })
+  await f.send({ model: 'sonnet', permissionMode: 'plan', effort: 'high' })
+  await tick()
+  f.log.length = 0
+  await f.send({ text: 'second' })
+  expect(f.log).toEqual(['push second'])
+})

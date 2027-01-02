@@ -1,0 +1,394 @@
+{
+  "version": 1,
+  "handoff": "0358",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "a1c4b99cc23a582a0b4a8abffe02278931482973",
+  "dirty": true,
+  "roundBase": "cfc865a41",
+  "previous": null,
+  "startedAt": "2026-12-15T14:48:12.129Z",
+  "finishedAt": "2026-12-15T14:50:50.789Z",
+  "elapsedSeconds": 159,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0358-acp-sdk-adoption/tests/acp-sdk-proxy.test.ts",
+      "target": "app/scripts/policy/acp-sdk-proxy.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0358-acp-sdk-adoption/tests/acp-sdk-adr.test.ts",
+      "target": "app/scripts/policy/acp-sdk-adr.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0358-acp-sdk-adoption/tests/acp-sdk.contract.test.ts",
+      "target": "app/src/shared/acp/sdk.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0358-acp-sdk-adoption/tests/acp-port.sdk.test.ts",
+      "target": "app/src/agent/adapters/common/acp-port.sdk.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-port.test.ts src/agent/adapters/common/acp-requests.test.ts src/agent/adapters/common/acp-config.test.ts src/agent/adapters/common/acp-prompt.test.ts src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/common/acp-lifecycle.test.ts src/agent/features/sessions/acp-session-state.test.ts src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/acp-shadow.test.ts src/agent/adapters/claude/acp-signals.test.ts src/agent/adapters/opencode/v1/acp-signals.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 9154,
+      "summary": "vitest 161 passed (161)"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/shared/acp/sdk.contract.test.ts src/shared/acp/v2.contract.test.ts src/shared/acp/elicitation.contract.test.ts src/shared/acp/cancel.contract.test.ts src/shared/session-events.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 11012,
+      "summary": "vitest 9 passed (9)"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-port.sdk.test.ts src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-config.contract.test.ts src/agent/adapters/common/acp-prompt.contract.test.ts src/agent/adapters/claude/adapter.acp-requests.test.ts src/agent/adapters/opencode/v1/channel.acp-requests.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts src/agent/adapters/common/acp-content.recorded.test.ts src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts src/agent/adapters/opencode/v1/channel.acp-content.test.ts src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 12170,
+      "summary": "vitest 80 passed (80)"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.acp-requests.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts src/agent/features/sessions/session-runtime.acp-port.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/features/sessions/session-runtime.acp-scope.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/acp-session-state.background.test.ts src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/features/sessions/session-publisher.stages.test.ts src/agent/app/agent-host/session-order.test.ts src/agent/app/chat-turn/post-turn.port-hold.test.ts src/agent/app/chat-turn/respawn-inputs.same-provider-model.test.ts src/agent/app/chat-turn/claude-acp-prompt.test.ts src/agent/app/chat-turn/opencode-acp-prompt.test.ts src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/app/chat-turn/claude-insertion-confirm.test.ts src/agent/app/chat-turn/opencode-insertion-confirm.test.ts src/agent/app/chat-turn/acp-user-requests.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 15886,
+      "summary": "vitest 98 passed (98)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-sdk-proxy.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 13605,
+      "summary": "vitest 4 passed (4)"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-sdk-adr.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2111,
+      "summary": "vitest 4 passed (4)"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/claude-acp-port.cli.integration.test.ts scripts/e2e/opencode-acp-port.cli.integration.test.ts scripts/e2e/claude-acp-content.cli.integration.test.ts scripts/e2e/opencode-acp-content.cli.integration.test.ts scripts/e2e/claude-acp-config.cli.integration.test.ts scripts/e2e/claude-acp-background.cli.integration.test.ts scripts/e2e/claude-acp-cancel.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 37177,
+      "summary": "vitest 15 passed (15)"
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-control-adr.test.ts scripts/policy/acp-background-adr.test.ts scripts/policy/acp-user-requests-adr.test.ts scripts/policy/acp-insertion-adr.test.ts scripts/policy/acp-prompt-adr.test.ts scripts/policy/acp-config-adr.test.ts scripts/policy/acp-content-adr.test.ts scripts/policy/acp-session-processor-adr.test.ts scripts/policy/opencode-acp-port-docs.test.ts scripts/policy/acp-agent-port-adr.test.ts scripts/policy/session-protocol-docs.test.ts scripts/policy/session-event-exits.test.ts scripts/policy/session-publisher-adr.test.ts scripts/policy/legacy-hook-contract.test.ts scripts/policy/product-identity.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 8759,
+      "summary": "vitest 91 passed (91)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-port.ts",
+      "lines": "112-118",
+      "cite": "AR-02 · D-007 — AcpPortError 는 SDK RequestError(코드·메시지·데이터)이고 error 보기와 원 오류(cause)를 갖는다",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/common/acp-requests.ts",
+      "lines": "93-107",
+      "cite": "AR-02 · D-008 — 질문은 elicitation/create, 도구 승인·계획 검토는 session/request_permission — SDK 메서드 상수",
+      "terms": 10,
+      "inRound": 0
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/common/acp-requests.ts",
+      "lines": "190-378",
+      "cite": "AR-02 · D-008 — 요청 메서드로 응답·해소·동작의 갈래를 고른다(SDK 메서드 상수 비교)",
+      "terms": 141,
+      "inRound": 5
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1325-1329",
+      "cite": "SD-01 · D-008 — 처리기 client 의 권한 요청·질문 요청은 각자의 SDK 메서드로 승인 위임에 잇는다",
+      "terms": 0,
+      "inRound": 0
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-port.sdk.test.ts",
+      "result": "pass",
+      "ms": 2697,
+      "summary": "vitest 4 passed (4)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-port.sdk.test.ts src/agent/adapters/common/acp-requests.test.ts",
+      "result": "pass",
+      "ms": 3047,
+      "summary": "vitest 20 passed (20)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-requests.test.ts",
+      "result": "pass",
+      "ms": 2987,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-port.sdk.test.ts src/agent/adapters/common/acp-prompt.contract.test.ts",
+      "result": "pass",
+      "ms": 3069,
+      "summary": "vitest 15 passed (15)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-requests.test.ts",
+      "result": "pass",
+      "ms": 2720,
+      "summary": "vitest 16 passed (16)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2687,
+      "summary": "vitest 1 failed | 1 passed (4)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/common/acp-port.ts",
+        "old": "export const ACP_INVALID_PARAMS = RequestError.invalidParams().code",
+        "new": "export const ACP_INVALID_PARAMS = RequestError.internalError().code",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-port.sdk.test.ts",
+        "reason": "AR-02 · D-007 — 오류 코드는 그 SDK 팩토리의 코드(잘못된 인자 ↔ 내부 오류 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3025,
+      "summary": "Duration  1.44s (transform 710ms, setup 309ms, import 1.79s, tests 0ms, environment 1ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/common/acp-requests.ts",
+        "old": "      method: methods.client.elicitation.create,",
+        "new": "      method: methods.client.session.requestPermission,",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-port.sdk.test.ts src/agent/adapters/common/acp-requests.test.ts",
+        "reason": "AR-02 · D-008 — 질문 요청의 메서드(질문 ↔ 권한 맞바꿈)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2926,
+      "summary": "vitest 1 failed | 1 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "            { method: methods.client.session.requestPermission, params },",
+        "new": "            { method: methods.client.elicitation.create, params },",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-requests.test.ts",
+        "reason": "SD-01 · D-008 — 처리기 권한 요청의 메서드(권한 ↔ 질문 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-acp-port.ts:118-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 3008,
+      "summary": "vitest 1 failed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-port.ts:118-if1",
+        "file": "src/agent/adapters/common/acp-port.ts",
+        "line": 118,
+        "old": "    if (options && 'cause' in options) this.cause = options.cause",
+        "new": "    if (false) this.cause = options.cause",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-port.sdk.test.ts src/agent/adapters/common/acp-prompt.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-port.ts:118-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 3083,
+      "summary": "vitest 1 failed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-port.ts:118-and2",
+        "file": "src/agent/adapters/common/acp-port.ts",
+        "line": 118,
+        "old": "    if (options && 'cause' in options) this.cause = options.cause",
+        "new": "    if ('cause' in options) this.cause = options.cause",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-port.sdk.test.ts src/agent/adapters/common/acp-prompt.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-port.ts:118-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 3039,
+      "summary": "vitest 1 failed | 11 passed (15)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-port.ts:118-and3",
+        "file": "src/agent/adapters/common/acp-port.ts",
+        "line": 118,
+        "old": "    if (options && 'cause' in options) this.cause = options.cause",
+        "new": "    if (options) this.cause = options.cause",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-port.sdk.test.ts src/agent/adapters/common/acp-prompt.contract.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-requests.ts:190-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2763,
+      "summary": "vitest 1 failed | 8 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-requests.ts:190-if1",
+        "file": "src/agent/adapters/common/acp-requests.ts",
+        "line": 190,
+        "old": "  if (request.method === methods.client.elicitation.create) {",
+        "new": "  if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-requests.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-requests.ts:254-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2750,
+      "summary": "vitest 1 failed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-requests.ts:254-if1",
+        "file": "src/agent/adapters/common/acp-requests.ts",
+        "line": 254,
+        "old": "  if (request.method === methods.client.elicitation.create)",
+        "new": "  if (false)",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-requests.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-requests.ts:303-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2822,
+      "summary": "vitest 1 failed | 8 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-requests.ts:303-if1",
+        "file": "src/agent/adapters/common/acp-requests.ts",
+        "line": 303,
+        "old": "  if (request.method === methods.client.elicitation.create) {",
+        "new": "  if (false) {",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-requests.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-requests.ts:378-ternary1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2745,
+      "summary": "vitest 1 failed | 13 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-requests.ts:378-ternary1",
+        "file": "src/agent/adapters/common/acp-requests.ts",
+        "line": 378,
+        "old": "          request.method === methods.client.elicitation.create\n            ? client.createElicitation!(request.params, signal)\n            : client.requestPermission!(request.params, signal)",
+        "new": "          client.createElicitation!(request.params, signal)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-requests.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-requests.ts:378-ternary2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2731,
+      "summary": "vitest 1 failed | 14 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-requests.ts:378-ternary2",
+        "file": "src/agent/adapters/common/acp-requests.ts",
+        "line": 378,
+        "old": "          request.method === methods.client.elicitation.create\n            ? client.createElicitation!(request.params, signal)\n            : client.requestPermission!(request.params, signal)",
+        "new": "          client.requestPermission!(request.params, signal)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-requests.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import { claudeToNormalized, type MapContext } from './map'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { HarnessEvent } from '../common/harness-event'
 
 const map = (
   patch: Record<string, unknown>,
   ctx: MapContext = { sessionId: 's1', cwd: '/w' }
-): NormalizedEvent[] =>
+): HarnessEvent[] =>
   claudeToNormalized(
     {
       type: 'user',

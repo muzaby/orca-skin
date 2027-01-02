@@ -37,7 +37,13 @@ describe('규칙 (n) 배선', () => {
     const { violations, findings } = check({ allowed })
     assert.ok(Array.isArray(findings.n), 'findings 에 규칙 (n) 칸이 있다')
     const n = violations.filter((v) => v.rule === 'n')
-    assert.ok(n.some((v) => v.file === MISSING), `없는 파일 등록: ${JSON.stringify(n)}`)
-    assert.ok(n.some((v) => v.file === dropped.file), `빠진 등록(${dropped.file}): ${JSON.stringify(n)}`)
+    assert.ok(
+      n.some((v) => v.file === MISSING),
+      `없는 파일 등록: ${JSON.stringify(n)}`
+    )
+    assert.ok(
+      n.some((v) => v.file === dropped.file),
+      `빠진 등록(${dropped.file}): ${JSON.stringify(n)}`
+    )
   })
 })

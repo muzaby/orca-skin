@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatAction } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const select: ChatAction = {
   type: 'SET_MODEL',
@@ -30,7 +31,7 @@ describe('harness identity and panel enforcement', () => {
       },
       {
         type: 'RECV_EVENT',
-        event: { type: 'telemetry', sessionId: 's', usage }
+        event: legacyToSessionEvent({ type: 'telemetry', sessionId: 's', usage })
       }
     )
     expect(state.lastTelemetry).toEqual(usage)
@@ -41,14 +42,14 @@ describe('harness identity and panel enforcement', () => {
       { ...initialChatState, sessionId: 's', backend: 'opencode' },
       {
         type: 'RECV_EVENT',
-        event: {
+        event: legacyToSessionEvent({
           type: 'tool.call.started',
           sessionId: 's',
           toolRunId: 'tool',
           toolName: 'Read',
           args: { file_path: 'src/a.ts' },
           providerTool: raw
-        }
+        })
       }
     )
     expect(next.messages.flatMap((message) => message.parts)).toContainEqual(
@@ -90,7 +91,11 @@ describe('harness identity and panel enforcement', () => {
     })
     const updated = chatReducer(loaded, {
       type: 'RECV_EVENT',
-      event: { type: 'session.updated', sessionId: 's', patch: { backend: 'claude' } }
+      event: legacyToSessionEvent({
+        type: 'session.updated',
+        sessionId: 's',
+        patch: { backend: 'claude' }
+      })
     })
     expect(updated.backend).toBe('opencode')
     expect(chatReducer(loaded, { ...select, adapter: 'claude' })).toBe(loaded)

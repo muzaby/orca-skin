@@ -6,9 +6,9 @@
 // `chatStore.testHarness` 가 아니라 별도 모듈인 이유: harness 는 모듈 스코프에서
 // `requestAnimationFrame` 을 stub 하므로 순수 리듀서 스위트가 그 부작용을 물려받는다.
 
-import type { NormalizedEvent } from '../../../../shared/ipc'
+import type { LegacySessionEvent } from './legacySessionEvent.testfixture'
 
-type ActivityEvent = Extract<NormalizedEvent, { type: 'chat.activity' }>
+type ActivityEvent = Extract<LegacySessionEvent, { type: 'chat.activity' }>
 
 /** transport 외의 모든 축(foreground·counts)은 **독립 인자**다 — 묶어 두면 분기가 가려진다. */
 export function activitySnapshot(

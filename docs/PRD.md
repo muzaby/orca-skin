@@ -127,7 +127,7 @@ v1 의 기능 표면은 P2 만으로도 충분히 커버 가능하다. P1 의 �
 
 ### 7.3 SessionAdapter (전략 §8.2)
 
-> **구현 노트 (0016)**: 아래 `ChatEvent`·`SessionAdapter`·`SessionInfo` 는 전략 소화 당시의 스케치다 — 실제 와이어 타입은 provider 중립 **`NormalizedEvent`**(변이 카탈로그 = IPC_CONTRACT §3), 어댑터 계약은 `app/src/node/adapters/common/types.ts`(GLOSSARY SessionAdapter), 세션 목록 DTO 는 `SessionListItem` 이다. 본 블록은 역사 보존.
+> **구현 노트 (0016)**: 아래 `ChatEvent`·`SessionAdapter`·`SessionInfo` 는 전략 소화 당시의 스케치다 — 실제 와이어 타입은 **`SessionEvent`**(`app/src/shared/session-events.ts`, 목록 = IPC_CONTRACT §3), 어댑터 계약은 `app/src/node/adapters/common/types.ts`(GLOSSARY SessionAdapter), 세션 목록 DTO 는 `SessionListItem` 이다. 본 블록은 역사 보존.
 
 ```typescript
 export type Backend = 'claude-code' | 'opencode';
@@ -287,7 +287,7 @@ Renderer (UI) → Electron IPC → `SessionAdapter` → `ClaudeCodeAdapter` 또�
 |---|---|
 | `docs/etc/llm-chat-desktop-strategy.md` | 백엔드 / 어댑터 / 세션 / 설치 (§§2–11 핵심 입력) |
 | `docs/ARCHITECTURE.md` | arch 파일 맵 — `arch/frontend`(Renderer 구조·상태 관리·도메인 화면 카탈로그) · `arch/backend`(Main 구조·SessionAdapter·영속성·자격증명) |
-| `docs/IPC_CONTRACT.md` | Main ↔ Renderer 채널 SSOT — 채널 계약 · NormalizedEvent variant · ErrorCategory (수치는 [생성물](generated/inventory.md)) |
+| `docs/IPC_CONTRACT.md` | Main ↔ Renderer 채널 SSOT — 채널 계약 · `SessionEvent` · ErrorCategory (수치는 [생성물](generated/inventory.md)) |
 | `docs/GLOSSARY.md` | 용어 단일 출처 (Session / Backend / SessionAdapter / Artifact / Credential 등, 사용 금지 어휘) |
 | `docs/claude-code-spec.md` | Claude Code CLI 공식 스펙 미러 (§7.2~7.4, OQ9 의 참조점) |
 | `chats/chat1.md` | 디자인 의도 트랜스크립트 (§4 페르소나, §10 디자인 톤) |

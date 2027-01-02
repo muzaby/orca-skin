@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "handoff": "0360",
+  "label": "r1-t4",
+  "kind": "impl",
+  "task": "T4",
+  "dryRun": false,
+  "head": "1001b00787669ce7c3f623070346fd807fe1b867",
+  "dirty": true,
+  "roundBase": "b8e535f33",
+  "previous": null,
+  "startedAt": "2026-12-16T08:45:29.617Z",
+  "finishedAt": "2026-12-16T08:45:31.429Z",
+  "elapsedSeconds": 2,
+  "budgetSeconds": 40,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.test.ts",
+      "target": "app/scripts/e2e/session-events-screen.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.golden.json",
+      "target": "app/scripts/e2e/session-events-screen.golden.json",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-source.test.ts",
+      "target": "app/scripts/e2e/session-events-screen-source.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events.screen.contract.test.ts",
+      "target": "app/src/shared/session-events.screen.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.states.test.ts",
+      "target": "app/src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/acp-lifecycle.segment.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-adr.test.ts",
+      "target": "app/scripts/policy/session-events-screen-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/session-events-screen-adr.test.ts scripts/policy/session-events-storage-adr.test.ts scripts/policy/session-protocol-docs.test.ts scripts/policy/session-publisher-adr.test.ts scripts/policy/acp-sdk-adr.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1773,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m23 passed\u001b[39m\u001b[22m\u001b[90m (23)\u001b[39m"
+    }
+  ],
+  "coreSites": [],
+  "oracles": [],
+  "mutants": [],
+  "findings": [],
+  "verdict": "PASS"
+}

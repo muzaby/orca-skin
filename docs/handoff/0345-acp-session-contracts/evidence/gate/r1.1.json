@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "handoff": "0345",
+  "label": "r1.1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "78ca4677b8c01a9b0870a98f13e031bff221045f",
+  "dirty": true,
+  "roundBase": "19af00f13507a2a49b48806482e922c5c2ce8500",
+  "previous": null,
+  "startedAt": "2026-12-11T03:51:06.620Z",
+  "finishedAt": "2026-12-11T03:51:57.541Z",
+  "elapsedSeconds": 51,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0345-acp-session-contracts/tests/acp-v2-contract.test.ts",
+      "target": "app/src/shared/acp/v2.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0345-acp-session-contracts/tests/session-events-contract.test.ts",
+      "target": "app/src/shared/session-events.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0345-acp-session-contracts/tests/session-protocol-docs.test.ts",
+      "target": "app/scripts/policy/session-protocol-docs.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1668,
+      "summary": "vitest 3 passed (3)"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1819,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node scripts/check-ui-thread.mjs && node scripts/check-doc-inventory.mjs --check && node scripts/check-product-naming.mjs && node node_modules/eslint/bin/eslint.js --max-warnings 0 src/shared/acp/v2.ts src/shared/session-events.ts src/shared/ipc.ts src/shared/acp/v2.contract.test.ts src/shared/session-events.contract.test.ts scripts/policy/session-protocol-docs.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 15616,
+      "summary": "[product-naming] OK — 3099파일 · 허용 7항목"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/session-protocol-docs.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 697,
+      "summary": "vitest 7 passed (7)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "A1",
+      "file": "src/shared/acp/v2.ts",
+      "lines": "1-300",
+      "cite": "AC2 · D-010 — ACP v2 스키마(2026-12-11 읽음)에서 쓰는 메서드·갱신 종류만 스키마 모양 그대로 옮기고, 열린 값(other·unknown 가지)은 옮기지 않으며, 타입만 낸다",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "A2",
+      "file": "src/shared/session-events.ts",
+      "lines": "16-92",
+      "cite": "AC3 · D-011·D-012 — 호스트 간 세션 이벤트 이름은 plan §5 의 열다섯이고, 이벤트마다 실을 수 있는 ACP 값은 포트가 낸 모양 그대로이며, 포트의 모든 갱신 종류가 어느 이벤트엔가 실리고, 이름은 ACP 갱신 종류·메서드와 겹치지 않는다",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "A3",
+      "file": "src/shared/ipc.ts",
+      "lines": "833-887",
+      "cite": "AC4 · D-007·D-013 — 에이전트 호스트가 내는 옛 이벤트 종류마다 후속 세션 이벤트 칸이 plan §5 표대로 있고, 칸이 빠지거나 남으면 선언이 컴파일되지 않는다",
+      "terms": 0,
+      "inRound": 0
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+      "result": "pass",
+      "ms": 1698,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+      "result": "pass",
+      "ms": 1521,
+      "summary": "vitest 3 passed (3)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1652,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/shared/ipc.ts",
+        "old": "  'message.committed': ['session.message', 'prompt.accepted']",
+        "new": "  'message.committed': ['session.message']",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+        "reason": "D-013 · AC4 — 소비된 입력의 후속에서 prompt.accepted 를 빼면 삽입 확인(messageId)이 호스트 간 어휘에서 사라진다"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1732,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/shared/ipc.ts",
+        "old": "  'turn.ended': []",
+        "new": "  'turn.ended': ['session.state']",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+        "reason": "D-013 · AC4 — 후속이 없는 옛 종류(turn.ended)에 칸을 채우면 idle 전이와 같은 사실을 두 이벤트가 말한다"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1755,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/shared/ipc.ts",
+        "old": "  'provider.message': []\n}",
+        "new": "}",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+        "reason": "D-013 · AC4 — 옛 종류 하나의 칸이 빠지면 선언이 컴파일되지 않아야 한다(빠짐 검사)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1786,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/shared/ipc.ts",
+        "old": "  'background.snapshot': ['session.state']",
+        "new": "  'background.snapshot': ['session.task']",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+        "reason": "D-012·D-013 · AC4 — 백그라운드 목록은 state_update 에 실려 session.state 로 간다(형제 칸 session.task 와 맞바꿈)"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1817,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/shared/session-events.ts",
+        "old": "  'session.notice': Update<'notice'>",
+        "new": "  'session.notice': never",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+        "reason": "D-012 · AC3 — notice 를 싣는 이벤트가 없으면 포트의 갱신 종류 하나가 호스트 간 자리를 잃는다(실림 검사)"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1813,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/shared/session-events.ts",
+        "old": "  | 'session.notice'\n",
+        "new": "  | 'notice'\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+        "reason": "D-003·D-012 · AC3 — 세션 이벤트 이름이 ACP 갱신 종류와 같아지면 ACP 값이 주 종류가 된다(겹침 검사)"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1826,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/shared/session-events.ts",
+        "old": "  'session.state': Update<'state_update' | 'usage_update'>",
+        "new": "  'session.state': Update<'state_update'>",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+        "reason": "D-012 · AC3 — usage_update 를 session.state 에서 빼면 사용량이 호스트 간 자리를 잃는다"
+      }
+    },
+    {
+      "id": "M8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1604,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M8",
+        "file": "src/shared/acp/v2.ts",
+        "old": "'end_turn' | 'max_tokens' | 'max_turn_requests' | 'refusal' | 'cancelled' | 'error'",
+        "new": "'end_turn' | 'max_tokens' | 'refusal' | 'cancelled' | 'error'",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+        "reason": "D-010 · AC2 — 스키마의 stopReason 하나(max_turn_requests)가 빠지면 끝남 사유를 옮기지 못한다"
+      }
+    },
+    {
+      "id": "M9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1623,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M9",
+        "file": "src/shared/acp/v2.ts",
+        "old": "  | (Background & { state: 'idle'; stopReason?: Exclude<AcpStopReason, 'error'> | null })",
+        "new": "  | (Background & { state: 'idle'; stopReason?: AcpStopReason | null; error?: AcpError | null })",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+        "reason": "D-010 · AC2 — error 는 stopReason 이 error 일 때만 싣는다(idle 두 가지를 하나로 합침)"
+      }
+    },
+    {
+      "id": "M10",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1641,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M10",
+        "file": "src/shared/acp/v2.ts",
+        "old": "  title: string\n  options: NonEmpty<AcpPermissionOption>",
+        "new": "  title?: string\n  options: NonEmpty<AcpPermissionOption>",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+        "reason": "D-010 · AC2 — v2 권한 요청은 title 이 필수다(v1 모양으로 되돌림)"
+      }
+    },
+    {
+      "id": "M11",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1697,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M11",
+        "file": "src/shared/acp/v2.ts",
+        "old": "  | 'switch_mode'\n  | 'other'\n",
+        "new": "  | 'switch_mode'\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+        "reason": "D-010 · AC2 — ToolKind 의 other 는 스키마의 기본 종류다(열린 값과 구별)"
+      }
+    },
+    {
+      "id": "M12",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1588,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M12",
+        "file": "src/shared/acp/v2.ts",
+        "old": "  prompt: NonEmpty<AcpContentBlock>",
+        "new": "  prompt: AcpContentBlock[]",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+        "reason": "D-010 · AC2 — 빈 prompt 를 보내지 않는다(스키마 MUST NOT)"
+      }
+    },
+    {
+      "id": "M13",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1674,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M13",
+        "file": "src/shared/acp/v2.ts",
+        "old": "} & ({ type: 'id'; value: AcpSessionConfigValueId } | { type: 'boolean'; value: boolean })",
+        "new": "} & { value: { type: 'id'; value: AcpSessionConfigValueId } | { type: 'boolean'; value: boolean } }",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+        "reason": "D-010 · AC2 — 설정 값 type·value 는 요청 객체에 펼쳐 싣는다(중첩으로 바꿈)"
+      }
+    },
+    {
+      "id": "M14",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1601,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M14",
+        "file": "src/shared/acp/v2.ts",
+        "old": "2026-12-11 읽음",
+        "new": "2026-11-20 읽음",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+        "reason": "D-006·D-010 · AC2 — 원문을 읽은 날짜가 고정 정보다"
+      }
+    },
+    {
+      "id": "M15",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1597,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "M15",
+        "file": "src/shared/acp/v2.ts",
+        "old": "",
+        "new": "export const ACP_PROTOCOL_VERSION = 2",
+        "mode": "append",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/acp/v2.contract.test.ts",
+        "reason": "D-010 · AC2·AC6 — ACP 부분집합은 타입만 낸다(런타임 값 추가)"
+      }
+    },
+    {
+      "id": "M16",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1817,
+      "summary": "vitest 1 failed | 1 passed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "M16",
+        "file": "src/shared/session-events.ts",
+        "old": "",
+        "new": "export const SESSION_EVENT_TYPES = ['session.message'] as const",
+        "mode": "append",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/shared/session-events.contract.test.ts",
+        "reason": "AC6 — 새 어휘 파일은 H1 에서 타입만 낸다(런타임 값 추가)"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

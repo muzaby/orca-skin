@@ -1,0 +1,135 @@
+{
+  "lines": [
+    "user: image please",
+    "text: I see it.",
+    "meta: ",
+    "user: tools please",
+    "text: Let me look.",
+    "tools: 읽기 a.txt",
+    "tools: 편집 a.txt +1 −1",
+    "tools: 작성 b.txt",
+    "tools: 셸 echo hi; exit 3",
+    "tools: 탐색 완료 2개 검색",
+    "tools: helper",
+    "tools: 웹 가져오기 http://127.0.0.1:36137/page",
+    "tools: General sub work",
+    "tools: 읽기 missing.txt 에이전트 실패",
+    "text: All done.",
+    "meta: ",
+    "user: fail please",
+    "error: 스트림 오류 OpenCode 응답이 실패했습니다. 모델 공급자와 서버 연결 상태를 확인한 뒤 다시 시도해 주세요.",
+    "meta: ",
+    "user: ask please",
+    "ask: 질문 1개 답변됨 Which? A",
+    "text: You picked.",
+    "meta: ",
+    "user: hello to the world",
+    "text: plain hello to the world",
+    "meta: ",
+    "user: ",
+    "tools: General checks",
+    "text: plain Summarize the task t",
+    "meta: ",
+    "user: stop please",
+    "text: working",
+    "tools: 셸 sleep 30",
+    "meta: ",
+    "user: ",
+    "text: SUMMARY of it",
+    "meta: ",
+    "user: after please",
+    "text: plain after please",
+    "meta: "
+  ],
+  "cards": [
+    {
+      "kind": "read",
+      "outcome": "completed",
+      "head": "읽기 a.txt",
+      "body": "<path>@HOME@/project/a.txt</path>\n<type>file</type>\n<content>\n1: one\n2: two\n3: three\n\n(End of file - total 3 lines)\n</content>"
+    },
+    {
+      "kind": "edit",
+      "outcome": "completed",
+      "head": "편집 a.txt +1 −1",
+      "body": "a.txt +1 −1 1 one 2 - two 2 + TWO 3 three"
+    },
+    {
+      "kind": "write",
+      "outcome": "completed",
+      "head": "작성 b.txt",
+      "body": "b.txt new file"
+    },
+    {
+      "kind": "shell",
+      "outcome": "completed",
+      "head": "셸 echo hi; exit 3",
+      "body": "$ echo hi; exit 3 hi"
+    },
+    {
+      "kind": "search",
+      "outcome": "completed",
+      "head": "Glob pattern=*.txt",
+      "body": "@HOME@/project/a.txt\n@HOME@/project/b.txt"
+    },
+    {
+      "kind": "search",
+      "outcome": "completed",
+      "head": "Grep pattern=one",
+      "body": "Found 1 matches\n@HOME@/project/a.txt:\n  Line 1: one"
+    },
+    {
+      "kind": "todo",
+      "outcome": "completed",
+      "head": "할 일",
+      "body": "✓ first completed ○ second in_progress [\n  {\n    \"content\": \"first\",\n    \"status\": \"completed\",\n    \"priority\": \"high\"\n  },\n  {\n    \"content\": \"second\",\n    \"status\": \"in_progress\",\n    \"priority\": \"low\"\n  }\n]"
+    },
+    {
+      "kind": "generic",
+      "outcome": "completed",
+      "head": "helper",
+      "body": "<skill_content name=\"helper\">\n# Skill: helper\n\nSkill body\n\nBase directory for this skill: @HOME@/project/.opencode/skills/helper\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n\n</skill_files>\n</skill_content>"
+    },
+    {
+      "kind": "web",
+      "outcome": "completed",
+      "head": "웹 가져오기 http://127.0.0.1:36137/page",
+      "body": "웹 가져오기 http://127.0.0.1:36137/page"
+    },
+    {
+      "kind": "task",
+      "outcome": "completed",
+      "head": "General sub work",
+      "body": ""
+    },
+    {
+      "kind": "read",
+      "outcome": "failed",
+      "head": "읽기 missing.txt 에이전트 실패",
+      "body": "File not found: @HOME@/project/missing.txt"
+    },
+    {
+      "kind": "generic",
+      "outcome": "completed",
+      "head": "question",
+      "body": "User has answered your questions: \"Which?\"=\"A\". You can now continue with the user's answers in mind."
+    },
+    {
+      "kind": "task",
+      "outcome": "completed",
+      "head": "General checks",
+      "body": ""
+    },
+    {
+      "kind": "shell",
+      "outcome": "completed",
+      "head": "셸 sleep 30",
+      "body": "$ sleep 30 (no output)\n\n<shell_metadata>\nUser aborted the command\n</shell_metadata>"
+    }
+  ],
+  "todos": "할 일 1/2 first second",
+  "panel": [
+    "작업 변경 사항 하위 에이전트 활성 0 · 완료 2 소스 a.txt 127.0.0.1/page 모두 보기",
+    "활성 · 0 해당하는 하위 에이전트가 없습니다. 완료 · 2 sub work 에이전트 완료  checks 에이전트 완료"
+  ]
+}

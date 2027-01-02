@@ -1,0 +1,100 @@
+// 0367 verify 1 — D1 재현. app/scripts/e2e/verify1-d1.probe.test.ts 로 복사하고 app/ 에서 돌린다: node node_modules/vitest/vitest.mjs run scripts/e2e/verify1-d1.probe.test.ts
+// 구현 전 트리(b254ab92)에서 돌리려면 tests/send-progress.testfixture.ts 도 같은 폴더에 복사한다. 그 트리는 둘째 보내기를 거부하므로 통과한다.
+// 실제 에이전트 코드(IT-01 의 하네스 `openDesk`)로 새 대화를 보내고, 세션 id 가 오기 전에 멈추고, 바로 다시 보낸다.
+import { afterEach, expect, it, vi } from 'vitest'
+
+const sink = vi.hoisted(() => ({ receive: undefined as undefined | ((event: unknown) => void) }))
+vi.mock('../../src/node/infra/ipc/send', () => ({
+  broadcastBackgroundEvent: vi.fn(),
+  sendChatEvent: (_owner: unknown, event: unknown) => sink.receive!(event)
+}))
+vi.mock('../../src/agent/infra/git/probe', async (original) => ({
+  ...(await original<object>()),
+  probeRepo: vi.fn(async () => ({ kind: 'not-repo' as const }))
+}))
+vi.mock('../../src/node/features/chat/attachments', () => ({
+  normalizeAttachments: async () => ({ attachmentTexts: [], attachmentImages: [] })
+}))
+vi.mock('../../src/node/infra/config/temp-path', () => ({
+  prepareTemporaryFilesPath: async () => '/tmp/orcinus-orca'
+}))
+
+import { openDesk, type Desk, type DeskPrompt, type DeskScript } from './send-progress.testfixture'
+import { useChatStore } from '../../src/renderer/src/features/chat/store/chatStore'
+
+let desk: Desk | undefined
+afterEach(() => {
+  desk?.dispose()
+  desk = undefined
+  vi.restoreAllMocks()
+})
+
+const reached: string[] = []
+const answerAs =
+  (id: string, wait?: Promise<void>): DeskScript =>
+  async (prompt: DeskPrompt) => {
+    reached.push(id)
+    await wait
+    prompt.name(id)
+    prompt.insert()
+    prompt.running()
+    prompt.text(`${id} 의 답`)
+    prompt.idle('end_turn')
+  }
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 1000))
+
+/** 새 대화를 보내고, 멈추고, 다시 보낸 뒤 첫 채널을 마저 흘린다. 둘째 보내기를 받았으면 true. */
+async function stopThenResend(first: (go: Promise<void>) => DeskScript): Promise<boolean> {
+  reached.length = 0
+  const go = Promise.withResolvers<void>()
+  desk = openDesk({
+    connect: (receive) => {
+      sink.receive = receive
+    },
+    scripts: [first(go.promise), answerAs('n2')]
+  })
+  desk.newChat()
+  desk.send('하나')
+  await desk.until('prompt.queued')
+  desk.stop()
+  let took = true
+  try {
+    desk.send('둘')
+  } catch {
+    took = false
+  }
+  go.resolve()
+  await settle()
+  return took
+}
+const texts = (): string[] =>
+  desk!
+    .session()
+    .messages.map(
+      (message) =>
+        message.parts.map((part) => ('text' in part ? part.text : '')).join('') +
+        (message.pending ? ' (보류)' : '')
+    )
+
+it('첫 대화가 이어서 답하면 — 다시 보낸 메시지가 창에 없는 대화로 가지 않는다', async () => {
+  const took = await stopThenResend((go) => answerAs('n1', go))
+  if (!took) return
+  expect({
+    texts: texts(),
+    reached,
+    n2InWindow: 'n2' in useChatStore.getState().sessions
+  }).toEqual({ texts: ['하나', '둘', 'n1 의 답'], reached: ['n1', 'n2'], n2InWindow: true })
+})
+
+it('첫 채널이 말없이 닫히면 — 스피너가 남지 않고 기다리던 보내기가 나간다', async () => {
+  const took = await stopThenResend((go) => async (prompt) => {
+    await go
+    prompt.hangUp()
+  })
+  if (!took) return
+  expect({
+    progress: desk!.session().inflight,
+    holdsNewChat: useChatStore.getState().pendingNewChatKey !== null,
+    unsent: useChatStore.getState().newChatQueue.length
+  }).toEqual({ progress: false, holdsNewChat: false, unsent: 0 })
+})

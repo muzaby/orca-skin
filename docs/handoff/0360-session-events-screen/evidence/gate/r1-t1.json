@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "handoff": "0360",
+  "label": "r1-t1",
+  "kind": "impl",
+  "task": "T1",
+  "dryRun": false,
+  "head": "1001b00787669ce7c3f623070346fd807fe1b867",
+  "dirty": true,
+  "roundBase": "b8e535f33",
+  "previous": null,
+  "startedAt": "2026-12-16T08:34:34.484Z",
+  "finishedAt": "2026-12-16T08:34:57.163Z",
+  "elapsedSeconds": 23,
+  "budgetSeconds": 200,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.test.ts",
+      "target": "app/scripts/e2e/session-events-screen.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.golden.json",
+      "target": "app/scripts/e2e/session-events-screen.golden.json",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-source.test.ts",
+      "target": "app/scripts/e2e/session-events-screen-source.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events.screen.contract.test.ts",
+      "target": "app/src/shared/session-events.screen.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.states.test.ts",
+      "target": "app/src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/acp-lifecycle.segment.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-adr.test.ts",
+      "target": "app/scripts/policy/session-events-screen-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/shared/session-events.screen.contract.test.ts src/shared/session-events.storage.contract.test.ts src/shared/session-events.contract.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4885,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/session-events-screen-source.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3331,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "id": "VP-06",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.segment.test.ts src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/common/acp-content.recorded.test.ts src/agent/adapters/opencode/v1/channel.acp-content.test.ts src/agent/adapters/common/acp-lifecycle.background.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3385,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m39 passed\u001b[39m\u001b[22m\u001b[90m (39)\u001b[39m"
+    },
+    {
+      "id": "VP-10",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-publisher.stages.test.ts src/agent/app/agent-host/session-order.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-port.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/app/chat-turn/claude-insertion-confirm.test.ts src/agent/app/chat-turn/opencode-insertion-confirm.test.ts src/agent/features/chat/turn-coordinator.insertion.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 5530,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m56 passed\u001b[39m\u001b[22m\u001b[90m (56)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "97-114",
+      "cite": "SD-02 · D-006 — idle 에서 running 으로 들어갈 때 새 구간 id, 그 running 과 구간을 닫는 idle 에 같은 id 를 _meta 확장으로",
+      "terms": 7,
+      "inRound": 1
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+      "result": "pass",
+      "ms": 1711,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1694,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "old": "    if (state === 'idle') segment = newId()",
+        "new": "    segment = newId()",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+        "reason": "SD-02 — 승인 대기 왕복은 구간을 바꾸지 않는다(새 구간 ↔ 같은 구간 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:99-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1684,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:99-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 99,
+        "old": "    if (state === 'idle') segment = newId()",
+        "new": "    if (false) segment = newId()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

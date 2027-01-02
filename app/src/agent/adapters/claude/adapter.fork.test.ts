@@ -42,17 +42,18 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
 
 import { ClaudeAdapter } from './adapter'
 import type { TurnRequest } from '../common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
-import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../shared/ipc'
+import type { AcpUpdateSessionNotification } from '../../../shared/acp/v2'
+import type { ProviderReportedTelemetry } from '../../../shared/ipc'
 import { sendPrepared } from './prepared.testfixture'
+import { providerValueClient } from '../common/acp-background-facts.testfixture'
+import { connectAcp } from '../common/acp-connection.testfixture'
 
 const baseReq = (): TurnRequest => ({
   sessionId: null,
   text: 'hello',
   cwd: '/tmp',
   extensions: {
-    skills: [],
-    hooks: { normalized: {} }
+    skills: []
   }
 })
 
@@ -80,13 +81,17 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
         message: { role: 'user', content: 'archived context + hello' }
       }
     ]
-    const live = await sendPrepared(adapter, {
-      ...baseReq(),
-      sessionId,
-      nativeSessionId: nativeId,
-      promptUuid: 'recovery-prompt',
-      recovery: { history: 'archived context', freshStart: true, onPrompt }
-    })
+    const notes: AcpUpdateSessionNotification[] = []
+    const live = connectAcp(
+      await sendPrepared(adapter, {
+        ...baseReq(),
+        sessionId,
+        nativeSessionId: nativeId,
+        promptUuid: 'recovery-prompt',
+        recovery: { history: 'archived context', freshStart: true, onPrompt }
+      }),
+      { update: (n) => notes.push(n), extension: () => undefined }
+    )
     expect(lastOptions()).toMatchObject({ sessionId: nativeId })
     expect(lastOptions().resume).toBeUndefined()
     expect(onPrompt).toHaveBeenCalledWith('recovery-prompt')
@@ -97,20 +102,17 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
     ).prompt
     const first = await prompt[Symbol.asyncIterator]().next()
     expect(JSON.stringify(first.value.message.content)).toContain('archived context')
-    const events: NormalizedEvent[] = []
-    for await (const batch of live.eventBatches) events.push(...batch.events)
-    expect(events).toContainEqual(
-      expect.objectContaining({ type: 'input.echo', text: 'hello', uuid: 'recovery-prompt' })
-    )
+    await live.run()
+    expect(onPrompt).toHaveBeenCalledTimes(1)
+    expect(notes.map((n) => n.update.sessionUpdate)).not.toContain('user_message')
     live.close()
   })
   it.each([false, true])(
-    'routes resumed events, permissions and hooks to the display session (recovered=%s)',
+    'routes resumed events and permissions to the display session (recovered=%s)',
     async (recovered) => {
       const sessionId = 'display-session'
       const nativeId = recovered ? '1858689d-6d68-4fc5-990c-54e81fe5e73d' : sessionId
       const permission = vi.fn()
-      const hook = vi.fn(async () => ({}))
       sdkMessages.queue = [
         { type: 'system', subtype: 'init', session_id: nativeId, permissionMode: 'acceptEdits' },
         {
@@ -121,38 +123,35 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
           description: 'work'
         }
       ]
-      const live = await sendPrepared(new ClaudeAdapter(), {
-        ...baseReq(),
-        sessionId,
-        ...(recovered ? { nativeSessionId: nativeId } : {}),
-        onPermissionModeChanged: permission,
-        extensions: { skills: [], hooks: { normalized: { 'on-prompt': [hook] } } }
-      })
+      const notes: AcpUpdateSessionNotification[] = []
+      const { client, values } = providerValueClient()
+      const live = connectAcp(
+        await sendPrepared(new ClaudeAdapter(), {
+          ...baseReq(),
+          sessionId,
+          ...(recovered ? { nativeSessionId: nativeId } : {}),
+          onPermissionModeChanged: permission,
+          extensions: { skills: [] }
+        }),
+        {
+          ...client,
+          update: (n) => {
+            notes.push(n)
+            client.update(n)
+          }
+        }
+      )
       const options = lastOptions()
       expect(options.resume).toBe(nativeId)
       expect(options.sessionId).toBeUndefined()
-      const callback = options.hooks!.UserPromptSubmit![0].hooks[0]
-      for (const rawId of [nativeId, 'unrelated']) {
-        await callback(
-          { session_id: rawId, hook_event_name: 'UserPromptSubmit', prompt: 'test' } as Parameters<
-            typeof callback
-          >[0],
-          undefined,
-          { signal: new AbortController().signal }
-        )
-        expect(hook).toHaveBeenLastCalledWith(
-          expect.objectContaining({
-            sessionId: rawId === nativeId ? sessionId : rawId,
-            raw: expect.objectContaining({ session_id: rawId })
-          })
-        )
-      }
-      const batches: ProviderMessageBatch[] = []
-      for await (const batch of live.eventBatches) batches.push(batch)
-      expect(batches.flatMap((b) => b.events)).toContainEqual(
-        expect.objectContaining({ type: 'session.updated', sessionId })
+      await live.run()
+      expect(notes).toContainEqual(
+        expect.objectContaining({
+          sessionId,
+          update: expect.objectContaining({ sessionUpdate: 'session_info_update' })
+        })
       )
-      const provider = batches.flatMap((b) => b.providerEvents ?? [])
+      const provider = values
       expect(provider).toContainEqual(
         expect.objectContaining({
           type: 'provider.message',
@@ -188,8 +187,10 @@ describe('ClaudeAdapter — forkFrom (0064)', () => {
 describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
   // 승계 컨텍스트(150k)가 실린 assistant + result — 핸드오프 telemetry 오염 재현 입력.
   const inheritedContextStream = (): unknown[] => [
+    { type: 'system', subtype: 'init', session_id: 'src-session' },
     {
       type: 'assistant',
+      session_id: 'src-session',
       message: {
         content: [{ type: 'text', text: 'summary...' }],
         usage: { input_tokens: 1200, output_tokens: 3000, cache_read_input_tokens: 150_000 }
@@ -197,17 +198,27 @@ describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
     },
     {
       type: 'result',
+      subtype: 'success',
+      session_id: 'src-session',
       total_cost_usd: 0.4,
       usage: { input_tokens: 1200, output_tokens: 3000, cache_read_input_tokens: 150_000 }
     }
   ]
 
-  const telemetryOf = async (live: LiveTurn): Promise<ProviderReportedTelemetry | undefined> => {
-    for await (const batch of live.eventBatches) {
-      const telemetry = batch.events.find((ev) => ev.type === 'telemetry')
-      if (telemetry?.type === 'telemetry') return telemetry.usage
-    }
-    return undefined
+  const telemetryOf = async (req: TurnRequest): Promise<ProviderReportedTelemetry | undefined> => {
+    const notes: AcpUpdateSessionNotification[] = []
+    const live = connectAcp(
+      await sendPrepared(new ClaudeAdapter(), {
+        ...req
+      }),
+      { update: (n) => notes.push(n), extension: () => undefined }
+    )
+    await live.run()
+    const meta = notes
+      .filter((n) => n.update.sessionUpdate === 'usage_update')
+      .map((n) => n.update._meta as Record<string, unknown> | undefined)
+      .find((m) => m?.['com.orcinus-orca/usage'] !== undefined)
+    return meta?.['com.orcinus-orca/usage'] as ProviderReportedTelemetry | undefined
   }
 
   it('handoff:true 는 query 옵션(resume+forkSession)을 바꾸지 않는다', async () => {
@@ -218,11 +229,8 @@ describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
   })
 
   it('handoff:true 면 MapContext(handoffArrival)로 전달돼 telemetry 컨텍스트 3종이 제거된다', async () => {
-    const adapter = new ClaudeAdapter()
     sdkMessages.queue = inheritedContextStream()
-    const usage = await telemetryOf(
-      await sendPrepared(adapter, { ...baseReq(), forkFrom: 'src-session', handoff: true })
-    )
+    const usage = await telemetryOf({ ...baseReq(), forkFrom: 'src-session', handoff: true })
     expect(usage?.inputTokens).toBeUndefined()
     expect(usage?.cacheReadTokens).toBeUndefined()
     expect(usage?.cacheCreationTokens).toBeUndefined()
@@ -230,11 +238,8 @@ describe('ClaudeAdapter — handoff 도착 턴 (0127)', () => {
   })
 
   it('handoff 미설정 fork 는 기존대로 컨텍스트 usage 를 승계한다 (무회귀)', async () => {
-    const adapter = new ClaudeAdapter()
     sdkMessages.queue = inheritedContextStream()
-    const usage = await telemetryOf(
-      await sendPrepared(adapter, { ...baseReq(), forkFrom: 'src-session' })
-    )
+    const usage = await telemetryOf({ ...baseReq(), forkFrom: 'src-session' })
     expect(usage?.inputTokens).toBe(1200)
     expect(usage?.cacheReadTokens).toBe(150_000)
   })

@@ -4,6 +4,7 @@ import type {
   ManagedMcpSnapshot,
   ManagedMcpSource
 } from '../../../node/adapters/common/managed-mcp'
+import { fakeAcpAgent } from '../../adapters/common/acp-connection.testfixture'
 import { OpenCodeAdapter } from '../../adapters/opencode/v1/adapter'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import { ExtensionBuilder } from '../../features/extensions/common/builder'
@@ -54,17 +55,23 @@ it.each(['opencode', 'claude'] as const)(
         spawned.push(request.extensions.managedMcp!)
         const end = Promise.withResolvers<void>()
         closed.push(end.resolve)
+        const fake = fakeAcpAgent()
         return {
-          eventBatches: (async function* () {
-            yield {
-              sequence: 1,
-              events: [{ type: 'telemetry' as const, sessionId: 'policy-session' }]
-            }
+          agent: fake.agent,
+          run: async () => {
+            fake.client.update({
+              sessionId: 'policy-session',
+              update: { sessionUpdate: 'state_update', state: 'running' }
+            })
+            fake.client.update({
+              sessionId: 'policy-session',
+              update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+            })
             await end.promise
-          })(),
+            return { unbound: [] }
+          },
           close: end.resolve,
           pushTurn: async () => ({ kind: 'accepted' }),
-          interrupt: async () => undefined,
           setModel: async () => {},
           setPermissionMode: async () => {},
           stopTask: async () => {},
@@ -93,7 +100,7 @@ it.each(['opencode', 'claude'] as const)(
         text: 'hello',
         extensions: await build()
       }))
-        expect(event.type).toBe('telemetry')
+        expect(event.type).toBe('session.state')
     }
     const continuation = (): ReturnType<typeof prepareAutomaticContinuation> =>
       prepareAutomaticContinuation({
@@ -135,7 +142,6 @@ it.each(['opencode', 'claude'] as const)(
             prepared: { ...prepared, runtimeEnvFingerprint: 'changed-env' },
             previousProviderKey: null,
             nextProviderKey: null,
-            model: undefined,
             runtimeToolsRevision: undefined,
             managedMcpRevision: runtime.managedMcpRevision(snapshot),
             executionCwdRecovered: false
@@ -178,14 +184,23 @@ it('applies new revisions to user and continuation turns', async () => {
         finish = resolve
       })
       closers.push(finish)
+      const fake = fakeAcpAgent()
       return {
-        eventBatches: (async function* () {
-          yield { sequence: 1, events: [{ type: 'telemetry' as const, sessionId: 'session' }] }
+        agent: fake.agent,
+        run: async () => {
+          fake.client.update({
+            sessionId: 'session',
+            update: { sessionUpdate: 'state_update', state: 'running' }
+          })
+          fake.client.update({
+            sessionId: 'session',
+            update: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+          })
           await ended
-        })(),
+          return { unbound: [] }
+        },
         close: finish,
         pushTurn: async () => ({ kind: 'accepted' }),
-        interrupt: async () => undefined,
         setModel: async () => {},
         setPermissionMode: async () => {},
         stopTask: async () => {},
@@ -214,7 +229,7 @@ it('applies new revisions to user and continuation turns', async () => {
       text: 'hello',
       extensions: await build()
     })) {
-      expect(event.type).toBe('telemetry')
+      expect(event.type).toBe('session.state')
     }
   }
   try {
@@ -256,7 +271,6 @@ it('applies new revisions to user and continuation turns', async () => {
           runtime: {
             ...runtime,
             channelAlive: true,
-            spawnedModel: undefined,
             spawnedProviderSettings: undefined,
             spawnedRuntimeEnvFingerprint: undefined,
             spawnedRuntimeToolsRevision: undefined,
@@ -265,7 +279,6 @@ it('applies new revisions to user and continuation turns', async () => {
           prepared,
           previousProviderKey: null,
           nextProviderKey: null,
-          model: undefined,
           runtimeToolsRevision: undefined,
           managedMcpRevision: 0,
           executionCwdRecovered: false

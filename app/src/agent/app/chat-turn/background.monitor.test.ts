@@ -17,10 +17,10 @@ import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import {
   backgroundKey,
   isShellBackgroundTool,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundCallRecord,
   type BackgroundTaskRecord,
-  type ProviderMessageEvent
+  type ProviderMessageRecord
 } from '../../../shared/background-task'
 
 const sessionId = 'monitor-session'
@@ -42,8 +42,8 @@ interface MonitorFixture {
   mapper: ClaudeBackgroundMapper
   tracker: BackgroundTaskTracker
   controller: BackgroundController
-  journal: (BackgroundEvent | ProviderMessageEvent)[]
-  published: BackgroundEvent[]
+  journal: (BackgroundFact | ProviderMessageRecord)[]
+  published: BackgroundFact[]
   stopTask: Mock<(id: string) => Promise<void>>
   envelope(): { session_id: string; uuid: ReturnType<typeof randomUUID> }
   receive(raw: unknown): void
@@ -59,8 +59,8 @@ afterEach(() => vi.useRealTimers())
 function fixture(): MonitorFixture {
   const mapper = new ClaudeBackgroundMapper({ sdkVersion: '0.3.267' })
   const tracker = new BackgroundTaskTracker()
-  const journal: (BackgroundEvent | ProviderMessageEvent)[] = []
-  const published: BackgroundEvent[] = []
+  const journal: (BackgroundFact | ProviderMessageRecord)[] = []
+  const published: BackgroundFact[] = []
   const stopTask = vi.fn<(id: string) => Promise<void>>(async () => {})
   const controller = new BackgroundController({
     tracker,

@@ -100,7 +100,7 @@ it(
       cwd,
       text: 'x',
       env: { CLAUDE_CONFIG_DIR: root },
-      extensions: { skills: [], hooks: { normalized: {} } }
+      extensions: { skills: [] }
     })) as unknown as GovernedLiveTurn
     const snapshots: NativeResources[] = []
     const reader: { read?: (request: { sessionId: string }) => Promise<NativeResources> } = {}
@@ -124,7 +124,7 @@ it(
         lookup: (id) => (id === 'S' ? live : undefined),
         projectSync: sync
       }) as typeof reader.read
-      await live.eventBatches[Symbol.asyncIterator]().next()
+      void (live as unknown as { run(): Promise<unknown> }).run()
       sync.tick()
       await vi.waitFor(
         () => {

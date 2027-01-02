@@ -173,155 +173,166 @@ let projectShared = false
 const deadline = setTimeout(() => live?.close(), 90000)
 try {
   const { ClaudeAdapter } = await loader.ssrLoadModule('/src/agent/adapters/claude/adapter.ts')
+  const { connectAcp } = await loader.ssrLoadModule(
+    '/src/agent/adapters/common/acp-connection.testfixture.ts'
+  )
   const { shareNativeResource } = await loader.ssrLoadModule(
     '/src/main/app/native-resource-sharing.ts'
   )
-  live = new ClaudeAdapter().sendMessage({
-    sessionId: null,
-    text: '/frontend-design:frontend-design design-brief-0267',
-    cwd,
-    env,
-    model: 'claude-sonnet-4-6',
-    extensions: {
-      hooks: { normalized: {} },
-      skills: [
-        {
-          name: 'unrelated-disabled',
-          sourceKind: 'orcinus-orca',
-          enabled: false,
-          description: '',
-          sourceId: 'orcinus-orca',
-          sourceLabel: 'Orcinus orca',
-          canToggle: true,
-          canRemove: true,
-          skillPath: join(root, 'unused/SKILL.md'),
-          skillDir: join(root, 'unused')
-        }
-      ]
+  const onIdle = (fn) => ({
+    update: (note) => {
+      if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle') {
+        fn(note.sessionId)
+      }
     }
   })
+  const send = (request, client) => connectAcp(new ClaudeAdapter().sendMessage(request), client)
+  const firstIdle = Promise.withResolvers()
+  const secondIdle = Promise.withResolvers()
   let native
   let warmTurn = false
   let followupStarted = false
   let nativeSessionId
-  for await (const batch of live.eventBatches) {
-    if (batch.events.some((event) => event.type === 'turn.ended')) {
-      nativeSessionId = batch.events.find((event) => event.type === 'turn.ended').sessionId
-      if (followupStarted) {
-        native = await live.nativeResources()
-        assert(
-          native.items.find((item) => item.kind === 'plugin').enabled,
-          'plugin must remain enabled after a follow-up turn'
-        )
-        warmTurn = true
-        break
+  live = send(
+    {
+      sessionId: null,
+      text: '/frontend-design:frontend-design design-brief-0267',
+      cwd,
+      env,
+      model: 'claude-sonnet-4-6',
+      extensions: {
+        skills: [
+          {
+            name: 'unrelated-disabled',
+            sourceKind: 'orcinus-orca',
+            enabled: false,
+            description: '',
+            sourceId: 'orcinus-orca',
+            sourceLabel: 'Orcinus orca',
+            canToggle: true,
+            canRemove: true,
+            skillPath: join(root, 'unused/SKILL.md'),
+            skillDir: join(root, 'unused')
+          }
+        ]
       }
-      native = await live.nativeResources()
-      const installed = native.items.find(
-        (item) => item.kind === 'plugin' && item.name === 'frontend-design@fixture'
-      )
-      assert(installed?.canToggle, 'native installation must support session controls')
-      peer = new ClaudeAdapter().sendMessage({
+    },
+    onIdle((sid) => {
+      nativeSessionId = sid
+      if (followupStarted) secondIdle.resolve(sid)
+      else firstIdle.resolve(sid)
+    })
+  )
+  const liveRun = live.run().catch(() => undefined)
+  {
+    await firstIdle.promise
+    native = await live.nativeResources()
+    const installed = native.items.find(
+      (item) => item.kind === 'plugin' && item.name === 'frontend-design@fixture'
+    )
+    assert(installed?.canToggle, 'native installation must support session controls')
+    const peerIdle = Promise.withResolvers()
+    peer = send(
+      {
         sessionId: null,
         text: 'Verify another session in the same project.',
         cwd,
         env,
         model: 'claude-sonnet-4-6',
-        extensions: { skills: [], hooks: { normalized: {} } }
-      })
-      peerIterator = peer.eventBatches[Symbol.asyncIterator]()
-      let peerId
-      while (!peerId) {
-        const next = await peerIterator.next()
-        assert(!next.done, 'peer must complete its first turn')
-        peerId = next.value.events.find((event) => event.type === 'turn.ended')?.sessionId
-      }
-      const runtimes = new Map([
-        [nativeSessionId, live],
-        [peerId, peer]
-      ])
-      const observed = new Map()
-      const sharing = {
-        scope: () => cwd,
-        peers: () => [...runtimes].map(([sessionId, runtime]) => ({ sessionId, runtime })),
-        changed: (id, value) => observed.set(id, value)
-      }
-      const setPlugin = async (enabled) => {
-        await shareNativeResource(
-          {
-            sessionId: nativeSessionId,
-            generation: native.generation,
-            kind: 'plugin',
-            id: installed.id,
-            enabled
-          },
-          live,
-          cwd,
-          sharing,
-          (id) => runtimes.get(id),
-          (_id, runtime) => runtime.nativeResources()
+        extensions: { skills: [] }
+      },
+      onIdle((sid) => peerIdle.resolve(sid))
+    )
+    peerIterator = peer.run().catch(() => undefined)
+    const peerId = await peerIdle.promise
+    const runtimes = new Map([
+      [nativeSessionId, live],
+      [peerId, peer]
+    ])
+    const observed = new Map()
+    const sharing = {
+      scope: () => cwd,
+      peers: () => [...runtimes].map(([sessionId, runtime]) => ({ sessionId, runtime })),
+      changed: (id, value) => observed.set(id, value)
+    }
+    const setPlugin = async (enabled) => {
+      await shareNativeResource(
+        {
+          sessionId: nativeSessionId,
+          generation: native.generation,
+          kind: 'plugin',
+          id: installed.id,
+          enabled
+        },
+        live,
+        cwd,
+        sharing,
+        (id) => runtimes.get(id),
+        (_id, runtime) => runtime.nativeResources()
+      )
+      for (const runtime of runtimes.values())
+        assert.equal(
+          (await runtime.nativeResources()).items.find((item) => item.id === installed.id).enabled,
+          enabled
         )
-        for (const runtime of runtimes.values())
-          assert.equal(
-            (await runtime.nativeResources()).items.find((item) => item.id === installed.id)
-              .enabled,
-            enabled
-          )
-        assert.equal(observed.size, 2, 'both real session snapshots must be published')
-        projectShared = true
-      }
-      await setPlugin(false)
-      const disabled = await live.nativeResources()
-      assert(!disabled.items.find((item) => item.id === installed.id).enabled)
-      assert(
-        !disabled.commands.some((command) => command.name === 'frontend-design:frontend-design')
-      )
-      // A false source flag must not override the user's newly persisted workspace choice.
-      await write(
-        join(config, 'settings.json'),
-        JSON.stringify({ enabledPlugins: { 'frontend-design@fixture': false } })
-      )
-      await setPlugin(true)
-      const enabled = await live.nativeResources()
-      assert(enabled.items.find((item) => item.id === installed.id).enabled)
-      assert(enabled.commands.some((command) => command.name === 'frontend-design:frontend-design'))
-      assert.equal(
-        JSON.parse(await readFile(join(cwd, '.claude/settings.local.json'), 'utf8')).enabledPlugins[
-          'frontend-design@fixture'
-        ],
-        true
-      )
-      followupStarted = true
-      await live.pushTurn({ text: 'Continue the same session.', effort: 'low' })
+      assert.equal(observed.size, 2, 'both real session snapshots must be published')
+      projectShared = true
     }
-    for (const event of batch.events) {
-      if (event.type.includes('error') || event.type.includes('failed')) console.log(event)
-    }
+    await setPlugin(false)
+    const disabled = await live.nativeResources()
+    assert(!disabled.items.find((item) => item.id === installed.id).enabled)
+    assert(!disabled.commands.some((command) => command.name === 'frontend-design:frontend-design'))
+    // A false source flag must not override the user's newly persisted workspace choice.
+    await write(
+      join(config, 'settings.json'),
+      JSON.stringify({ enabledPlugins: { 'frontend-design@fixture': false } })
+    )
+    await setPlugin(true)
+    const enabled = await live.nativeResources()
+    assert(enabled.items.find((item) => item.id === installed.id).enabled)
+    assert(enabled.commands.some((command) => command.name === 'frontend-design:frontend-design'))
+    assert.equal(
+      JSON.parse(await readFile(join(cwd, '.claude/settings.local.json'), 'utf8')).enabledPlugins[
+        'frontend-design@fixture'
+      ],
+      true
+    )
+    followupStarted = true
+    await live.pushTurn({ text: 'Continue the same session.', effort: 'low' })
   }
+  await secondIdle.promise
+  native = await live.nativeResources()
+  assert(
+    native.items.find((item) => item.kind === 'plugin').enabled,
+    'plugin must remain enabled after a follow-up turn'
+  )
+  warmTurn = true
+  live.close()
+  await liveRun
   assert(warmTurn, 'CLI must complete the follow-up turn')
-  live = new ClaudeAdapter().sendMessage({
-    sessionId: nativeSessionId,
-    text: 'Verify the saved plugin selection after process restart.',
-    cwd,
-    env,
-    model: 'claude-sonnet-4-6',
-    extensions: { skills: [], hooks: { normalized: {} } }
-  })
-  let restartEnabled = false
-  for await (const batch of live.eventBatches) {
-    if (batch.events.some((event) => event.type === 'turn.ended')) {
-      const restored = await live.nativeResources()
-      assert(
-        restored.items.find((item) => item.kind === 'plugin').enabled,
-        'a fresh CLI process must restore the enabled plugin'
-      )
-      assert(
-        restored.commands.some((command) => command.name === 'frontend-design:frontend-design')
-      )
-      restartEnabled = true
-      break
-    }
-  }
+  const restartIdle = Promise.withResolvers()
+  live = send(
+    {
+      sessionId: nativeSessionId,
+      text: 'Verify the saved plugin selection after process restart.',
+      cwd,
+      env,
+      model: 'claude-sonnet-4-6',
+      extensions: { skills: [] }
+    },
+    onIdle(() => restartIdle.resolve())
+  )
+  const restartRun = live.run().catch(() => undefined)
+  await restartIdle.promise
+  const restored = await live.nativeResources()
+  assert(
+    restored.items.find((item) => item.kind === 'plugin').enabled,
+    'a fresh CLI process must restore the enabled plugin'
+  )
+  assert(restored.commands.some((command) => command.name === 'frontend-design:frontend-design'))
+  const restartEnabled = true
+  live.close()
+  await restartRun
   assert(restartEnabled, 'fresh CLI process must complete a turn')
   assert(native, 'CLI must complete a turn')
   assert(native.commands.some((command) => command.name === 'frontend-design:frontend-design'))

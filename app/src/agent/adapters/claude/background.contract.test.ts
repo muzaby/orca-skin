@@ -2,7 +2,7 @@
 // 추적기(src/agent/features/chat/background-tasks.contract.test)와 창(backgroundStore.contract.test ·
 // CanonicalBackgroundContent.spark.test)이 같은 표본을 받는다.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { type BackgroundEvent } from '../../../shared/background-task'
+import { type BackgroundFact } from '../../../shared/background-task'
 import {
   BACKGROUND_FLOWS,
   backgroundGeneration,
@@ -30,7 +30,7 @@ describe('Claude 백그라운드 매퍼가 내는 이벤트', () => {
       vi.spyOn(Date, 'now').mockReturnValue(step.now)
       const batch = mappers[step.mapper].map(step.raw, 's')
       expect(batch).toBeDefined()
-      const events: BackgroundEvent[] = []
+      const events: BackgroundFact[] = []
       for (const event of batch!.events) {
         if (event.type === 'provider.message') {
           expect(event.interpretationErrors).toBeUndefined()

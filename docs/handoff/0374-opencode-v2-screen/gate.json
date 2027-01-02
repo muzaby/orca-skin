@@ -1,0 +1,588 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "26bacca0be0e49b4f8c3a7bcc58f9eb1344801bb",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-screen.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-screen.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-plugins.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-plugins.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-panel.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-panel.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-panel-lifecycle.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-panel-lifecycle.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-cards.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-cards.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-activity.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-activity.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-plugins.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-plugins.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-window.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-window.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-panel.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-panel.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-screen.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-screen.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-v2-fake-app.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-fake-app.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0374-opencode-v2-screen/tests/opencode-1x-screen.golden.json",
+      "target": "app/scripts/e2e/opencode-1x-screen.golden.json"
+    },
+    {
+      "source": "docs/handoff/0373-opencode-v2-history/tests/opencode-v2-app.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-app.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0373-opencode-v2-history/tests/node-sqlite.testfixture.ts",
+      "target": "app/scripts/e2e/node-sqlite.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0373-opencode-v2-history/tests/opencode-1x.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-1x.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0373-opencode-v2-history/tests/opencode-1x-conversation.json",
+      "target": "app/scripts/e2e/opencode-1x-conversation.json"
+    },
+    {
+      "source": "docs/handoff/0373-opencode-v2-history/tests/history.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/history.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0373-opencode-v2-history/tests/opencode-v2-storage.test.mjs",
+      "target": "app/scripts/opencode-v2-storage.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-channel.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-channel.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/opencode-v2-catalog.testfixture.ts",
+      "target": "app/scripts/e2e/opencode-v2-catalog.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0359-session-events-storage/tests/session-events-storage.testfixture.ts",
+      "target": "app/scripts/e2e/session-events-storage.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/channel.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/channel.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/instructions.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/instructions.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/previous-server.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/previous-server.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/waiting.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/waiting.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/virtual-clock.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0378-opencode-v2-instructions/tests/opencode-v2-waiting.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/conversation.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/conversation.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/fake-server.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/fake-server.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-runtime.contract.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0371-opencode-v2-channel/tests/opencode-v2-wiring.contract.test.ts",
+      "target": "app/src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/mcp.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/mcp.testfixture.ts",
+      "target": "app/src/agent/adapters/opencode/v2/mcp.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/opencode-v2-catalog-wiring.contract.test.ts",
+      "target": "app/src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/mcp.waiting.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/server.check.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.check.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0372-opencode-v2-catalog/tests/channel.mcp.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/server.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.lifecycle.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/folders.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/folders.lifecycle.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/event-stream.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/event-stream.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/cli.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/cli.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/opencode-v2-boundary.test.mjs",
+      "target": "app/scripts/opencode-v2-boundary.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-layout.test.mjs",
+      "target": "app/scripts/execution-layout.test.mjs"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "tests": [
+        "src/renderer/src/features/chat/harnesses/opencode/activity.test.ts",
+        "src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts",
+        "src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.test.ts",
+        "src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.test.ts",
+        "src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.activity.test.ts",
+        "src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.activity.test.ts",
+        "src/renderer/src/features/skills/lib/connectionTone.test.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/opencode src/renderer/src/features/skills/lib",
+      "task": "T1"
+    },
+    {
+      "id": "VP-06",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/background.test.ts",
+        "src/agent/adapters/opencode/v2/session.test.ts",
+        "src/agent/adapters/opencode/v2/events.test.ts",
+        "src/agent/adapters/opencode/v2/history.test.ts",
+        "src/agent/adapters/opencode/v2/tools.test.ts",
+        "src/agent/adapters/opencode/v2/configured-resources.test.ts",
+        "src/agent/adapters/opencode/v2/catalog.test.ts",
+        "src/agent/adapters/opencode/v2/approval.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "tests": [
+        "scripts/e2e/opencode-v2-cards.integration.test.ts",
+        "scripts/e2e/opencode-v2-activity.integration.test.ts",
+        "scripts/e2e/opencode-v2-plugins.integration.test.ts",
+        "scripts/e2e/opencode-v2-fake-app.testfixture.ts",
+        "src/agent/adapters/opencode/v2/fake-server.testfixture.ts"
+      ],
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/opencode-v2-cards.integration.test.ts scripts/e2e/opencode-v2-activity.integration.test.ts scripts/e2e/opencode-v2-plugins.integration.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "tests": [
+        "scripts/opencode-v2-boundary.test.mjs",
+        "scripts/opencode-v2-storage.test.mjs",
+        "scripts/execution-layout.test.mjs",
+        "scripts/harness-boundary.test.mjs"
+      ],
+      "command": "node --test scripts/opencode-v2-boundary.test.mjs scripts/opencode-v2-storage.test.mjs scripts/execution-layout.test.mjs scripts/harness-boundary.test.mjs && node scripts/check-ui-thread.mjs",
+      "task": "T3"
+    },
+    {
+      "id": "VP-07",
+      "level": "ST",
+      "tests": [
+        "src/agent/adapters/opencode/v2/channel.contract.test.ts",
+        "src/agent/adapters/opencode/v2/instructions.contract.test.ts",
+        "src/agent/adapters/opencode/v2/previous-server.contract.test.ts",
+        "src/agent/adapters/opencode/v2/waiting.contract.test.ts",
+        "src/agent/adapters/opencode/v2/virtual-clock.testfixture.ts",
+        "src/agent/adapters/opencode/v2/conversation.testfixture.ts",
+        "src/agent/adapters/opencode/v2/mcp.lifecycle.test.ts",
+        "src/agent/adapters/opencode/v2/mcp.waiting.contract.test.ts",
+        "src/agent/adapters/opencode/v2/server.check.contract.test.ts",
+        "src/agent/adapters/opencode/v2/channel.mcp.contract.test.ts",
+        "src/agent/adapters/opencode/v2/mcp.testfixture.ts",
+        "src/agent/adapters/opencode/v2/history.contract.test.ts",
+        "src/agent/app/chat-turn/opencode-v2-runtime.contract.test.ts",
+        "src/agent/app/chat-turn/opencode-v2-waiting.contract.test.ts",
+        "src/agent/app/agent-host/opencode-v2-wiring.contract.test.ts",
+        "src/agent/app/agent-host/opencode-v2-catalog-wiring.contract.test.ts",
+        "src/agent/adapters/opencode/v2/server.lifecycle.test.ts",
+        "src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+        "src/agent/adapters/opencode/v2/event-stream.contract.test.ts",
+        "src/agent/adapters/opencode/v2/cli.contract.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "tests": [
+        "scripts/e2e/opencode-v2-panel-lifecycle.cli.integration.test.ts",
+        "scripts/e2e/opencode-v2-panel.testfixture.ts",
+        "scripts/e2e/opencode-v2-window.testfixture.ts"
+      ],
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-panel-lifecycle.cli.integration.test.ts",
+      "task": "T3"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/opencode-v2-screen.cli.integration.test.ts",
+        "scripts/e2e/opencode-v2-plugins.cli.integration.test.ts",
+        "scripts/e2e/opencode-v2-panel.cli.integration.test.ts",
+        "scripts/e2e/opencode-v2-screen.testfixture.ts",
+        "scripts/e2e/opencode-1x-screen.golden.json",
+        "scripts/e2e/opencode-v2-app.testfixture.ts",
+        "scripts/e2e/node-sqlite.testfixture.ts",
+        "scripts/e2e/opencode-1x.testfixture.ts",
+        "scripts/e2e/opencode-1x-conversation.json",
+        "scripts/e2e/opencode-v2-channel.testfixture.ts",
+        "scripts/e2e/opencode-v2-catalog.testfixture.ts",
+        "scripts/e2e/session-events-storage.testfixture.ts"
+      ],
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-screen.cli.integration.test.ts scripts/e2e/opencode-v2-plugins.cli.integration.test.ts scripts/e2e/opencode-v2-panel.cli.integration.test.ts",
+      "task": "T3"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/activity.ts",
+      "lines": "28-39",
+      "cite": "AC7 \"답변이 먼저 끝나도 도는 하위 작업은 카드 · 목록 · 요약에서 도는 것으로 보인다\" · AC10 \"중단된 것으로 보이고 버튼이 없다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/activity.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts",
+      "lines": "38-38",
+      "cite": "AC4 \"편집은 바뀐 줄을, 새로 쓴 파일은 쓴 내용을 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts",
+      "lines": "44-44",
+      "cite": "AC4 \"편집은 바뀐 줄을, 새로 쓴 파일은 쓴 내용을 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts",
+      "lines": "113-123",
+      "cite": "AC4 \"편집은 바뀐 줄을, 새로 쓴 파일은 쓴 내용을 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C5",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts",
+      "lines": "128-128",
+      "cite": "AC6 \"모델에게 쓴 시작 안내가 보이지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C6",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts",
+      "lines": "144-144",
+      "cite": "AC3 \"같은 일을 2.x에서 시키면 1.x와 같은 카드로 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C7",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts",
+      "lines": "153-153",
+      "cite": "AC7 \"답변이 먼저 끝나도 도는 하위 작업은 카드 · 목록 · 요약에서 도는 것으로 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C8",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.ts",
+      "lines": "21-28",
+      "cite": "AC7 \"답변이 먼저 끝나도 도는 하위 작업은 카드 · 목록 · 요약에서 도는 것으로 보인다\" · AC11 \"끝나면 카드에 그 명령의 마지막 출력까지 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C9",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.tsx",
+      "lines": "26-27",
+      "cite": "AC9 \"멈추지 못하면 그 줄에서 실패를 알리고, 다시 눌러 멈출 수 있다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C10",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.tsx",
+      "lines": "56-59",
+      "cite": "AC9 \"멈추지 못하면 그 줄에서 실패를 알리고, 다시 눌러 멈출 수 있다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C11",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.tsx",
+      "lines": "63-63",
+      "cite": "AC8 \"도는 하위 작업마다 멈춤 버튼이 있고, 누르면 그 작업만 멈춘다. 끝난 것에는 버튼이 없다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C12",
+      "file": "src/renderer/src/features/skills/lib/connectionTone.ts",
+      "lines": "42-42",
+      "cite": "AC13 \"1.x 플러그인은\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/skills/lib/connectionTone.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C13",
+      "file": "src/agent/adapters/opencode/v2/background.ts",
+      "lines": "92-92",
+      "cite": "AC11 \"끝나면 카드에 그 명령의 마지막 출력까지 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/background.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/adapters/opencode/v2/background.ts",
+      "lines": "108-108",
+      "cite": "AC12 \"하위 작업이 답하는 모델의 이름이 패널에 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/background.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/adapters/opencode/v2/background.ts",
+      "lines": "130-131",
+      "cite": "AC11 \"백그라운드 명령은 끝날 때까지 도는 것으로 보이고\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/background.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C16",
+      "file": "src/agent/adapters/opencode/v2/background.ts",
+      "lines": "160-160",
+      "cite": "AC11 \"끝나면 카드에 그 명령의 마지막 출력까지 보인다\" · AC6 \"모델에게 쓴 시작 안내가 보이지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/background.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C17",
+      "file": "src/agent/adapters/opencode/v2/background.ts",
+      "lines": "175-175",
+      "cite": "AC12 \"하위 작업이 답하는 모델의 이름이 패널에 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/background.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C18",
+      "file": "src/agent/adapters/opencode/v2/background.ts",
+      "lines": "203-203",
+      "cite": "AC11 \"끝나면 카드에 그 명령의 마지막 출력까지 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/background.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C19",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "412-412",
+      "cite": "AC11 \"끝나면 카드에 그 명령의 마지막 출력까지 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"끊긴 사이에\"",
+      "task": "T2"
+    },
+    {
+      "id": "C20",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "lines": "515-515",
+      "cite": "AC12 \"하위 작업이 답하는 모델의 이름이 패널에 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"고른 모델만\"",
+      "task": "T2"
+    },
+    {
+      "id": "C21",
+      "file": "src/agent/adapters/opencode/v2/tools.ts",
+      "lines": "45-48",
+      "cite": "AC5 \"모델이 작업 폴더 기준이나 `~`로 적은 경로가 전체 경로로 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/tools.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C22",
+      "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+      "lines": "97-101",
+      "cite": "AC14 \"대화가 없어도 설정에 파일로 적은 플러그인은 이전이 필요하다고 안다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C23",
+      "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+      "lines": "109-109",
+      "cite": "AC14 \"대화가 없어도 설정에 파일로 적은 플러그인은 이전이 필요하다고 안다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C24",
+      "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+      "lines": "121-122",
+      "cite": "AC13 \"2.x 플러그인은 \"활성화\"로 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C25",
+      "file": "src/agent/adapters/opencode/v2/configured-resources.ts",
+      "lines": "138-138",
+      "cite": "AC13 \"2.x 플러그인은 \"활성화\"로 보인다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/configured-resources.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C26",
+      "file": "src/agent/adapters/opencode/v2/catalog.ts",
+      "lines": "66-67",
+      "cite": "AC14 \"다른 까닭으로 실패한 것은 이전하라고 하지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/catalog.test.ts",
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts",
+      "old": "record(call.result?.structuredOutput).status === 'running'",
+      "new": "false",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts",
+      "reason": "AC6 — 모델에게 쓴 영어 안내가 카드에 보인다",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.tsx",
+      "old": "      setRefused(true)\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.test.ts",
+      "reason": "AC9 — 연결이 없어 멈추지 못해도 아무 말이 없다",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/renderer/src/features/skills/lib/connectionTone.ts",
+      "old": "  'needs-migration': 'amber',",
+      "new": "  'needs-migration': 'slate',",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/renderer/src/features/skills/lib/connectionTone.test.ts",
+      "reason": "AC13 — 실행되지 않는 플러그인이 꺼 둔 것과 같은 색이다",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/opencode/v2/session.ts",
+      "old": "    this.deps.send({ facts: this.background.result(String(metadata?.shellID), text) })\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/session.test.ts -t \"마지막 출력\"",
+      "reason": "AC11 — 끝난 명령의 마지막 출력이 보이지 않는다",
+      "task": "T2"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/opencode/v2/tools.ts",
+      "old": ".replace(/^~(?=$|[\\\\/])/, homedir())",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/tools.test.ts",
+      "reason": "AC5 — 홈 폴더의 파일이 작업 폴더 안에 있는 것으로 보인다",
+      "task": "T2"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/adapters/opencode/v2/events.ts",
+      "old": "normalizeOpenCodeTool(tool.name, tool.input, directory)",
+      "new": "normalizeOpenCodeTool(tool.name, tool.input, '')",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/events.test.ts",
+      "reason": "AC5 — 답변 중의 경로가 앱의 실행 폴더 기준이 된다",
+      "task": "T2"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/adapters/opencode/v2/history.ts",
+      "old": "normalizeOpenCodeTool(tool, given, cwd)",
+      "new": "normalizeOpenCodeTool(tool, given, '')",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v2/history.test.ts",
+      "reason": "AC5 — 다시 연 대화의 경로가 앱의 실행 폴더 기준이 된다",
+      "task": "T2"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "화면의 규칙 — 도는 일 · 도구 카드 · 패널 · 멈춤 버튼 · 상태 색",
+      "budgetSeconds": 200
+    },
+    {
+      "id": "T2",
+      "title": "어댑터의 값 — 마지막 출력 · 모델 이름 · 전체 경로 · 플러그인",
+      "budgetSeconds": 220
+    },
+    {
+      "id": "T3",
+      "title": "실제 CLI 시험 · 규칙 · 앞 handoff 회귀",
+      "budgetSeconds": 180
+    }
+  ]
+}

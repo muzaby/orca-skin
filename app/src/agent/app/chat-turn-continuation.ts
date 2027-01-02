@@ -26,7 +26,6 @@ export interface AutomaticContinuationRuntime {
   readonly channelAlive: boolean
   readonly spawnedProviderSettings: ResolvedHarnessSettings | undefined
   readonly spawnedRuntimeEnvFingerprint: string | undefined
-  readonly spawnedModel: string | undefined
   readonly spawnedRuntimeToolsRevision: number | undefined
   readonly spawnedManagedMcpRevision?: number
   readonly spawnedAgentProfileKey?: string
@@ -83,7 +82,6 @@ export async function prepareAutomaticContinuation(input: {
         prepared: resolved.prepared,
         previousProviderKey: input.providerKey,
         nextProviderKey: resolved.providerKey,
-        model,
         runtimeToolsRevision: extensions.runtimeTools?.revision,
         managedMcpRevision: input.runtime.managedMcpRevision
           ? input.runtime.managedMcpRevision(extensions.managedMcp)

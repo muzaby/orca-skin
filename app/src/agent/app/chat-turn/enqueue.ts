@@ -100,9 +100,12 @@ export function reserveOnBusySession(
   })
   if (rejection) {
     sendChatEvent(event.sender, {
-      type: 'error',
-      ...(sessionId ? { sessionId } : {}),
-      error: rejection
+      type: 'prompt.cancelled',
+      sessionId: sessionId ?? '',
+      oo: {
+        ids: data.clientRequestId ? [data.clientRequestId] : [],
+        error: rejection
+      }
     })
     return
   }
@@ -151,26 +154,26 @@ function enqueueMessage(input: {
     data.clientRequestId
   )
   sendChatEvent(input.wc, {
-    type: 'message.queued',
-    ...(input.sessionId ? { sessionId: input.sessionId } : {}),
-    id: item.id,
-    text: item.text,
-    ...(item.requirements ? { requirements: item.requirements } : {}),
-    ...(item.attachmentViews ? { attachmentViews: item.attachmentViews } : {}),
-    createdAt: item.createdAt
+    type: 'prompt.queued',
+    sessionId: input.sessionId ?? '',
+    acp: [{ type: 'text', text: item.text }],
+    oo: {
+      id: item.id,
+      createdAt: item.createdAt,
+      ...(item.requirements ? { requirements: item.requirements } : {}),
+      ...(item.attachmentViews ? { attachmentViews: item.attachmentViews } : {})
+    }
   })
   return item
 }
 
-// 소유권 표시(0151 AC12) 발신 단일 지점 — held(취소 가능) ↔ submitted(전달됨, 취소 불가) 전이를
-// renderer 에 알린다. 버스 미경유 직행(message.queued 동렬 — 미영속 UI 상태). 턴 핸들러(활성 턴의
-// wc)와 steerCancel 핸들러(event.sender)가 서로 다른 ClientRef 를 쓰므로 인자로 받는다.
+// 0360 D-007 — `message.submitted` 는 후계가 없어 창으로 보내지 않는다.
 export function sendSubmitted(
   wc: ClientRef,
   sessionId: string,
   ids: string[],
   submitted: boolean
 ): void {
-  if (ids.length === 0) return
-  sendChatEvent(wc, { type: 'message.submitted', sessionId, ids, submitted })
+  // no-op (D-007)
+  void [wc, sessionId, ids, submitted]
 }

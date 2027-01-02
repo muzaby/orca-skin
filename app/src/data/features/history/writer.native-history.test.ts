@@ -26,23 +26,34 @@ describe('native ID persistence', () => {
     } as unknown as TurnContext
     writer.commitUserMessage(turn, { text: 'hello', createdAt: 1, nativeMessageId: 'native-u' })
     writer.persist(turn, {
-      type: 'message.reasoning',
+      type: 'session.message',
       sessionId: 's',
-      text: 'thinking',
-      nativeMessageId: 'native-a1'
+      acp: {
+        sessionUpdate: 'agent_thought',
+        messageId: 'm1',
+        content: [{ type: 'text', text: 'thinking' }],
+        _meta: { 'com.orcinus-orca/nativeMessageId': 'native-a1' }
+      }
     })
     writer.persist(turn, {
-      type: 'message.completed',
+      type: 'session.message',
       sessionId: 's',
-      message: { text: 'reply' },
-      nativeMessageId: 'native-a2'
+      acp: {
+        sessionUpdate: 'agent_message',
+        messageId: 'm2',
+        content: [{ type: 'text', text: 'reply' }],
+        _meta: { 'com.orcinus-orca/nativeMessageId': 'native-a2' }
+      }
     })
     writer.persist(turn, {
-      type: 'message.completed',
-      sessionId: 's',
-      parentToolRunId: 'parent',
-      message: { text: 'child' },
-      nativeMessageId: 'child-a'
+      type: 'session.message',
+      sessionId: 'subagent:parent',
+      acp: {
+        sessionUpdate: 'agent_message',
+        messageId: 'm3',
+        content: [{ type: 'text', text: 'child' }],
+        _meta: { 'com.orcinus-orca/nativeMessageId': 'child-a' }
+      }
     })
     expect(bind.mock.calls).toEqual([
       [1, 'native-u'],

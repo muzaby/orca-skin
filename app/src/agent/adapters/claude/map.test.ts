@@ -1637,7 +1637,7 @@ describe('0212 — init 의 tools·claude_code_version (AT-01·02·03 · §10 EP
       sdk({ type: 'system', subtype: 'init', session_id: 's1', claude_code_version: '2.1.100' }),
       ctx('')
     )
-    const patch = (out[0] as { patch: Record<string, unknown> }).patch
+    const patch = (out[0] as unknown as { patch: Record<string, unknown> }).patch
     expect('agentTools' in patch).toBe(false)
     // 양성 짝 — 같은 이벤트의 버전은 실린다(분기 자체가 죽지 않았다).
     expect(patch.cliVersion).toBe('2.1.100')
@@ -1654,7 +1654,7 @@ describe('0212 — init 의 tools·claude_code_version (AT-01·02·03 · §10 EP
       }),
       ctx('')
     )
-    const patch = (out[0] as { patch: Record<string, unknown> }).patch
+    const patch = (out[0] as unknown as { patch: Record<string, unknown> }).patch
     expect(patch.agentTools).toEqual(['Bash', 'Read'])
   })
 
@@ -1663,7 +1663,7 @@ describe('0212 — init 의 tools·claude_code_version (AT-01·02·03 · §10 EP
       sdk({ type: 'system', subtype: 'init', session_id: 's1', tools: ['Bash', 3] }),
       ctx('')
     )
-    const patch = (out[0] as { patch: Record<string, unknown> }).patch
+    const patch = (out[0] as unknown as { patch: Record<string, unknown> }).patch
     expect('agentTools' in patch).toBe(false)
   })
 })

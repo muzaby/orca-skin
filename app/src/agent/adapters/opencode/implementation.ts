@@ -46,6 +46,8 @@ export interface OpenCodeRuntimeOptions {
   managedMcp?: import('../../../node/adapters/common/managed-mcp').ManagedMcpRuntime
   dataDirectory: string
   preferences: () => OpenCodePreferences | undefined
+  /** 모든 대화에 같은 지시문. 2.x에서는 서버의 설정이라, 대화를 보낼 때와 달라지면 서버가 하나 더 뜬다. */
+  instructions?: () => string | undefined
   fetchImpl: typeof fetch
   server?: OpenCodeServer
   openDatabase?: typeof openFileDatabase

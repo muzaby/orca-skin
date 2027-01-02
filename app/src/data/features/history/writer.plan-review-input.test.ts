@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Database from 'better-sqlite3'
-import type { AppMessagePart, NormalizedEvent } from '../../../shared/ipc'
+import type { AppMessagePart } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { applyMigrations } from '../../infra/db/migrate'
 import { DbQueries } from '../../infra/db/queries'
@@ -13,17 +14,23 @@ afterEach(() => {
   for (const db of connections.splice(0)) db.close()
 })
 
-type Started = Extract<NormalizedEvent, { type: 'tool.call.started' }>
-type Permission = Extract<NormalizedEvent, { type: 'permission.requested' }>
+const defaultArgs = { allowedPrompts: [{ tool: 'Bash', prompt: 'run tests' }] }
 
-function started(id = 'plan-1', sessionId = 's1', extra: Partial<Started> = {}): Started {
+function started(
+  id = 'plan-1',
+  sessionId = 's1',
+  extra: { toolName?: string; args?: unknown; parentToolRunId?: string } = {}
+): SessionEvent<'session.tool'> {
   return {
-    type: 'tool.call.started',
-    sessionId,
-    toolRunId: id,
-    toolName: 'ExitPlanMode',
-    args: { allowedPrompts: [{ tool: 'Bash', prompt: 'run tests' }] },
-    ...extra
+    type: 'session.tool',
+    sessionId: extra.parentToolRunId ? `subagent:${extra.parentToolRunId}` : sessionId,
+    acp: {
+      sessionUpdate: 'tool_call_update',
+      toolCallId: id,
+      status: 'in_progress',
+      name: extra.toolName ?? 'ExitPlanMode',
+      rawInput: extra.args ?? defaultArgs
+    }
   }
 }
 
@@ -37,26 +44,20 @@ const corrected = {
 function permission(
   id = 'plan-1',
   input: unknown = corrected,
-  sessionId: string | undefined = 's1',
-  agentId?: string
-): Permission {
+  sessionId = 's1'
+): SessionEvent<'session.permission'> {
   return {
-    type: 'permission.requested',
-    ...(sessionId !== undefined ? { sessionId } : {}),
-    approvalId: `approval-${id}`,
-    origin: 'agent',
-    action: {
-      kind: 'plan_review',
-      request: { requestId: `approval-${id}`, plan: '# Reviewed plan' },
-      input,
-      providerRequest: {
-        requestId: `request-${id}`,
-        toolUseId: id,
-        ...(agentId !== undefined ? { agentId } : {})
-      }
-    }
+    type: 'session.permission',
+    sessionId,
+    oo: { planReview: { toolCallId: id, input } }
   }
 }
+
+const idle = (sessionId = 's1'): SessionEvent<'session.state'> => ({
+  type: 'session.state',
+  sessionId,
+  acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+})
 
 function fixture(sessionId: string | null = 's1'): {
   writer: HistoryWriter
@@ -107,12 +108,15 @@ describe('0249 ΔV3 — 계획 검토 입력의 영속과 늦은 호출', () => 
     writer.persist(turn, started('neighbor'))
     writer.persist(turn, started())
     writer.persist(turn, {
-      type: 'tool.call.completed',
+      type: 'session.tool',
       sessionId: 's1',
-      toolRunId: 'plan-1',
-      result: { plan: 'SDK result', filePath: 'C:/plans/result.md' },
-      isError: false,
-      durationMs: 42
+      acp: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'plan-1',
+        status: 'completed',
+        rawOutput: { plan: 'SDK result', filePath: 'C:/plans/result.md' },
+        _meta: { 'com.orcinus-orca/durationMs': 42 }
+      }
     })
     const before = queries.loadParts('s1')
     writer.persist(turn, permission())
@@ -130,19 +134,11 @@ describe('0249 ΔV3 — 계획 검토 입력의 영속과 늦은 호출', () => 
     })
   })
 
-  it('permission 선행 후 telemetry·승인 해소가 와도 늦은 started를 relay 전에 보정한다', () => {
+  it('permission 선행 후 idle 이 와도 늦은 started를 교정된 입력으로 저장한다', () => {
     const { writer, queries, turn } = fixture()
     writer.persist(turn, permission())
-    writer.persist(turn, {
-      type: 'permission.resolved',
-      sessionId: 's1',
-      approvalId: 'approval-plan-1',
-      resolution: { behavior: 'deny' }
-    })
-    writer.persist(turn, { type: 'telemetry', sessionId: 's1' })
-    const event = started()
-    writer.persist(turn, event)
-    expect(event.args).toBe(corrected)
+    writer.persist(turn, idle())
+    writer.persist(turn, started())
     expect(parts(queries)[0]).toMatchObject({ args: corrected })
     expect(parts(queries)).toHaveLength(1)
   })
@@ -153,31 +149,27 @@ describe('0249 ΔV3 — 계획 검토 입력의 영속과 늦은 호출', () => 
     writer.persist(turn, permission())
     const latest = { ...corrected, plan: '# After another Write', planFilePath: 'C:/plans/new.md' }
     writer.persist(turn, permission('plan-1', latest))
-    const second = started('plan-2')
-    const original = second.args
-    writer.persist(turn, second)
+    writer.persist(turn, started('plan-2'))
     expect(parts(queries)[0]).toMatchObject({ args: latest })
-    expect(second.args).toBe(original)
-    expect(parts(queries)[1]).toMatchObject({ args: original })
+    expect(parts(queries)[1]).toMatchObject({ args: defaultArgs })
   })
 
-  it('정상 입력의 참조를 보존하고 동일 요청 재전달은 파트를 추가하지 않는다', () => {
+  it('정상 입력을 보존하고 동일 요청 재전달은 파트를 추가하지 않는다', () => {
     const { writer, queries, turn } = fixture()
     writer.persist(turn, permission())
     writer.persist(turn, permission())
-    const event = started('plan-1', 's1', { args: corrected })
-    writer.persist(turn, event)
-    expect(event.args).toBe(corrected)
+    writer.persist(turn, started('plan-1', 's1', { args: corrected }))
     expect(parts(queries)).toHaveLength(1)
+    expect(parts(queries)[0]).toMatchObject({ args: corrected })
   })
 
   it('세션 미확정 started 두 건과 그 뒤 승인을 세션 확정 후 원래 순서로 저장한다', () => {
     const { writer, queries, turn } = fixture(null)
     writer.persist(turn, started('neighbor', ''))
     writer.persist(turn, started('plan-1', ''))
-    writer.persist(turn, permission('plan-1', corrected, undefined))
+    writer.persist(turn, permission('plan-1', corrected, ''))
     expect(parts(queries)).toHaveLength(0)
-    writer.persist(turn, { type: 'session.updated', sessionId: 's1', patch: {} })
+    writer.persist(turn, { type: 'session.info', sessionId: 's1', oo: { patch: {} } })
     expect(
       parts(queries).map((part) => ('toolRunId' in part ? part.toolRunId : undefined))
     ).toEqual(['neighbor', 'plan-1'])
@@ -188,41 +180,26 @@ describe('0249 ΔV3 — 계획 검토 입력의 영속과 늦은 호출', () => 
   it('세션 미확정 permission을 이후 늦은 started에 적용하되 다른 owner는 제외한다', () => {
     const { writer, queries, turn } = fixture(null)
     writer.persist(turn, permission('plan-1', corrected, 's2'))
-    writer.persist(turn, { type: 'session.updated', sessionId: 's1', patch: {} })
-    const event = started()
-    const original = event.args
-    writer.persist(turn, event)
-    expect(event.args).toBe(original)
-    expect(parts(queries)[0]).toMatchObject({ args: original })
+    writer.persist(turn, { type: 'session.info', sessionId: 's1', oo: { patch: {} } })
+    writer.persist(turn, started())
+    expect(parts(queries)[0]).toMatchObject({ args: defaultArgs })
   })
 
   it('다른 세션 permission은 Map·저장된 호출을 교정하지 않는다', () => {
     const { writer, queries, turn } = fixture()
-    const event = started()
-    writer.persist(turn, event)
+    writer.persist(turn, started())
     writer.persist(turn, permission('plan-1', corrected, 's2'))
     expect(turn.planToolInputs).toBeUndefined()
-    expect(parts(queries)[0]).toMatchObject({ args: event.args })
+    expect(parts(queries)[0]).toMatchObject({ args: defaultArgs })
   })
 
-  it.each(['child', 'no identity', 'array input', 'other approval'])(
-    '%s 승인은 메인 계획 입력을 교정하지 않는다',
-    (kind) => {
-      const { writer, queries, turn } = fixture()
-      const request = permission()
-      if (request.action.kind !== 'plan_review') throw new Error('plan review required')
-      if (kind === 'child') request.action.providerRequest!.agentId = 'child'
-      if (kind === 'no identity') delete request.action.providerRequest
-      if (kind === 'array input') request.action.input = []
-      if (kind === 'other approval')
-        request.action = { kind: 'tool_approval', toolName: 'Bash', input: corrected }
-      const event = started()
-      writer.persist(turn, event)
-      writer.persist(turn, request)
-      expect(turn.planToolInputs).toBeUndefined()
-      expect(parts(queries)[0]).toMatchObject({ args: event.args })
-    }
-  )
+  it('planReview 없는 session.permission 은 메인 계획 입력을 교정하지 않는다', () => {
+    const { writer, queries, turn } = fixture()
+    writer.persist(turn, started())
+    writer.persist(turn, { type: 'session.permission', sessionId: 's1' })
+    expect(turn.planToolInputs).toBeUndefined()
+    expect(parts(queries)[0]).toMatchObject({ args: defaultArgs })
+  })
 
   it('SQL은 같은 id의 다른 세션·다른 도구·child 입력과 parent/result를 보존한다', () => {
     const { writer, queries, turn } = fixture()
@@ -246,7 +223,7 @@ describe('0249 ΔV3 — 계획 검토 입력의 영속과 늦은 호출', () => 
   it('같은 세션의 이전 턴에서 같은 id를 써도 현재 턴의 호출만 교정한다', () => {
     const { writer, queries, turn: previous } = fixture()
     writer.persist(previous, started())
-    writer.persist(previous, { type: 'telemetry', sessionId: 's1' })
+    writer.persist(previous, idle())
     const current = { ...previous, currentAssistantMessageId: null } as TurnContext
     const oldRow = queries.loadParts('s1')[0]
     // callback-first는 기존 세션에 row가 있어도 이번 턴의 Map에만 보관한다.

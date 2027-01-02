@@ -1,0 +1,1584 @@
+{
+  "version": 1,
+  "handoff": "0347",
+  "label": "r1",
+  "kind": "impl",
+  "task": "T1",
+  "dryRun": false,
+  "head": "885bf89d869d702ae36aaf2d3553d149cf1f1c70",
+  "dirty": true,
+  "roundBase": "b38a3b7f635b4d8b6561563886d24a5264062108",
+  "previous": null,
+  "startedAt": "2026-12-11T10:05:59.084Z",
+  "finishedAt": "2026-12-11T10:14:04.152Z",
+  "elapsedSeconds": 485,
+  "budgetSeconds": 350,
+  "overBudget": true,
+  "protected": [
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/acp-lifecycle.stages.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/claude-acp-signals.recorded.test.ts",
+      "target": "app/src/agent/adapters/claude/acp-signals.recorded.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/session-runtime.acp-port.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-port.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/claude-acp-port.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-port.cli.integration.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/acp-agent-port-adr.test.ts",
+      "target": "app/scripts/policy/acp-agent-port-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.test.ts src/agent/adapters/common/acp-port.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 814,
+      "summary": "vitest 49 passed (49)"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 828,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 772,
+      "summary": "vitest 12 passed (12)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "1-143",
+      "cite": "SD-01 · D-006·D-007 — 삽입은 messageId 마다 user_message 한 번 뒤 prompt 응답, foreground 는 idle → running → requires_action → running → idle 이고 같은 상태는 다시 내지 않으며, cancel 뒤의 끝은 cancelled, error 끝만 오류 객체, 세션 id 전 갱신은 모았다 보내고, 닫기는 idle(cancelled)·-32800",
+      "terms": 28,
+      "inRound": 28
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/claude/acp-signals.ts",
+      "lines": "1-90",
+      "cite": "AR-01 · D-008 — 넘긴 uuid 는 main 프레임(init·status·stream_event·assistant·result·replay)의 목록에 처음 보일 때 삽입, hook·stream_event·assistant·상태 있는 status 가 running, result 가 끝(aborted* → cancelled · error_max_turns → max_turn_requests · 실패 → error -32603 · max_tokens · refusal · 그 밖 end_turn), 하위 에이전트 프레임은 무시",
+      "terms": 39,
+      "inRound": 39
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/common/acp-port.ts",
+      "lines": "1-81",
+      "cite": "D-005·D-010·D-011 — 확장 키 com.orcinus-orca/origin · 요청 취소 -32800 · 잘못된 인자 -32602 · 내부 오류 -32603, prompt 는 text 블록만 받고 그 밖은 -32602",
+      "terms": 1,
+      "inRound": 1
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+      "result": "pass",
+      "ms": 879,
+      "summary": "vitest 28 passed (28)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+      "result": "pass",
+      "ms": 812,
+      "summary": "vitest 33 passed (33)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-port.test.ts",
+      "result": "pass",
+      "ms": 845,
+      "summary": "vitest 20 passed (20)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 928,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "old": "          if (blocked.delete(signal.key) && blocked.size === 0) enter('running')",
+        "new": "          if (blocked.delete(signal.key) && blocked.size === 0) enter('requires_action')",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "reason": "SD-01 · D-006·D-012 — 마지막 승인 해소는 running 으로 돌아간다(requires_action 과 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 794,
+      "summary": "vitest 8 failed | 20 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "old": "    const update: AcpSessionUpdate = cancelling",
+        "new": "    const update: AcpSessionUpdate = !cancelling",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "reason": "SD-01 · D-007 — cancel 요청이 있을 때만 cancelled(조건 뒤집기)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 795,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "old": "      cancelling = state !== 'idle'",
+        "new": "      cancelling = true",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "reason": "SD-01 · D-007 — idle 에서 온 cancel 은 흔적이 없다(다음 구간까지 남기기)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 792,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "old": "  if (frame.stop_reason === 'max_tokens') return { stopReason: 'max_tokens' }\n  if (frame.stop_reason === 'refusal') return { stopReason: 'refusal' }",
+        "new": "  if (frame.stop_reason === 'max_tokens') return { stopReason: 'refusal' }\n  if (frame.stop_reason === 'refusal') return { stopReason: 'max_tokens' }",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "reason": "AR-01 · D-008 — 모델 stop_reason 의 끝 이유 칸(형제 맞바꿈)"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 713,
+      "summary": "vitest 2 failed | 18 passed (20)",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/adapters/common/acp-port.ts",
+        "old": "export const ACP_REQUEST_CANCELLED = -32800",
+        "new": "export const ACP_REQUEST_CANCELLED = -32602",
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-port.test.ts",
+        "reason": "D-013 — 닫힘의 삽입 거부는 요청 취소 -32800(잘못된 인자 코드와 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:57-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 757,
+      "summary": "vitest 4 failed | 24 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:57-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 57,
+        "old": "    if (!bound) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:68-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 851,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:68-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 68,
+        "old": "    if (state === next) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:73-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 816,
+      "summary": "vitest 3 failed | 25 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:73-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 73,
+        "old": "    if (state === 'idle') return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:76-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 856,
+      "summary": "vitest 7 failed | 21 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:76-ternary1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 76,
+        "old": "    const update: AcpSessionUpdate = cancelling\n      ? { sessionUpdate: 'state_update', state: 'idle', stopReason: 'cancelled' }\n      : stopReason === 'error'\n        ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }\n        : { sessionUpdate: 'state_update', state: 'idle', stopReason }",
+        "new": "    const update: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'idle', stopReason: 'cancelled' }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:76-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 830,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:76-ternary2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 76,
+        "old": "    const update: AcpSessionUpdate = cancelling\n      ? { sessionUpdate: 'state_update', state: 'idle', stopReason: 'cancelled' }\n      : stopReason === 'error'\n        ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }\n        : { sessionUpdate: 'state_update', state: 'idle', stopReason }",
+        "new": "    const update: AcpSessionUpdate = stopReason === 'error'\n        ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }\n        : { sessionUpdate: 'state_update', state: 'idle', stopReason }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:78-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 799,
+      "summary": "vitest 1 failed | 27 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:78-ternary1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 78,
+        "old": "      : stopReason === 'error'\n        ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }\n        : { sessionUpdate: 'state_update', state: 'idle', stopReason }",
+        "new": "      : { sessionUpdate: 'state_update', state: 'idle', stopReason, error }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:78-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 816,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:78-ternary2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 78,
+        "old": "      : stopReason === 'error'\n        ? { sessionUpdate: 'state_update', state: 'idle', stopReason, error }\n        : { sessionUpdate: 'state_update', state: 'idle', stopReason }",
+        "new": "      : { sessionUpdate: 'state_update', state: 'idle', stopReason }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:90-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 837,
+      "summary": "vitest 1 failed | 27 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:90-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 90,
+        "old": "      if (closed || !id) return",
+        "new": "      if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:90-or2",
+      "origin": "term",
+      "site": "C1",
+      "result": "green",
+      "code": 0,
+      "ms": 824,
+      "summary": "vitest 28 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:90-or2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 90,
+        "old": "      if (closed || !id) return",
+        "new": "      if (!id) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:90-or3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 783,
+      "summary": "vitest 1 failed | 27 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:90-or3",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 90,
+        "old": "      if (closed || !id) return",
+        "new": "      if (closed) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:95-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 831,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:95-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 95,
+        "old": "      if (closed) return",
+        "new": "      if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:98-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 867,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:98-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 98,
+        "old": "          if (seen.has(signal.messageId)) return",
+        "new": "          if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:101-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 867,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:101-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 101,
+        "old": "          if (signal.content) update.content = signal.content",
+        "new": "          if (false) update.content = signal.content",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:102-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 790,
+      "summary": "vitest 1 failed | 27 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:102-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 102,
+        "old": "          if (signal.origin) update._meta = { [ACP_ORIGIN_META]: signal.origin }",
+        "new": "          if (false) update._meta = { [ACP_ORIGIN_META]: signal.origin }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:104-nullish1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 120900,
+      "summary": "vitest 3 failed | 25 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:104-nullish1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 104,
+        "old": "          for (const waiter of waiters.get(signal.messageId) ?? [])",
+        "new": "          for (const waiter of [])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:104-nullish2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 813,
+      "summary": "vitest 6 failed | 22 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:104-nullish2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 104,
+        "old": "          for (const waiter of waiters.get(signal.messageId) ?? [])",
+        "new": "          for (const waiter of waiters.get(signal.messageId))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:110-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 904,
+      "summary": "vitest 15 failed | 13 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:110-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 110,
+        "old": "          if (state === 'idle') enter('running')",
+        "new": "          if (false) enter('running')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:113-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 822,
+      "summary": "vitest 3 failed | 25 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:113-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 113,
+        "old": "          if (state === 'idle') enter('running')",
+        "new": "          if (false) enter('running')",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:118-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 783,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:118-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 118,
+        "old": "          if (blocked.delete(signal.key) && blocked.size === 0) enter('running')",
+        "new": "          if (false) enter('running')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:118-and2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 787,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:118-and2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 118,
+        "old": "          if (blocked.delete(signal.key) && blocked.size === 0) enter('running')",
+        "new": "          if (blocked.size === 0) enter('running')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:118-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 817,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:118-and3",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 118,
+        "old": "          if (blocked.delete(signal.key) && blocked.size === 0) enter('running')",
+        "new": "          if (blocked.delete(signal.key)) enter('running')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:125-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 60855,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:125-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 125,
+        "old": "      if (seen.has(messageId)) return Promise.resolve({ messageId })",
+        "new": "      if (false) return Promise.resolve({ messageId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:126-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 60857,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:126-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 126,
+        "old": "      if (closed) return Promise.reject(notInserted())",
+        "new": "      if (false) return Promise.reject(notInserted())",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:128-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 60865,
+      "summary": "vitest 1 failed | 27 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:128-spread1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 128,
+        "old": "        waiters.set(messageId, [...(waiters.get(messageId) ?? []), { resolve, reject }])",
+        "new": "        waiters.set(messageId, [{ resolve, reject }])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:128-nullish2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 60930,
+      "summary": "vitest 1 failed | 27 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:128-nullish2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 128,
+        "old": "        waiters.set(messageId, [...(waiters.get(messageId) ?? []), { resolve, reject }])",
+        "new": "        waiters.set(messageId, [...([]), { resolve, reject }])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:128-nullish3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 784,
+      "summary": "vitest 5 failed | 23 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:128-nullish3",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 128,
+        "old": "        waiters.set(messageId, [...(waiters.get(messageId) ?? []), { resolve, reject }])",
+        "new": "        waiters.set(messageId, [...(waiters.get(messageId)), { resolve, reject }])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:135-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "green",
+      "code": 0,
+      "ms": 849,
+      "summary": "vitest 28 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:135-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 135,
+        "old": "      if (closed) return",
+        "new": "      if (false) return",
+        "occ": 2,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:139-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 60789,
+      "summary": "vitest 2 failed | 26 passed (28)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:139-spread1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 139,
+        "old": "      for (const waiter of [...waiters.values()].flat()) waiter.reject(notInserted())",
+        "new": "      for (const waiter of [].flat()) waiter.reject(notInserted())",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:12-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 807,
+      "summary": "vitest 12 failed | 21 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:12-and1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 12,
+        "old": "const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''",
+        "new": "const isText = (value: unknown): value is string => value.trim() !== ''",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:12-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 781,
+      "summary": "vitest 1 failed | 32 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:12-and2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 12,
+        "old": "const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''",
+        "new": "const isText = (value: unknown): value is string => typeof value === 'string'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:16-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 796,
+      "summary": "vitest 5 failed | 28 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:16-ternary1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 16,
+        "old": "  return isRecord(message) && message.parent_tool_use_id == null ? message : undefined",
+        "new": "  return message",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:16-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 859,
+      "summary": "vitest 25 failed | 8 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:16-ternary2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 16,
+        "old": "  return isRecord(message) && message.parent_tool_use_id == null ? message : undefined",
+        "new": "  return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:16-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 744,
+      "summary": "vitest 1 failed | 32 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:16-and3",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 16,
+        "old": "  return isRecord(message) && message.parent_tool_use_id == null ? message : undefined",
+        "new": "  return message.parent_tool_use_id == null ? message : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:16-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 811,
+      "summary": "vitest 5 failed | 28 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:16-and4",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 16,
+        "old": "  return isRecord(message) && message.parent_tool_use_id == null ? message : undefined",
+        "new": "  return isRecord(message) ? message : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:21-nullish1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 805,
+      "summary": "vitest 12 failed | 21 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:21-nullish1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 21,
+        "old": "  const frame = mainFrame(message) ?? {}",
+        "new": "  const frame = {}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:21-nullish2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 788,
+      "summary": "vitest 3 failed | 30 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:21-nullish2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 21,
+        "old": "  const frame = mainFrame(message) ?? {}",
+        "new": "  const frame = mainFrame(message)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:22-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 791,
+      "summary": "vitest 10 failed | 23 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:22-ternary1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 22,
+        "old": "  const listed = Array.isArray(frame.user_message_uuids)\n    ? frame.user_message_uuids\n    : [frame.user_message_uuid]",
+        "new": "  const listed = frame.user_message_uuids",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:22-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 770,
+      "summary": "vitest 6 failed | 27 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:22-ternary2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 22,
+        "old": "  const listed = Array.isArray(frame.user_message_uuids)\n    ? frame.user_message_uuids\n    : [frame.user_message_uuid]",
+        "new": "  const listed = [frame.user_message_uuid]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:25-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 781,
+      "summary": "vitest 1 failed | 32 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:25-ternary1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 25,
+        "old": "  const replayed = frame.isReplay === true ? [frame.uuid] : []",
+        "new": "  const replayed = [frame.uuid]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:25-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 800,
+      "summary": "vitest 1 failed | 32 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:25-ternary2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 25,
+        "old": "  const replayed = frame.isReplay === true ? [frame.uuid] : []",
+        "new": "  const replayed = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:26-spread1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 795,
+      "summary": "vitest 12 failed | 21 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:26-spread1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 26,
+        "old": "  return [...new Set([...replayed, ...listed].filter(isText))]",
+        "new": "  return []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:26-spread2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 792,
+      "summary": "vitest 1 failed | 32 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:26-spread2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 26,
+        "old": "  return [...new Set([...replayed, ...listed].filter(isText))]",
+        "new": "  return [...new Set([...listed].filter(isText))]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:26-spread3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 788,
+      "summary": "vitest 8 failed | 25 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:26-spread3",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 26,
+        "old": "  return [...new Set([...replayed, ...listed].filter(isText))]",
+        "new": "  return [...new Set([...replayed].filter(isText))]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:32-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 782,
+      "summary": "vitest 4 failed | 29 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:32-if1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 32,
+        "old": "  if (frame?.type === 'stream_event' || frame?.type === 'assistant') return true",
+        "new": "  if (false) return true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:32-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 801,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:32-or2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 32,
+        "old": "  if (frame?.type === 'stream_event' || frame?.type === 'assistant') return true",
+        "new": "  if (frame?.type === 'assistant') return true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:32-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 786,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:32-or3",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 32,
+        "old": "  if (frame?.type === 'stream_event' || frame?.type === 'assistant') return true",
+        "new": "  if (frame?.type === 'stream_event') return true",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:33-and1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 751,
+      "summary": "vitest 3 failed | 30 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:33-and1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 33,
+        "old": "  return frame?.subtype === 'status' && frame.status != null",
+        "new": "  return frame.status != null",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:33-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 775,
+      "summary": "vitest 1 failed | 32 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:33-and2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 33,
+        "old": "  return frame?.subtype === 'status' && frame.status != null",
+        "new": "  return frame?.subtype === 'status'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:41-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 820,
+      "summary": "vitest 11 failed | 22 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:41-if1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 41,
+        "old": "  if (frame?.type !== 'result') return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:42-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 793,
+      "summary": "vitest 3 failed | 30 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:42-if1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 42,
+        "old": "  if (String(frame.terminal_reason).startsWith('aborted')) return { stopReason: 'cancelled' }",
+        "new": "  if (false) return { stopReason: 'cancelled' }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:43-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 875,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:43-if1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 43,
+        "old": "  if (frame.subtype === 'error_max_turns') return { stopReason: 'max_turn_requests' }",
+        "new": "  if (false) return { stopReason: 'max_turn_requests' }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:44-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 817,
+      "summary": "vitest 4 failed | 29 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:44-if1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 44,
+        "old": "  if (frame.is_error === true || frame.subtype !== 'success') {",
+        "new": "  if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:44-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 789,
+      "summary": "vitest 1 failed | 32 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:44-or2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 44,
+        "old": "  if (frame.is_error === true || frame.subtype !== 'success') {",
+        "new": "  if (frame.subtype !== 'success') {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:44-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 794,
+      "summary": "vitest 1 failed | 32 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:44-or3",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 44,
+        "old": "  if (frame.is_error === true || frame.subtype !== 'success') {",
+        "new": "  if (frame.is_error === true) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:45-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 786,
+      "summary": "vitest 4 failed | 29 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:45-ternary1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 45,
+        "old": "    const errors = Array.isArray(frame.errors) ? frame.errors.filter(isText) : []",
+        "new": "    const errors = frame.errors.filter(isText)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:45-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 824,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:45-ternary2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 45,
+        "old": "    const errors = Array.isArray(frame.errors) ? frame.errors.filter(isText) : []",
+        "new": "    const errors = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:46-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 801,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:46-ternary1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 46,
+        "old": "    const text = isText(frame.result)\n      ? frame.result\n      : errors.join('\\n') || `Claude result failed (${String(frame.subtype)})`",
+        "new": "    const text = frame.result",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:46-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 802,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:46-ternary2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 46,
+        "old": "    const text = isText(frame.result)\n      ? frame.result\n      : errors.join('\\n') || `Claude result failed (${String(frame.subtype)})`",
+        "new": "    const text = errors.join('\\n') || `Claude result failed (${String(frame.subtype)})`",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:48-or1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 755,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:48-or1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 48,
+        "old": "      : errors.join('\\n') || `Claude result failed (${String(frame.subtype)})`",
+        "new": "      : `Claude result failed (${String(frame.subtype)})`",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:48-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 779,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:48-or2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 48,
+        "old": "      : errors.join('\\n') || `Claude result failed (${String(frame.subtype)})`",
+        "new": "      : errors.join('\\n')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:51-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 772,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:51-if1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 51,
+        "old": "  if (frame.stop_reason === 'max_tokens') return { stopReason: 'max_tokens' }",
+        "new": "  if (false) return { stopReason: 'max_tokens' }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:52-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 779,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:52-if1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 52,
+        "old": "  if (frame.stop_reason === 'refusal') return { stopReason: 'refusal' }",
+        "new": "  if (false) return { stopReason: 'refusal' }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:79-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 792,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:79-ternary1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 79,
+        "old": "    const signals: AcpLifecycleSignal[] = claudeRunning(message) ? [{ kind: 'running' }] : []",
+        "new": "    const signals: AcpLifecycleSignal[] = [{ kind: 'running' }]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:79-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 835,
+      "summary": "vitest 2 failed | 31 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:79-ternary2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 79,
+        "old": "    const signals: AcpLifecycleSignal[] = claudeRunning(message) ? [{ kind: 'running' }] : []",
+        "new": "    const signals: AcpLifecycleSignal[] = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:87-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 858,
+      "summary": "vitest 7 failed | 26 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:87-if1",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 87,
+        "old": "    if (ended) signals.push({ kind: 'ended', ...ended })",
+        "new": "    if (false) signals.push({ kind: 'ended', ...ended })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:87-candidate2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 845,
+      "summary": "vitest 7 failed | 26 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:87-candidate2",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 87,
+        "old": "    if (ended) signals.push({ kind: 'ended', ...ended })",
+        "new": "    if (ended) signals.push({ ...ended })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-signals.ts:87-spread3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 832,
+      "summary": "vitest 6 failed | 27 passed (33)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-signals.ts:87-spread3",
+        "file": "src/agent/adapters/claude/acp-signals.ts",
+        "line": 87,
+        "old": "    if (ended) signals.push({ kind: 'ended', ...ended })",
+        "new": "    if (ended) signals.push({ kind: 'ended' })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/acp-signals.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-port.ts:60-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 827,
+      "summary": "vitest 5 failed | 15 passed (20)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-port.ts:60-if1",
+        "file": "src/agent/adapters/common/acp-port.ts",
+        "line": 60,
+        "old": "    if (block.type !== 'text')",
+        "new": "    if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-port.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-acp-lifecycle.ts:90-or2",
+      "detail": "C1 · vitest 28 passed (28)"
+    },
+    {
+      "type": "핵심 생존 변이",
+      "id": "TM-acp-lifecycle.ts:135-if1",
+      "detail": "C1 · vitest 28 passed (28)"
+    },
+    {
+      "type": "예산 초과",
+      "id": "T1",
+      "detail": "485s > 350s — 시험 범위·시간 분배는 설계 결함(RETURN_TO_PLAN)"
+    }
+  ],
+  "verdict": "FAIL"
+}

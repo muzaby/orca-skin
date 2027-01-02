@@ -10,13 +10,15 @@
 // 에 TurnContext 를 들이면 import/no-cycle 이 차단한다. sink 들은 TurnContext 를 참조하므로
 // 사이클 없는 별도 모듈에 둔다.
 
-import type { NormalizedEvent, TurnFailureReceipt } from '../../../shared/ipc'
+import type { TurnFailureReceipt } from '../../../shared/ipc'
+import type { SessionEvent } from '../../../shared/session-events'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { UserCommitBatch } from '../../../node/shared/peer-protocol'
 
 // 영속 sink — DB 기록(가로축 좌측). renderer 비의존. L3 HistoryWriter 가 만족.
 export interface TurnPersistSink<W = unknown> {
-  persist(turn: TurnContext<W>, ev: NormalizedEvent): void
+  // 계획 검토 승인 요청의 고친 입력 — 턴 이벤트는 발행기가 저장으로 보낸다.
+  persist(turn: TurnContext<W>, ev: SessionEvent<'session.permission'>): void
   finalizeTurn?(turn: TurnContext<W>): void
   // echo 커밋 단일 경로(0067 AC6) — 턴 프롬프트·프렐류드·steer 배치의 user row 영속 +
   // preview/provider_key 갱신. 구 persistSteerUserMessage 일반화.
@@ -27,16 +29,9 @@ export interface TurnPersistSink<W = unknown> {
   // Only a committed input may own a failure. Null means the storage failure was reported.
   commitFailure?(
     turn: TurnContext<W>,
-    event: Extract<NormalizedEvent, { type: 'error' }>,
+    event: SessionEvent<'session.state'>,
     occurrence: Omit<TurnFailureReceipt, 'assistantMessageKey'>
   ): Promise<TurnFailureReceipt | null>
   // AskUserQuestion tool_result 합성도 영속 책임(persist.ts) — reduce 가 페어링 시 호출.
   flushAskAnswers(turn: TurnContext<W>, owner: W): void
-}
-
-// forward sink — renderer 로의 ChatEvent 전송(가로축 우측). electron WebContents 비의존이라
-// 단위테스트에서 spy 로 대체 가능. 프로덕션은 sendChatEvent 를 래핑한다.
-export interface TurnEventSink<W = unknown> {
-  forward(owner: W, ev: NormalizedEvent): void
-  relay(turn: TurnContext<W>, ev: NormalizedEvent): void
 }

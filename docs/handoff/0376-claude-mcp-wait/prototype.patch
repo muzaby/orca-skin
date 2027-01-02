@@ -1,0 +1,1816 @@
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index cb34eee..ff45766 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -1104,6 +1104,19 @@ export const ALLOWED = {
+         reason:
+           '실제 번들 Claude CLI 통합 — Opus 5.6·Sonnet 5.6 기본 effort·1M 창·별칭 해석 대조(0368 AT-01)'
+       },
++      {
++        file: 'scripts/e2e/claude-mcp-wait.cli.integration.test.ts',
++        reason: '실제 번들 Claude CLI 통합 — 답하지 않는 MCP와 첫 질문·언급 실측(0376 AT-01)'
++      },
++      {
++        file: 'scripts/e2e/claude-mcp-switch.cli.integration.test.ts',
++        reason:
++          '실제 번들 Claude CLI 통합 — 대화 도중에 켜고 끈 MCP·끊긴 MCP·도는 작업 실측(0376 AT-02)'
++      },
++      {
++        file: 'scripts/e2e/claude-mcp-wait.testfixture.ts',
++        reason: '위 두 시험이 함께 쓰는 실제 CLI의 대화와 가짜 MCP(0376)'
++      },
+       {
+         file: 'scripts/e2e/managed-mcp.cli.integration.test.ts',
+         reason: '실제 OpenCode CLI 가 데이터 쪽 관리 MCP 문서를 읽는 통합'
+diff --git a/app/src/agent/adapters/claude/adapt.test.ts b/app/src/agent/adapters/claude/adapt.test.ts
+index f538fe2..01afd34 100644
+--- a/app/src/agent/adapters/claude/adapt.test.ts
++++ b/app/src/agent/adapters/claude/adapt.test.ts
+@@ -6,6 +6,7 @@ import {
+   mergeHooks,
+   adaptEnv,
+   adaptExecutionConfig,
++  adaptMcpWait,
+   adaptPlugins,
+   adaptSettings,
+   adaptSettingSources,
+@@ -380,6 +381,35 @@ describe('adaptExecutionConfig 모르는 모델의 창 기본값 (0342 D-004)',
+   })
+ })
+ 
++describe('adaptMcpWait (0376 D-702·D-703)', () => {
++  const WAIT = 'CLAUDE_CODE_MCP_STARTUP_WAIT_MS'
++  const BATCH = 'MCP_SERVER_CONNECTION_BATCH_SIZE'
++  afterEach(() => vi.unstubAllEnvs())
++
++  it.each([
++    ['없으면 넣는다', { A: '1' }, undefined, { [WAIT]: '0', [BATCH]: '20', A: '1' }],
++    ['env의 값이 이긴다', { [WAIT]: '900' }, {}, { [WAIT]: '900', [BATCH]: '20' }],
++    [
++      '대소문자가 달라도 사용자 값이다',
++      { [BATCH.toLowerCase()]: '5' },
++      {},
++      { [WAIT]: '0', [BATCH.toLowerCase()]: '5' }
++    ],
++    ['settings env의 값이 이긴다', {}, { [WAIT]: '900', [BATCH]: '5' }, {}]
++  ])('%s', (_name, env: Record<string, string>, settingsEnv, expected) => {
++    expect(adaptMcpWait(env, settingsEnv).env).toEqual(expected)
++  })
++
++  it('env가 없으면 상속한 값에 더한다', () => {
++    vi.stubEnv('ORCINUS_ORCA_MCP_WAIT_INHERITED', 'kept')
++    expect(adaptMcpWait(undefined, undefined).env).toMatchObject({
++      ORCINUS_ORCA_MCP_WAIT_INHERITED: 'kept',
++      [WAIT]: '0'
++    })
++    expect(process.env).not.toHaveProperty(WAIT)
++  })
++})
++
+ describe('mergeHooks', () => {
+   const matcher = (): HookCallbackMatcher => ({ hooks: [async () => ({})] })
+ 
+diff --git a/app/src/agent/adapters/claude/adapt.ts b/app/src/agent/adapters/claude/adapt.ts
+index 47aea83..60f4374 100644
+--- a/app/src/agent/adapters/claude/adapt.ts
++++ b/app/src/agent/adapters/claude/adapt.ts
+@@ -147,16 +147,43 @@ export function adaptExecutionConfig(
+   }
+ }
+ 
+-// 사용자 값이 env·settings env 어디에도(대소문자 무관) 없을 때만 모르는 모델의 창을 고정한다.
+-// settings env 가 아니라 subprocess env 에 넣는다 — CLI 는 settings env 를 나중에 적용해 사용자 값이 이긴다.
++// 모르는 모델의 창을 고정한다.
+ function withContextWindowDefault<T>(
+   env: Record<string, T>,
+   settingsEnv: unknown
+ ): Record<string, T | string> {
+-  const named = (record: object): boolean =>
+-    Object.keys(record).some((key) => key.toUpperCase() === MAX_CONTEXT_TOKENS_ENV)
+-  if (named(env) || (isRecord(settingsEnv) && named(settingsEnv))) return env
+-  return { [MAX_CONTEXT_TOKENS_ENV]: String(CUSTOM_MODEL_CONTEXT_WINDOW), ...env }
++  return withEnvDefaults(env, settingsEnv, {
++    [MAX_CONTEXT_TOKENS_ENV]: String(CUSTOM_MODEL_CONTEXT_WINDOW)
++  })
++}
++
++// 사용자 값이 env·settings env 어디에도(대소문자 무관) 없을 때만 기본값을 넣는다.
++// settings env 가 아니라 subprocess env 에 넣는다 — CLI 는 settings env 를 나중에 적용해 사용자 값이 이긴다.
++function withEnvDefaults<T>(
++  env: Record<string, T>,
++  settingsEnv: unknown,
++  defaults: Record<string, string>
++): Record<string, T | string> {
++  const named = new Set(
++    [env, isRecord(settingsEnv) ? settingsEnv : {}]
++      .flatMap((record) => Object.keys(record))
++      .map((key) => key.toUpperCase())
++  )
++  return {
++    ...Object.fromEntries(Object.entries(defaults).filter(([key]) => !named.has(key))),
++    ...env
++  }
++}
++
++// MCP 를 기다리는 일은 앱이 한다(mcp-input.ts) — CLI 가 첫 질문을 따로 잡아 두지 않게 한다. stdio MCP 는 한꺼번에 띄운다 —
++// 기본값 3 이면 답이 없는 셋이 나머지의 시작을 막는다.
++export function adaptMcpWait(env: Options['env'], settingsEnv: unknown): Pick<Options, 'env'> {
++  return {
++    env: withEnvDefaults(env ?? process.env, settingsEnv, {
++      CLAUDE_CODE_MCP_STARTUP_WAIT_MS: '0',
++      MCP_SERVER_CONNECTION_BATCH_SIZE: '20'
++    })
++  }
+ }
+ 
+ function withHostTemporaryRoot<T>(
+diff --git a/app/src/agent/adapters/claude/adapter.acp-prompt.test.ts b/app/src/agent/adapters/claude/adapter.acp-prompt.test.ts
+index 892b274..f45f59b 100644
+--- a/app/src/agent/adapters/claude/adapter.acp-prompt.test.ts
++++ b/app/src/agent/adapters/claude/adapter.acp-prompt.test.ts
+@@ -335,14 +335,20 @@ describe('ClaudeAdapter.acp.prompt — 표 C5 (VP-01·09)', () => {
+       deploymentRevision
+     } as never)
+     const live = await openChannel(adapter, baseReq({ openOnly: true }))
+-    deploymentRevision.mockClear()
+-    const p1 = live.acp.prompt(acpPromptRequest('s1', { text: 'one' }, 'b1', true))
+-    const p2 = live.acp.prompt(acpPromptRequest('s1', { text: 'two' }, 'b2'))
+-    p1.catch(() => undefined)
+-    p2.catch(() => undefined)
+-    await tick()
+-    expect(deploymentRevision).toHaveBeenCalledTimes(1)
+-    expect(sdkState.seen).toHaveLength(2)
++    const checks = async (...texts: string[]): Promise<number> => {
++      deploymentRevision.mockClear()
++      texts.forEach((text, index) => {
++        const prelude = index < texts.length - 1
++        live.acp
++          .prompt(acpPromptRequest('s1', { text }, `key-${text}`, prelude))
++          .catch(() => undefined)
++      })
++      await tick()
++      return deploymentRevision.mock.calls.length
++    }
++    const alone = await checks('alone')
++    expect(await checks('one', 'two')).toBe(alone)
++    expect(sdkState.seen).toHaveLength(3)
+     live.close()
+   })
+ })
+diff --git a/app/src/agent/adapters/claude/adapter.native-plugins.test.ts b/app/src/agent/adapters/claude/adapter.native-plugins.test.ts
+index 5ec8aa7..f048837 100644
+--- a/app/src/agent/adapters/claude/adapter.native-plugins.test.ts
++++ b/app/src/agent/adapters/claude/adapter.native-plugins.test.ts
+@@ -1,4 +1,3 @@
+-import { applyClaudeInputResources } from './input-resources'
+ import { loadClaudeSdk } from './sdk'
+ import type {
+   McpServerStatus,
+@@ -693,41 +692,6 @@ it.each([
+   }
+ })
+ 
+-it('waits for the startup connection to finish before disconnecting a native server on the first OFF input', async () => {
+-  const observedPending = Promise.withResolvers<void>()
+-  const finishStartup = Promise.withResolvers<void>()
+-  let reads = 0
+-  let state: McpServerStatus['status'] = 'pending'
+-  const query = {
+-    mcpServerStatus: vi.fn(async (): Promise<McpServerStatus[]> => {
+-      reads++
+-      if (reads === 3) {
+-        observedPending.resolve()
+-        await finishStartup.promise
+-        state = 'connected'
+-      }
+-      return [{ name: 'docs', source: 'user', status: state }]
+-    }),
+-    toggleMcpServer: vi.fn(async (_id: string, enabled: boolean) => {
+-      state = enabled ? 'connected' : 'disabled'
+-    })
+-  }
+-  const admission = applyClaudeInputResources(
+-    query,
+-    'root',
+-    [{ name: 'docs', enabled: false, sources: ['user'], expectRegistration: true }],
+-    () => true,
+-    new AbortController().signal
+-  )
+-  await observedPending.promise
+-  const writesWhileStarting = query.toggleMcpServer.mock.calls.length
+-  finishStartup.resolve()
+-  expect(await admission).toEqual({ excluded: [], unregistered: [] })
+-  expect(writesWhileStarting).toBe(0)
+-  expect(query.toggleMcpServer).toHaveBeenCalledExactlyOnceWith('docs', false)
+-  expect(state).toBe('disabled')
+-})
+-
+ it('treats omitted extensionControl as empty choices across inputResourcesChanged and pushTurn (0333 E7 A7)', async () => {
+   const adapter = new ClaudeAdapter()
+   const controller = new AbortController()
+diff --git a/app/src/agent/adapters/claude/adapter.ts b/app/src/agent/adapters/claude/adapter.ts
+index b5f175a..3179a33 100644
+--- a/app/src/agent/adapters/claude/adapter.ts
++++ b/app/src/agent/adapters/claude/adapter.ts
+@@ -3,7 +3,9 @@ import { DEFAULT_CLAUDE_OUTPUT_STYLE, type ClaudePreferences } from '../../../sh
+ import { extensionChoices } from '../../../node/adapters/common/extension-control'
+ import { readClaudeInputDefinitions } from './input-definitions'
+ import type { OoMcpConfig } from '../../../node/adapters/common/mcp-config'
+-import { applyClaudeInputResources, claudeInputResources } from './input-resources'
++import { claudeInputResources } from './input-resources'
++import { ClaudeMcpInput, LateClaudeMcp, waitsForMcp, type ClaudeMcpOutcome } from './mcp-input'
++import { clearSavedMcpOff } from './mcp-saved-off'
+ import { canonicalJson } from '../../../shared/obj'
+ import { observeClaudePluginNames } from '../../../node/adapters/claude/plugin-observations'
+ import { claudeNativeResources } from './native-resources'
+@@ -27,6 +29,7 @@ import type {
+ } from '@anthropic-ai/claude-agent-sdk'
+ import type { Base64ImageSource } from '@anthropic-ai/sdk/resources/messages'
+ import { acpChildToolRun } from '../../../shared/acp-child-session'
++import { pluginMentionIds } from '../../../shared/plugin-mention'
+ import { PRODUCT_SLUG } from '../../../shared/product'
+ import { gitRootLineage } from '../../../node/adapters/common/git-root'
+ import { pluginPathKey } from '../../../node/adapters/claude/project-path'
+@@ -74,7 +77,9 @@ import type {
+ import type { CompleteRequest, LiveTurn, SessionAdapter } from '../../../node/adapters/common/types'
+ import {
+   adaptExecutionConfig,
++  adaptMcpWait,
+   adaptPlugins,
++  adaptSettings,
+   adaptSkills,
+   adaptSystemPrompt,
+   makeInputReceiptHook,
+@@ -405,7 +410,14 @@ export class ClaudeAdapter implements SessionAdapter {
+   constructor(
+     private readonly extensionControl?: import('../../../node/adapters/common/extension-control').ExtensionControl,
+     private readonly preferences?: () => ClaudePreferences | undefined
+-  ) {}
++  ) {
++    this.lateMcp = new LateClaudeMcp(() =>
++      [extensionControl?.choiceRevision?.(), extensionControl?.deploymentRevision?.()].join()
++    )
++  }
++  private readonly lateMcp: LateClaudeMcp
++  /** 프로세스를 다시 띄워 보낼 질문이 MCP를 이미 기다린 시간(ms) */
++  private readonly mcpWaited = new Map<string | undefined, number>()
+   async recoverSession({
+     sessionId
+   }: NativeHistoryRequest): Promise<{ sessionId: string; freshStart: boolean }> {
+@@ -476,7 +488,8 @@ export class ClaudeAdapter implements SessionAdapter {
+       tools: [],
+       allowedTools: [],
+       // 제목 생성 complete 경로는 도구/스킬/MCP 가 필요 없는 1-shot 요약이다.
+-      // plugin 로딩은 chat sendMessage 경로에만 적용한다.
++      // plugin 로딩은 chat sendMessage 경로에만 적용한다. 프로젝트의 MCP 도 띄우지 않는다 — 답이 없으면 그만큼 늦는다.
++      strictMcpConfig: true,
+       persistSession: false,
+       ...claudeExecutableOption,
+       ...adaptExecutionConfig(req.providerSettings?.settings, req.env, getTemporaryFilesPath()),
+@@ -765,6 +778,20 @@ export class ClaudeAdapter implements SessionAdapter {
+       declared: await readDeclaredPlanFile(input, plansDir, readForPlan)
+     })
+ 
++    const execution = adaptExecutionConfig(
++      nativePlugins.installations.length
++        ? {
++            ...settings,
++            enabledPlugins: {
++              ...(settings?.enabledPlugins as Record<string, unknown>),
++              ...nativePluginFlags
++            }
++          }
++        : settings,
++      env,
++      getTemporaryFilesPath()
++    )
++
+     // MCP servers this input could not confirm — the PreToolUse gate denies their tools (0337).
+     let excludedMcp: ReadonlySet<string> = new Set()
+     const handle = deferClaudeQuery((sdk) =>
+@@ -807,19 +834,8 @@ export class ClaudeAdapter implements SessionAdapter {
+           // 0028 의 "생략=기본 소스 상속" supersede). provider settings 가 사용자 전역
+           // ~/.claude/settings.json 개입 없이 적용된다.
+           // options.env(adaptEnv)에는 시스템(턴) env 만 — orcinus-orca.json 앱 env.
+-          ...adaptExecutionConfig(
+-            nativePlugins.installations.length
+-              ? {
+-                  ...settings,
+-                  enabledPlugins: {
+-                    ...(settings?.enabledPlugins as Record<string, unknown>),
+-                    ...nativePluginFlags
+-                  }
+-                }
+-              : settings,
+-            env,
+-            getTemporaryFilesPath()
+-          ),
++          ...execution,
++          ...(waitsForMcp(startup.targets) ? adaptMcpWait(execution.env, settings.env) : {}),
+           disallowedTools: ['WebSearch'],
+           ...(startup.runtimeTools?.servers.size || Object.keys(startup.external).length
+             ? {
+@@ -904,12 +920,35 @@ export class ClaudeAdapter implements SessionAdapter {
+       })
+     )
+ 
++    let backgroundWork = false
++    const mcpInput = new ClaudeMcpInput({
++      query: handle,
++      late: this.lateMcp,
++      working: () => backgroundWork,
++      clearSavedOff: (names) =>
++        clearSavedMcpOff(names, {
++          cwd,
++          ...claudeExecutableOption,
++          env: execution.env,
++          ...adaptSettings({ env: settings.env })
++        })
++    })
++    const waitedBefore = this.mcpWaited.get(req.promptUuid) ?? 0
++    this.mcpWaited.delete(req.promptUuid)
+     let mutationScope: Promise<string> | undefined
++    const mcpRoot = (): Promise<string> =>
++      (mutationScope ??= gitRootLineage(cwd).then(({ root }) =>
++        canonicalJson([pluginPathKey(projectFiles[3]), pluginPathKey(root)])
++      ))
+     const admitInput = async (
+       submit: () => boolean,
++      inputs: readonly { uuid?: string; text: string }[],
+       turnSignal?: AbortSignal,
+       canSubmit?: () => boolean
+     ): Promise<import('../../../node/adapters/common/types').AdapterSubmissionOutcome> => {
++      const question = inputs.at(-1)?.uuid
++      const mentions = new Set(inputs.flatMap(({ text }) => pluginMentionIds(text)))
++      let waited = question === req.promptUuid ? waitedBefore : 0
+       const signals = [abortController.signal]
+       if (turnSignal) signals.push(turnSignal)
+       const admissionSignal = AbortSignal.any(signals)
+@@ -927,42 +966,40 @@ export class ClaudeAdapter implements SessionAdapter {
+           return { kind: 'restartBeforeAccept' }
+         const current = (): boolean =>
+           !deploymentChanged() && canonicalJson(latestChoices()) === revision
+-        let excluded: readonly string[] = []
+-        if (next.targets.length) {
+-          // An MCP failure never fails the input (0337 D-001): unconfirmed servers are
+-          // excluded and their tools denied by the PreToolUse gate. Only abort propagates.
+-          let result: { excluded: string[]; unregistered: string[] }
+-          try {
+-            mutationScope ??= gitRootLineage(cwd).then(({ root }) =>
+-              canonicalJson([pluginPathKey(projectFiles[3]), pluginPathKey(root)])
+-            )
+-            result = await applyClaudeInputResources(
+-              handle,
+-              await mutationScope,
+-              next.targets,
+-              current,
+-              admissionSignal
+-            )
+-          } catch {
+-            // The mutation scope lookup failed before any target was examined.
+-            admissionSignal.throwIfAborted()
+-            if (!current()) continue
+-            result = { excluded: next.targets.map((target) => target.name), unregistered: [] }
+-          }
+-          if (
+-            result.unregistered.length &&
+-            canonicalJson(extensionChoices(choices, 'mcp')) !==
+-              canonicalJson(extensionChoices(prepared.choices, 'mcp'))
+-          )
+-            return { kind: 'restartBeforeAccept' }
++        // An MCP failure never fails the input (0337 D-001): unconfirmed servers are
++        // excluded and their tools denied by the PreToolUse gate. Only abort propagates.
++        let mcp: ClaudeMcpOutcome
++        try {
++          mcp = await mcpInput.apply({
++            targets: next.targets,
++            mentions,
++            waited,
++            root: mcpRoot,
++            current,
++            signal: admissionSignal
++          })
++        } catch {
++          // The status or the mutation scope could not be read.
+           admissionSignal.throwIfAborted()
+-          if (!current()) continue
+-          excluded = result.excluded
++          const excluded = next.targets.map((target) => target.name)
++          mcp = { excluded, unregistered: [], restart: false, waited }
+         }
++        waited = mcp.waited
++        admissionSignal.throwIfAborted()
++        if (
++          mcp.restart ||
++          (mcp.unregistered.length &&
++            canonicalJson(extensionChoices(choices, 'mcp')) !==
++              canonicalJson(extensionChoices(prepared.choices, 'mcp')))
++        ) {
++          this.mcpWaited.set(question, waited)
++          return { kind: 'restartBeforeAccept' }
++        }
++        if (!current()) continue
+         if (canSubmit && !canSubmit())
+           throw new McpAdmissionError('전송 대기 중 입력이 변경됐습니다.')
+         appliedChoices = revision
+-        excludedMcp = new Set(excluded)
++        excludedMcp = new Set(mcp.excluded)
+         return submit()
+           ? { kind: 'accepted' }
+           : { kind: 'rejectedBeforeAccept', reason: 'stream_closed' }
+@@ -988,15 +1025,19 @@ export class ClaudeAdapter implements SessionAdapter {
+           )
+         }
+       })
+-      const outcome = await admitInput(() => {
+-        if (!control.handing()) return false
+-        for (const item of items) {
+-          acpSignals.deliver(item.uuid, item.content)
+-          if (!pushInput(item.message, item.uuid)) return false
+-          submittedPrompt = item.uuid
+-        }
+-        return true
+-      }, control.signal)
++      const outcome = await admitInput(
++        () => {
++          if (!control.handing()) return false
++          for (const item of items) {
++            acpSignals.deliver(item.uuid, item.content)
++            if (!pushInput(item.message, item.uuid)) return false
++            submittedPrompt = item.uuid
++          }
++          return true
++        },
++        group.map(({ input: next }, index) => ({ uuid: items[index].uuid, text: next.text })),
++        control.signal
++      )
+       if (outcome.kind === 'restartBeforeAccept')
+         throw acpPromptUnsentError('restart', ACP_REQUEST_CANCELLED, '하네스 입력 자원이 바뀌었다')
+       if (outcome.kind !== 'accepted')
+@@ -1117,6 +1158,9 @@ export class ClaudeAdapter implements SessionAdapter {
+           }
+           const provider = backgroundMapper.map(msg, ctx.sessionId)
+           if (!provider) continue
++          for (const event of provider.events)
++            if (event.type === 'background.snapshot')
++              backgroundWork = event.tasks.some((task) => task.ambient !== true)
+           if (
+             msg.type === 'result' &&
+             (provider.source.replay ||
+@@ -1325,6 +1369,7 @@ export class ClaudeAdapter implements SessionAdapter {
+             submitInitial: (turnSignal?: AbortSignal) =>
+               admitInput(
+                 () => initialInputs.every((item) => pushInput(item.content, item.uuid)),
++                [...(req.preludes ?? []), { uuid: req.promptUuid, text }],
+                 turnSignal,
+                 req.canSubmitInitial
+               )
+@@ -1371,6 +1416,7 @@ export class ClaudeAdapter implements SessionAdapter {
+             if (pushed) submittedPrompt = next.promptUuid
+             return pushed
+           },
++          [{ uuid: next.promptUuid, text: next.text }],
+           next.signal,
+           next.canSubmit
+         )
+diff --git a/app/src/agent/adapters/claude/input-resources.test.ts b/app/src/agent/adapters/claude/input-resources.test.ts
+index 6bb16e2..3e76e04 100644
+--- a/app/src/agent/adapters/claude/input-resources.test.ts
++++ b/app/src/agent/adapters/claude/input-resources.test.ts
+@@ -1,133 +1,5 @@
+-// 0337 EP-1: every MCP preparation failure becomes an exclusion instead of failing the input.
+-import type { McpServerStatus } from '@anthropic-ai/claude-agent-sdk'
+-import { expect, it, vi } from 'vitest'
+-import { applyClaudeInputResources, claudeInputResources } from './input-resources'
+-
+-type Row = McpServerStatus
+-type Target = { name: string; enabled: boolean; sources: string[]; expectRegistration: boolean }
+-const target = (name: string, enabled: boolean, sources = ['user']): Target => ({
+-  name,
+-  enabled,
+-  sources,
+-  expectRegistration: true
+-})
+-const run = (
+-  query: {
+-    mcpServerStatus: () => Promise<Row[]>
+-    toggleMcpServer: (name: string, enabled: boolean) => Promise<void>
+-  },
+-  targets: Target[]
+-): ReturnType<typeof applyClaudeInputResources> =>
+-  applyClaudeInputResources(query, 'root', targets, () => true, new AbortController().signal)
+-
+-it('excludes every target when status cannot be read', async () => {
+-  const query = {
+-    mcpServerStatus: vi.fn(async (): Promise<Row[]> => {
+-      throw new Error('status timeout')
+-    }),
+-    toggleMcpServer: vi.fn(async () => {})
+-  }
+-  expect(await run(query, [target('docs', true), target('jira', false)])).toEqual({
+-    excluded: ['docs', 'jira'],
+-    unregistered: []
+-  })
+-  expect(query.toggleMcpServer).not.toHaveBeenCalled()
+-})
+-
+-it('records an unregistered ON target whose name belongs to another source', async () => {
+-  const query = {
+-    mcpServerStatus: vi.fn(async (): Promise<Row[]> => [
+-      { name: 'docs', source: 'plugin', status: 'connected' }
+-    ]),
+-    toggleMcpServer: vi.fn(async () => {})
+-  }
+-  expect(await run(query, [target('docs', true)])).toEqual({
+-    excluded: ['docs'],
+-    unregistered: ['docs']
+-  })
+-  expect(query.toggleMcpServer).not.toHaveBeenCalled()
+-})
+-
+-it('excludes a target whose source changed before the mutation', async () => {
+-  let reads = 0
+-  const query = {
+-    mcpServerStatus: vi.fn(async (): Promise<Row[]> =>
+-      reads++ === 0 ? [{ name: 'docs', source: 'user', status: 'disabled' }] : []
+-    ),
+-    toggleMcpServer: vi.fn(async () => {})
+-  }
+-  expect(await run(query, [target('docs', true)])).toEqual({
+-    excluded: ['docs'],
+-    unregistered: []
+-  })
+-  expect(query.toggleMcpServer).not.toHaveBeenCalled()
+-})
+-
+-it('excludes a target that does not reach the expected state and keeps confirmed siblings', async () => {
+-  const states: Record<string, Row['status']> = { docs: 'disabled', jira: 'connected' }
+-  const query = {
+-    mcpServerStatus: vi.fn(async (): Promise<Row[]> =>
+-      Object.entries(states).map(([name, status]) => ({ name, source: 'user', status }))
+-    ),
+-    toggleMcpServer: vi.fn(async (name: string) => {
+-      states[name] = 'failed'
+-    })
+-  }
+-  expect(await run(query, [target('docs', true), target('jira', true)])).toEqual({
+-    excluded: ['docs'],
+-    unregistered: []
+-  })
+-})
+-
+-it('excludes a target whose toggle is refused and continues with the next target', async () => {
+-  const states: Record<string, Row['status']> = { docs: 'failed', jira: 'connected' }
+-  const query = {
+-    mcpServerStatus: vi.fn(async (): Promise<Row[]> =>
+-      Object.entries(states).map(([name, status]) => ({ name, source: 'user', status }))
+-    ),
+-    toggleMcpServer: vi.fn(async (name: string, enabled: boolean) => {
+-      if (name === 'docs') throw new Error('ECONNREFUSED: Unable to connect.')
+-      states[name] = enabled ? 'connected' : 'disabled'
+-    })
+-  }
+-  expect(await run(query, [target('docs', true), target('jira', false)])).toEqual({
+-    excluded: ['docs'],
+-    unregistered: []
+-  })
+-  expect(states.jira).toBe('disabled')
+-})
+-
+-it('propagates abort instead of reporting an exclusion', async () => {
+-  const controller = new AbortController()
+-  const query = {
+-    mcpServerStatus: vi.fn(async (): Promise<Row[]> => {
+-      controller.abort()
+-      throw new Error('aborted read')
+-    }),
+-    toggleMcpServer: vi.fn(async () => {})
+-  }
+-  await expect(
+-    applyClaudeInputResources(query, 'root', [target('docs', true)], () => true, controller.signal)
+-  ).rejects.toMatchObject({ name: 'AbortError' })
+-})
+-
+-it('excludes an OFF target still pending at the deadline', async () => {
+-  // The first clock read sets the target's deadline; every later read is past it.
+-  vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(Number.MAX_SAFE_INTEGER)
+-  const query = {
+-    mcpServerStatus: vi.fn(async (): Promise<Row[]> => [
+-      { name: 'docs', source: 'user', status: 'pending' },
+-      { name: 'jira', source: 'user', status: 'disabled' }
+-    ]),
+-    toggleMcpServer: vi.fn(async () => {})
+-  }
+-  expect(await run(query, [target('docs', false), target('jira', false)])).toEqual({
+-    excluded: ['docs'],
+-    unregistered: []
+-  })
+-  expect(query.toggleMcpServer).not.toHaveBeenCalled()
+-  vi.restoreAllMocks()
+-})
++import { expect, it } from 'vitest'
++import { claudeInputResources } from './input-resources'
+ 
+ it('keeps the runtime tool revision and adds no snapshot that was not given (0333 E5)', () => {
+   const plugins = { installations: [] } as unknown as Parameters<typeof claudeInputResources>[2]
+diff --git a/app/src/agent/adapters/claude/input-resources.ts b/app/src/agent/adapters/claude/input-resources.ts
+index 1ff5290..696cc23 100644
+--- a/app/src/agent/adapters/claude/input-resources.ts
++++ b/app/src/agent/adapters/claude/input-resources.ts
+@@ -1,16 +1,13 @@
+-import type { McpServerStatus, Options, Query } from '@anthropic-ai/claude-agent-sdk'
+-import { setTimeout as delay } from 'node:timers/promises'
++import type { Options } from '@anthropic-ai/claude-agent-sdk'
+ import { canonicalJson } from '../../../shared/obj'
+ import { PRODUCT_SLUG } from '../../../shared/product'
+ import { extensionChoices, managedChoiceKey } from '../../../node/adapters/common/extension-control'
+ import type { OoMcpConfig } from '../../../node/adapters/common/mcp-config'
+ import type { TurnExtensions } from '../common/turn'
+-import { resourceQuery } from '../common/resource-query'
+ import type { ClaudePluginCatalog } from '../../../node/adapters/claude/plugin-catalog'
+ 
+-export class UnregisteredClaudeMcpError extends Error {}
+-
+-interface Target {
++/** 앱에서 켜거나 끈 MCP 하나 */
++export interface ClaudeMcpTarget {
+   name: string
+   enabled: boolean
+   sources: readonly string[]
+@@ -24,13 +21,13 @@ export function claudeInputResources(
+   plugins: ClaudePluginCatalog,
+   nativeDefinitions: OoMcpConfig = {}
+ ): {
+-  targets: Target[]
++  targets: ClaudeMcpTarget[]
+   external: NonNullable<Options['mcpServers']>
+   runtimeTools: TurnExtensions['runtimeTools']
+   spawnKey: string
+ } {
+   const managed = extensions.managedMcp
+-  const targets: Target[] = []
++  const targets: ClaudeMcpTarget[] = []
+   const servers = new Map(extensions.runtimeTools?.servers)
+   const external: NonNullable<Options['mcpServers']> = {}
+   for (const [id, plugin] of managed?.plugins ?? []) {
+@@ -94,116 +91,3 @@ export function claudeInputResources(
+     ])
+   }
+ }
+-
+-// The CLI persists toggleMcpServer in its project state. Sibling Queries may inspect
+-// their own live state concurrently, but writes sharing that state file must serialize.
+-const mutations = new Map<string, Promise<void>>()
+-async function serializeMutation(root: string, mutate: () => Promise<void>): Promise<void> {
+-  const previous = mutations.get(root)
+-  const current = (previous ?? Promise.resolve()).catch(() => undefined).then(mutate)
+-  mutations.set(root, current)
+-  try {
+-    await current
+-  } finally {
+-    if (mutations.get(root) === current) mutations.delete(root)
+-  }
+-}
+-
+-export interface ClaudeInputResourceResult {
+-  /** Targets this input must not use — their tools are denied for the turn (0337 D-001). */
+-  excluded: string[]
+-  /** Targets whose SDK registration was not observed. */
+-  unregistered: string[]
+-}
+-
+-// An MCP failure never fails the input (0337 D-001). Each target whose expected state is
+-// not confirmed is reported as excluded; only abort propagates.
+-export async function applyClaudeInputResources(
+-  query: Pick<Query, 'mcpServerStatus' | 'toggleMcpServer'>,
+-  root: string,
+-  targets: Target[],
+-  current: () => boolean,
+-  signal: AbortSignal
+-): Promise<ClaudeInputResourceResult> {
+-  const result: ClaudeInputResourceResult = { excluded: [], unregistered: [] }
+-  if (!targets.length) return result
+-  const status = (): Promise<McpServerStatus[]> =>
+-    resourceQuery(() => query.mcpServerStatus(), 30_000)
+-  const find = (rows: McpServerStatus[], target: Target): McpServerStatus | undefined =>
+-    rows.find((row) => row.name === target.name && target.sources.includes(row.source ?? ''))
+-  let rows: McpServerStatus[]
+-  try {
+-    rows = await status()
+-  } catch {
+-    signal.throwIfAborted()
+-    result.excluded.push(...targets.map((target) => target.name))
+-    return result
+-  }
+-  const applyTarget = async (target: Target): Promise<void> => {
+-    const expected = target.enabled ? 'connected' : 'disabled'
+-    const deadline = Date.now() + 30_000
+-    let observed = find(rows, target)
+-    while (
+-      !observed &&
+-      (target.enabled || !target.absentWhenOff) &&
+-      target.expectRegistration &&
+-      !rows.some((server) => server.name === target.name) &&
+-      Date.now() < deadline
+-    ) {
+-      if (!current()) return
+-      await delay(100, undefined, { signal })
+-      rows = await status()
+-      observed = find(rows, target)
+-    }
+-    if (!observed && !target.enabled && target.absentWhenOff) return
+-    if (!observed)
+-      throw new UnregisteredClaudeMcpError(
+-        `Claude MCP 등록·출처를 확인하지 못했습니다: ${target.name}`
+-      )
+-    if (observed.status === expected) return
+-    // Never mutate a different server that appeared under this name while waiting.
+-    await serializeMutation(root, async () => {
+-      rows = await status()
+-      if (!current()) return
+-      signal.throwIfAborted()
+-      let server = find(rows, target)
+-      // The CLI can publish tools after a disconnect issued during its startup
+-      // connection. Let that attempt finish before confirming the OFF transition.
+-      while (!target.enabled && server?.status === 'pending') {
+-        if (Date.now() >= deadline)
+-          throw new Error(`Claude MCP 초기 연결 대기 시간이 초과됐습니다: ${target.name}`)
+-        await delay(100, undefined, { signal })
+-        if (!current()) return
+-        rows = await status()
+-        server = find(rows, target)
+-      }
+-      if (!server) throw new Error(`Claude MCP 출처가 변경됐습니다: ${target.name}`)
+-      if (server.status === expected) return
+-      if (server.status !== 'pending' || !target.enabled)
+-        await query.toggleMcpServer(target.name, target.enabled)
+-    })
+-    while (current()) {
+-      signal.throwIfAborted()
+-      rows = await status()
+-      const actual = find(rows, target)?.status
+-      if (actual === expected) break
+-      if (actual !== 'pending' || Date.now() >= deadline)
+-        throw new Error(
+-          `Claude MCP 상태를 적용하지 못했습니다: ${target.name} (${actual ?? '미등록'})`
+-        )
+-      await delay(100, undefined, { signal })
+-    }
+-  }
+-  for (const target of targets) {
+-    if (!current()) return result
+-    signal.throwIfAborted()
+-    try {
+-      await applyTarget(target)
+-    } catch (error) {
+-      signal.throwIfAborted()
+-      if (error instanceof UnregisteredClaudeMcpError) result.unregistered.push(target.name)
+-      result.excluded.push(target.name)
+-    }
+-  }
+-  return result
+-}
+diff --git a/app/src/agent/adapters/claude/mcp-input.test.ts b/app/src/agent/adapters/claude/mcp-input.test.ts
+new file mode 100644
+index 0000000..0c16c26
+--- /dev/null
++++ b/app/src/agent/adapters/claude/mcp-input.test.ts
+@@ -0,0 +1,464 @@
++import { afterEach, beforeEach, expect, it, vi } from 'vitest'
++import { ClaudeMcpInput, LateClaudeMcp, waitsForMcp, type ClaudeMcpOutcome } from './mcp-input'
++import { FakeClaudeMcp, NEVER, timed, type FakeMcp } from './mcp-cli.testfixture'
++import type { ClaudeMcpTarget } from './input-resources'
++
++vi.mock('node:timers/promises', async () =>
++  (await import('./mcp-cli.testfixture')).timersPromises()
++)
++beforeEach(() => vi.useFakeTimers())
++afterEach(() => vi.useRealTimers())
++
++const target = (
++  name: string,
++  enabled = true,
++  more: Partial<ClaudeMcpTarget> = {}
++): ClaudeMcpTarget => ({
++  name,
++  enabled,
++  sources: ['user'],
++  expectRegistration: true,
++  ...more
++})
++const on = (...names: string[]): ClaudeMcpTarget[] => names.map((name) => target(name))
++
++interface Ask {
++  targets?: ClaudeMcpTarget[]
++  mentions?: string[]
++  waited?: number
++  root?: string
++  current?: () => boolean
++  signal?: AbortSignal
++}
++
++/** 앱 하나. 프로세스를 여럿 띄워도 늦는 MCP의 기억은 함께 쓴다. */
++function app(): {
++  settings: { revision: number }
++  late: LateClaudeMcp
++  start(
++    servers: Record<string, FakeMcp>,
++    working?: () => boolean
++  ): {
++    cli: FakeClaudeMcp
++    cleared: string[][]
++    ask(question?: Ask): Promise<{ value: ClaudeMcpOutcome; took: number }>
++    begin(question?: Ask): Promise<ClaudeMcpOutcome>
++  }
++} {
++  const settings = { revision: 1 }
++  const late = new LateClaudeMcp(() => String(settings.revision))
++  return {
++    settings,
++    late,
++    start(servers, working = () => false) {
++      const cli = new FakeClaudeMcp(servers)
++      const cleared: string[][] = []
++      const input = new ClaudeMcpInput({
++        query: cli,
++        late,
++        working,
++        clearSavedOff: async (names) => {
++          cleared.push([...names])
++        }
++      })
++      const begin = (question: Ask = {}): Promise<ClaudeMcpOutcome> =>
++        input.apply({
++          targets: question.targets ?? [],
++          mentions: new Set(question.mentions),
++          waited: question.waited ?? 0,
++          root: async () => question.root ?? 'root',
++          current: question.current ?? (() => true),
++          signal: question.signal ?? new AbortController().signal
++        })
++      return { cli, cleared, begin, ask: (question) => timed(begin(question)) }
++    }
++  }
++}
++
++const sent = (waited: number, excluded: string[] = [], unregistered: string[] = []): object => ({
++  excluded,
++  unregistered,
++  restart: false,
++  waited
++})
++
++it('앱에서 켜거나 끈 것도 `@`도 없으면 상태를 묻지 않는다', async () => {
++  const { cli, ask } = app().start({ docs: { takes: NEVER } })
++  expect(await ask()).toEqual({ value: sent(0), took: 0 })
++  expect(cli.reads).toBe(0)
++})
++
++it('모두 합쳐 2초만 기다리고, 아직 연결 중인 것은 막지 않는다', async () => {
++  const { cli, ask } = app().start({
++    a: { takes: NEVER },
++    b: { takes: NEVER },
++    docs: { takes: 300 },
++    late: { takes: 3000 }
++  })
++  const targets = on('a', 'b', 'docs', 'late')
++  expect(await ask({ targets })).toEqual({ value: sent(2000), took: 2000 })
++  expect(cli.state('docs')).toBe('connected')
++  // 다음 질문은 넘긴 것을 기다리지 않는다. 실패로 끝난 뒤에도 다시 연결하지 않는다.
++  expect((await ask({ targets })).took).toBe(0)
++  await vi.advanceTimersByTimeAsync(30_000)
++  expect(await ask({ targets })).toEqual({ value: sent(0, ['a', 'b']), took: 0 })
++  expect(cli.calls).toEqual([])
++})
++
++it('모두 연결되면 바로 보낸다', async () => {
++  const { ask } = app().start({ docs: { takes: 290 }, jira: { takes: 120 } })
++  expect((await ask({ targets: on('docs', 'jira') })).took).toBe(300)
++})
++
++it('앱에서 켠 것이 있으면 고르지 않은 것도 함께 기다린다', async () => {
++  const servers = { docs: {}, other: { takes: 690, source: 'project' } }
++  expect(
++    (
++      await app()
++        .start(servers)
++        .ask({ targets: on('docs') })
++    ).took
++  ).toBe(700)
++  // 끄기만 했거나 내장 MCP만 켰으면 CLI에 맡긴다.
++  expect(
++    (
++      await app()
++        .start(servers)
++        .ask({ targets: [target('docs', false)] })
++    ).took
++  ).toBe(0)
++  const builtin = target('docs', true, { sources: ['sdk'] })
++  expect(
++    (
++      await app()
++        .start({ ...servers, docs: { source: 'sdk' } })
++        .ask({ targets: [builtin] })
++    ).took
++  ).toBe(0)
++  expect(
++    (
++      await app()
++        .start(servers)
++        .ask({ mentions: ['docs'] })
++    ).took
++  ).toBe(0)
++})
++
++it('내장 MCP도 켰으면 연결될 때까지 기다린다', async () => {
++  const builtin = target('jira', true, { sources: ['sdk'], absentWhenOff: true })
++  const { ask } = app().start({ jira: { source: 'sdk', takes: 190 } })
++  expect(await ask({ targets: [builtin] })).toEqual({ value: sent(200), took: 200 })
++})
++
++it('한 번 늦은 것은 새 프로세스에서도 기다리지 않는다. 뒤늦게 연결된 것도 같다', async () => {
++  const one = app()
++  const slow = { docs: { takes: 3000 } }
++  const first = one.start(slow)
++  await first.ask({ targets: on('docs') })
++  await vi.advanceTimersByTimeAsync(3000)
++  expect(await first.ask({ targets: on('docs') })).toEqual({ value: sent(0), took: 0 })
++  await first.ask({ targets: on('docs'), mentions: ['docs'] })
++  expect((await one.start(slow).ask({ targets: on('docs') })).took).toBe(0)
++})
++
++it('늦던 것이 새 프로세스에서 제때 연결되면 다시 기다린다', async () => {
++  const one = app()
++  await one.start({ docs: { takes: 3000 } }).ask({ targets: on('docs') })
++  await one
++    .start({ docs: { takes: 200 }, jira: { takes: 500 } })
++    .ask({ targets: on('docs', 'jira') })
++  expect((await one.start({ docs: { takes: 390 } }).ask({ targets: on('docs') })).took).toBe(400)
++})
++
++it('앱의 설정이 바뀌면 늦은 것을 잊는다', async () => {
++  const one = app()
++  const { cli, ask } = one.start({ docs: { takes: NEVER } })
++  await ask({ targets: on('docs') })
++  cli.drop('docs')
++  cli.servers.docs = {}
++  await ask({ targets: on('docs') })
++  expect(cli.calls).toEqual([])
++  one.settings.revision++
++  expect((await ask({ targets: on('docs') })).value).toEqual(sent(0))
++  expect(cli.calls).toEqual(['on docs'])
++})
++
++it('끈 것은 연결 중이어도 바로 끊는다', async () => {
++  const { cli, ask } = app().start({
++    docs: { takes: 5000 },
++    gone: { off: true },
++    jira: { refuses: true }
++  })
++  const targets = [target('docs', false), target('gone', false), target('jira', false)]
++  expect(await ask({ targets })).toEqual({ value: sent(0), took: 0 })
++  expect(cli.calls).toEqual(['off docs', 'off jira'])
++  await vi.advanceTimersByTimeAsync(5000)
++  expect(cli.state('docs')).toBe('disabled')
++})
++
++it('끄지 못한 것은 이번 질문에서 뺀다', async () => {
++  const { cli, ask } = app().start({ docs: { takes: NEVER }, jira: {}, wiki: {} })
++  const refused = new Error('not allowed')
++  cli.toggleMcpServer.mockRejectedValueOnce(refused).mockRejectedValueOnce(refused)
++  const targets = [
++    target('docs', false),
++    target('jira', false, { absentWhenOff: true }),
++    target('wiki', false)
++  ]
++  expect(await ask({ targets })).toEqual({ value: sent(0, ['docs', 'jira']), took: 0 })
++  expect(cli.state('wiki')).toBe('disabled')
++})
++
++it('켰는데 끊긴 것은 그 자리에서 다시 연결한다. 바로 실패하면 이번 질문에서 빼고 다음 질문에서 다시 해 본다', async () => {
++  const { cli, ask } = app().start({
++    docs: { off: true, takes: 400 },
++    dead: { refuses: true, takes: 10 }
++  })
++  await vi.advanceTimersByTimeAsync(10)
++  const targets = on('docs', 'dead')
++  expect((await ask({ targets })).value).toMatchObject({ excluded: ['dead'], restart: false })
++  expect(cli.state('docs')).toBe('connected')
++  await ask({ targets })
++  expect(cli.calls).toEqual(['on docs', 'on dead', 'on dead'])
++})
++
++it('하나를 다시 연결하는 동안 스스로 되살아난 것은 건드리지 않는다', async () => {
++  const { cli, ask } = app().start({ docs: { off: true, takes: 400 }, jira: { refuses: true } })
++  const asked = ask({ targets: on('docs', 'jira') })
++  setTimeout(() => cli.recover('jira'), 200)
++  expect((await asked).value).toEqual(sent(400))
++  expect(cli.calls).toEqual(['on docs'])
++})
++
++it('1초 안에 끝나지 않으면 나머지의 저장된 꺼짐을 지우고 다시 띄우게 한다', async () => {
++  const one = app()
++  const { cli, cleared, ask } = one.start({
++    a: { off: true, takes: NEVER },
++    b: { off: true },
++    dead: { refuses: true },
++    ok: {}
++  })
++  const targets = on('a', 'b', 'dead', 'ok')
++  const { value, took } = await ask({ targets })
++  expect(value).toMatchObject({ restart: true, waited: 1000 })
++  expect(took).toBe(1000)
++  expect(cli.calls).toEqual(['on a'])
++  expect(cleared).toEqual([['b']])
++  // 늦은 것은 하나다. 나머지는 다시 띄운 프로세스가 연결하고, 실패하면 다음 질문이 다시 해 본다.
++  expect(['a', 'b', 'dead', 'ok'].filter((name) => one.late.has(name))).toEqual(['a'])
++})
++
++it('지울 꺼짐이 없으면 돕는 프로세스를 띄우지 않는다', async () => {
++  const { cleared, ask } = app().start({ a: { off: true, takes: NEVER } })
++  expect((await ask({ targets: on('a') })).value.restart).toBe(true)
++  expect(cleared).toEqual([])
++})
++
++it('다시 띄운 프로세스는 남은 시간만 기다린다. 아직 꺼진 것은 다음 질문이 다시 연결한다', async () => {
++  const { cli, ask } = app().start({ slow: { takes: NEVER }, dead: { off: true } })
++  const targets = on('slow', 'dead')
++  expect(await ask({ targets, waited: 1200 })).toEqual({ value: sent(2000, ['dead']), took: 800 })
++  expect(cli.calls).toEqual([])
++  expect((await ask({ targets })).value).toEqual(sent(0))
++  expect(cli.calls).toEqual(['on dead'])
++})
++
++it('도는 작업이 있으면 다시 연결하지 않는다', async () => {
++  let working = true
++  const { cli, ask } = app().start({ docs: { off: true } }, () => working)
++  expect((await ask({ targets: on('docs') })).value).toEqual(sent(0, ['docs']))
++  expect(cli.calls).toEqual([])
++  working = false
++  expect((await ask({ targets: on('docs') })).value).toEqual(sent(0))
++})
++
++it('`@`로 지정한 것은 연결되거나 실패할 때까지 기다린다', async () => {
++  expect(
++    await app()
++      .start({ docs: { takes: 4990 } })
++      .ask({ mentions: ['docs'] })
++  ).toEqual({
++    value: sent(5000),
++    took: 5000
++  })
++  const dead = app().start({ docs: { takes: NEVER } })
++  const { value, took } = await dead.ask({ targets: on('docs'), mentions: ['docs'] })
++  expect(value.excluded).toEqual(['docs'])
++  expect(took).toBeGreaterThanOrEqual(30_000)
++  expect(dead.cli.calls).toEqual([])
++})
++
++it('`@`로 지정한 것이 끊겼으면 끝까지 다시 연결한다. 앱에서 고르지 않은 것도 같다', async () => {
++  const one = app()
++  const { cli, ask } = one.start({ docs: { takes: 5000 }, jira: { takes: 5000 } })
++  await vi.advanceTimersByTimeAsync(5000)
++  cli.drop('docs')
++  cli.drop('jira')
++  const { value, took } = await ask({ targets: on('docs'), mentions: ['docs', 'jira'] })
++  expect(value).toEqual(sent(10_000))
++  expect(took).toBe(10_000)
++  expect(cli.calls).toEqual(['on docs', 'on jira'])
++  // 오래 걸린 것은 늦는 MCP다. 지정하지 않은 다음 질문은 다시 연결하지 않는다.
++  cli.drop('docs')
++  expect((await ask({ targets: on('docs') })).value.excluded).toEqual(['docs'])
++  expect(cli.calls).toHaveLength(2)
++})
++
++it('앱에서 켰는데 꺼짐이 저장돼 있으면 `@`로 지정한 질문이 켠다', async () => {
++  const { cli, ask } = app().start({ docs: { off: true, takes: 1500 } })
++  const { value } = await ask({ targets: on('docs'), mentions: ['docs'] })
++  expect(value).toEqual(sent(1500))
++  expect(cli.state('docs')).toBe('connected')
++})
++
++it('늦던 것이 `@`에 바로 연결되면 늦은 것을 잊는다', async () => {
++  const one = app()
++  const { cli, ask } = one.start({ docs: { takes: NEVER }, dead: { takes: NEVER } })
++  const targets = on('docs', 'dead')
++  await ask({ targets })
++  await vi.advanceTimersByTimeAsync(30_000)
++  cli.servers.docs = { takes: 300 }
++  cli.servers.dead = { takes: 300, refuses: true }
++  await ask({ targets, mentions: ['docs', 'dead'] })
++  expect([one.late.has('docs'), one.late.has('dead')]).toEqual([false, true])
++})
++
++it('앱이 관리하는 MCP는 앱의 이름으로도 지정한다', async () => {
++  const other = 'plugin:someone-else:docs'
++  const servers = {
++    'plugin:orcinus-orca:docs': { takes: 4990, source: 'plugin' },
++    'plugin:orcinus-orca:wiki': { takes: 6990, source: 'plugin' },
++    [other]: { takes: 8990, source: 'plugin' }
++  }
++  expect(
++    (
++      await app()
++        .start(servers)
++        .ask({ mentions: ['docs'] })
++    ).took
++  ).toBe(5000)
++  expect(
++    (
++      await app()
++        .start(servers)
++        .ask({ mentions: [other] })
++    ).took
++  ).toBe(9000)
++})
++
++it('끈 것은 `@`로 지정해도 켜지 않는다', async () => {
++  const { cli, ask } = app().start({
++    docs: { off: true },
++    jira: { off: true },
++    wiki: { takes: 5000 }
++  })
++  const targets = [target('docs', false), target('wiki', false)]
++  expect(await ask({ targets, mentions: ['docs', 'jira', 'wiki'] })).toEqual({
++    value: sent(0),
++    took: 0
++  })
++  expect(cli.calls).toEqual(['off wiki'])
++})
++
++it('`@`를 기다리다 멈추면 보내지 않는다. 다음 질문은 다시 띄워 보낸다', async () => {
++  const one = app()
++  const { cli, begin, ask } = one.start({ docs: { takes: NEVER } })
++  await vi.advanceTimersByTimeAsync(30_000)
++  const stop = new AbortController()
++  const asked = begin({ mentions: ['docs'], signal: stop.signal })
++  const stopped = expect(asked).rejects.toMatchObject({ name: 'AbortError' })
++  await vi.advanceTimersByTimeAsync(3000)
++  stop.abort()
++  await stopped
++  expect(await ask()).toEqual({ value: { ...sent(0), restart: true }, took: 0 })
++  expect(one.late.has('docs')).toBe(true)
++  // 연결하는 일이 끝났으면 그대로 보낸다.
++  await vi.advanceTimersByTimeAsync(30_000)
++  expect((await ask()).value.restart).toBe(false)
++  expect(cli.calls).toEqual(['on docs'])
++})
++
++it('도는 작업이 있으면 다시 띄우지 않고 남은 연결이 끝나길 기다린다', async () => {
++  const { begin, ask } = app().start({ docs: { takes: NEVER } }, () => true)
++  await vi.advanceTimersByTimeAsync(30_000)
++  const stop = new AbortController()
++  const asked = begin({ mentions: ['docs'], signal: stop.signal })
++  const stopped = expect(asked).rejects.toMatchObject({ name: 'AbortError' })
++  await vi.advanceTimersByTimeAsync(10_000)
++  stop.abort()
++  await stopped
++  expect(await ask()).toEqual({ value: sent(0), took: 20_000 })
++})
++
++it('목록에 늦게 나타나는 것을 2초 안에서 기다린다', async () => {
++  const builtin = target('jira', true, { sources: ['sdk'], absentWhenOff: true })
++  const { ask } = app().start({ jira: { source: 'sdk', listedAfter: 90 } })
++  expect(await ask({ targets: [builtin] })).toEqual({ value: sent(100), took: 100 })
++})
++
++it('목록에 없는 것은 이번 질문에서 빼고, 다음 질문은 기다리지 않는다', async () => {
++  const { ask } = app().start({ docs: { source: 'plugin' } })
++  const targets = [
++    target('ghost', true, { absentWhenOff: true }),
++    target('unknown', true, { expectRegistration: false }),
++    target('docs'),
++    target('gone', false),
++    target('builtin', false, { absentWhenOff: true })
++  ]
++  const missing = ['ghost', 'unknown', 'docs', 'gone']
++  expect(await ask({ targets })).toEqual({ value: sent(2000, missing, missing), took: 2000 })
++  expect((await ask({ targets })).took).toBe(0)
++  expect(
++    (
++      await app()
++        .start({})
++        .ask({ targets: targets.slice(1) })
++    ).took
++  ).toBe(2000)
++  // 나타날 까닭이 없는 것과 끈 것은 처음부터 기다리지 않는다.
++  const never = targets.filter(({ name }) => ['unknown', 'gone', 'builtin'].includes(name))
++  const names = ['unknown', 'gone']
++  expect(await app().start({}).ask({ targets: never })).toEqual({
++    value: sent(0, names, names),
++    took: 0
++  })
++})
++
++it('앱의 선택이 바뀌면 하던 일을 그만둔다', async () => {
++  let current = true
++  const { cli, begin } = app().start({ docs: { takes: NEVER }, jira: { off: true }, wiki: {} })
++  const asked = begin({ targets: on('docs'), current: () => current })
++  await vi.advanceTimersByTimeAsync(500)
++  current = false
++  expect((await timed(asked)).took).toBeLessThanOrEqual(50)
++  await timed(begin({ targets: [target('wiki', false), ...on('jira')], current: () => current }))
++  expect(cli.calls).toEqual([])
++})
++
++it('같은 프로젝트의 켜고 끄기는 차례로 한다. 끝나지 않는 연결은 저장할 만큼만 막는다', async () => {
++  const one = app()
++  const stuck = one.start({ a: { off: true, takes: NEVER } })
++  const other = one.start({ docs: {} })
++  const away = one.start({ docs: {} })
++  const off = [target('docs', false)]
++  void stuck.begin({ targets: on('a') })
++  await vi.advanceTimersByTimeAsync(0)
++  const from = Date.now()
++  let apart = NEVER
++  void away.begin({ targets: off, root: 'elsewhere' }).then(() => (apart = Date.now() - from))
++  expect((await other.ask({ targets: off })).took).toBe(250)
++  expect(apart).toBe(0)
++})
++
++it('상태를 읽지 못하면 던진다', async () => {
++  const { cli, begin } = app().start({ docs: {} })
++  cli.mcpServerStatus.mockRejectedValueOnce(new Error('closed'))
++  await expect(begin({ targets: on('docs') })).rejects.toThrow('closed')
++})
++
++it('앱에서 켠 것이 있을 때만 CLI 대신 센다. 내장 MCP는 세지 않는다', () => {
++  expect(waitsForMcp([])).toBe(false)
++  expect(waitsForMcp([target('docs', false)])).toBe(false)
++  expect(waitsForMcp([target('docs', true, { sources: ['sdk'] })])).toBe(false)
++  expect(waitsForMcp([target('docs', false), target('jira')])).toBe(true)
++})
+diff --git a/app/src/agent/adapters/claude/mcp-input.ts b/app/src/agent/adapters/claude/mcp-input.ts
+new file mode 100644
+index 0000000..9ce77b0
+--- /dev/null
++++ b/app/src/agent/adapters/claude/mcp-input.ts
+@@ -0,0 +1,292 @@
++import type { McpServerStatus, Query } from '@anthropic-ai/claude-agent-sdk'
++import { setTimeout as delay } from 'node:timers/promises'
++import { PRODUCT_SLUG } from '../../../shared/product'
++import { resourceQuery } from '../common/resource-query'
++import type { ClaudeMcpTarget } from './input-resources'
++
++/** 한 질문이 MCP를 기다리는 시간. 모두 합친 값이고, 프로세스를 다시 띄워도 이어서 센다. */
++const WAIT_MS = 2_000
++/** 그중 끊긴 것을 다시 연결하는 데 쓰는 시간 */
++const RECONNECT_MS = 1_000
++/** CLI가 켜고 끈 것을 파일에 적는 시간. 같은 프로젝트의 다른 대화는 이만큼만 기다린다. */
++const SAVE_MS = 250
++const POLL_MS = 50
++/** 사용자가 앱에 더한 MCP를 CLI가 부르는 이름의 앞부분 */
++const MANAGED = `plugin:${PRODUCT_SLUG}:`
++
++/**
++ * 제때 연결되지 않은 MCP의 이름. 그 뒤의 질문은 이것을 기다리지도 다시 연결하지도 않는다. 모든 대화가 함께 본다 —
++ * 새 대화와 다시 띄운 프로세스가 같은 MCP를 또 기다리지 않는다. 제때 연결되는 것을 보거나 앱의 설정이 바뀌면 잊는다.
++ */
++export class LateClaudeMcp {
++  private names = new Set<string>()
++  private seen = ''
++
++  constructor(private readonly settings: () => string) {}
++
++  has(name: string): boolean {
++    const revision = this.settings()
++    if (revision !== this.seen) this.names = new Set()
++    this.seen = revision
++    return this.names.has(name)
++  }
++
++  add(name: string): void {
++    if (!this.has(name)) this.names.add(name)
++  }
++
++  forget(name: string): void {
++    this.names.delete(name)
++  }
++}
++
++interface ClaudeMcpQuestion {
++  targets: readonly ClaudeMcpTarget[]
++  /** 질문이 `@`로 지정한 이름 */
++  mentions: ReadonlySet<string>
++  /** 이 질문이 앞에서 이미 기다린 시간(ms) */
++  waited: number
++  /** 켜고 끈 것이 저장되는 프로젝트 */
++  root(): Promise<string>
++  /** 앱의 선택이 그대로인가 */
++  current(): boolean
++  signal: AbortSignal
++}
++
++export interface ClaudeMcpOutcome {
++  /** 이번 질문에서 도구를 막을 MCP(0337 D-001) */
++  excluded: string[]
++  /** 이 프로세스에 없는 MCP */
++  unregistered: string[]
++  /** 다시 연결하는 일이 끝나지 않아 CLI가 질문을 받지 못한다. 프로세스를 다시 띄워야 보낼 수 있다. */
++  restart: boolean
++  /** 이 질문이 지금까지 기다린 시간(ms) */
++  waited: number
++}
++
++/** 질문을 보내기 전에 한 프로세스의 MCP를 앱의 선택과 맞춘다. 연결 실패는 질문을 막지 않는다. */
++export class ClaudeMcpInput {
++  private rows: McpServerStatus[] = []
++  /** 이 프로세스가 처음 대답한 때 */
++  private born: number | undefined
++  /** 끝나지 않은 다시 연결. CLI는 그동안 질문도 상태 조회도 처리하지 않는다. */
++  private connecting: Promise<void> | undefined
++
++  constructor(
++    private readonly deps: {
++      query: Pick<Query, 'mcpServerStatus' | 'toggleMcpServer'>
++      late: LateClaudeMcp
++      /** 백그라운드 작업이 도는가. 프로세스를 다시 띄우면 그 작업이 죽는다. */
++      working(): boolean
++      /** CLI가 저장한 꺼짐을 지운다. */
++      clearSavedOff(names: readonly string[]): Promise<void>
++    }
++  ) {}
++
++  async apply(question: ClaudeMcpQuestion): Promise<ClaudeMcpOutcome> {
++    const { targets, mentions, waited, signal } = question
++    if (this.connecting) {
++      // 멈춘 질문이 남긴 것이다.
++      if (!this.deps.working()) return { excluded: [], unregistered: [], restart: true, waited }
++      await finishes(this.connecting, signal)
++    }
++    if (!targets.length && !mentions.size)
++      return { excluded: [], unregistered: [], restart: false, waited }
++    // 새 프로세스의 첫 대답은 CLI가 뜬 뒤에 온다. 기다린 시간은 그때부터 센다.
++    await this.read(signal)
++    const began = Date.now() - waited
++    await this.disconnect(question)
++    const restart = !(await this.reconnect(question, began + RECONNECT_MS))
++    if (!restart) {
++      await this.reconnectMentioned(question)
++      await this.waitForConnections(question, began + WAIT_MS)
++    }
++    return { ...this.judge(targets), restart, waited: Date.now() - began }
++  }
++
++  /** 끈 것은 연결 중이어도 바로 끊는다. */
++  private async disconnect({ targets, root, current, signal }: ClaudeMcpQuestion): Promise<void> {
++    for (const target of targets) {
++      const status = this.find(target)?.status
++      if (target.enabled || !status || status === 'disabled') continue
++      await inTurn(await root(), async () => {
++        if (current())
++          await this.deps.query.toggleMcpServer(target.name, false).catch(() => undefined)
++      })
++      await this.read(signal)
++    }
++  }
++
++  /** 앱에서 켰는데 끊긴 것을 다시 연결한다. 끝나지 않아 CLI가 막혔으면 거짓이다. */
++  private async reconnect(question: ClaudeMcpQuestion, until: number): Promise<boolean> {
++    const { targets, root } = question
++    const { late, working, clearSavedOff } = this.deps
++    const servers = targets
++      .filter(({ enabled, name }) => enabled && !isMentioned(question, name) && !late.has(name))
++      .map((target) => this.find(target))
++      .filter(isDown)
++    if (working()) return true
++    for (const [index, server] of servers.entries()) {
++      if (await this.connect(question, server.name, until)) continue
++      late.add(server.name)
++      // 다시 띄운 프로세스가 나머지도 연결하게 한다. 지우지 못한 것은 다음 질문이 다시 연결한다.
++      const saved = servers
++        .slice(index + 1)
++        .filter(({ status }) => status === 'disabled')
++        .map(({ name }) => name)
++      if (saved.length) await inTurn(await root(), () => clearSavedOff(saved))
++      return false
++    }
++    return true
++  }
++
++  /** `@`로 지정한 것은 연결되거나 실패할 때까지 기다린다. 끈 것은 끈 채로 둔다. */
++  private async reconnectMentioned(question: ClaudeMcpQuestion): Promise<void> {
++    for (const server of this.rows) {
++      const { name, status } = server
++      if (!isMentioned(question, name) || !isDown(server)) continue
++      const chosen = question.targets.find((target) => target.name === name)
++      if (chosen ? !chosen.enabled : status === 'disabled') continue
++      const until = Date.now() + RECONNECT_MS
++      try {
++        await this.connect(question, name)
++        if (this.named(name)?.status === 'connected') this.deps.late.forget(name)
++      } finally {
++        // 기다리다 멈춘 것도 다음 질문은 기다리지 않는다.
++        if (Date.now() >= until) this.deps.late.add(name)
++      }
++    }
++  }
++
++  private async waitForConnections(question: ClaudeMcpQuestion, deadline: number): Promise<void> {
++    const { targets, current, signal } = question
++    const { late } = this.deps
++    const chosen = new Map(targets.map(({ name, enabled }) => [name, enabled]))
++    const waitsForAll = waitsForMcp(targets)
++    while (current()) {
++      const pending = this.rows
++        .filter(({ name, status }) => status === 'pending' && chosen.get(name) !== false)
++        .map(({ name }) => name)
++      // 프로세스 안에 있는 내장 MCP는 첫 목록에 아직 없을 때가 있다.
++      const missing = targets
++        .filter(({ enabled, expectRegistration }) => enabled && expectRegistration)
++        .map(({ name }) => name)
++        .filter((name) => !this.named(name))
++      if (Date.now() >= deadline) for (const name of [...pending, ...missing]) late.add(name)
++      const waiting =
++        missing.some((name) => !late.has(name)) ||
++        pending.some(
++          (name) =>
++            isMentioned(question, name) || ((waitsForAll || chosen.has(name)) && !late.has(name))
++        )
++      if (!waiting) return
++      await delay(POLL_MS, undefined, { signal })
++      await this.read(signal)
++    }
++  }
++
++  private judge(
++    targets: readonly ClaudeMcpTarget[]
++  ): Pick<ClaudeMcpOutcome, 'excluded' | 'unregistered'> {
++    const excluded: string[] = []
++    const unregistered: string[] = []
++    for (const target of targets) {
++      const status = this.find(target)?.status
++      if (!status && !target.enabled && target.absentWhenOff) continue
++      if (!status) unregistered.push(target.name)
++      // 아직 연결 중인 것은 막지 않는다. 연결되면 같은 답변이 쓴다.
++      const expected = target.enabled ? ['connected', 'pending'] : ['disabled']
++      if (!expected.some((one) => one === status)) excluded.push(target.name)
++    }
++    return { excluded, unregistered }
++  }
++
++  /** 끊긴 MCP 하나를 다시 연결한다. `until`까지 끝나지 않으면 거짓이다. 연결됐는지는 상태로 본다. */
++  private async connect(
++    { root, current, signal }: ClaudeMcpQuestion,
++    name: string,
++    until = Infinity
++  ): Promise<boolean> {
++    await inTurn(await root(), async () => {
++      await this.read(signal)
++      if (!current() || Date.now() >= until || !isDown(this.named(name))) return
++      this.connecting = this.deps.query
++        .toggleMcpServer(name, true)
++        .catch(() => undefined)
++        .finally(() => (this.connecting = undefined))
++      await finishes(this.connecting, signal, Date.now() + SAVE_MS)
++    })
++    if (this.connecting && !(await finishes(this.connecting, signal, until))) return false
++    await this.read(signal)
++    return true
++  }
++
++  /** 앱이 고른 것과 이름이 같아도 다른 곳에서 온 것이면 그것이 아니다. */
++  private find({ name, sources }: ClaudeMcpTarget): McpServerStatus | undefined {
++    const row = this.named(name)
++    return sources.some((source) => source === row?.source) ? row : undefined
++  }
++
++  private named(name: string): McpServerStatus | undefined {
++    return this.rows.find((row) => row.name === name)
++  }
++
++  private async read(signal: AbortSignal): Promise<void> {
++    this.rows = await resourceQuery(() => this.deps.query.mcpServerStatus(), 30_000)
++    signal.throwIfAborted()
++    this.born ??= Date.now()
++    if (Date.now() - this.born >= WAIT_MS) return
++    for (const { name, status } of this.rows)
++      if (status === 'connected') this.deps.late.forget(name)
++  }
++}
++
++/**
++ * 앱에서 켠 MCP가 있으면 첫 질문이 기다리는 시간을 CLI 대신 앱이 센다. 없으면 CLI의 기본값에 맡긴다. 내장 MCP는
++ * 앱의 프로세스 안에 있어 바로 연결된다.
++ */
++export function waitsForMcp(targets: readonly ClaudeMcpTarget[]): boolean {
++  return targets.some(({ enabled, sources }) => enabled && !sources.includes('sdk'))
++}
++
++function isMentioned({ mentions }: ClaudeMcpQuestion, name: string): boolean {
++  return (
++    mentions.has(name) || (name.startsWith(MANAGED) && mentions.has(name.slice(MANAGED.length)))
++  )
++}
++
++function isDown(server: McpServerStatus | undefined): server is McpServerStatus {
++  return server !== undefined && ['disabled', 'failed', 'needs-auth'].includes(server.status)
++}
++
++/** `until`까지 끝나는가 */
++async function finishes(
++  work: Promise<void>,
++  signal: AbortSignal,
++  until = Infinity
++): Promise<boolean> {
++  const timer = new AbortController()
++  const ms = Math.min(Math.max(until - Date.now(), 0), 2 ** 31 - 1)
++  try {
++    return await Promise.race([
++      work.then(() => true),
++      delay(ms, false, { signal: AbortSignal.any([signal, timer.signal]) })
++    ])
++  } finally {
++    timer.abort()
++  }
++}
++
++// The CLI persists toggleMcpServer in its project state. Sibling Queries may inspect
++// their own live state concurrently, but writes sharing that state file must serialize.
++const mutations = new Map<string, Promise<void>>()
++async function inTurn(root: string, change: () => Promise<void>): Promise<void> {
++  const previous = mutations.get(root) ?? Promise.resolve()
++  const current = previous.catch(() => undefined).then(change)
++  mutations.set(root, current)
++  try {
++    await current
++  } finally {
++    if (mutations.get(root) === current) mutations.delete(root)
++  }
++}
+diff --git a/app/src/agent/adapters/claude/mcp-saved-off.test.ts b/app/src/agent/adapters/claude/mcp-saved-off.test.ts
+new file mode 100644
+index 0000000..b12fa4a
+--- /dev/null
++++ b/app/src/agent/adapters/claude/mcp-saved-off.test.ts
+@@ -0,0 +1,62 @@
++import { afterEach, beforeEach, expect, it, vi } from 'vitest'
++import { FakeClaude, timed } from './mcp-cli.testfixture'
++
++const fake = vi.hoisted(() => ({ claude: undefined as unknown, warn: vi.fn() }))
++vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
++  query: (request: never) => (fake.claude as FakeClaude).sdk.query(request),
++  createSdkMcpServer: (options: never) =>
++    (fake.claude as FakeClaude).sdk.createSdkMcpServer(options)
++}))
++vi.mock('../../../node/infra/log/registry', () => ({
++  getLogger: () => ({ child: () => ({ warn: fake.warn }) })
++}))
++
++import { clearSavedMcpOff } from './mcp-saved-off'
++import { loadClaudeSdk } from './sdk'
++
++let claude: FakeClaude
++beforeEach(async () => {
++  await loadClaudeSdk()
++  vi.useFakeTimers()
++  fake.claude = claude = new FakeClaude()
++  fake.warn.mockClear()
++  for (const name of ['a', 'b', 'c']) claude.off.add(name)
++})
++afterEach(() => void vi.useRealTimers())
++
++const options = { cwd: '/w', env: { A: '1' }, settings: '{}', pathToClaudeCodeExecutable: '/cli' }
++
++it('이름마다 켜고, 저장되도록 프로세스가 끝나길 기다린다', async () => {
++  const { took } = await timed(clearSavedMcpOff(['a', 'b'], options))
++  expect(took).toBeLessThan(1_000)
++  const [helper] = claude.helpers
++  expect(helper.options).toMatchObject({
++    ...options,
++    settingSources: [],
++    strictMcpConfig: true,
++    persistSession: false,
++    mcpServers: { a: { type: 'sdk', name: 'a' }, b: { type: 'sdk', name: 'b' } }
++  })
++  expect(helper.mcp.calls).toEqual(['on a', 'on b'])
++  expect(helper.received).toEqual([])
++  expect([...claude.off]).toEqual(['c'])
++  expect(fake.warn).not.toHaveBeenCalled()
++})
++
++it('실패해도 던지지 않고 까닭을 남긴다', async () => {
++  vi.spyOn(claude.sdk, 'query').mockImplementation(() => {
++    throw new Error('실행 파일이 없다')
++  })
++  await timed(clearSavedMcpOff(['a'], options))
++  expect(fake.warn).toHaveBeenCalledExactlyOnceWith('engine.mcp.saved-off.failed', {
++    provider: 'claude',
++    message: '실행 파일이 없다'
++  })
++})
++
++it('5초 안에 끝나지 않으면 끊는다', async () => {
++  claude.boots = 60_000
++  expect((await timed(clearSavedMcpOff(['a'], options))).took).toBe(5_000)
++  expect(claude.helpers[0].closedAt).toBeDefined()
++  expect(fake.warn).toHaveBeenCalledOnce()
++})
+diff --git a/app/src/agent/adapters/claude/mcp-saved-off.ts b/app/src/agent/adapters/claude/mcp-saved-off.ts
+new file mode 100644
+index 0000000..8cc7d8b
+--- /dev/null
++++ b/app/src/agent/adapters/claude/mcp-saved-off.ts
+@@ -0,0 +1,44 @@
++import type { Options } from '@anthropic-ai/claude-agent-sdk'
++import { errorMessage } from '../../../node/infra/errors'
++import { getLogger } from '../../../node/infra/log/registry'
++import { loadClaudeSdk } from './sdk'
++import { createSessionInputStream } from './streaming-input'
++
++const LIMIT_MS = 5_000
++
++/**
++ * CLI가 프로젝트에 저장한 꺼짐을 지운다. 파일은 CLI만 고친다. 도는 CLI에서 켜면 연결이 끝날 때까지 막히므로, 같은 이름의
++ * 빈 MCP만 가진 CLI를 잠깐 띄워 거기서 켠다. 저장은 대답보다 늦어 프로세스가 끝나야 모두 적힌다.
++ */
++export async function clearSavedMcpOff(
++  names: readonly string[],
++  options: Pick<Options, 'cwd' | 'env' | 'settings' | 'pathToClaudeCodeExecutable'>
++): Promise<void> {
++  const input = createSessionInputStream()
++  const abortController = new AbortController()
++  const timer = setTimeout(() => abortController.abort(), LIMIT_MS)
++  try {
++    const { createSdkMcpServer, query } = await loadClaudeSdk()
++    const cli = query({
++      prompt: input.stream,
++      options: {
++        ...options,
++        abortController,
++        settingSources: [],
++        strictMcpConfig: true,
++        persistSession: false,
++        mcpServers: Object.fromEntries(names.map((name) => [name, createSdkMcpServer({ name })]))
++      }
++    })
++    for (const name of names) await cli.toggleMcpServer(name, true)
++    input.close()
++    for await (const message of cli) void message
++  } catch (error) {
++    getLogger()
++      .child('engine')
++      .warn('engine.mcp.saved-off.failed', { provider: 'claude', message: errorMessage(error) })
++  } finally {
++    clearTimeout(timer)
++    input.close()
++  }
++}
+diff --git a/app/src/agent/app/agent-host/bootstrap.ts b/app/src/agent/app/agent-host/bootstrap.ts
+index 9d1a2a5..aa1d775 100644
+--- a/app/src/agent/app/agent-host/bootstrap.ts
++++ b/app/src/agent/app/agent-host/bootstrap.ts
+@@ -256,6 +256,7 @@ export class AgentBootstrap implements HostAssembly {
+     // 설정 사본은 준비 뒤 피어 포트로 온다 — 만들 때 읽지 않고, 사본이 바뀌면 다시 읽는다.
+     this.extensionChoices = extensionControl({
+       deploymentRevision: () => this.deployment?.revision ?? 0,
++      choiceRevision: () => this.mirror.getAll().nativeExtensionRevision,
+       get: () => this.mirror.getAll().nativeExtensionChoices,
+       setChoice: (backend, key, enabled) =>
+         this.data.write.setNativeExtensionChoice(backend, key, enabled)
+diff --git a/app/src/agent/app/extension-control.test.ts b/app/src/agent/app/extension-control.test.ts
+index db20135..675030d 100644
+--- a/app/src/agent/app/extension-control.test.ts
++++ b/app/src/agent/app/extension-control.test.ts
+@@ -78,3 +78,18 @@ it('merges concurrent per-harness saves on the data host and publishes each dura
+   expect(mirror.getAll().nativeExtensionRevision).toBe(3)
+   expect(control.global('claude')).toEqual({ 'mcp:same': true, 'managed:user:same': false })
+ })
++
++it('hands both revisions on so a choice that was flipped back still counts as a change (0376 D-705)', () => {
++  const choices = { claude: { 'mcp:docs': true } }
++  let revision = 4
++  const control = extensionControl({
++    deploymentRevision: () => 7,
++    choiceRevision: () => revision,
++    get: () => choices,
++    setChoice: vi.fn()
++  })
++  expect([control.deploymentRevision?.(), control.choiceRevision?.()]).toEqual([7, 4])
++  revision = 6
++  expect(control.choiceRevision?.()).toBe(6)
++  expect(control.global('claude')).toEqual({ 'mcp:docs': true })
++})
+diff --git a/app/src/agent/app/extension-control.ts b/app/src/agent/app/extension-control.ts
+index ded5cf6..23f0358 100644
+--- a/app/src/agent/app/extension-control.ts
++++ b/app/src/agent/app/extension-control.ts
+@@ -8,12 +8,14 @@ type NativeExtensionChoices = NonNullable<Settings['nativeExtensionChoices']>
+ 
+ export function extensionControl(store?: {
+   deploymentRevision?(): number
++  choiceRevision?(): number | undefined
+   get(): NativeExtensionChoices | undefined
+   setChoice(backend: Backend, key: string, enabled: boolean): Promise<unknown> | void
+ }): MutableExtensionControl {
+   const memory: NativeExtensionChoices = {}
+   return {
+     deploymentRevision: store?.deploymentRevision,
++    choiceRevision: store?.choiceRevision,
+     global: (backend) => ({ ...(store ? store.get() : memory)?.[backend] }),
+     setGlobal: async (backend, key, enabled) => {
+       if (store) await store.setChoice(backend, key, enabled)
+diff --git a/app/src/node/adapters/common/extension-control.ts b/app/src/node/adapters/common/extension-control.ts
+index eb92b91..1168614 100644
+--- a/app/src/node/adapters/common/extension-control.ts
++++ b/app/src/node/adapters/common/extension-control.ts
+@@ -4,6 +4,8 @@ import type { NativeResource } from '../../../shared/native-resources'
+ /** Only explicit Orcinus orca choices. Native defaults are read by each harness, never copied here. */
+ export interface ExtensionControl {
+   deploymentRevision?(): number
++  /** 사용자가 확장을 켜거나 끌 때마다 바뀐다. 껐다 켜서 `global`이 그대로여도 바뀐다. */
++  choiceRevision?(): number | undefined
+   global(backend: Backend): Record<string, boolean>
+ }
+ 
+diff --git a/docs/arch/backend/adapters.md b/docs/arch/backend/adapters.md
+index ba23b87..134578c 100644
+--- a/docs/arch/backend/adapters.md
++++ b/docs/arch/backend/adapters.md
+@@ -85,7 +85,9 @@ Claude 설정·manifest 읽기는 spawn과 목록이 같은 정책을 쓴다(`cl
+ 
+ OpenCode는 작업 폴더별로 전역 MCP와 유효 선언의 전송 방식·대상을 대조한다. 같은 서버에 대해서만 기동 시 연결을 보류하고 사용자 선택을 적용한다. 프로젝트에서 켜짐만 덮어썼으면 명시한 전역 선택을 따른다. 다른 대상을 쓰거나 대상을 확인할 수 없는 작업 폴더에는 그 서버의 연결 명령을 보내지 않는다. 관리형 MCP에는 출처별 alias를 사용하고 내장의 호출에는 인증이 필요하다.
+ 
+-Claude는 네이티브 MCP의 최초 OFF를 적용할 때 시작 중인 연결이 종료된 뒤 SDK에 해제를 요청한다. 이어서 실제 상태를 확인한 뒤 첫 사용자 입력을 보낸다.
++Claude의 MCP는 입력을 보내기 직전에 앱의 선택과 맞춘다(`claude/mcp-input.ts`). 앱에서 켠 MCP가 있으면 CLI의 시작 대기를 끄고 앱이 상태를 보며 기다린다. 한 질문이 기다리는 시간은 모두 합쳐 2초이고, 그 가운데 끊긴 것을 다시 연결하는 데 1초까지 쓴다. CLI를 다시 띄워도 이어서 센다. `@`로 지정한 MCP는 연결되거나 실패할 때까지 기다린다. 시간을 넘긴 MCP는 연결 중인 채로 두고, 그 뒤의 질문은 기다리지도 다시 연결하지도 않는다. 끈 MCP는 연결 중이어도 바로 끊는다.
++
++CLI는 MCP를 켜는 동안 다른 요청을 처리하지 않는다. 다시 연결이 1초 안에 끝나지 않으면 프로젝트에 저장된 꺼짐을 지우고(`claude/mcp-saved-off.ts`) 같은 대화로 CLI를 다시 띄운다. 백그라운드 작업이 돌면 다시 연결하지 않고 이번 질문에서 그 MCP를 뺀다. 이유는 [ADR-033](../../decisions/033-claude-mcp-wait.md)에 있다.
+ 
+ 각 directory의 활성화·재시도·설정 적용·입력 제출은 같은 직렬 큐를 쓴다. 공유 응답과 잔여 작업이 끝나면 최신 선택으로 SDK 연결과 해제를 확인한다. 사용자가 명시적으로 켠 서버가 연결되지 않으면 일반 메시지도 전송을 보류하고, 뒤늦게 추가된 정의는 SDK의 인스턴스 등록 API로 적용한다. 이름이 충돌하거나 SDK가 등록을 지원하지 않으면 해당 세션에 제한 사유를 표시한다. 전송에는 실제 연결된 관리형 MCP만 멘션 매핑에 포함한다. 파일 변경은 UI에 바로 관측하고 기존 인스턴스는 정상 자원 회수 후 새로 생성할 때 읽는다. OpenCode plugin은 사용자 전역 설정의 실효 `plugin` 배열을 읽기 전용으로 표시한다. `config.json` → `opencode.json` → `opencode.jsonc` 순서에서 마지막으로 `plugin`을 선언한 파일이 유효하다. 전역 파일 감시는 plugin 변경을 관측하면 서버 pool을 먼저 retire하고 전용 전역 revision 이벤트를 모든 창에 보낸다. active owner는 유지하고 idle 세대는 즉시 회수하며 새 연결부터 새 서버를 쓴다.
+ 
+@@ -99,11 +101,12 @@ Claude는 네이티브 MCP의 최초 OFF를 적용할 때 시작 중인 연결
+ | provider settings | `settings`에 인라인 JSON 문자열 | `adaptSettings`; SDK argv 직렬화 경계 |
+ | 설정 탐색 범위 | `settingSources: ['project', 'local']` | `adaptSettingSources`; 사용자 전역 설정과 provider 설정 분리 |
+ | 턴 실행 env | 비어 있지 않으면 `Options.env` | `adaptEnv`; provider settings의 env와 별도 입력 |
++| MCP 시작 대기·묶음 | `Options.env`의 기본값 | `adaptMcpWait`; 앱에서 켠 MCP가 있는 대화에만 넣고 사용자 값이 이긴다 |
+ | 파일 기반 MCP·스킬 | 로컬 plugin 경로 | 배포가 산출물을 만들고 `adaptPlugins`가 매니페스트 확인 |
+ | 인프로세스 도구 | `mcpServers` | `claude/runtime-tools.ts`의 `adaptRuntimeTools` — 대화 query 는 `allowedTools` 를 쓰지 않는다 |
+ | 시스템 지침·스킬 선택·hook | 대화 query 옵션 조각 | `adaptSystemPrompt`·`adaptSkills`·SDK hook 조각(`mergeHooks`, §3.2) |
+ 
+-제목용 `complete`는 도구 없는 단발 실행이고, 대화는 plugin·runtime tool·권한 hook을 사용한다. Claude native 루트는 `claude/native-paths.ts`가 `CLAUDE_CONFIG_DIR` 또는 기본 `~/.claude`로 해석하며 설정 불러오기·skills·plan·workspace guard·native 이력 조회가 이를 사용한다. 사용자 skills는 래퍼 plugin으로 전달하고 엔진 설정은 실행 오버라이드로 유지한다. 정확한 호출 옵션은 [claude.ts](../../../app/src/agent/adapters/claude/adapter.ts)가 정본이다.
++제목용 `complete`는 도구와 MCP가 없는 단발 실행이고, 대화는 plugin·runtime tool·권한 hook을 사용한다. Claude native 루트는 `claude/native-paths.ts`가 `CLAUDE_CONFIG_DIR` 또는 기본 `~/.claude`로 해석하며 설정 불러오기·skills·plan·workspace guard·native 이력 조회가 이를 사용한다. 사용자 skills는 래퍼 plugin으로 전달하고 엔진 설정은 실행 오버라이드로 유지한다. 정확한 호출 옵션은 [claude.ts](../../../app/src/agent/adapters/claude/adapter.ts)가 정본이다.
+ 
+ #### 컨텍스트 모델과 파일 입력
+ 
+@@ -282,10 +285,10 @@ OpenCode의 설정 파일 목록은 초안·nav discovery에만 사용하며 실
+ | 입력 수신 | UserPromptSubmit | 입력 접수 기록 | `adapt.ts` `makeInputReceiptHook` | 없음 |
+ | 턴 종료 | Stop | git 변경 목록 싱크 신호 | `adapt.ts` `makeTurnEndHook` | 없음 |
+ | 작업 폴더 가드 | PreToolUse | 작업 폴더 밖 쓰기 차단 | `workspace-guard.ts` | deny 또는 통과 |
+-| MCP 제외 | PreToolUse | 연결을 확인하지 못한 MCP 도구 차단 | `mcp-exclusion.ts` | deny 또는 통과 |
++| MCP 제외 | PreToolUse | 연결에 실패했거나 끄지 못한 MCP의 도구 차단(연결 중인 것은 통과) | `mcp-exclusion.ts` | deny 또는 통과 |
+ | 압축 요약 | PostCompact (manual 만) | 압축 요약을 결과 메시지로 승격 | `adapt.ts` `withPostCompactHook` | 없음 |
+ 
+-**불변식**: SDK hook 은 `allow` 를 내지 않는다. 밖 쓰기와 확인 못 한 MCP 는 `deny`, 그 밖은 결정을 내지 않아 승인 콜백이 정한다. 이 조립 모양은 `app/src/agent/adapters/claude/adapter.sdk-hooks.test.ts` 가 잠근다.
++**불변식**: SDK hook 은 `allow` 를 내지 않는다. 밖 쓰기와 뺀 MCP 는 `deny`, 그 밖은 결정을 내지 않아 승인 콜백이 정한다. 이 조립 모양은 `app/src/agent/adapters/claude/adapter.sdk-hooks.test.ts` 가 잠근다.
+ 
+ 관찰용 에이전트 hook API 와 UI hook 은 아직 없다. 각각 새 ADR 로 정한다(ADR-014 §후속).
+ 
+diff --git a/docs/decisions/033-claude-mcp-wait.md b/docs/decisions/033-claude-mcp-wait.md
+new file mode 100644
+index 0000000..91ddb8e
+--- /dev/null
++++ b/docs/decisions/033-claude-mcp-wait.md
+@@ -0,0 +1,31 @@
++# ADR-033 — Claude의 MCP는 CLI 대신 앱이 기다린다
++
++- 상태: 수락
++- 날짜: 2026-12-30
++- 관련 문서: [구현 계획](../handoff/0376-claude-mcp-wait/plan.md)
++
++## 문제
++
++- 앱은 켠 MCP마다 연결을 30초까지 기다렸다. 답하지 않는 MCP를 켜 두면 새 대화의 첫 질문이 그만큼 늦고, CLI도 첫 질문을 따로 잡아 두었다.
++- CLI는 MCP를 켜거나 다시 연결하는 요청(`toggleMcpServer`)이 끝날 때까지 질문·상태 조회·멈춤을 모두 막는다. 도는 CLI에서 이 요청을 끊는 방법은 없다.
++- CLI는 켜고 끈 것을 프로젝트에 저장한다. 꺼짐이 저장된 MCP는 새로 띄운 CLI에서도 꺼져 있다.
++
++## 결정
++
++1. **기다리는 시간은 앱이 센다.** 앱에서 켠 MCP가 있으면 CLI의 시작 대기를 0으로 두고, 질문을 보내기 전에 앱이 상태를 보며 기다린다. 한 질문에 모두 합쳐 2초이고, CLI를 다시 띄워도 이어서 센다. CLI가 뜨는 시간은 넣지 않는다.
++2. **늦는 MCP는 막지 않고 다시 기다리지도 않는다.** 시간을 넘긴 것은 연결 중인 채로 두어 연결되면 같은 답변이 쓴다. 이름을 기억해 다음 질문과 새 대화가 또 기다리지 않는다. 제때 연결되는 것을 보거나 앱의 설정이 바뀌면 잊는다.
++3. **`@`로 지정한 것은 연결되거나 실패할 때까지 기다린다.** 사용자가 그 질문에 쓰겠다고 한 것이다.
++4. **켜는 요청이 1초 안에 끝나지 않으면 CLI를 다시 띄운다.** 대화는 이어진다. 그 전에 빈 MCP만 가진 CLI를 잠깐 띄워 저장된 꺼짐을 지운다. 백그라운드 작업이 돌면 다시 띄우지 않고 이번 질문에서 그 MCP를 뺀다.
++
++## 포기한 것
++
++- **CLI의 시작 대기를 2초로 두기**: 첫 질문에만 걸린다. 끊긴 것을 다시 연결하는 시간과 다시 띄운 뒤의 대기를 합쳐 셀 수 없고, 새 대화마다 또 기다린다.
++- **CLI의 연결 제한(`MCP_TIMEOUT`)을 줄이기**: 느리지만 정상인 MCP까지 실패로 끝난다. 플러그인의 stdio MCP는 실패한 뒤 15분 동안 새 프로세스가 건너뛴다.
++- **CLI의 상태 파일을 앱이 고치기**: 형식이 공개 계약이 아니고, 도는 CLI가 같은 파일을 쓴다.
++- **쉬는 동안 뒤에서 다시 연결하기**: 그사이 보낸 질문이 연결이 끝날 때까지 막힌다.
++
++## invariant
++
++- 앱에서 켠 MCP 때문에 한 질문이 기다리는 시간은 `@`로 지정한 것이 없으면 합쳐 2초를 넘지 않는다 — `app/src/agent/app/chat-turn/claude-mcp-wait.contract.test.ts`가 CLI를 다시 띄운 때까지 잠근다.
++- 도는 CLI에 켜는 요청을 보내는 곳은 `app/src/agent/adapters/claude/mcp-input.ts` 한 곳이다.
++- 사용자가 env나 설정에 적은 시작 대기와 묶음 값은 앱이 바꾸지 않는다.
+diff --git a/docs/decisions/README.md b/docs/decisions/README.md
+index 812bfa6..a05308b 100644
+--- a/docs/decisions/README.md
++++ b/docs/decisions/README.md
+@@ -57,6 +57,7 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제
+ | [028](028-session-events-screen.md) | 창 채팅 통지(`oo:chat:event`)의 페이로드는 세션 이벤트(`SessionEvent`)이고 화면은 ACP 상태 갱신(`running`/`idle`)·삽입(`prompt.accepted`)·구간 id(`com.orcinus-orca/segment`)를 직접 읽는다(진행 표시의 시작은 031 이 대체) | `app/src/shared/session-events.ts` · `app/src/agent/adapters/common/acp-lifecycle.ts` · `app/src/agent/app/agent-host/persistence-sender.ts` · `app/src/renderer/src/features/chat/store/chatStore.ts` · `app/src/renderer/src/features/chat/reducer/chatReducer.ts` · `handoff/0360-session-events-screen/plan.md` |
+ | [030](030-acp-sdk-connect.md) | 어댑터 채널은 ACP SDK `agent()` 앱이고 세션 처리기는 채널마다 `client()` 앱으로 연결한다 — 내리기 · 중단 · 오류 · 승인이 이 연결로 오간다 | `app/src/agent/adapters/common/acp-agent-app.ts` · `app/src/agent/features/sessions/acp-channel.ts` · `app/scripts/policy/acp-sdk-connect.test.ts` · `handoff/0366-acp-sdk-connect/plan.md` |
+ | [031](031-send-progress.md) | 진행 표시는 보낸 순간 켜지고, 무엇이 끄는지는 보낸 입력의 단계(`SendStage`)가 정한다 | `app/src/renderer/src/features/chat/lib/sessionEventState.ts` · `app/src/renderer/src/features/chat/reducer/chatReducer.ts` · `app/scripts/e2e/send-progress.test.ts` · `handoff/0367-screen-regression-restore/plan.md` |
++| [033](033-claude-mcp-wait.md) | Claude의 MCP는 CLI 대신 앱이 기다린다 — 한 질문에 합쳐 2초, 늦는 것은 다시 기다리지 않는다 | `app/src/agent/adapters/claude/mcp-input.ts` · `app/src/agent/adapters/claude/mcp-saved-off.ts` · `handoff/0376-claude-mcp-wait/plan.md` |
+ 
+ ## 새 ADR 을 쓸 때
+ 

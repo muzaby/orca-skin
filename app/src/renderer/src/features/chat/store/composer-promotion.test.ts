@@ -12,6 +12,7 @@ import type {
 import type { ComposerControlProps } from '../harnesses/contracts'
 import { ComposerInputController } from '../harnesses/common/composer/ComposerInputController'
 import { composerModelStore } from '../harnesses/opencode/composer/composerModelStore'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 vi.mock('react', async (original) => {
   const { fakeHooks } = await import('../../../shared/ui/renderHarness.testfixture')
@@ -165,7 +166,11 @@ it('preserves only the matching promoted catalog through the real store, hook an
   dom.click(dom.queryAll('[role="menuitemradio"]')[0])
   expect(dom.query('[aria-label="harness.variant"]')?.textContent).toContain('deep')
   const owner = query.mock.calls[0][0].owner
-  dom.act(() => ingestChatEvent({ type: 'session.updated', sessionId: 'saved', patch: {} }))
+  dom.act(() =>
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'saved', patch: {} })
+    )
+  )
   await settle()
   expect(useChatStore.getState().activeKey).toBe('saved')
   expect(dom.query('[aria-label="harness.variant"]')?.textContent).toContain('deep')
@@ -206,7 +211,11 @@ it.each([
     seed(before)
     render()
     await settle()
-    dom.act(() => ingestChatEvent({ type: 'session.updated', sessionId: 'mismatch', patch }))
+    dom.act(() =>
+      ingestChatEvent(
+        legacyToSessionEvent({ type: 'session.updated', sessionId: 'mismatch', patch })
+      )
+    )
     await settle()
     dom.click(dom.query('[aria-label="harness.variant"]')!)
     expect(dom.queryAll('[role="menuitemradio"]').map((row) => row.textContent)).toContain('deep')
@@ -319,7 +328,9 @@ it('does not inherit the catalog selected before the provider changed', async ()
         }
       }
     })
-    ingestChatEvent({ type: 'session.updated', sessionId: 'other-provider', patch: {} })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'other-provider', patch: {} })
+    )
   })
   await settle()
   expect(query.mock.calls.at(-1)?.[0].scope.sessionId).toBe('other-provider')
@@ -348,7 +359,11 @@ it('promotes the pending draft without moving the other active draft catalog', a
   )
   await settle()
   const otherQueries = query.mock.calls.filter(([r]) => r.scope.cwd === 'C:/other').length
-  dom.act(() => ingestChatEvent({ type: 'session.updated', sessionId: 'saved-pending', patch: {} }))
+  dom.act(() =>
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'session.updated', sessionId: 'saved-pending', patch: {} })
+    )
+  )
   await settle()
   expect(useChatStore.getState().activeKey).toBe('other')
   expect(query.mock.calls.filter(([r]) => r.scope.cwd === 'C:/other')).toHaveLength(otherQueries)

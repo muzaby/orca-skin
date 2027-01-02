@@ -1,0 +1,319 @@
+{
+  "text": {
+    "messages": [
+      {
+        "clientId": "<id1>",
+        "createdAt": "<t>",
+        "id": "u:<id1>",
+        "parts": [
+          {
+            "text": "첫 질문",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "createdAt": "<t>",
+        "id": "a:<id2>",
+        "parts": [
+          {
+            "text": "답입니다",
+            "type": "text"
+          }
+        ],
+        "role": "assistant"
+      }
+    ],
+    "inflight": false,
+    "error": null
+  },
+  "tool": {
+    "messages": [
+      {
+        "clientId": "<id1>",
+        "createdAt": "<t>",
+        "id": "u:<id1>",
+        "parts": [
+          {
+            "text": "파일을 읽어 줘",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "createdAt": "<t>",
+        "id": "a:<id2>",
+        "parts": [
+          {
+            "text": "읽겠습니다",
+            "type": "text"
+          },
+          {
+            "args": {
+              "file_path": "a.ts"
+            },
+            "toolName": "Read",
+            "toolRunId": "toolu_1",
+            "type": "tool_call"
+          },
+          {
+            "isError": false,
+            "result": "export const a = 1",
+            "toolRunId": "toolu_1",
+            "type": "tool_result"
+          },
+          {
+            "text": "a 는 1 입니다",
+            "type": "text"
+          }
+        ],
+        "role": "assistant"
+      }
+    ],
+    "inflight": false,
+    "error": null
+  },
+  "thinking": {
+    "messages": [
+      {
+        "clientId": "<id1>",
+        "createdAt": "<t>",
+        "id": "u:<id1>",
+        "parts": [
+          {
+            "text": "생각해 줘",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "createdAt": "<t>",
+        "id": "a:<id2>",
+        "parts": [
+          {
+            "signature": "sig-1",
+            "text": "음, 따져 보면",
+            "type": "reasoning"
+          },
+          {
+            "text": "생각한 답",
+            "type": "text"
+          },
+          {
+            "postTokens": 100,
+            "preTokens": 1000,
+            "trigger": "manual",
+            "type": "compact_boundary"
+          },
+          {
+            "text": "압축 뒤 답",
+            "type": "text"
+          }
+        ],
+        "role": "assistant"
+      }
+    ],
+    "inflight": false,
+    "error": null
+  },
+  "subagent": {
+    "messages": [
+      {
+        "clientId": "<id1>",
+        "createdAt": "<t>",
+        "id": "u:<id1>",
+        "parts": [
+          {
+            "text": "하위 에이전트로 찾아 줘",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "createdAt": "<t>",
+        "id": "a:<id2>",
+        "parts": [
+          {
+            "args": {
+              "description": "찾기",
+              "prompt": "찾아라",
+              "subagent_type": "general-purpose"
+            },
+            "toolName": "Agent",
+            "toolRunId": "toolu_agent",
+            "type": "tool_call"
+          },
+          {
+            "parentToolRunId": "toolu_agent",
+            "text": "하위가 찾았다",
+            "type": "text"
+          },
+          {
+            "isError": false,
+            "result": "하위 결과",
+            "toolRunId": "toolu_agent",
+            "type": "tool_result"
+          },
+          {
+            "text": "찾은 결과입니다",
+            "type": "text"
+          }
+        ],
+        "role": "assistant"
+      }
+    ],
+    "inflight": false,
+    "error": null
+  },
+  "error": {
+    "messages": [
+      {
+        "clientId": "<id1>",
+        "createdAt": "<t>",
+        "id": "u:<id1>",
+        "parts": [
+          {
+            "text": "오류가 날 질문",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "createdAt": "<t>",
+        "id": "a:<id2>",
+        "parts": [
+          {
+            "text": "하다가",
+            "type": "text"
+          }
+        ],
+        "role": "assistant"
+      },
+      {
+        "createdAt": "<t>",
+        "id": "a:<id3>",
+        "parts": [
+          {
+            "error": {
+              "category": "stream_error",
+              "message": "하네스 실행 오류",
+              "provider": "claude",
+              "retryable": true
+            },
+            "failure": {
+              "assistantMessageKey": "a:<id3>",
+              "failureId": "<id4>",
+              "occurredAt": "<t>",
+              "ownerUserMessageKey": "u:<id1>"
+            },
+            "type": "error"
+          }
+        ],
+        "role": "assistant"
+      }
+    ],
+    "inflight": false,
+    "error": null
+  },
+  "work": {
+    "messages": [
+      {
+        "clientId": "<id1>",
+        "createdAt": "<t>",
+        "id": "u:<id1>",
+        "parts": [
+          {
+            "text": "작업해 줘",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "createdAt": "<t>",
+        "id": "a:<id2>",
+        "parts": [
+          {
+            "boundary": {
+              "id": "<id3>",
+              "phase": "begin"
+            },
+            "type": "response_boundary"
+          },
+          {
+            "text": "작업한 답",
+            "type": "text"
+          },
+          {
+            "boundary": {
+              "id": "<id3>",
+              "outcome": "ended",
+              "phase": "end"
+            },
+            "type": "response_boundary"
+          }
+        ],
+        "role": "assistant"
+      }
+    ],
+    "inflight": false,
+    "error": null
+  },
+  "turns": {
+    "messages": [
+      {
+        "clientId": "<id1>",
+        "createdAt": "<t>",
+        "id": "u:<id1>",
+        "parts": [
+          {
+            "text": "하나",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "createdAt": "<t>",
+        "id": "a:<id2>",
+        "parts": [
+          {
+            "text": "첫 답",
+            "type": "text"
+          }
+        ],
+        "role": "assistant"
+      },
+      {
+        "clientId": "<id3>",
+        "createdAt": "<t>",
+        "id": "u:<id3>",
+        "parts": [
+          {
+            "text": "둘",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "createdAt": "<t>",
+        "id": "a:<id4>",
+        "parts": [
+          {
+            "text": "둘째 답",
+            "type": "text"
+          }
+        ],
+        "role": "assistant"
+      }
+    ],
+    "inflight": false,
+    "error": null
+  }
+}

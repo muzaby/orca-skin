@@ -1,0 +1,3739 @@
+diff --git a/app/scripts/check-test-budgets.mjs b/app/scripts/check-test-budgets.mjs
+index ba6c1a63..4d4d32f5 100644
+--- a/app/scripts/check-test-budgets.mjs
++++ b/app/scripts/check-test-budgets.mjs
+@@ -295,6 +295,13 @@ export const SEMANTIC_DELAYS = [
+     count: 1,
+     reason: 'provider 설정 데이터'
+   },
++  {
++    file: 'scripts/e2e/opencode-v2-mcp-late.cli.integration.test.ts',
++    value: '2_500',
++    count: 1,
++    reason:
++      '실제 서버에 주는 MCP 시작 제한의 설정 데이터 — 서버가 질문을 잡아 두는 2초보다 조금 길어야 한다(0372 AT-01)'
++  },
+   // ΔV2 — now 식 바인딩 해석과 `+=` 형태가 새로 센 자리. 전부 가짜·주입 시계와 데이터다.
+   {
+     file: 'node/adapters/opencode/v1/discovery-cache.poll-race.test.ts',
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index 5d905525..c5f68a06 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -546,16 +546,22 @@ const OPENCODE_V2 = [
+   'adapter',
+   'approval',
+   'background',
++  'catalog',
+   'channel',
+   'choice',
+   'cli',
+   'client',
++  'configured-resources',
+   'descriptor',
++  'engine',
+   'errors',
+   'event-hub',
+   'events',
+   'folders',
++  'index',
+   'instructions',
++  'managed-mcp',
++  'mcp',
+   'mcp-exclusion',
+   'policy',
+   'server',
+@@ -1154,6 +1160,28 @@ export const ALLOWED = {
+         file: 'scripts/e2e/opencode-v2-channel.testfixture.ts',
+         reason: '위 여섯 시험이 함께 쓰는 실제 CLI 채널과 가짜 게이트웨이(0371)'
+       },
++      {
++        file: 'scripts/e2e/opencode-v2-mcp.cli.integration.test.ts',
++        reason: '실제 OpenCode 2.x CLI 통합 — MCP 연결·해제·언급·금지 실측(0372 AT-01)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-mcp-late.cli.integration.test.ts',
++        reason: '실제 OpenCode 2.x CLI 통합 — 답하지 않는 MCP와 늦은 실패 실측(0372 AT-01)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-catalog.cli.integration.test.ts',
++        reason:
++          '실제 OpenCode 2.x CLI 통합 — 입력란의 목록·엔진 설정·모델 한도·이미지·제목 실측(0372 AT-02)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-config.cli.integration.test.ts',
++        reason:
++          '실제 OpenCode 2.x CLI 통합 — 앱이 읽은 설정 파일과 서버가 읽은 설정의 대조(0372 IT-02)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-catalog.testfixture.ts',
++        reason: '위 네 시험이 함께 쓰는 실제 어댑터와 가짜 MCP(0372)'
++      },
+       {
+         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
+         reason:
+diff --git a/app/src/agent/adapters/opencode/implementation.ts b/app/src/agent/adapters/opencode/implementation.ts
+index 4c8939cd..9671e912 100644
+--- a/app/src/agent/adapters/opencode/implementation.ts
++++ b/app/src/agent/adapters/opencode/implementation.ts
+@@ -46,6 +46,8 @@ export interface OpenCodeRuntimeOptions {
+   managedMcp?: import('../../../node/adapters/common/managed-mcp').ManagedMcpRuntime
+   dataDirectory: string
+   preferences: () => OpenCodePreferences | undefined
++  /** 모든 대화에 같은 지시문. 2.x에서는 서버의 설정이라, 대화를 보낼 때와 달라지면 서버가 하나 더 뜬다. */
++  instructions?: () => string | undefined
+   fetchImpl: typeof fetch
+   server?: OpenCodeServer
+   openDatabase?: typeof openFileDatabase
+diff --git a/app/src/agent/adapters/opencode/v2/adapter.test.ts b/app/src/agent/adapters/opencode/v2/adapter.test.ts
+index 6608a453..e3e6a3d3 100644
+--- a/app/src/agent/adapters/opencode/v2/adapter.test.ts
++++ b/app/src/agent/adapters/opencode/v2/adapter.test.ts
+@@ -204,3 +204,78 @@ it('분류한 오류에 서버의 원문이 없다', () => {
+   const error = adapter.classifyError(refusal('InvalidRequestError', { kind: 'x' }))
+   expect(error.message).not.toContain('secret')
+ })
++
++describe('대화가 아닌 일', () => {
++  const mcp = { activate: vi.fn(), read: vi.fn(async () => [{ id: 'docs' }]) }
++  beforeEach(() => {
++    vi.clearAllMocks()
++    adapter = new OpenCodeAdapter(
++      server.servers,
++      () => undefined,
++      () => 'SHARED'
++    )
++    Object.assign(server.client, { plugin: { list: async () => ({ data: [] }) } })
++    const { acquire } = server.servers
++    server.servers.acquire = async (request) => {
++      const lease = await acquire(request)
++      const folder = lease.folders.acquire
++      lease.folders.acquire = async (...input) => ({ ...(await folder(...input)), mcp }) as never
++      return lease
++    }
++    Object.assign(server.servers, { directory: '/data' })
++  })
++  const wait = new AbortController().signal
++
++  it('입력란은 대화와 같은 지시문으로 서버를 잡고, 입력하려 할 때만 MCP를 연결한다', async () => {
++    const lease = await adapter.prepareComposer({ cwd: '/work', providerSettings: settings })
++    expect(server.acquired).toMatchObject([
++      { engine: 'mock', config: settings.settings, cwd: '/work', instructions: 'SHARED' }
++    ])
++    expect(lease.signal).toBe(server.end.signal)
++    expect(await lease.read('agents', wait)).toEqual([{ name: 'build' }, { name: 'plan' }])
++    expect((await lease.read('models', wait)).map(({ id }) => id)).toEqual(['mock/m1', 'mock/m2'])
++    expect(await lease.read('plugins', wait)).toEqual([])
++    expect(await lease.read('mcp', wait, true)).toEqual([{ id: 'docs' }])
++    expect(mcp.read).toHaveBeenCalledWith(wait, true)
++    expect(mcp.activate).not.toHaveBeenCalled()
++    lease.activate!()
++    expect(mcp.activate).toHaveBeenCalledOnce()
++    expect(server.released).toBe(0)
++    await lease.release()
++    expect(server.calls.slice(-2)).toEqual(['folder.release', 'server.release'])
++  })
++
++  it('입력란을 두 번 열면 다른 것으로 알린다', async () => {
++    const open = async (): Promise<string> =>
++      (await adapter.prepareComposer({ cwd: '/work' })).generation
++    expect(await open()).not.toBe(await open())
++  })
++
++  it('엔진 없이 제공자의 모델만 읽고 서버를 놓는다', async () => {
++    const env = { A: '1' }
++    server.models.push({ providerID: 'mocker', id: 'm3', variants: [] })
++    const models = await adapter.listProviderModels('mock', { signal: wait, env })
++    expect(models.map(({ id }) => id)).toEqual(['mock/m1', 'mock/m2'])
++    expect(server.acquired).toMatchObject([
++      { engine: '', config: undefined, env, cwd: '/data', instructions: 'SHARED' }
++    ])
++    await expect(adapter.listProviderModels('none', { signal: wait })).rejects.toThrow("'none'")
++    expect(server.released).toBe(2)
++  })
++
++  it('제목도 대화와 같은 지시문으로 서버를 잡는다', async () => {
++    await adapter.complete({ prompt: '제목', cwd: '/work' })
++    expect(server.acquired).toMatchObject([{ instructions: 'SHARED' }])
++  })
++
++  it('켜고 끈 값을 서버에 맞추고, 서버가 바꾼 것을 알린다', async () => {
++    const reconcile = vi.fn(async () => undefined)
++    Object.assign(server.servers, { reconcile })
++    await adapter.reconcileConnections()
++    expect(reconcile).toHaveBeenCalledOnce()
++    const listener = vi.fn()
++    adapter.onResourcesChanged(listener)
++    server.servers.changed!()
++    expect(listener).toHaveBeenCalledOnce()
++  })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/adapter.ts b/app/src/agent/adapters/opencode/v2/adapter.ts
+index e4d5b8f1..6ba5139c 100644
+--- a/app/src/agent/adapters/opencode/v2/adapter.ts
++++ b/app/src/agent/adapters/opencode/v2/adapter.ts
+@@ -1,4 +1,6 @@
++import { randomUUID } from 'node:crypto'
+ import { homedir } from 'node:os'
++import type { ComposerCatalogData } from '../../../../shared/composer-catalog'
+ import type { OpenCodePreferences } from '../../../../shared/harness'
+ import type { ClassifiedError } from '../../../../shared/ipc'
+ import type {
+@@ -6,11 +8,14 @@ import type {
+   LiveTurn,
+   SessionAdapter
+ } from '../../../../node/adapters/common/types'
++import type { HarnessListedModel } from '../../common/harness-config'
+ import type { TurnRequest } from '../../common/turn'
++import { openCodeCatalog, OpenCodeLists } from './catalog'
+ import { openCodeChannel, type OpenCodeChannel, type OpenCodeConnection } from './channel'
+ import { openCodeChanges } from './choice'
+ import { OPENCODE_DESCRIPTOR } from './descriptor'
+ import { classifyOpenCodeError } from './errors'
++import type { OpenCodeFolderMcp } from './mcp'
+ import type { OpenCodeServers } from './server'
+ 
+ /** 셸은 에이전트 호스트를 3초 뒤에 강제로 끝낸다. 서버를 닫는 시간(`CLOSE_MS` · `KILL_MS`)까지 합해 그보다 짧아야 한다. */
+@@ -19,6 +24,7 @@ const END_MS = 1_000
+ type Request = Pick<TurnRequest, 'cwd' | 'env' | 'providerSettings'> & {
+   instructions?: string
+ }
++type Connection = OpenCodeConnection & { mcp?: OpenCodeFolderMcp }
+ 
+ export class OpenCodeAdapter implements SessionAdapter {
+   readonly id = 'opencode' as const
+@@ -28,7 +34,9 @@ export class OpenCodeAdapter implements SessionAdapter {
+ 
+   constructor(
+     private readonly servers: OpenCodeServers,
+-    private readonly preferences: () => OpenCodePreferences | undefined
++    private readonly preferences: () => OpenCodePreferences | undefined,
++    /** 모든 대화에 같은 지시문. 대화가 아닌 일도 이것을 넘겨야 대화와 같은 서버를 쓴다. */
++    private readonly instructions: () => string | undefined = () => undefined
+   ) {}
+ 
+   agentSpawnEnv(): Record<string, never> {
+@@ -58,6 +66,66 @@ export class OpenCodeAdapter implements SessionAdapter {
+     this.servers.retireAll()
+   }
+ 
++  /** 앱에서 MCP를 켜고 껐거나 앱이 관리하는 MCP를 고쳤다. */
++  reconcileConnections(): Promise<void> {
++    return this.servers.reconcile()
++  }
++
++  onResourcesChanged(listener: () => void): void {
++    this.servers.changed = listener
++  }
++
++  catalog: NonNullable<SessionAdapter['catalog']> = async (entry, config) =>
++    openCodeCatalog(entry, config)
++
++  /** 입력란의 목록을 읽는 동안 서버와 폴더를 잡고 있는다. MCP는 `activate`를 불러야 연결한다. */
++  prepareComposer: NonNullable<SessionAdapter['prepareComposer']> = async (req) => {
++    const connection = await this.connect({ ...req, instructions: this.instructions() })
++    const { client, directory, signal, mcp } = connection
++    const lists = new OpenCodeLists(client, directory, req.providerSettings?.settings, req.env)
++    const readers: {
++      [K in keyof ComposerCatalogData]: (
++        signal: AbortSignal,
++        refresh?: boolean
++      ) => Promise<ComposerCatalogData[K]>
++    } = {
++      agents: (signal) => lists.agents(signal),
++      models: (signal) => lists.models(signal),
++      plugins: (signal) => lists.plugins(signal),
++      mcp: async (signal, refresh) => (await mcp?.read(signal, refresh)) ?? []
++    }
++    return {
++      generation: randomUUID(),
++      signal,
++      activate: () => mcp?.activate(),
++      read: async (part, signal, refresh) => {
++        await connection.ready(signal)
++        return readers[part](signal, refresh)
++      },
++      release: async () => connection.release()
++    }
++  }
++
++  /** 엔진 없이 사용자의 OpenCode 설정만으로 제공자의 모델을 읽는다. */
++  async listProviderModels(
++    provider: string,
++    { signal, env }: { signal: AbortSignal; env?: Readonly<Record<string, string>> }
++  ): Promise<HarnessListedModel[]> {
++    const connection = await this.connect(
++      { cwd: this.servers.directory, env, instructions: this.instructions() },
++      signal
++    )
++    try {
++      const lists = new OpenCodeLists(connection.client, connection.directory)
++      const models = await lists.models(signal)
++      const found = models.filter(({ id }) => id.startsWith(`${provider}/`))
++      if (!found.length) throw new Error(`OpenCode에 '${provider}' 제공자의 모델이 없습니다.`)
++      return found
++    } finally {
++      connection.release()
++    }
++  }
++
+   sendMessage(req: TurnRequest): LiveTurn {
+     // 보존 뒤 복구한 대화는 서버의 ID가 앱의 ID와 다르다
+     const nativeId = req.nativeSessionId ?? req.sessionId
+@@ -82,11 +150,14 @@ export class OpenCodeAdapter implements SessionAdapter {
+ 
+   /** 대화를 남기지 않고 한 번 답을 받는다. 제목을 만드는 데 쓴다. */
+   async complete({ prompt, model, signal, ...req }: CompleteRequest): Promise<string> {
+-    const connection = await this.connect({ ...req, cwd: req.cwd ?? homedir() }, signal)
++    const connection = await this.connect(
++      { ...req, cwd: req.cwd ?? homedir(), instructions: this.instructions() },
++      signal
++    )
+     const { client, directory } = connection
+     try {
+       await connection.ready(signal)
+-      const chosen = await openCodeChanges(client, directory, {}, { model }, signal)
++      const chosen = await openCodeChanges(connection, {}, { model }, signal)
+       const { id: sessionID } = await client.session.create(
+         { location: { directory }, title: 'Orcinus orca', ...chosen },
+         { signal }
+@@ -118,7 +189,7 @@ export class OpenCodeAdapter implements SessionAdapter {
+     { cwd, env, providerSettings, instructions }: Request,
+     signal?: AbortSignal,
+     onStarting?: () => void
+-  ): Promise<OpenCodeConnection> {
++  ): Promise<Connection> {
+     const server = await this.servers.acquire({
+       engine: providerSettings?.providerKey ?? '',
+       config: providerSettings?.settings,
+@@ -132,6 +203,7 @@ export class OpenCodeAdapter implements SessionAdapter {
+       return {
+         ...server,
+         directory: folder.directory,
++        mcp: folder.mcp,
+         ready: (signal) => folder.ready(signal),
+         release: () => {
+           folder.release()
+diff --git a/app/src/agent/adapters/opencode/v2/catalog.test.ts b/app/src/agent/adapters/opencode/v2/catalog.test.ts
+new file mode 100644
+index 00000000..2b43f6bb
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/catalog.test.ts
+@@ -0,0 +1,141 @@
++import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
++import { homedir, tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { afterEach, beforeEach, describe, expect, it } from 'vitest'
++import type { AgentEnvironment } from '../../../../shared/ipc'
++import { openCodeCatalog, OpenCodeLists } from './catalog'
++import type { OpenCodeClient } from './client'
++
++const lists = (
++  data: Record<string, unknown[]>,
++  config?: Record<string, unknown>,
++  cwd = '/w'
++): OpenCodeLists => {
++  const list = (name: string): object => ({ list: async () => ({ data: data[name] ?? [] }) })
++  const names = ['agent', 'model', 'plugin', 'command', 'skill']
++  const client = Object.fromEntries(names.map((name) => [name, list(name)]))
++  return new OpenCodeLists(client as unknown as OpenCodeClient, cwd, config)
++}
++
++it('에이전트는 ID로 고르고, 하위 작업용과 숨긴 것은 보이지 않는다', async () => {
++  const agent = [
++    { id: 'build', name: 'Build', mode: 'primary', hidden: false },
++    { id: 'all', name: 'All', mode: 'all', hidden: false, description: '설명' },
++    { id: 'title', name: 'Title', mode: 'primary', hidden: true },
++    { id: 'general', name: 'General', mode: 'subagent', hidden: false },
++    {
++      id: 'review',
++      name: 'Review',
++      mode: 'primary',
++      hidden: false,
++      model: { providerID: 'p', id: 'a/m', variant: 'deep' }
++    }
++  ]
++  expect(await lists({ agent }).agents()).toEqual([
++    { name: 'build' },
++    { name: 'all', description: '설명' },
++    { name: 'review', model: 'p/a/m', variant: 'deep' }
++  ])
++})
++
++it('엔진 설정에서 끈 변형은 목록에 없다', async () => {
++  const model = [
++    { providerID: 'p', id: 'm', name: 'M', variants: [{ id: 'low' }, { id: 'high' }] },
++    { providerID: 'q', id: 'm', name: 'Q', variants: [{ id: 'low' }] }
++  ]
++  const models = { m: { variants: { low: { disabled: true } } } }
++  expect(await lists({ model }, { provider: { p: { models } } }).models()).toEqual([
++    { id: 'p/m', name: 'M', variants: ['high'] },
++    { id: 'q/m', name: 'Q', variants: ['low'] }
++  ])
++  expect((await lists({ model }).models())[0].variants).toEqual(['low', 'high'])
++})
++
++it('플러그인은 사용자의 것만, 경로와 주소를 뺀 이름으로 보인다', async () => {
++  const active = { status: 'active' }
++  const plugin = [
++    { source: { type: 'builtin' }, state: active },
++    { source: { type: 'sdk' }, state: active },
++    { source: { type: 'package', target: '@corp/tool@1.0.0' }, state: active },
++    { source: { type: 'package', target: 'git+https://u:secret@host/repo.git#v1' }, state: active },
++    {
++      source: { type: 'local', path: 'C:\\Users\\me\\old.js' },
++      state: { status: 'failed', error: 'secret' }
++    }
++  ]
++  const items = await lists({ plugin }).plugins()
++  expect(items.map(({ name, status, enabled }) => [name, status, enabled])).toEqual([
++    ['@corp/tool@1.0.0', 'enabled', true],
++    ['repo.git', 'enabled', true],
++    ['old.js', 'failed', false]
++  ])
++  expect(new Set(items.map(({ id }) => id)).size).toBe(3)
++  expect(JSON.stringify(items)).not.toContain('secret')
++})
++
++describe('슬래시로 부르는 것', () => {
++  let root = ''
++  // Windows의 임시 폴더는 짧은 이름(`RUNNER~1`)일 수 있다. 사라진 파일은 긴 이름으로 바꿀 수 없다.
++  beforeEach(async () => {
++    root = await realpath(await mkdtemp(join(tmpdir(), 'oo-catalog-')))
++  })
++  afterEach(() => rm(root, { recursive: true, force: true }))
++
++  it('OpenCode의 스킬 폴더에 있는 것만 스킬이다', async () => {
++    const cwd = join(root, 'a', 'b')
++    const own = join(root, 'a', '.opencode', 'skills')
++    const shared = join(root, 'shared')
++    for (const path of [join(cwd), join(own, 'mine'), shared, join(homedir(), '.config')])
++      await mkdir(path, { recursive: true })
++    await writeFile(join(own, 'mine', 'SKILL.md'), '')
++    await writeFile(join(shared, 'SKILL.md'), '')
++    await symlink(shared, join(own, 'linked'), 'junction')
++    const skill = [
++      { id: 'mine', name: 'mine', description: '내 것', path: join(own, 'mine', 'SKILL.md') },
++      { id: 'linked', name: 'linked', path: join(own, 'linked', 'SKILL.md') },
++      { id: 'gone', name: 'gone', path: join(own, 'gone', 'SKILL.md') },
++      { id: 'other', name: 'other', path: join(shared, 'SKILL.md') }
++    ]
++    const command = [{ name: 'hello', description: '인사' }, { name: 'bare' }]
++    const row = { argumentHint: '', source: 'harness' }
++    expect(await lists({ command, skill }, undefined, cwd).commands()).toEqual([
++      { ...row, name: 'hello', description: '인사', skill: false },
++      { ...row, name: 'bare', description: '', skill: false },
++      { ...row, name: 'mine', description: '내 것', skill: true },
++      { ...row, name: 'linked', description: '', skill: false },
++      { ...row, name: 'gone', description: '', skill: true },
++      { ...row, name: 'other', description: '', skill: false }
++    ])
++  })
++})
++
++describe('서버를 띄우지 않고 만드는 목록', () => {
++  const entry = {
++    source: 'app',
++    models: [{ model: 'kept' }],
++    agents: []
++  } as unknown as AgentEnvironment
++  const config = {
++    provider: { p: { models: { m: { name: 'M' } } } },
++    agent: {
++      review: { description: '검토' },
++      hidden: { hidden: true },
++      off: { disable: true },
++      child: { mode: 'subagent' },
++      plan: { disable: true },
++      broken: 'text'
++    }
++  }
++
++  it('엔진 설정의 모델과, 고를 수 있는 에이전트를 낸다', () => {
++    const { models, agents } = openCodeCatalog(entry, config)
++    expect(models.map(({ model }) => model)).toEqual(['p/m'])
++    expect(agents).toEqual([{ name: 'build' }, { name: 'review', description: '검토' }])
++    expect(openCodeCatalog(entry, {}).agents).toEqual([{ name: 'build' }, { name: 'plan' }])
++  })
++
++  it('호스트에서 읽은 행의 모델은 그대로 둔다', () => {
++    const { models } = openCodeCatalog({ ...entry, source: 'runtime' }, config)
++    expect(models).toEqual(entry.models)
++  })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/catalog.ts b/app/src/agent/adapters/opencode/v2/catalog.ts
+new file mode 100644
+index 00000000..950114c1
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/catalog.ts
+@@ -0,0 +1,113 @@
++import { realpath } from 'node:fs/promises'
++import {
++  openCodeSkillRoots,
++  parseOpenCodeModels,
++  withinSkillRoot
++} from '../../../../node/adapters/opencode/config'
++import { OPENCODE_DEFAULT_AGENTS } from '../../../../shared/harness'
++import type { AgentEnvironment } from '../../../../shared/ipc'
++import type {
++  NativeCommand,
++  NativeComposerCatalog,
++  NativeResource
++} from '../../../../shared/native-resources'
++import { isRecord } from '../../../../shared/obj'
++import type { HarnessListedModel } from '../../common/harness-config'
++import type { OpenCodeClient } from './client'
++import { openCodePlugin } from './configured-resources'
++import { isOpenCodeVariantOff } from './engine'
++
++/** 폴더 하나에서 읽는 목록. 화면이 보기만 할 때도 읽으므로 무엇도 시작하지 않는다. */
++export class OpenCodeLists {
++  private readonly location: { location: { directory: string } }
++
++  constructor(
++    private readonly client: OpenCodeClient,
++    directory: string,
++    /** 엔진 설정 */
++    private readonly config?: Record<string, unknown>,
++    private readonly env?: Readonly<Record<string, string>>
++  ) {
++    this.location = { location: { directory } }
++  }
++
++  async agents(signal?: AbortSignal): Promise<NativeComposerCatalog['agents']> {
++    const { data } = await this.client.agent.list(this.location, { signal })
++    return data
++      .filter(({ mode, hidden }) => mode !== 'subagent' && !hidden)
++      .map(({ id, description, model }) => ({
++        // 앱은 에이전트를 1.x의 이름으로 저장했다. 2.x에서는 그것이 ID다.
++        name: id,
++        description,
++        ...(model ? { model: `${model.providerID}/${model.id}` } : {}),
++        ...(model?.variant ? { variant: model.variant } : {})
++      }))
++  }
++
++  async models(signal?: AbortSignal): Promise<(HarnessListedModel & { variants: string[] })[]> {
++    const { data } = await this.client.model.list(this.location, { signal })
++    return data.map((model) => ({
++      id: `${model.providerID}/${model.id}`,
++      name: model.name,
++      variants: model.variants
++        .map(({ id }) => id)
++        .filter((variant) => !isOpenCodeVariantOff(this.config, model, variant))
++    }))
++  }
++
++  async plugins(signal?: AbortSignal): Promise<NativeResource[]> {
++    const { data } = await this.client.plugin.list(this.location, { signal })
++    return data.flatMap(({ source, state }): NativeResource[] => {
++      if (source.type !== 'package' && source.type !== 'local') return []
++      const spec = source.type === 'local' ? source.path : source.target
++      return [openCodePlugin(spec, state.status === 'active' ? 'enabled' : 'failed')]
++    })
++  }
++
++  /** `/이름`으로 부르는 명령과 스킬. 스킬 목록에는 OpenCode의 스킬 폴더에 있는 것만 보인다. */
++  async commands(signal?: AbortSignal): Promise<NativeCommand[]> {
++    const { directory } = this.location.location
++    const [commands, skills, roots] = await Promise.all([
++      this.client.command.list(this.location, { signal }),
++      this.client.skill.list(this.location, { signal }),
++      openCodeSkillRoots(directory, { ...process.env, ...this.env })
++    ])
++    const row = (
++      { name, description = '' }: { name: string; description?: string },
++      skill: boolean
++    ): NativeCommand => ({ name, description, argumentHint: '', source: 'harness', skill })
++    return [
++      ...commands.data.map((command) => row(command, false)),
++      ...(await Promise.all(
++        skills.data.map(async (skill) => {
++          const file = await realpath(skill.path).catch(() => skill.path)
++          return row(
++            skill,
++            roots.some((root) => withinSkillRoot(file, root))
++          )
++        })
++      ))
++    ]
++  }
++}
++
++/** 서버를 띄우지 않고 엔진 설정에서 만드는 목록 */
++export function openCodeCatalog(
++  entry: AgentEnvironment,
++  config: Record<string, unknown>
++): AgentEnvironment {
++  const agents: Record<string, unknown> = {
++    ...Object.fromEntries(OPENCODE_DEFAULT_AGENTS.map((name) => [name, {}])),
++    ...(isRecord(config.agent) ? config.agent : {})
++  }
++  return {
++    ...entry,
++    // 호스트에서 읽은 행의 모델은 그 결과를 그대로 쓴다
++    models: entry.source === 'runtime' ? entry.models : parseOpenCodeModels(config),
++    agents: Object.entries(agents).flatMap(([name, value]) => {
++      if (!isRecord(value) || value.hidden || value.disable || value.mode === 'subagent') return []
++      const { description } = value
++      return [{ name, ...(typeof description === 'string' ? { description } : {}) }]
++    })
++  }
++}
+diff --git a/app/src/agent/adapters/opencode/v2/channel.test.ts b/app/src/agent/adapters/opencode/v2/channel.test.ts
+index e07624bb..91e5d89d 100644
+--- a/app/src/agent/adapters/opencode/v2/channel.test.ts
++++ b/app/src/agent/adapters/opencode/v2/channel.test.ts
+@@ -216,13 +216,43 @@ describe('질문을 서버의 입력으로 바꾼다', () => {
+   })
+ })
+ 
++const fakeMcp = (extra: Partial<OpenCodeMcp>): OpenCodeMcp => ({
++  observe: () => () => undefined,
++  submit: (_signal, dispatch) => dispatch([]),
++  references: () => ({}),
++  knownServers: () => [],
++  read: async () => [],
++  pending: async () => false,
++  ...extra
++})
++
++it('답변하는 동안만 답변 중이라고 알리고, 닫으면 그만 알린다', async () => {
++  const watching: (() => boolean)[] = []
++  let forgotten = 0
++  const mcp = fakeMcp({
++    observe: (answering) => {
++      watching.push(answering)
++      return () => void forgotten++
++    }
++  })
++  const gate = Promise.withResolvers<void>()
++  server.reply = (run) => run.until(gate.promise)
++  const c = open({}, { mcp })
++  await c.send('질문')
++  expect(watching.map((answering) => answering())).toEqual([true])
++  gate.resolve()
++  await c.idles(1)
++  expect(watching.map((answering) => answering())).toEqual([false])
++  await c.close()
++  expect(forgotten).toBe(1)
++})
++
+ describe('대화에 넣는 지시문', () => {
+   it('앱의 지시문과 언급할 MCP와 더한 폴더를 함께 넣는다', async () => {
+-    const mcp: OpenCodeMcp = {
+-      submit: (_signal, dispatch) => dispatch([]),
++    const mcp = fakeMcp({
+       references: () => ({ notes: 'oo-notes' }),
+       knownServers: () => ['oo-notes']
+-    }
++    })
+     const c = open({ extraDirs: ['/more'] }, { mcp, instructions: 'SESSION' })
+     await c.send('질문')
+     const parts = String(entry()).split('\n\n')
+@@ -242,14 +272,14 @@ describe('대화에 넣는 지시문', () => {
+ 
+ it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문에서 뺀다', async () => {
+   const mentions: (readonly string[])[] = []
+-  const mcp: OpenCodeMcp = {
++  const mcp = fakeMcp({
+     submit: (_signal, dispatch, mentioned) => {
+       mentions.push(mentioned)
+       return dispatch(['oo-docs'])
+     },
+     references: () => ({ docs: 'oo-docs', notes: 'oo-notes' }),
+     knownServers: () => ['oo-docs', 'oo-docs_v2', 'oo-notes']
+-  }
++  })
+   const c = open({}, { mcp, autoApprove: true })
+   const decisions: string[] = []
+   server.reply = async (run) => {
+@@ -258,7 +288,7 @@ it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문
+   }
+   await c.send('@docs @other 찾아줘')
+   await c.idles(1)
+-  expect(mentions).toEqual([['oo-docs', 'other']])
++  expect(mentions).toEqual([['docs', 'other']])
+   expect(entry()).toContain('{"notes":"oo-notes"}')
+   expect(decisions).toEqual(['once', 'once', 'reject'])
+   expect(sent('permission.reply').at(-1)).toMatchObject({
+@@ -885,3 +915,101 @@ describe('verify 5 회귀 (D10 · D11)', () => {
+     await until(() => server.session(c.sessionId).entries.size === 0)
+   })
+ })
++
++describe('화면의 목록', () => {
++  const mcpRow = {
++    id: 'docs',
++    name: 'docs',
++    kind: 'mcp',
++    status: 'connected',
++    enabled: true,
++    canToggle: false
++  } as const
++  const lists = (): Record<string, unknown> => {
++    const plugin = { source: { type: 'package', target: 'mine' }, state: { status: 'active' } }
++    Object.assign(server.client, { plugin: { list: async () => ({ data: [plugin] }) } })
++    server.skills = [{ id: 'skill-1', name: 'notes', path: '/none/SKILL.md' }] as never
++    return { mcp: fakeMcp({ read: async () => [mcpRow] }) }
++  }
++
++  const empty = { state: 'disconnected', items: [] }
++
++  it('대화가 열리기 전과 닫힌 뒤에는 비어 있다. 닫힌 뒤에는 서버에 묻지 않는다', async () => {
++    const c = open({}, lists())
++    expect(await c.live.nativeResources!()).toEqual(empty)
++    await c.send('질문')
++    await c.idles(1)
++    await c.close()
++    server.calls.length = 0
++    expect(await c.live.nativeResources!()).toEqual(empty)
++    expect(server.calls).toEqual([])
++  })
++
++  it('읽는 중에 닫혔거나 서버가 끝났으면 비어 있다', async () => {
++    const c = open()
++    await c.send('질문')
++    await c.idles(1)
++    expect(await c.live.nativeResources!()).toMatchObject({ state: 'connected', items: [] })
++    const gate = Promise.withResolvers<void>()
++    server.before = (name) => (name === 'command.list' ? gate.promise : undefined)
++    const reading = c.live.nativeResources!()
++    await until(() => server.calls.includes('command.list'), '읽기를 시작함')
++    server.crash()
++    await c.ended
++    gate.resolve()
++    expect(await reading).toEqual(empty)
++    expect(await c.live.nativeResources!()).toEqual(empty)
++  })
++
++  it('MCP와 플러그인과 명령과 고를 것을 함께 낸다', async () => {
++    const c = open({}, lists())
++    await c.send('질문')
++    await c.idles(1)
++    const shown = await c.live.nativeResources!()
++    expect(shown).toMatchObject({
++      state: 'connected',
++      generation: c.live.providerGeneration,
++      items: [mcpRow, { kind: 'plugin', name: 'mine', status: 'enabled' }],
++      commands: [
++        { name: 'hey', skill: false },
++        { name: 'notes', skill: false }
++      ],
++      composer: {
++        agents: [{ name: 'build' }, { name: 'plan' }],
++        models: [
++          { id: 'mock/m1', variants: [] },
++          { id: 'mock/m2', variants: ['deep'] }
++        ]
++      }
++    })
++    expect(shown).toMatchObject({ partial: false, configurationPending: false })
++    expect(c.live.nativeResourcesApplied!('any')).toBe(true)
++  })
++
++  it('하나를 읽지 못하면 앞서 읽은 것을 보이고 일부라고 알린다', async () => {
++    const { mcp } = lists() as { mcp: OpenCodeMcp }
++    const c = open({}, { mcp })
++    await c.send('질문')
++    await c.idles(1)
++    const before = await c.live.nativeResources!()
++    server.before = (name) => {
++      if (/^(agent|model|command)\.list$/.test(name)) throw transport()
++    }
++    mcp.read = () => Promise.reject(new Error('끊김'))
++    Object.assign(server.client, { plugin: { list: async () => ({ data: [] }) } })
++    expect(await c.live.nativeResources!()).toEqual({
++      ...before,
++      items: [mcpRow],
++      partial: true
++    })
++  })
++
++  it('아직 적용하지 못한 MCP가 있으면 알린다', async () => {
++    const { mcp } = lists() as { mcp: OpenCodeMcp }
++    mcp.pending = async () => true
++    const c = open({}, { mcp })
++    await c.send('질문')
++    await c.idles(1)
++    expect(await c.live.nativeResources!()).toMatchObject({ configurationPending: true })
++  })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/channel.ts b/app/src/agent/adapters/opencode/v2/channel.ts
+index 38dfbf0c..b5d2790d 100644
+--- a/app/src/agent/adapters/opencode/v2/channel.ts
++++ b/app/src/agent/adapters/opencode/v2/channel.ts
+@@ -5,6 +5,7 @@ import type { LiveTurn } from '../../../../node/adapters/common/types'
+ import { reportError } from '../../../../node/infra/error-report'
+ import { acpChildToolRun } from '../../../../shared/acp-child-session'
+ import type { BackgroundFact } from '../../../../shared/background-task'
++import type { NativeResource, NativeResources } from '../../../../shared/native-resources'
+ import { pluginMentionIds } from '../../../../shared/plugin-mention'
+ import { acpAgentApp, createAcpAgentOutput } from '../../common/acp-agent-app'
+ import { sendProviderValues } from '../../common/acp-background-facts'
+@@ -26,6 +27,7 @@ import {
+ } from '../../common/acp-prompt'
+ import { acpUserRequester } from '../../common/acp-requests'
+ import type { TurnRequest } from '../../common/turn'
++import { OpenCodeLists } from './catalog'
+ import { openCodeChanges, openCodeContextWindow, type OpenCodeChoice } from './choice'
+ import type { OpenCodeClient } from './client'
+ import { classifyOpenCodeError } from './errors'
+@@ -37,7 +39,9 @@ import { OpenCodeWaitPhase } from './wait-phase'
+ 
+ /** 대화가 쓰는 MCP 서버 */
+ export interface OpenCodeMcp {
+-  /** 연결을 기다렸다가 `dispatch`를 부른다. 연결되지 않은 서버는 이번 질문에서 뺀다. */
++  /** 답변하는 동안에는 끈 서버를 해제하지 않는다. 돌려준 함수를 부르면 더 묻지 않는다. */
++  observe(answering: () => boolean): () => void
++  /** 연결을 기다렸다가 `dispatch`를 부른다. 연결되지 않은 서버는 이번 질문에서 뺀다. `mentioned`는 언급한 이름이다. */
+   submit<T>(
+     signal: AbortSignal,
+     dispatch: (excluded: readonly string[]) => Promise<T>,
+@@ -46,6 +50,9 @@ export interface OpenCodeMcp {
+   /** 언급에 쓰는 이름과 서버의 이름 */
+   references(): Readonly<Record<string, string>>
+   knownServers(): Iterable<string>
++  read(signal: AbortSignal): Promise<NativeResource[]>
++  /** 바꾼 것 가운데 아직 적용하지 못한 것이 있는지 */
++  pending(): Promise<boolean>
+ }
+ 
+ /** 대화 하나가 쓰는 서버와 폴더 */
+@@ -100,6 +107,7 @@ export function openCodeChannel(
+   let connecting: Promise<OpenCodeConnection> | undefined
+   let connection: OpenCodeConnection | undefined
+   let session: OpenCodeSession | undefined
++  let forget: (() => void) | undefined
+   let closing: Promise<void> | undefined
+   const closed = Promise.withResolvers<void>()
+   let retired = false
+@@ -135,8 +143,8 @@ export function openCodeChannel(
+           if (value === ACP_CONFIG_DEFAULT) return true
+           if (!connection) return false
+           const { client, directory } = connection
+-          const list = await client.agent.list({ location: { directory } }, { signal: listing() })
+-          agents = names(list.data.filter(({ mode, hidden }) => mode !== 'subagent' && !hidden))
++          const list = await new OpenCodeLists(client, directory).agents(listing())
++          agents = names(list.map(({ name }) => ({ id: name })))
+           return agents.some((agent) => agent.value === value)
+         },
+         apply: () => undefined
+@@ -189,6 +197,7 @@ export function openCodeChannel(
+       if (session) session.fail(made.signal.reason)
+       else ended.reject(made.signal.reason)
+     })
++    forget = made.mcp?.observe(() => session?.quiet === false)
+     waitPhase.connected()
+     await made.ready(abort.signal)
+     return made
+@@ -196,15 +205,16 @@ export function openCodeChannel(
+ 
+   /** 첫 질문에서 대화를 만들고, 그 뒤로는 고른 에이전트와 모델만 맞춘다. 질문을 멈추거나 채널을 닫으면 `caller`가 끊긴다. */
+   const prepare = async (
+-    { client, events, directory, policy, started, mcp, ...made }: OpenCodeConnection,
++    made: OpenCodeConnection,
+     title: string,
+     caller: AbortSignal
+   ): Promise<OpenCodeSession> => {
++    const { client, events, directory, policy, started, mcp } = made
+     const options = { signal: caller }
+     const signal = AbortSignal.any([made.signal, gone.signal])
+     const existing = !!sessionID
+     const current = existing ? await client.session.get({ sessionID }, options) : {}
+-    const { agent, model } = await openCodeChanges(client, directory, current, choice(), caller)
++    const { agent, model } = await openCodeChanges(made, current, choice(), caller)
+     if (existing) {
+       if (agent) await client.session.switchAgent({ sessionID, agent }, options)
+       if (model) await client.session.switchModel({ sessionID, model }, options)
+@@ -306,11 +316,11 @@ export function openCodeChannel(
+         recovery?.history,
+         signal
+       )
+-      const references = mcp?.references() ?? {}
+       const dispatch = (without: readonly string[]): ReturnType<OpenCodeSession['hand']> => {
+         excluded = new Set(without)
+         waitPhase.sending()
+-        const usable = Object.entries(references).filter(([, server]) => !excluded.has(server))
++        const references = Object.entries(mcp?.references() ?? {})
++        const usable = references.filter(([, server]) => !excluded.has(server))
+         return session.hand(
+           inputs,
+           [
+@@ -326,9 +336,8 @@ export function openCodeChannel(
+         )
+       }
+       waitPhase.admitting()
+-      const mentioned = pluginMentionIds(main.input.text).map((id) => references[id] ?? id)
+       const { delivered } = mcp
+-        ? await mcp.submit(control.signal, dispatch, mentioned)
++        ? await mcp.submit(control.signal, dispatch, pluginMentionIds(main.input.text))
+         : await dispatch([])
+       waitPhase.accepted()
+       const ids = await delivered
+@@ -364,11 +373,58 @@ export function openCodeChannel(
+       })
+     }
+     gone.abort()
++    forget?.()
+     connection?.release()
+     ended.resolve()
+     closed.resolve()
+   }
+ 
++  // ── 화면의 목록
++
++  let shown: Pick<NativeResources, 'items' | 'commands' | 'composer'> = { items: [] }
++  /** 하나를 읽지 못하면 앞서 읽은 것을 보인다. */
++  const resources = async (): Promise<NativeResources> => {
++    const disconnected: NativeResources = { state: 'disconnected', items: [] }
++    // 놓은 폴더에 물으면 서버가 그 폴더를 다시 연다
++    const live = (): OpenCodeConnection | undefined => (closing ? undefined : connection)
++    const opened = live()
++    if (!opened) return disconnected
++    const { client, directory, mcp } = opened
++    const lists = new OpenCodeLists(client, directory, settings, req.env)
++    const signal = listing()
++    let partial = false
++    const read = async <T>(task: Promise<T> | undefined, previous: T): Promise<T> => {
++      try {
++        return (await task) ?? previous
++      } catch {
++        partial = true
++        return previous
++      }
++    }
++    const kept = (kind: NativeResource['kind']): NativeResource[] =>
++      shown.items.filter((item) => item.kind === kind)
++    const composer = Promise.all([lists.agents(signal), lists.models(signal)])
++    const [servers, plugins, commands, choices, pending] = await Promise.all([
++      read(mcp?.read(signal), kept('mcp')),
++      read(lists.plugins(signal), kept('plugin')),
++      read(lists.commands(signal), shown.commands),
++      read(
++        composer.then(([agents, models]) => ({ agents, models })),
++        shown.composer
++      ),
++      read(mcp?.pending(), false)
++    ])
++    if (!live()) return disconnected
++    shown = { items: [...servers, ...plugins], commands, composer: choices }
++    return {
++      state: 'connected',
++      generation: providerGeneration,
++      ...shown,
++      configurationPending: pending,
++      partial
++    }
++  }
++
+   return {
+     agent: acpAgentApp(output, {
+       prompt: (request) => prompts.prompt(request),
+@@ -417,6 +473,9 @@ export function openCodeChannel(
+     },
+     close,
+     closed: closed.promise,
++    nativeResources: resources,
++    // 서버와 앱이 바뀐 설정 파일을 답변 중에도 바로 적용한다
++    nativeResourcesApplied: () => true,
+     setPermissionMode: async () => {
+       throw new Error('OpenCode 권한은 도구 요청마다 승인합니다.')
+     },
+diff --git a/app/src/agent/adapters/opencode/v2/choice.test.ts b/app/src/agent/adapters/opencode/v2/choice.test.ts
+index 3e275eb2..34395843 100644
+--- a/app/src/agent/adapters/opencode/v2/choice.test.ts
++++ b/app/src/agent/adapters/opencode/v2/choice.test.ts
+@@ -1,4 +1,7 @@
+-import { describe, expect, it, vi } from 'vitest'
++import { mkdtemp, rm, writeFile } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { afterEach, describe, expect, it, vi } from 'vitest'
+ import type { OpenCodeClient } from './client'
+ import {
+   openCodeChanges,
+@@ -22,9 +25,19 @@ const client = (): OpenCodeClient =>
+         ]
+       })),
+       default: vi.fn(async () => ({ data: { ...m1, variants: [] } }))
+-    }
++    },
++    config: { get: vi.fn(async () => []) }
+   }) as unknown as OpenCodeClient
+ 
++const at = (
++  made: OpenCodeClient,
++  policy = { path: '/app/policy.json', content: '{}' }
++): Parameters<typeof openCodeChanges>[0] => ({
++  client: made,
++  directory: '/w',
++  policy
++})
++
+ describe('고른 것을 대화에 맞춘다', () => {
+   it.each<[string, object, OpenCodeChoice, object]>([
+     ['고르지 않은 새 대화', {}, {}, {}],
+@@ -53,7 +66,7 @@ describe('고른 것을 대화에 맞춘다', () => {
+     ],
+     ['대화에 남은 것이 기본값이면 에이전트는 그대로다', { agent: 'build' }, {}, {}]
+   ])('%s', async (_name, current, choice, expected) => {
+-    expect(await openCodeChanges(client(), '/w', current, choice)).toEqual(expected)
++    expect(await openCodeChanges(at(client()), current, choice)).toEqual(expected)
+   })
+ 
+   it.each<[string, OpenCodeChoice]>([
+@@ -62,20 +75,92 @@ describe('고른 것을 대화에 맞춘다', () => {
+     ["'x/m2' 모델", { model: 'x/m2' }],
+     ["'none' 모델 변형", { model: 'p/m2', variant: 'none' }]
+   ])('%s이 없으면 보내지 않는다', async (name, choice) => {
+-    await expect(openCodeChanges(client(), '/w', {}, choice)).rejects.toThrow(name)
++    await expect(openCodeChanges(at(client()), {}, choice)).rejects.toThrow(name)
+   })
+ 
+   it('기본 모델이 없으면 그렇다고 알린다', async () => {
+-    const at = client()
+-    vi.mocked(at.model.default).mockResolvedValue({ data: null } as never)
+-    await expect(openCodeChanges(at, '/w', { model: m2 }, {})).rejects.toThrow("'기본' 모델")
++    const none = client()
++    vi.mocked(none.model.default).mockResolvedValue({ data: null } as never)
++    await expect(openCodeChanges(at(none), { model: m2 }, {})).rejects.toThrow("'기본' 모델")
+   })
+ 
+   it('바꿀 것이 없으면 목록도 읽지 않는다', async () => {
+-    const at = client()
+-    await openCodeChanges(at, '/w', { agent: 'plan' }, { agent: 'plan' })
+-    expect(at.agent.list).not.toHaveBeenCalled()
+-    expect(at.model.list).not.toHaveBeenCalled()
++    const same = client()
++    await openCodeChanges(at(same), { agent: 'plan' }, { agent: 'plan' })
++    expect(same.agent.list).not.toHaveBeenCalled()
++    expect(same.model.list).not.toHaveBeenCalled()
++  })
++})
++
++describe('제공자를 막은 설정을 알린다', () => {
++  let folder: string | undefined
++  afterEach(async () => {
++    if (folder) await rm(folder, { recursive: true })
++    folder = undefined
++  })
++  const use = (resource: string, effect: string, action = 'provider.use'): object => ({
++    action,
++    resource,
++    effect
++  })
++  const document = (policies?: object[], path?: string): object => ({
++    type: 'document',
++    ...(path ? { path } : {}),
++    info: { policies }
++  })
++  const explain = (
++    entries: object[],
++    policy?: { path: string; content?: string }
++  ): Promise<string> => {
++    const made = client()
++    vi.mocked(made.config.get).mockResolvedValue(entries as never)
++    const place = policy ? at(made, policy as never) : at(made)
++    return openCodeChanges(place, {}, { model: 'x/m2' }).then(
++      () => '',
++      (error: Error) => error.message
++    )
++  }
++  const NONE = "'x/m2' 모델이 없습니다"
++
++  it.each([
++    ['막지 않았다', [document([use('y', 'deny')]), document()], NONE],
++    ['다른 동작을 막았다', [document([use('x', 'deny', 'mcp.use')])], NONE],
++    ['폴더는 문서가 아니다', [{ type: 'directory', path: '/p' }], NONE],
++    ['앞 문서가 이긴다', [document([use('x', 'allow')]), document([use('*', 'deny')], '/b')], NONE],
++    ['뒤 문장이 이긴다', [document([use('*', 'deny'), use('x', 'allow')], '/a')], NONE],
++    ['막은 문장이 뒤다', [document([use('x', 'allow'), use('*', 'deny')], '/a')], '/a의 policies'],
++    ['점은 글자 그대로다', [document([use('.', 'deny')], '/a')], NONE],
++    ['별표가 여럿이다', [document([use('*x*', 'deny')], '/a')], '/a의 policies'],
++    [
++      '경로가 없으면 엔진 설정이다',
++      [document([use('x', 'deny')])],
++      '엔진 설정의 enabled_providers'
++    ],
++    [
++      '앱이 만든 파일이면 엔진 설정이다',
++      [document([use('x', 'deny')], '/app/policy.json')],
++      '엔진 설정의 enabled_providers'
++    ]
++  ])('%s', async (_name, entries, message) => {
++    expect(await explain(entries)).toContain(message)
++  })
++
++  it.each([
++    [{ enabled_providers: ['y'] }, 'enabled_providers'],
++    [{ enabled_providers: ['x'], disabled_providers: ['x'] }, 'disabled_providers'],
++    [{ enabled_providers: ['x'] }, 'policies'],
++    [{ policies: [] }, 'policies'],
++    ['망가진 파일', 'policies']
++  ])('%j이면 %s를 고치라고 한다', async (content, key) => {
++    folder = await mkdtemp(join(tmpdir(), 'oo-choice-'))
++    const path = join(folder, 'opencode.json')
++    await writeFile(path, typeof content === 'string' ? content : JSON.stringify(content))
++    const entries = [document([use('x', 'deny')], path)]
++    const message = await explain(entries)
++    expect(message).toContain("'x' 제공자를 막았습니다")
++    expect(message).toContain(`${path}의 ${key}를`)
++    // 사용자가 쓰던 `OPENCODE_CONFIG`는 사용자의 파일이다
++    expect(await explain(entries, { path })).toContain(`${path}의 ${key}를`)
+   })
+ })
+ 
+diff --git a/app/src/agent/adapters/opencode/v2/choice.ts b/app/src/agent/adapters/opencode/v2/choice.ts
+index 811b5c3e..5aaf45d9 100644
+--- a/app/src/agent/adapters/opencode/v2/choice.ts
++++ b/app/src/agent/adapters/opencode/v2/choice.ts
+@@ -1,6 +1,10 @@
++import { readFile } from 'node:fs/promises'
++import { parseOpenCodeConfig } from '../../../../node/adapters/opencode/config'
+ import { isRecord } from '../../../../shared/obj'
+ import type { OpenCodeClient } from './client'
+ import { OpenCodeChannelError } from './errors'
++import type { OpenCodePolicySource } from './policy'
++import { openCodePathKey } from './server-profile'
+ 
+ /** 대화에 고른 것. 없으면 OpenCode의 기본값을 쓴다. */
+ export interface OpenCodeChoice {
+@@ -12,6 +16,11 @@ export interface OpenCodeChoice {
+ 
+ type Session = Awaited<ReturnType<OpenCodeClient['session']['get']>>
+ type Selected = Pick<Session, 'agent' | 'model'>
++interface Place {
++  client: OpenCodeClient
++  directory: string
++  policy: OpenCodePolicySource
++}
+ 
+ /**
+  * 고른 값을 대화에 맞춘다. 지금과 같으면 그대로 두고, 다르면 바꿀 값을 돌려준다.
+@@ -19,8 +28,7 @@ type Selected = Pick<Session, 'agent' | 'model'>
+  * 아무것도 고르지 않았는데 대화에 값이 있으면 슬래시 명령이나 터미널이 바꿔 둔 것이라 기본값으로 되돌린다.
+  */
+ export async function openCodeChanges(
+-  client: OpenCodeClient,
+-  directory: string,
++  { client, directory, policy }: Place,
+   current: Selected,
+   choice: OpenCodeChoice,
+   signal?: AbortSignal
+@@ -45,7 +53,13 @@ export async function openCodeChanges(
+           ({ id, providerID }) => id === wanted.id && providerID === wanted.providerID
+         )
+       : (await client.model.default(location, { signal })).data
+-    if (!model) throw missing(`'${choice.model ?? '기본'}' 모델`)
++    if (!model) {
++      const entries = wanted && (await client.config.get(location, { signal }))
++      const blocked = entries && (await blockedProvider(entries, wanted.providerID, policy))
++      throw blocked
++        ? new OpenCodeChannelError(blocked)
++        : missing(`'${choice.model ?? '기본'}' 모델`)
++    }
+     if (variant && !model.variants.some(({ id }) => id === variant))
+       throw missing(`'${variant}' 모델 변형`)
+     changes.model = { id: model.id, providerID: model.providerID, variant }
+@@ -53,6 +67,51 @@ export async function openCodeChanges(
+   return changes
+ }
+ 
++/**
++ * 설정이 제공자를 막았으면 무엇을 고칠지 알린다. 막힌 제공자의 모델은 목록에 없을 뿐이라 서버는 까닭을 말하지 않는다.
++ * 앞선 문서가 이기고, 한 문서 안에서는 뒤에 적힌 문장이 이긴다.
++ */
++async function blockedProvider(
++  entries: Awaited<ReturnType<OpenCodeClient['config']['get']>>,
++  provider: string,
++  source: OpenCodePolicySource
++): Promise<string | undefined> {
++  for (const entry of entries) {
++    if (entry.type !== 'document') continue
++    const statement = (entry.info.policies ?? []).findLast(
++      ({ action, resource }) => action === 'provider.use' && matches(resource, provider)
++    )
++    if (!statement) continue
++    if (statement.effect === 'allow') return undefined
++    const { path } = entry
++    const blocked = `OpenCode 설정이 '${provider}' 제공자를 막았습니다.`
++    // 앱이 넘긴 것은 엔진 설정에 적힌 값이다
++    if (!path || (source.content && openCodePathKey(path) === openCodePathKey(source.path)))
++      return `${blocked} 엔진 설정의 enabled_providers와 disabled_providers를 확인한 뒤 다시 보내 주세요.`
++    const file = await readFile(path, 'utf8')
++      .then(parseOpenCodeConfig)
++      .catch(() => undefined)
++    const listed = (name: string): boolean | undefined => {
++      const names = isRecord(file) ? file[name] : undefined
++      return Array.isArray(names) ? names.includes(provider) : undefined
++    }
++    let key = 'policies'
++    if (listed('enabled_providers') === false) key = 'enabled_providers'
++    else if (listed('disabled_providers')) key = 'disabled_providers'
++    return `${blocked} ${path}의 ${key}를 고친 뒤 다시 보내 주세요.`
++  }
++  return undefined
++}
++
++/** `*`는 아무 글자나 여러 개다. */
++const matches = (pattern: string, name: string): boolean =>
++  new RegExp(
++    `^${pattern
++      .split('*')
++      .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
++      .join('.*')}$`
++  ).test(name)
++
+ const missing = (name: string): Error =>
+   new OpenCodeChannelError(`OpenCode에 ${name}이 없습니다. 다시 고른 뒤 보내 주세요.`)
+ 
+@@ -66,7 +125,7 @@ export function openCodeModelRef(model: string): { providerID: string; id: strin
+ const child = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined)
+ 
+ /** 엔진 설정에 적힌 모델의 문맥 한도. */
+-export function openCodeContextWindow(config: Record<string, unknown>, model: string): number {
++export function openCodeContextWindow(config: Record<string, unknown>, model = ''): number {
+   const [provider, ...id] = model.split('/')
+   const models = child(child(config.provider, provider), 'models')
+   const context = child(child(child(models, id.join('/')), 'limit'), 'context')
+diff --git a/app/src/agent/adapters/opencode/v2/configured-resources.test.ts b/app/src/agent/adapters/opencode/v2/configured-resources.test.ts
+new file mode 100644
+index 00000000..f09be172
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/configured-resources.test.ts
+@@ -0,0 +1,234 @@
++import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import { dirname, join } from 'node:path'
++import { afterEach, beforeEach, describe, expect, it } from 'vitest'
++import {
++  configuredOpenCodeResources,
++  globalOpenCodeMcpFile,
++  globalOpenCodeResources,
++  openCodeGlobalConfigFiles,
++  openCodeGlobalPluginFingerprint,
++  openCodePlugin,
++  openCodeProjectResources
++} from './configured-resources'
++
++let root = ''
++let env: Record<string, string>
++const write = async (path: string, content: unknown): Promise<string> => {
++  const file = join(root, path)
++  await mkdir(dirname(file), { recursive: true })
++  await writeFile(file, typeof content === 'string' ? content : JSON.stringify(content))
++  return file
++}
++const a = { type: 'local', command: ['a'] }
++const b = { type: 'local', command: ['b'] }
++beforeEach(async () => {
++  root = await mkdtemp(join(tmpdir(), 'oo-configured-'))
++  env = { XDG_CONFIG_HOME: join(root, 'config') }
++  await mkdir(join(root, 'p', 'q'), { recursive: true })
++})
++afterEach(() => rm(root, { recursive: true, force: true }))
++const shown = async (): Promise<string[]> => {
++  const items = await configuredOpenCodeResources(join(root, 'p', 'q'), env, join(root, 'system'))
++  return items.map(({ name, status }) => `${name} ${status}`)
++}
++
++describe('대화가 없는 폴더에 보일 것', () => {
++  it('전역 · 사용자가 정한 파일 · 위 폴더부터 이 폴더까지 · 관리자의 파일을 서버의 차례로 읽는다', async () => {
++    env.OPENCODE_CONFIG = await write('mine.json', { mcp: { custom: a, x: a } })
++    await write('config/opencode/opencode.json', { mcp: { global: a, x: a } })
++    const c = '{ /* 주석 */ "mcp": { "c": {"type": "remote", "url": "http://c"}, } }'
++    await write('config/opencode/opencode.jsonc', c)
++    await write('opencode.json', { mcp: { up: a, x: { ...a, enabled: false } } })
++    await write('p/.opencode/opencode.json', { mcp: { dot: a, y: { ...a, enabled: false } } })
++    await write('p/q/opencode.json', { mcp: { here: a, y: a, x: { enabled: true } } })
++    await write('system/opencode.json', { mcp: { here: { ...a, enabled: false }, admin: a } })
++    expect(await shown()).toEqual([
++      'global configured',
++      'x disabled',
++      'c configured',
++      'custom configured',
++      'up configured',
++      'here disabled',
++      'y disabled',
++      'dot configured',
++      'admin configured'
++    ])
++    for (const [value, on] of [
++      ['1', true],
++      ['true', true],
++      ['0', false],
++      ['false', false]
++    ] as const) {
++      env.OPENCODE_DISABLE_PROJECT_CONFIG = value
++      expect((await shown()).includes('up configured')).toBe(!on)
++      expect(await shown()).toContain('admin configured')
++    }
++  })
++
++  it('1.x와 2.x의 형식을 함께 읽고, 끄는 값은 그 형식의 것만 본다', async () => {
++    await write('p/q/opencode.json', {
++      mcp: {
++        timeout: { startup: 1 },
++        same: { ...a, enabled: false },
++        old: { ...a, disabled: true },
++        oldOff: { ...a, enabled: false },
++        servers: { same: b, new: { ...b, enabled: false }, newOff: { ...b, disabled: true } }
++      }
++    })
++    expect(await shown()).toEqual([
++      'same configured',
++      'old configured',
++      'oldOff disabled',
++      'new configured',
++      'newOff disabled'
++    ])
++  })
++
++  it('잘못 적은 항목은 버리고 앞 파일의 것을 쓴다', async () => {
++    await write('config/opencode/opencode.json', {
++      mcp: { kept: a, off: { ...a, enabled: false } }
++    })
++    await write('p/q/opencode.json', {
++      mcp: {
++        kept: { enabled: false },
++        none: null,
++        off: 'text',
++        typeless: { command: ['a'] },
++        text: { type: 'local', command: 'a' },
++        servers: { kept: { disabled: true }, blank: { type: 'remote' } }
++      }
++    })
++    expect(await shown()).toEqual(['kept configured', 'off disabled'])
++  })
++
++  it('플러그인은 두 형식을 모두 읽고, 내장한 것을 켜고 끄는 값은 뺀다', async () => {
++    await write('config/opencode/opencode.json', { plugin: ['one', ['two', {}], 3] })
++    await write('p/q/opencode.json', {
++      plugins: ['-opencode.tool.*', 'opencode.tool.shell', { package: 'three' }, 'one', {}]
++    })
++    expect(await shown()).toEqual(['one configured', 'two configured', 'three configured'])
++  })
++
++  it('같은 파일은 한 번만 읽고, 상대 경로는 이 폴더에서 찾는다', async () => {
++    env.OPENCODE_CONFIG_DIR = join(root, 'p', 'q')
++    env.OPENCODE_CONFIG = 'mine.json'
++    await write('p/q/opencode.json', { mcp: { x: a } })
++    await write('p/q/mine.json', { mcp: { x: { ...a, enabled: false } } })
++    expect(await shown()).toEqual(['x disabled'])
++  })
++
++  it('없는 파일은 넘어가고, 망가진 파일은 알린다', async () => {
++    expect(await shown()).toEqual([])
++    await write('p/q/opencode.json', '[]')
++    expect(await shown()).toEqual([])
++    await write('p/q/opencode.json', '{')
++    await expect(shown()).rejects.toThrow('읽을 수 없습니다')
++  })
++})
++
++describe('사용자의 전역 설정', () => {
++  it('실행 대상을 알 수 있는 MCP만 앱에서 켜고 끈다', async () => {
++    await write('config/opencode/opencode.json', {
++      mcp: {
++        local: a,
++        remote: { type: 'remote', url: 'http://r' },
++        blank: { type: 'remote', url: '' },
++        empty: { type: 'local', command: [] },
++        mixed: { type: 'local', command: ['a', 1] },
++        toggle: { enabled: false }
++      },
++      plugin: ['one']
++    })
++    const items = await globalOpenCodeResources(env, root)
++    expect(items.filter(({ canToggle }) => canToggle).map(({ id }) => id)).toEqual([
++      'local',
++      'remote'
++    ])
++    expect(items.map(({ canOpen }) => canOpen)).toEqual([true, true, true, true, true, true, false])
++    expect(items.map(({ controlReason }) => !!controlReason)).toEqual([
++      false,
++      false,
++      true,
++      true,
++      true,
++      true,
++      true
++    ])
++  })
++
++  it('`OPENCODE_CONFIG_DIR`은 전역 폴더를 대신한다', async () => {
++    const at = (folder: string): string[] => [
++      join(folder, 'opencode.json'),
++      join(folder, 'opencode.jsonc')
++    ]
++    expect(openCodeGlobalConfigFiles({}, '/home/me')).toEqual(at('/home/me/.config/opencode'))
++    expect(openCodeGlobalConfigFiles(env, '/home/me')).toEqual(at(join(root, 'config/opencode')))
++    expect(openCodeGlobalConfigFiles({ ...env, OPENCODE_CONFIG_DIR: '/mine' })).toEqual(at('/mine'))
++  })
++
++  it('그 MCP를 마지막으로 적은 파일을 연다', async () => {
++    const before = process.env.OPENCODE_CONFIG_DIR
++    process.env.OPENCODE_CONFIG_DIR = join(root, 'mine')
++    try {
++      await write('mine/opencode.json', { mcp: { x: a, y: a } })
++      const last = await write('mine/opencode.jsonc', { mcp: { x: b } })
++      expect(await globalOpenCodeMcpFile('x')).toBe(last)
++      expect(await globalOpenCodeMcpFile('y')).toBe(join(root, 'mine', 'opencode.json'))
++      expect(await globalOpenCodeMcpFile('z')).toBeUndefined()
++    } finally {
++      if (before === undefined) delete process.env.OPENCODE_CONFIG_DIR
++      else process.env.OPENCODE_CONFIG_DIR = before
++    }
++  })
++
++  it('플러그인이 바뀌면 값이 달라지고, 다른 설정은 보지 않는다', async () => {
++    const read = (): Promise<string> => openCodeGlobalPluginFingerprint(env, root)
++    const seen = [await read()]
++    for (const content of [{ plugin: ['a'] }, { plugins: ['a'] }, { plugins: ['b'] }]) {
++      await write('config/opencode/opencode.json', content)
++      seen.push(await read())
++    }
++    expect(new Set(seen).size).toBe(4)
++    await write('config/opencode/opencode.json', { plugins: ['b'], model: 'p/m' })
++    expect(await read()).toBe(seen[3])
++  })
++})
++
++it('프로젝트의 확장 설정이 바뀌면 판이 달라진다', async () => {
++  const cwd = join(root, 'p', 'q')
++  expect(openCodeProjectResources.files(cwd)).toEqual([
++    join(cwd, 'opencode.json'),
++    join(cwd, 'opencode.jsonc'),
++    join(cwd, '.opencode', 'opencode.json'),
++    join(cwd, '.opencode', 'opencode.jsonc')
++  ])
++  const read = async (): Promise<string> => (await openCodeProjectResources.read(cwd)).revision
++  const seen = [await read()]
++  for (const [file, content] of [
++    ['p/q/opencode.json', { mcp: { x: a } }],
++    ['p/q/opencode.json', { mcp: { x: { ...a, enabled: false } } }],
++    ['p/q/.opencode/opencode.jsonc', { plugins: ['a'] }],
++    ['p/q/opencode.jsonc', { plugin: ['a'] }]
++  ] as const) {
++    await write(file, content)
++    seen.push(await read())
++  }
++  expect(new Set(seen).size).toBe(5)
++  await write('p/q/opencode.jsonc', { plugin: ['a'], model: 'p/m' })
++  expect(await read()).toBe(seen[4])
++})
++
++it.each([
++  ['name', 'name'],
++  ['@corp/tool@1.0.0', '@corp/tool@1.0.0'],
++  ['./plugins/mine.js', 'mine.js'],
++  ['.hidden', '.hidden'],
++  ['C:\\Users\\me\\mine.js', 'mine.js'],
++  ['git+https://user:secret@host/tool.git?token=secret#v1', 'tool.git'],
++  ['file:///home/me/tool/', 'tool'],
++  ['?secret', 'Plugin']
++])('플러그인 %s는 %s로 보인다', (spec, name) => {
++  expect(openCodePlugin(spec, 'configured')).toMatchObject({ name, enabled: true })
++  expect(openCodePlugin(spec, 'failed').enabled).toBe(false)
++})
+diff --git a/app/src/agent/adapters/opencode/v2/configured-resources.ts b/app/src/agent/adapters/opencode/v2/configured-resources.ts
+new file mode 100644
+index 00000000..a1ac7536
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/configured-resources.ts
+@@ -0,0 +1,185 @@
++// 서버를 띄우지 않고 OpenCode 2.x의 설정 파일에서 MCP와 플러그인을 읽는다.
++// 파일의 차례는 서버와 같다. 같은 이름의 MCP는 뒤 파일이 이기고, 플러그인은 모두 더한다.
++import { createHash } from 'node:crypto'
++import { readFile } from 'node:fs/promises'
++import { homedir } from 'node:os'
++import { basename, dirname, join, parse, resolve } from 'node:path'
++import type { ProjectResourcePolicy } from '../../../../node/adapters/common/project-resources'
++import { parseOpenCodeConfig } from '../../../../node/adapters/opencode/config'
++import type { NativeResource } from '../../../../shared/native-resources'
++import { isRecord } from '../../../../shared/obj'
++
++type Environment = Readonly<Record<string, string | undefined>>
++interface Declared {
++  /** `broken`은 서버가 읽지 못해 버리는 항목이다. */
++  mcp: Map<string, { enabled: boolean; broken: boolean; file: string }>
++  plugins: Set<string>
++}
++
++const documents = (directory: string): string[] =>
++  ['opencode.json', 'opencode.jsonc'].map((name) => join(directory, name))
++const isOn = (value = ''): boolean => /^(?:1|true)$/i.test(value)
++const digest = (text: string): string => createHash('sha256').update(text).digest('hex')
++
++/** 전역 설정 파일. `OPENCODE_CONFIG_DIR`이 있으면 그 폴더만 읽는다(1.x는 두 폴더를 모두 읽었다). */
++export function openCodeGlobalConfigFiles(
++  env: Environment = process.env,
++  home = homedir()
++): string[] {
++  const root = join(env.XDG_CONFIG_HOME || join(home, '.config'), 'opencode')
++  return documents(env.OPENCODE_CONFIG_DIR || root)
++}
++
++function systemDirectory(env: Environment): string {
++  if (process.platform === 'darwin') return '/Library/Application Support/opencode'
++  if (process.platform !== 'win32') return '/etc/opencode'
++  return join(parse(env.SystemRoot || 'C:\\Windows').root, 'ProgramData', 'opencode')
++}
++
++/** 위 폴더부터 `cwd`까지 */
++function ancestors(cwd: string): string[] {
++  const directories = [resolve(cwd)]
++  while (dirname(directories[0]) !== directories[0]) directories.unshift(dirname(directories[0]))
++  return directories
++}
++
++async function read(file: string): Promise<Record<string, unknown> | undefined> {
++  try {
++    const config = parseOpenCodeConfig(await readFile(file, 'utf8'))
++    return isRecord(config) ? config : undefined
++  } catch (error) {
++    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
++    throw new Error('OpenCode 설정 파일을 읽을 수 없습니다.', { cause: error })
++  }
++}
++
++const isRunnable = ({ type, command, url }: Record<string, unknown>): boolean =>
++  type === 'remote'
++    ? typeof url === 'string' && url !== ''
++    : type === 'local' &&
++      Array.isArray(command) &&
++      command.length > 0 &&
++      command.every((part) => typeof part === 'string')
++
++async function declared(files: Iterable<string>): Promise<Declared> {
++  const result: Declared = { mcp: new Map(), plugins: new Set() }
++  for (const file of files) {
++    const { mcp, plugin, plugins } = (await read(file)) ?? {}
++    const { servers, ...legacy } = isRecord(mcp) ? mcp : {}
++    // `timeout`은 MCP의 이름이 아니다
++    delete legacy.timeout
++    const add = (entries: unknown, isOff: (entry: Record<string, unknown>) => boolean): void => {
++      for (const [id, entry] of Object.entries(isRecord(entries) ? entries : {})) {
++        if (!isRecord(entry)) continue
++        const broken = !isRunnable(entry)
++        // 버린 항목은 앞 파일의 것을 바꾸지 못한다
++        if (broken && result.mcp.has(id)) continue
++        result.mcp.set(id, { enabled: !isOff(entry), broken, file })
++      }
++    }
++    // 1.x는 `mcp` 바로 아래에 적고 `enabled`로 끈다. 2.x는 `mcp.servers` 아래에 적고 `disabled`로 끈다.
++    add(legacy, ({ enabled }) => enabled === false)
++    add(servers, ({ disabled }) => disabled === true)
++    for (const entry of [plugin, plugins].flatMap((list) => (Array.isArray(list) ? list : []))) {
++      const spec = Array.isArray(entry) ? entry[0] : isRecord(entry) ? entry.package : entry
++      // `-이름`과 내장 이름은 끄고 켜는 값이다
++      if (typeof spec === 'string' && !/^(?:-|opencode\.)/.test(spec)) result.plugins.add(spec)
++    }
++  }
++  return result
++}
++
++export function openCodePlugin(
++  spec: string,
++  status: NativeResource['status']
++): Pick<NativeResource, 'id' | 'name' | 'kind' | 'status' | 'enabled' | 'canToggle'> {
++  const named = /^(?:@[\w.-]+\/)?[\w.-]+(?:@[^/\\:]+)?$/.test(spec) && !spec.startsWith('.')
++  return {
++    id: `plugin:${digest(spec)}`,
++    // 경로와 주소에는 비밀값이 섞일 수 있어 이름만 보인다
++    name: named ? spec : basename(spec.split(/[?#]/)[0].replaceAll('\\', '/')) || 'Plugin',
++    kind: 'plugin',
++    status,
++    enabled: status !== 'failed',
++    canToggle: false
++  }
++}
++
++const row = (id: string, enabled: boolean): NativeResource => ({
++  id,
++  name: id,
++  kind: 'mcp',
++  enabled,
++  status: enabled ? 'configured' : 'disabled',
++  canToggle: false
++})
++
++/** 아직 대화가 없는 폴더에 보일 것 */
++export async function configuredOpenCodeResources(
++  cwd: string,
++  env: Environment = process.env,
++  system = systemDirectory(env)
++): Promise<NativeResource[]> {
++  const directories = ancestors(cwd)
++  const project = isOn(env.OPENCODE_DISABLE_PROJECT_CONFIG)
++    ? []
++    : [
++        ...directories.flatMap(documents),
++        ...directories.flatMap((directory) => documents(join(directory, '.opencode')))
++      ]
++  const { mcp, plugins } = await declared(
++    new Set([
++      ...openCodeGlobalConfigFiles(env),
++      ...(env.OPENCODE_CONFIG ? [resolve(cwd, env.OPENCODE_CONFIG)] : []),
++      ...project,
++      ...documents(system)
++    ])
++  )
++  return [
++    ...[...mcp].flatMap(([id, { enabled, broken }]) => (broken ? [] : [row(id, enabled)])),
++    ...[...plugins].map((spec) => openCodePlugin(spec, 'configured'))
++  ]
++}
++
++/** 설정 화면에 보일 사용자의 전역 설정. MCP는 앱에서 켜고 끌 수 있다. */
++export async function globalOpenCodeResources(
++  env: Environment = process.env,
++  home = homedir()
++): Promise<NativeResource[]> {
++  const { mcp, plugins } = await declared(openCodeGlobalConfigFiles(env, home))
++  return [
++    ...[...mcp].map(([id, { enabled, broken }]) => ({
++      ...row(id, enabled),
++      canToggle: !broken,
++      ...(broken ? { controlReason: '전역 MCP의 실행 대상을 확인할 수 없습니다.' } : {}),
++      canOpen: true
++    })),
++    ...[...plugins].map((spec) => ({
++      ...openCodePlugin(spec, 'configured'),
++      controlReason: 'OpenCode SDK에서 플러그인 실행 상태를 확인하거나 전환할 수 없습니다.',
++      canOpen: false
++    }))
++  ]
++}
++
++export async function globalOpenCodeMcpFile(id: string): Promise<string | undefined> {
++  return (await declared(openCodeGlobalConfigFiles())).mcp.get(id)?.file
++}
++
++/** 전역 플러그인이 바뀌었는지 가르는 값 */
++export async function openCodeGlobalPluginFingerprint(
++  env: Environment = process.env,
++  home = homedir()
++): Promise<string> {
++  const configs = await Promise.all(openCodeGlobalConfigFiles(env, home).map(read))
++  return JSON.stringify(configs.map((config) => [config?.plugin, config?.plugins]))
++}
++
++export const openCodeProjectResources: ProjectResourcePolicy = {
++  files: (cwd) => [...documents(cwd), ...documents(join(cwd, '.opencode'))],
++  read: async (cwd) => {
++    const configs = await Promise.all(openCodeProjectResources.files(cwd).map(read))
++    const extensions = configs.map((config) => [config?.mcp, config?.plugin, config?.plugins])
++    return { revision: digest(JSON.stringify(extensions)) }
++  }
++}
+diff --git a/app/src/agent/adapters/opencode/v2/engine.test.ts b/app/src/agent/adapters/opencode/v2/engine.test.ts
+new file mode 100644
+index 00000000..403f2d21
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/engine.test.ts
+@@ -0,0 +1,90 @@
++import { describe, expect, it } from 'vitest'
++import { isOpenCodeVariantOff, openCodeEngine } from './engine'
++
++const FILLED = {
++  limit: { context: 0, output: 0 },
++  modalities: { input: ['text'], output: ['text'] },
++  variants: {}
++}
++const engine = (
++  models: unknown,
++  known: string[] = []
++): { models: unknown; filled: ReturnType<typeof openCodeEngine>['filled'] } => {
++  const { content, filled } = openCodeEngine({ provider: { p: { models } } }, new Set(known))
++  return { models: (content.provider as { p: { models: unknown } }).p.models, filled }
++}
++
++describe('적지 않은 값을 채운다', () => {
++  it.each<[string, unknown, object]>([
++    ['이름만 적었다', { name: 'M' }, { name: 'M', ...FILLED }],
++    ['아무것도 적지 않았다', {}, FILLED],
++    ['객체가 아니다', null, FILLED],
++    ['한도를 적었다', { limit: { context: 9 } }, { ...FILLED, limit: { context: 9 } }],
++    [
++      '이미지를 받는다고 적었다',
++      { modalities: { input: ['text', 'image'] } },
++      { ...FILLED, modalities: { input: ['text', 'image'] } }
++    ],
++    ['변형을 적었다', { variants: { deep: {} } }, { ...FILLED, variants: { deep: {} } }],
++    [
++      '추론 모델이다',
++      { reasoning: true },
++      { reasoning: true, limit: FILLED.limit, modalities: FILLED.modalities }
++    ],
++    ['추론 모델이 아니다', { reasoning: false }, { reasoning: false, ...FILLED }]
++  ])('%s', (_name, model, expected) => {
++    expect(engine({ 'a/m': model })).toEqual({ models: { 'a/m': expected }, filled: ['p/a/m'] })
++  })
++
++  it('제공자의 다른 설정은 그대로 둔다', () => {
++    const p = { npm: 'sdk', options: { baseURL: 'http://p' }, models: { m: {} } }
++    expect(openCodeEngine({ provider: { p } }).content).toEqual({
++      provider: { p: { ...p, models: { m: FILLED } } }
++    })
++  })
++
++  it('카탈로그에 있는 모델과 모두 적은 모델은 그대로 둔다', () => {
++    const models = { known: { name: 'K' }, full: { ...FILLED, name: 'F' }, mine: {} }
++    expect(engine(models, ['p/known', 'q/mine'])).toEqual({
++      models: { ...models, mine: FILLED },
++      filled: ['p/mine']
++    })
++  })
++
++  it('모델을 적지 않은 제공자와 다른 설정은 그대로 둔다', () => {
++    const provider = { a: { options: {} }, b: null, c: { models: [] } }
++    expect(openCodeEngine({ model: 'a/m', provider })).toEqual({
++      content: { model: 'a/m', provider },
++      providers: {},
++      filled: []
++    })
++    expect(openCodeEngine()).toEqual({ content: {}, providers: {}, filled: [] })
++    expect(openCodeEngine({ provider: 'text' }).content).toEqual({ provider: 'text' })
++  })
++})
++
++it('쓸 제공자를 고르는 값은 따로 뺀다', () => {
++  const config = { model: 'p/m', enabled_providers: ['p'], disabled_providers: [] }
++  expect(openCodeEngine(config)).toMatchObject({
++    content: { model: 'p/m' },
++    providers: { enabled_providers: ['p'], disabled_providers: [] }
++  })
++  expect(openCodeEngine(config).content).toEqual({ model: 'p/m' })
++  expect(config.enabled_providers).toEqual(['p'])
++  expect(openCodeEngine({ enabled_providers: ['p'] }).providers).toEqual({
++    enabled_providers: ['p']
++  })
++})
++
++it.each([
++  ['p', 'm', 'off', true],
++  ['p', 'm', 'on', false],
++  ['p', 'm', 'none', false],
++  ['p', 'x', 'off', false],
++  ['q', 'm', 'off', false]
++])('%s/%s의 %s 변형을 껐는지는 %s이다', (providerID, id, variant, expected) => {
++  const variants = { off: { disabled: true }, on: { disabled: false } }
++  const config = { provider: { p: { models: { m: { variants } } } } }
++  expect(isOpenCodeVariantOff(config, { providerID, id }, variant)).toBe(expected)
++  expect(isOpenCodeVariantOff(undefined, { providerID, id }, variant)).toBe(false)
++})
+diff --git a/app/src/agent/adapters/opencode/v2/engine.ts b/app/src/agent/adapters/opencode/v2/engine.ts
+new file mode 100644
+index 00000000..d4ff19af
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/engine.ts
+@@ -0,0 +1,65 @@
++import { isRecord } from '../../../../shared/obj'
++
++/** 서버에 넘길 엔진 설정 */
++export interface OpenCodeEngine {
++  /** 다른 설정 파일보다 뒤에 읽히는 자리에 넣을 것 */
++  content: Record<string, unknown>
++  /** 쓸 제공자를 고르는 값. 앞선 파일이 이기므로 프로젝트 설정보다 먼저 읽히는 자리에 넣는다. */
++  providers: Record<string, unknown>
++  /** 앱이 빈 값을 채운 모델(`provider/model`) */
++  filled: string[]
++}
++
++const PROVIDER_LISTS = ['enabled_providers', 'disabled_providers']
++
++/**
++ * 적지 않은 값을 1.x와 같게 채운다. 2.x는 모르는 모델에 한도 200,000 토큰과 이미지 입력과 변형 셋을 붙인다.
++ * 카탈로그에 있는 모델(`known`)은 그대로 둔다. 채우면 카탈로그의 값을 잃는다.
++ */
++export function openCodeEngine(
++  config: Record<string, unknown> = {},
++  known: ReadonlySet<string> = new Set()
++): OpenCodeEngine {
++  const content = { ...config }
++  const providers: Record<string, unknown> = {}
++  for (const name of PROVIDER_LISTS)
++    if (content[name] !== undefined) {
++      providers[name] = content[name]
++      delete content[name]
++    }
++  const filled: string[] = []
++  const fill = (id: string, model: Record<string, unknown>): Record<string, unknown> => {
++    const values = {
++      limit: { context: 0, output: 0 },
++      modalities: { input: ['text'], output: ['text'] },
++      ...(model.reasoning === true ? {} : { variants: {} }),
++      ...model
++    }
++    if (known.has(id) || Object.keys(values).length === Object.keys(model).length) return model
++    filled.push(id)
++    return values
++  }
++  if (isRecord(content.provider))
++    content.provider = Object.fromEntries(
++      Object.entries(content.provider).map(([provider, value]) => {
++        if (!isRecord(value) || !isRecord(value.models)) return [provider, value]
++        const models = Object.entries(value.models).map(([model, details]) => [
++          model,
++          fill(`${provider}/${model}`, isRecord(details) ? details : {})
++        ])
++        return [provider, { ...value, models: Object.fromEntries(models) }]
++      })
++    )
++  return { content, providers, filled }
++}
++
++/** 엔진 설정에서 끈 변형. 2.x는 끈 변형도 목록에 낸다. */
++export function isOpenCodeVariantOff(
++  config: Record<string, unknown> | undefined,
++  { providerID, id }: { providerID: string; id: string },
++  variant: string
++): boolean {
++  const at = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined)
++  const model = at(at(at(config?.provider, providerID), 'models'), id)
++  return at(at(at(model, 'variants'), variant), 'disabled') === true
++}
+diff --git a/app/src/agent/adapters/opencode/v2/folders.test.ts b/app/src/agent/adapters/opencode/v2/folders.test.ts
+index 17f277ce..c6702e8a 100644
+--- a/app/src/agent/adapters/opencode/v2/folders.test.ts
++++ b/app/src/agent/adapters/opencode/v2/folders.test.ts
+@@ -1,4 +1,6 @@
++import { basename, resolve } from 'node:path'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
++import { until } from './fake-server.testfixture'
+ import { OpenCodeFolders, OpenCodeIdleFolders } from './folders'
+ 
+ describe('OpenCodeFolders closing wait timeout (0370 D2)', () => {
+@@ -206,3 +208,42 @@ describe('OpenCodeFolders closing wait timeout (0370 D2)', () => {
+     server.abort()
+   })
+ })
++
++// 폴더의 수명은 `folders.lifecycle.test.ts`(0370)가 본다. 여기서는 그 폴더의 MCP만 본다.
++it('열린 폴더마다 MCP를 하나 두고, 폴더를 닫기 전에 놓는다', async () => {
++  const calls: string[] = []
++  const folders = new OpenCodeFolders(
++    {
++      client: {
++        plugin: { list: async () => ({ data: [{}] }) },
++        debug: {
++          location: {
++            list: async () => [{ directory: resolve('/work/b') }],
++            evict: async () => void calls.push('evict b')
++          }
++        }
++      } as never,
++      events: { subscribe: () => () => undefined },
++      idle: new OpenCodeIdleFolders(),
++      signal: new AbortController().signal,
++      mcp: (directory) =>
++        ({
++          reconcile: async () => void calls.push(`reconcile ${basename(directory)}`),
++          close: () => void calls.push(`close ${basename(directory)}`)
++        }) as never
++    },
++    0
++  )
++  const a = await folders.acquire('/work/a')
++  const again = await folders.acquire('/work/a')
++  const b = await folders.acquire('/work/b')
++  expect(again.mcp).toBe(a.mcp)
++  expect(b.mcp).not.toBe(a.mcp)
++  await folders.reconcile()
++  expect(calls.splice(0)).toEqual(['reconcile a', 'reconcile b'])
++  b.release()
++  await until(() => calls.length === 2, '폴더를 닫음')
++  expect(calls.splice(0)).toEqual(['close b', 'evict b'])
++  await folders.reconcile()
++  expect(calls).toEqual(['reconcile a'])
++})
+diff --git a/app/src/agent/adapters/opencode/v2/folders.ts b/app/src/agent/adapters/opencode/v2/folders.ts
+index e06fb0b8..07c97d7b 100644
+--- a/app/src/agent/adapters/opencode/v2/folders.ts
++++ b/app/src/agent/adapters/opencode/v2/folders.ts
+@@ -1,6 +1,7 @@
+ import { resolve } from 'node:path'
+ import type { OpenCodeClient, OpenCodeEvent } from './client'
+ import type { OpenCodeEventHub } from './event-hub'
++import type { OpenCodeFolderMcp } from './mcp'
+ import { openCodePathKey } from './server-profile'
+ import { getLogger } from '../../../../node/infra/log/registry'
+ 
+@@ -27,6 +28,7 @@ interface Folder {
+   key: string
+   directory: string
+   owners: number
++  mcp?: OpenCodeFolderMcp
+   ready?: Promise<void>
+   /** 준비가 끝났는지 지금 다시 본다. */
+   check?: () => void
+@@ -40,6 +42,7 @@ const isAbout = (event: OpenCodeEvent, folder: Folder): boolean =>
+ export interface OpenCodeFolderLease {
+   /** 서버에 넘길 경로. 같은 폴더를 다르게 적으면 서버는 다른 폴더로 연다. */
+   readonly directory: string
++  readonly mcp?: OpenCodeFolderMcp
+   /** 서버가 폴더를 닫았으면 다시 준비한다. */
+   ready(signal?: AbortSignal): Promise<void>
+   release(): void
+@@ -59,6 +62,7 @@ export class OpenCodeFolders {
+       idle: OpenCodeIdleFolders
+       /** 서버가 끝나면 abort된다. */
+       signal: AbortSignal
++      mcp?: (directory: string) => OpenCodeFolderMcp
+     },
+     private readonly idleMs = IDLE_MS
+   ) {
+@@ -101,14 +105,18 @@ export class OpenCodeFolders {
+         folder = this.folders.get(key)
+       }
+       this.deps.signal.throwIfAborted()
+-      if (!folder)
+-        this.folders.set(key, (folder = { key, directory: resolve(directory), owners: 0 }))
++      if (!folder) {
++        const path = resolve(directory)
++        folder = { key, directory: path, owners: 0, mcp: this.deps.mcp?.(path) }
++        this.folders.set(key, folder)
++      }
+       const owned = folder
+       this.wake(owned)
+       owned.owners++
+       let released = false
+       lease = {
+         directory: owned.directory,
++        mcp: owned.mcp,
+         ready: (signal) => waitFor((owned.ready ??= this.prepare(owned)), signal),
+         release: () => {
+           if (released) return
+@@ -126,6 +134,11 @@ export class OpenCodeFolders {
+     }
+   }
+ 
++  /** MCP를 켜고 끈 값이나 앱이 관리하는 MCP가 바뀌었다. */
++  async reconcile(): Promise<void> {
++    await Promise.all([...this.folders.values()].map(({ mcp }) => mcp?.reconcile()))
++  }
++
+   private async prepare(folder: Folder): Promise<void> {
+     const limit = new AbortController()
+     const timer = setTimeout(
+@@ -163,6 +176,7 @@ export class OpenCodeFolders {
+ 
+   private async close(folder: Folder): Promise<void> {
+     this.wake(folder)
++    folder.mcp?.close()
+     try {
+       const { location } = this.deps.client.debug
+       for (const { directory } of await location.list())
+diff --git a/app/src/agent/adapters/opencode/v2/index.ts b/app/src/agent/adapters/opencode/v2/index.ts
+new file mode 100644
+index 00000000..78426e92
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/index.ts
+@@ -0,0 +1,44 @@
++import { readUserOpenCodeSettings } from '../../../../node/adapters/opencode/config'
++import type { OpenCodeImplementation } from '../implementation'
++import { OpenCodeAdapter } from './adapter'
++import { openCodeContextWindow } from './choice'
++import {
++  configuredOpenCodeResources,
++  globalOpenCodeMcpFile,
++  globalOpenCodeResources,
++  openCodeGlobalConfigFiles,
++  openCodeGlobalPluginFingerprint,
++  openCodeProjectResources
++} from './configured-resources'
++import { OpenCodeServers } from './server'
++
++export const implementation: OpenCodeImplementation = {
++  // 설정을 읽은 결과를 보관하지 않는다
++  invalidateDiscovery: () => undefined,
++  globalPluginFiles: openCodeGlobalConfigFiles,
++  globalPluginFingerprint: openCodeGlobalPluginFingerprint,
++  projectResources: openCodeProjectResources,
++  createAdapter: ({
++    dataDirectory,
++    preferences,
++    instructions,
++    fetchImpl,
++    extensionControl,
++    managedMcp
++  }) =>
++    new OpenCodeAdapter(
++      new OpenCodeServers({
++        dataDirectory,
++        executablePath: () => preferences()?.executablePath,
++        fetchImpl,
++        mcp: { control: extensionControl, managed: managedMcp }
++      }),
++      preferences,
++      instructions
++    ),
++  readUserSettings: readUserOpenCodeSettings,
++  configuredResources: configuredOpenCodeResources,
++  globalResources: globalOpenCodeResources,
++  globalResourcePath: globalOpenCodeMcpFile,
++  contextWindow: openCodeContextWindow
++}
+diff --git a/app/src/agent/adapters/opencode/v2/managed-mcp.test.ts b/app/src/agent/adapters/opencode/v2/managed-mcp.test.ts
+new file mode 100644
+index 00000000..a97a42cf
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/managed-mcp.test.ts
+@@ -0,0 +1,208 @@
++import { describe, expect, it, vi } from 'vitest'
++import type { ManagedMcpSnapshot } from '../../../../node/adapters/common/managed-mcp'
++import { managedMcpAlias, OpenCodeManagedMcp } from './managed-mcp'
++
++const wiki = { kind: 'builtin', sourceId: 'wiki', name: '위키', mentionId: 'wiki' } as const
++const WIKI = managedMcpAlias('builtin', 'wiki')
++const MINE = managedMcpAlias('user', 'mine')
++const remote = { type: 'http', url: 'http://mine', headers: { Key: 'v' } } as const
++
++interface State {
++  credential: number
++  authorized: boolean
++  choices: Record<string, boolean>
++  leases: number
++  released: number[]
++  endpoint: boolean
++  snapshot?: ManagedMcpSnapshot
++}
++function setup(): {
++  state: State
++  managed: OpenCodeManagedMcp
++  next(change: Partial<ManagedMcpSnapshot>): void
++} {
++  const state: State = {
++    credential: 1,
++    authorized: true,
++    choices: {},
++    leases: 0,
++    released: [],
++    endpoint: true
++  }
++  const plugin = {
++    identity: wiki,
++    server: { descriptor: { id: 'wiki', version: '1' } },
++    authorized: () => state.authorized,
++    credentialRevision: () => state.credential
++  } as never
++  state.snapshot = { revision: 1, users: { mine: remote }, plugins: new Map([['wiki', plugin]]) }
++  const managed = new OpenCodeManagedMcp(
++    {
++      peek: () => state.snapshot,
++      snapshot: () => state.snapshot,
++      acquire: async () => {
++        const lease = ++state.leases
++        const endpoint = { url: `http://bridge/${lease}`, token: `t${lease}` }
++        return {
++          endpoints: new Map(state.endpoint ? [['wiki', endpoint]] : []),
++          release: async () => void state.released.push(lease)
++        }
++      }
++    },
++    { global: () => state.choices }
++  )
++  const next = (change: Partial<ManagedMcpSnapshot>): void => {
++    const { revision } = state.snapshot!
++    state.snapshot = { ...state.snapshot!, revision: revision + 1, ...change }
++  }
++  return { state, managed, next }
++}
++
++describe('서버에 넘길 정의', () => {
++  it('사용자가 더한 것과 내장한 것을 서로 다른 이름으로 등록한다', async () => {
++    const { managed } = setup()
++    expect([...managed.wanted([]).keys()]).toEqual([])
++    await managed.refresh()
++    expect(Object.fromEntries(managed.wanted([]))).toEqual({
++      [MINE]: {
++        config: { type: 'remote', url: 'http://mine', headers: { Key: 'v' }, oauth: false },
++        enabled: true,
++        required: false,
++        managed: { kind: 'user', sourceId: 'mine', name: 'mine', mentionId: MINE }
++      },
++      [WIKI]: {
++        config: {
++          type: 'remote',
++          url: 'http://bridge/1',
++          headers: { Authorization: 'Bearer t1' },
++          oauth: false
++        },
++        enabled: true,
++        required: false,
++        managed: wiki
++      }
++    })
++    expect([MINE, WIKI]).toEqual([
++      expect.stringMatching(/^orcinus_orca_u_[0-9a-f]{12}$/),
++      expect.stringMatching(/^orcinus_orca_b_[0-9a-f]{12}$/)
++    ])
++    expect(managedMcpAlias('user', 'wiki').slice(-12)).not.toBe(WIKI.slice(-12))
++  })
++
++  it('명령으로 띄우는 것은 인자와 환경을 함께 넘긴다', async () => {
++    const { managed, next } = setup()
++    next({
++      users: { full: { command: 'run', args: ['a'], env: { K: 'v' } }, bare: { command: 'run' } }
++    })
++    await managed.refresh()
++    const configs = [...managed.wanted([]).values()].map(({ config }) => config)
++    expect(configs).toMatchObject([
++      { type: 'local', command: ['run', 'a'], environment: { K: 'v' } },
++      { type: 'local', command: ['run'], environment: {} },
++      { type: 'remote' }
++    ])
++  })
++
++  it('사용자의 MCP와 이름이 겹치면 등록한 이름으로 언급한다', async () => {
++    const { managed } = setup()
++    await managed.refresh()
++    expect(managed.wanted(['wiki']).get(WIKI)?.managed?.mentionId).toBe(WIKI)
++    expect(managed.wanted(['other']).get(WIKI)?.managed?.mentionId).toBe('wiki')
++  })
++
++  it('통로가 없는 내장 MCP는 등록하지 않는다', async () => {
++    const { managed, state } = setup()
++    state.endpoint = false
++    await managed.refresh()
++    expect([...managed.wanted([]).keys()]).toEqual([MINE])
++  })
++})
++
++describe('켠 것', () => {
++  it.each<[string, object, Partial<ManagedMcpSnapshot>, object]>([
++    ['고르지 않았다', {}, {}, { mine: true, wiki: true }],
++    [
++      '껐다',
++      { 'managed:user:mine': false, 'managed:builtin:wiki': false },
++      {},
++      { mine: false, wiki: false }
++    ],
++    ['정의만 있다', {}, { users: {}, definitions: { mine: remote } }, { mine: false, wiki: true }],
++    [
++      '정의만 있는 것을 켰다',
++      { 'managed:user:mine': true },
++      { users: {}, definitions: { mine: remote } },
++      { mine: true, wiki: true }
++    ]
++  ])('%s', async (_name, choices, change, expected) => {
++    const { managed, state, next } = setup()
++    state.choices = choices as Record<string, boolean>
++    next(change)
++    await managed.refresh()
++    const wanted = managed.wanted([])
++    expect({ mine: wanted.get(MINE)?.enabled, wiki: wanted.get(WIKI)?.enabled }).toEqual(expected)
++    expect(wanted.get(MINE)?.required).toBe(
++      (choices as Record<string, boolean>)['managed:user:mine'] === true
++    )
++  })
++
++  it('로그아웃했거나 앱에서 지운 것은 다시 읽기 전에도 끈다', async () => {
++    const { managed, state, next } = setup()
++    state.choices = { 'managed:user:mine': true, 'managed:builtin:wiki': true }
++    await managed.refresh()
++    state.authorized = false
++    next({ users: {} })
++    const wanted = managed.wanted([])
++    expect([wanted.get(MINE)?.enabled, wanted.get(WIKI)?.enabled]).toEqual([false, false])
++    next({ plugins: new Map() })
++    expect(managed.wanted([]).get(WIKI)?.enabled).toBe(false)
++  })
++})
++
++describe('다시 읽는다', () => {
++  it('판이 그대로면 읽지 않는다. 정의의 판이 따로 있으면 그것만 본다', async () => {
++    const { managed, state, next } = setup()
++    next({ definitionRevision: 7 })
++    expect(managed.stale).toBe(true)
++    await managed.refresh()
++    expect(managed.version).toBe(7)
++    next({ definitionRevision: 7 })
++    expect(managed.stale).toBe(false)
++    await managed.refresh()
++    expect(state.leases).toBe(1)
++  })
++
++  it('바뀌지 않은 것은 앞의 통로를 그대로 쓰고, 쓰지 않는 통로는 바로 돌려준다', async () => {
++    const { managed, state, next } = setup()
++    const url = (): string => (managed.wanted([]).get(WIKI)!.config as { url: string }).url
++    await managed.refresh()
++    next({})
++    await managed.refresh()
++    expect([url(), state.released]).toEqual(['http://bridge/1', [2]])
++    // 비밀값이 바뀌면 새 통로로 바꾼다
++    state.credential = 2
++    next({})
++    await managed.refresh()
++    expect([url(), state.released]).toEqual(['http://bridge/3', [2, 1]])
++    await managed.release()
++    expect(state.released).toEqual([2, 1, 3])
++    expect([...managed.wanted([]).keys()]).toEqual([])
++    // 닫은 뒤에 끝난 읽기도 통로를 남기지 않는다
++    next({})
++    await managed.refresh()
++    expect(state.released).toEqual([2, 1, 3, 4])
++  })
++
++  it('앱이 정의를 주지 않으면 아무것도 하지 않는다', async () => {
++    const acquire = vi.fn()
++    const managed = new OpenCodeManagedMcp({
++      peek: () => undefined,
++      snapshot: () => undefined,
++      acquire
++    })
++    await managed.refresh()
++    expect(managed.stale).toBe(false)
++    expect([...managed.wanted([])]).toEqual([])
++    expect(acquire).not.toHaveBeenCalled()
++  })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/managed-mcp.ts b/app/src/agent/adapters/opencode/v2/managed-mcp.ts
+new file mode 100644
+index 00000000..cb86794d
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/managed-mcp.ts
+@@ -0,0 +1,132 @@
++import { createHash } from 'node:crypto'
++import { isDeepStrictEqual } from 'node:util'
++import {
++  managedChoiceKey,
++  type ExtensionControl
++} from '../../../../node/adapters/common/extension-control'
++import type {
++  ManagedMcpBridgeLease,
++  ManagedMcpIdentity,
++  ManagedMcpRuntime,
++  ManagedMcpSnapshot
++} from '../../../../node/adapters/common/managed-mcp'
++import type { OpenCodeMcpConfig, OpenCodeWantedMcp } from './mcp'
++
++/** 서버에 등록하는 이름. 승인 기록과 언급이 이 이름을 쓴다. */
++export function managedMcpAlias(kind: ManagedMcpIdentity['kind'], sourceId: string): string {
++  const digest = createHash('sha256').update(`${kind}:${sourceId}`).digest('hex').slice(0, 12)
++  return `orcinus_orca_${kind === 'builtin' ? 'b' : 'u'}_${digest}`
++}
++
++interface Definition {
++  identity: ManagedMcpIdentity
++  config: OpenCodeMcpConfig
++  /** 바뀌었는지 가르는 값 */
++  source: unknown
++  /** 내장 MCP가 쓰는 연결 통로. 이 정의를 쓰는 동안 잡고 있는다. */
++  bridge?: ManagedMcpBridgeLease
++}
++
++const versionOf = (snapshot?: Readonly<ManagedMcpSnapshot>): number | undefined =>
++  snapshot?.definitionRevision ?? snapshot?.revision
++
++/** 앱이 관리하는 MCP(사용자가 앱에 더한 것과 내장). 폴더마다 하나씩 둔다. */
++export class OpenCodeManagedMcp {
++  /** 지금 쓰는 정의의 판 */
++  version?: number
++  private definitions = new Map<string, Definition>()
++  private released = false
++
++  constructor(
++    private readonly runtime: ManagedMcpRuntime,
++    private readonly control?: ExtensionControl
++  ) {}
++
++  /** 앱의 정의가 바뀌었는데 아직 읽지 않았다. */
++  get stale(): boolean {
++    return this.version !== versionOf(this.runtime.peek())
++  }
++
++  async refresh(): Promise<void> {
++    const snapshot = this.stale ? this.runtime.snapshot() : undefined
++    if (!snapshot) return
++    const bridge = await this.runtime.acquire(snapshot)
++    const next = new Map<string, Definition>()
++    const add = (identity: ManagedMcpIdentity, value: Omit<Definition, 'identity'>): void => {
++      const alias = managedMcpAlias(identity.kind, identity.sourceId)
++      const current = this.definitions.get(alias)
++      // 바뀌지 않은 것은 앞의 통로를 그대로 쓴다. 다시 연결하지 않는다.
++      const kept = current && isDeepStrictEqual(current.source, value.source) ? current : value
++      next.set(alias, { ...kept, identity })
++    }
++    for (const [name, server] of Object.entries(snapshot.definitions ?? snapshot.users))
++      add(
++        { kind: 'user', sourceId: name, name, mentionId: '' },
++        {
++          source: server,
++          config:
++            'url' in server
++              ? { type: 'remote', url: server.url, headers: { ...server.headers }, oauth: false }
++              : {
++                  type: 'local',
++                  command: [server.command, ...(server.args ?? [])],
++                  environment: { ...server.env }
++                }
++        }
++      )
++    for (const [id, plugin] of snapshot.plugins) {
++      const endpoint = bridge.endpoints.get(id)
++      if (!endpoint) continue
++      const headers = { Authorization: `Bearer ${endpoint.token}` }
++      add(plugin.identity, {
++        source: [plugin.server.descriptor, plugin.credentialRevision()],
++        config: { type: 'remote', url: endpoint.url, headers, oauth: false },
++        bridge
++      })
++    }
++    const before = this.bridges()
++    this.definitions = this.released ? new Map() : next
++    this.version = versionOf(snapshot)
++    const used = this.bridges()
++    for (const lease of new Set([...before, bridge])) if (!used.has(lease)) await lease.release()
++  }
++
++  /** 등록할 것. `names`는 사용자의 설정에 있는 MCP 이름이다. 언급이 겹치면 앱의 것은 등록한 이름으로 부른다. */
++  wanted(names: Iterable<string>): Map<string, OpenCodeWantedMcp> {
++    const choices = this.control?.global('opencode') ?? {}
++    const taken = new Set(names)
++    const current = this.runtime.peek()
++    if (!current) return new Map()
++    const defined = current.definitions ?? current.users
++    const plugins = [...current.plugins.values()]
++    // 로그아웃하거나 앱에서 지우면 다시 읽기 전에도 끈다
++    const on = ({ kind, sourceId }: ManagedMcpIdentity, choice?: boolean): boolean =>
++      kind === 'user'
++        ? Object.hasOwn(defined, sourceId) && (choice ?? Object.hasOwn(current.users, sourceId))
++        : choice !== false &&
++          plugins.find(({ identity }) => identity.sourceId === sourceId)?.authorized() === true
++    return new Map(
++      [...this.definitions].map(([alias, { identity, config }]) => {
++        const { kind, sourceId, mentionId } = identity
++        const choice = choices[managedChoiceKey(kind, sourceId)]
++        const own = kind === 'user' || taken.has(mentionId)
++        const managed = { ...identity, mentionId: own ? alias : mentionId }
++        return [
++          alias,
++          { config, enabled: on(identity, choice), required: choice === true, managed }
++        ]
++      })
++    )
++  }
++
++  async release(): Promise<void> {
++    this.released = true
++    const bridges = this.bridges()
++    this.definitions = new Map()
++    await Promise.all([...bridges].map((lease) => lease.release()))
++  }
++
++  private bridges(): Set<ManagedMcpBridgeLease> {
++    return new Set([...this.definitions.values()].flatMap(({ bridge }) => bridge ?? []))
++  }
++}
+diff --git a/app/src/agent/adapters/opencode/v2/mcp.test.ts b/app/src/agent/adapters/opencode/v2/mcp.test.ts
+new file mode 100644
+index 00000000..48dbc24e
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/mcp.test.ts
+@@ -0,0 +1,212 @@
++import { beforeEach, describe, expect, it, vi } from 'vitest'
++import type { ManagedMcpSnapshot } from '../../../../node/adapters/common/managed-mcp'
++import { reportError } from '../../../../node/infra/error-report'
++import { openCodeMcpDefinitions, type OpenCodeFolderMcp } from './mcp'
++import { FakeMcpServer, local, type FakeStatus } from './mcp.testfixture'
++import { until } from './fake-server.testfixture'
++
++vi.mock('../../../../node/infra/error-report', () => ({ reportError: vi.fn() }))
++beforeEach(() => void vi.clearAllMocks())
++
++describe('설정에서 MCP를 모은다', () => {
++  type Entries = Parameters<typeof openCodeMcpDefinitions>[0]
++  const document = (path: string | undefined, servers?: object, timeout?: object): object => ({
++    type: 'document',
++    ...(path ? { path } : {}),
++    info: servers || timeout ? { mcp: { servers, timeout } } : {}
++  })
++  const collect = (...entries: object[]): { all: object; shared: object } => {
++    const found = openCodeMcpDefinitions(entries as unknown as Entries, {
++      path: '/app/policy.json'
++    })
++    return { all: Object.fromEntries(found.all), shared: Object.fromEntries(found.shared) }
++  }
++  const a = { type: 'local', command: ['a'] }
++  const b = { type: 'local', command: ['b'] }
++
++  it('같은 이름은 뒤 문서가 이기고, 시간 제한은 문서들의 기본값 위에 얹는다', () => {
++    const { all } = collect(
++      document('/home/opencode.json', { x: a, y: a }, { startup: 1, catalog: 2 }),
++      { type: 'directory', path: '/home' },
++      document('/app/policy.json'),
++      document('/w/opencode.json', { x: { ...b, timeout: { startup: 9 } } }, { catalog: 3 }),
++      document(undefined)
++    )
++    expect(all).toEqual({
++      x: { ...b, timeout: { startup: 9, catalog: 3 } },
++      y: { ...a, timeout: { startup: 1, catalog: 3 } }
++    })
++  })
++
++  it('프로젝트의 문서는 앱의 파일과 경로 없는 문서 사이에 있다', () => {
++    const { all, shared } = collect(
++      document('/home/opencode.json', { home: a, both: a }),
++      document('/app/policy.json', { app: a }),
++      document('/w/opencode.json', { own: a, both: b }),
++      document('/w/.opencode/opencode.json', { dot: a }),
++      document(undefined, { engine: a }),
++      document('/etc/opencode/opencode.json', { system: a })
++    )
++    expect(Object.keys(all).sort()).toEqual([
++      'app',
++      'both',
++      'dot',
++      'engine',
++      'home',
++      'own',
++      'system'
++    ])
++    expect(Object.keys(shared).sort()).toEqual(['app', 'both', 'engine', 'home', 'system'])
++    expect(all).toMatchObject({ both: b })
++    expect(shared).toMatchObject({ both: a })
++  })
++
++  it('앱의 파일보다 앞에 있는 경로 없는 문서는 프로젝트의 범위를 바꾸지 않는다', () => {
++    const { shared } = collect(
++      document(undefined, { service: a }),
++      document('/app/policy.json'),
++      document('/w/opencode.json', { own: a }),
++      document(undefined, { engine: a })
++    )
++    expect(Object.keys(shared)).toEqual(['service', 'engine'])
++  })
++
++  it('앱의 파일이 없으면 모두 전역이고, 경로 없는 문서가 없으면 끝까지 프로젝트다', () => {
++    const own = document('/w/opencode.json', { own: a })
++    expect(Object.keys(collect(own).shared)).toEqual(['own'])
++    expect(Object.keys(collect(document('/app/policy.json'), own).shared)).toEqual([])
++  })
++})
++
++describe('켜고 끈 값', () => {
++  const ask = async (server: FakeMcpServer): Promise<object> => {
++    const mcp = server.open()
++    await mcp.submit(new AbortController().signal, async () => undefined, [])
++    const items = await mcp.read(new AbortController().signal)
++    mcp.close()
++    return Object.fromEntries(
++      items.map(({ id, enabled, controlReason }) => [id, controlReason ? '제한' : enabled])
++    )
++  }
++
++  it('앱의 값은 전역과 정의가 같은 MCP에만 쓴다', async () => {
++    const server = new FakeMcpServer()
++    server.global = {
++      off: local('off'),
++      on: local('on', { disabled: true }),
++      same: local('same'),
++      other: local('other'),
++      plain: local('plain')
++    }
++    server.project = {
++      same: local('same', { disabled: true }),
++      other: local('changed'),
++      own: local('own')
++    }
++    server.choices = {
++      'mcp:off': false,
++      'mcp:on': true,
++      'mcp:same': true,
++      'mcp:other': false,
++      'mcp:own': false
++    }
++    expect(await ask(server)).toEqual({
++      off: false,
++      on: true,
++      same: true,
++      other: '제한',
++      plain: true,
++      own: true
++    })
++    expect(server.status()).toMatchObject({ off: 'disabled', on: 'connected', other: 'connected' })
++
++    server.controlled = false
++    expect(await ask(server)).toMatchObject({ off: true, on: false, same: false, other: '제한' })
++  })
++
++  it('등록하지 못한 MCP는 까닭과 함께 보이고, 나머지는 그대로 쓴다', async () => {
++    const server = new FakeMcpServer()
++    server.global = { bad: local('bad'), good: local('good') }
++    server.before = (call) => {
++      if (call === 'add bad') throw new Error('secret')
++    }
++    expect(await ask(server)).toEqual({ bad: '제한', good: true })
++    expect(server.status()).toEqual({ good: 'connected' })
++  })
++})
++
++it.each<[FakeStatus, string]>([
++  ['connected', 'connected'],
++  ['failed', 'failed'],
++  ['needs_auth', 'needs-auth']
++])('연결 결과 %s는 화면에 %s로 보인다', async (outcome, shown) => {
++  const server = new FakeMcpServer()
++  server.outcome = () => outcome
++  server.global = { docs: local('docs') }
++  const mcp = server.open()
++  mcp.activate()
++  const { signal } = new AbortController()
++  await until(async () => (await mcp.read(signal))[0]?.status === shown, shown)
++  expect(reportError).not.toHaveBeenCalled()
++  mcp.close()
++})
++
++describe('앱이 관리하는 MCP', () => {
++  const user = { command: 'run', args: ['x'], env: { KEY: 'secret-value' } }
++  type State = { snapshot: ManagedMcpSnapshot }
++  const open = (server: FakeMcpServer): { state: State; mcp: OpenCodeFolderMcp } => {
++    const state: State = { snapshot: { revision: 1, users: { mine: user }, plugins: new Map() } }
++    server.managed = {
++      peek: () => state.snapshot,
++      snapshot: () => state.snapshot,
++      acquire: async () => ({ endpoints: new Map(), release: async () => undefined })
++    }
++    return { state, mcp: server.open() }
++  }
++  const { signal } = new AbortController()
++
++  it('연결하지 못하면 앱 전체에서 한 번만 알리고, 비밀값은 싣지 않는다', async () => {
++    const server = new FakeMcpServer()
++    server.outcome = () => 'failed'
++    const { mcp, state } = open(server)
++    const again = server.open()
++    for (const folder of [mcp, again, mcp]) await folder.submit(signal, async () => undefined, [])
++    await vi.waitFor(() => expect(reportError).toHaveBeenCalledTimes(1))
++    const [report] = vi.mocked(reportError).mock.calls[0]
++    expect(report).toMatchObject({ level: 'warn', data: { sourceId: 'mine' } })
++    expect(JSON.stringify(report)).not.toContain('secret-value')
++    // 정의를 고친 뒤에 다시 실패하면 다시 알린다
++    state.snapshot = { ...state.snapshot, revision: 2 }
++    await mcp.submit(signal, async () => undefined, [])
++    await vi.waitFor(() => expect(reportError).toHaveBeenCalledTimes(2))
++    mcp.close()
++    again.close()
++  })
++
++  it('답변하는 동안에는 고친 정의를 쓰지 않고, 그렇다고 알린다', async () => {
++    const server = new FakeMcpServer()
++    const { mcp, state } = open(server)
++    let answering = false
++    mcp.observe(() => answering)
++    await mcp.submit(signal, async () => undefined, [])
++    const [alias] = [...server.servers.keys()]
++    await until(() => server.status()[alias] === 'connected', '연결됨')
++    answering = true
++    state.snapshot = {
++      ...state.snapshot,
++      revision: 2,
++      users: { mine: { ...user, command: 'new' } }
++    }
++    await mcp.reconcile()
++    expect(server.servers.get(alias)?.config).toMatchObject({ command: ['run', 'x'] })
++    expect(await mcp.pending()).toBe(true)
++    answering = false
++    await mcp.reconcile()
++    expect(server.servers.get(alias)?.config).toMatchObject({ command: ['new', 'x'] })
++    expect(await mcp.pending()).toBe(false)
++    expect(await mcp.read(signal)).toMatchObject([
++      { id: alias, name: 'mine', origin: 'orcinus-orca', mentionId: alias, canOpen: false }
++    ])
++    mcp.close()
++  })
++})
+diff --git a/app/src/agent/adapters/opencode/v2/mcp.ts b/app/src/agent/adapters/opencode/v2/mcp.ts
+new file mode 100644
+index 00000000..f6348c18
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/mcp.ts
+@@ -0,0 +1,382 @@
++import { isDeepStrictEqual } from 'node:util'
++import type { ExtensionControl } from '../../../../node/adapters/common/extension-control'
++import type {
++  ManagedMcpIdentity,
++  ManagedMcpRuntime
++} from '../../../../node/adapters/common/managed-mcp'
++import { reportError } from '../../../../node/infra/error-report'
++import type { NativeResource } from '../../../../shared/native-resources'
++import type { OpenCodeMcp } from './channel'
++import type { OpenCodeClient } from './client'
++import type { OpenCodeEventHub } from './event-hub'
++import { OpenCodeManagedMcp } from './managed-mcp'
++import type { OpenCodePolicySource } from './policy'
++import { openCodePathKey } from './server-profile'
++
++type Entries = Awaited<ReturnType<OpenCodeClient['config']['get']>>
++type Definitions = Map<string, OpenCodeMcpConfig>
++type Status = Awaited<ReturnType<OpenCodeClient['mcp']['list']>>['data'][number]['status']['status']
++export type OpenCodeMcpConfig = Parameters<
++  OpenCodeClient['experimental']['mcp']['add']
++>[0]['config']
++
++/** 서버에 있어야 할 MCP 하나 */
++export interface OpenCodeWantedMcp {
++  config: OpenCodeMcpConfig
++  enabled: boolean
++  /** 사용자가 앱에서 켰다. 질문이 연결을 끝까지 기다린다. */
++  required: boolean
++  /** 프로젝트 설정이 전역의 것을 다시 정의했다. 앱에서 켜고 끈 값을 따르지 않는다. */
++  restricted?: boolean
++  managed?: ManagedMcpIdentity
++}
++
++/** 앱이 켜고 끈 값과 앱이 관리하는 MCP */
++export interface OpenCodeMcpSettings {
++  control?: ExtensionControl
++  managed?: ManagedMcpRuntime
++}
++
++interface Attempt {
++  pending: boolean
++  task: Promise<void>
++  /** 서버가 질문을 잡아 두는 시간(2초)을 넘겼다. */
++  slow?: boolean
++  /** 연결하는 동안 바뀐 것이 있다. 서버는 그 시도가 끝나야 같은 이름의 다른 요청을 받는다. */
++  again?: boolean
++}
++/** 실패한 연결을 다시 시도할지 */
++type Retry = (name: string, attempt: Attempt) => boolean
++
++/**
++ * 서버가 읽은 설정에서 MCP를 모은다. 규칙은 서버와 같다. 같은 이름은 뒤 문서가 이기고, 시간 제한은 문서들의 기본값 위에 얹는다.
++ * `shared`는 프로젝트의 문서를 뺀 것이다.
++ */
++export function openCodeMcpDefinitions(
++  entries: Entries,
++  source: Pick<OpenCodePolicySource, 'path'>
++): { all: Definitions; shared: Definitions } {
++  const documents = entries.filter((entry) => entry.type === 'document')
++  const key = openCodePathKey(source.path)
++  // 프로젝트의 문서는 앱이 넘긴 파일과 앱이 넘긴 설정(경로가 없다) 사이에 있다
++  const from = documents.findIndex(({ path }) => path && openCodePathKey(path) === key)
++  const to = documents.findIndex(({ path }, index) => index > from && !path)
++  const project = from < 0 ? [] : documents.slice(from + 1, to < 0 ? undefined : to)
++  const collect = (chosen: typeof documents): Definitions => {
++    const timeout = Object.assign({}, ...chosen.map(({ info }) => info.mcp?.timeout))
++    const servers = Object.assign({}, ...chosen.map(({ info }) => info.mcp?.servers))
++    return new Map(
++      Object.entries<OpenCodeMcpConfig>(servers).map(([name, config]) => [
++        name,
++        { ...config, timeout: { ...timeout, ...config.timeout } }
++      ])
++    )
++  }
++  return {
++    all: collect(documents),
++    shared: collect(documents.filter((document) => !project.includes(document)))
++  }
++}
++
++/** 서버가 연결 중인 MCP를 두고 질문을 잡아 두는 시간. 연결을 시작한 때부터 잰다. */
++const HELD_MS = 2_000
++
++const off = (config: OpenCodeMcpConfig): OpenCodeMcpConfig => ({ ...config, disabled: true })
++
++/**
++ * 폴더 하나의 MCP. 설정에 적힌 것과 앱이 관리하는 것을 모두 꺼진 채로 등록하고, 켠 것만 연결한다.
++ * 서버가 스스로 등록하게 두면 폴더를 열기만 해도 모두 연결한다.
++ */
++export class OpenCodeFolderMcp implements OpenCodeMcp {
++  private active = false
++  private wanted = new Map<string, OpenCodeWantedMcp>()
++  /** 서버에 등록한 정의 */
++  private readonly registered = new Map<string, OpenCodeMcpConfig>()
++  private readonly attempts = new Map<string, Attempt>()
++  private readonly answering = new Set<() => boolean>()
++  private readonly managed?: OpenCodeManagedMcp
++  private readonly location: { location: { directory: string } }
++  private readonly unsubscribe: () => void
++  private last: Promise<unknown> = Promise.resolve()
++
++  constructor(
++    private readonly deps: OpenCodeMcpSettings & {
++      client: OpenCodeClient
++      events: Pick<OpenCodeEventHub, 'subscribe'>
++      directory: string
++      policy: Pick<OpenCodePolicySource, 'path'>
++      signal: AbortSignal
++      /** 연결 실패를 이미 알린 MCP. 앱 전체가 함께 쓴다. */
++      reported: Set<string>
++    }
++  ) {
++    const { directory, events, managed, control } = deps
++    this.location = { location: { directory } }
++    this.managed = managed && new OpenCodeManagedMcp(managed, control)
++    const folder = openCodePathKey(directory)
++    this.unsubscribe = events.subscribe(
++      ({ type, location }) =>
++        type === 'config.updated' && (!location || openCodePathKey(location.directory) === folder),
++      () => void this.reconcile()
++    )
++    deps.signal.addEventListener('abort', () => this.close(), { once: true })
++  }
++
++  close(): void {
++    this.unsubscribe()
++    void this.managed?.release().catch(() => undefined)
++  }
++
++  /** 이 폴더를 쓰는 대화. 답변하는 동안에는 끈 것을 해제하지 않는다. */
++  observe(answering: () => boolean): () => void {
++    this.answering.add(answering)
++    return () => void this.answering.delete(answering)
++  }
++
++  /** 등록과 연결을 시작한다. 열어 보기만 한 폴더에서는 부르지 않는다. */
++  activate(): void {
++    if (this.active) return
++    this.active = true
++    void this.reconcile()
++  }
++
++  /** 켜고 끈 값이나 설정이 바뀌었다. */
++  async reconcile(): Promise<void> {
++    if (this.active) await this.apply(() => false).catch(() => undefined)
++  }
++
++  async submit<T>(
++    signal: AbortSignal,
++    dispatch: (excluded: readonly string[]) => Promise<T>,
++    mentioned: readonly string[]
++  ): Promise<T> {
++    this.active = true
++    const stop = AbortSignal.any([signal, this.deps.signal])
++    const needed = (name: string): boolean => {
++      const references = this.references()
++      const names = mentioned.map((id) => references[id] ?? id)
++      return names.includes(name) || this.wanted.get(name)?.required === true
++    }
++    let excluded: string[]
++    try {
++      // 늦게 실패한 것을 다시 연결하면 서버가 질문마다 2초를 기다린다
++      const retry: Retry = (name, { slow }) => !slow || needed(name)
++      await waitFor(this.apply(retry), stop)
++      const attempts = [...this.attempts].filter(([name]) => needed(name))
++      await waitFor(Promise.all(attempts.map(([, { task }]) => task)), stop)
++      const statuses = await this.statuses()
++      excluded = this.knownServers().filter((name) => {
++        const status = statuses.get(name)
++        return this.wanted.get(name)?.enabled
++          ? needed(name) && status !== 'connected'
++          : status !== 'disabled'
++      })
++    } catch {
++      stop.throwIfAborted()
++      // 상태를 모른다. MCP 없이 답한다.
++      excluded = this.knownServers()
++    }
++    return dispatch(excluded)
++  }
++
++  references(): Record<string, string> {
++    return Object.fromEntries(
++      [...this.wanted].flatMap(([alias, { enabled, managed }]) =>
++        enabled && managed ? [[managed.mentionId, alias]] : []
++      )
++    )
++  }
++
++  knownServers(): string[] {
++    return [...new Set([...this.wanted.keys(), ...this.registered.keys()])]
++  }
++
++  async read(signal: AbortSignal, refresh = false): Promise<NativeResource[]> {
++    if (!this.active) return []
++    const stop = AbortSignal.any([signal, this.deps.signal])
++    await waitFor(refresh ? this.apply(() => true) : this.last, stop)
++    const statuses = await this.statuses()
++    return [...this.wanted].map(([name, { enabled, restricted, managed }]): NativeResource => {
++      const status = statuses.get(name)
++      const connecting = enabled && this.attempts.get(name)?.pending
++      const reason = restricted ? RESTRICTED : !status ? UNREGISTERED : undefined
++      return {
++        id: name,
++        name: managed?.name ?? name,
++        kind: 'mcp',
++        status: connecting ? 'pending' : STATUSES[status ?? 'disabled'],
++        enabled,
++        selected: enabled,
++        canToggle: false,
++        ...(reason ? { controlReason: reason } : {}),
++        ...(managed
++          ? {
++              origin: 'orcinus-orca' as const,
++              managedSource: { kind: managed.kind, sourceId: managed.sourceId },
++              mentionId: managed.mentionId,
++              canOpen: false
++            }
++          : {})
++      }
++    })
++  }
++
++  /** 끄거나 고친 것 가운데 답변이 끝나기를 기다리는 것이 있는지 */
++  async pending(): Promise<boolean> {
++    if (!this.active) return false
++    const statuses = await this.statuses()
++    return (
++      this.managed?.stale === true ||
++      [...this.wanted].some(([name, { enabled, required }]) => {
++        const status = statuses.get(name) ?? 'disabled'
++        return enabled ? required && status !== 'connected' : status !== 'disabled'
++      })
++    )
++  }
++
++  /** 등록·해제는 폴더마다 하나씩 한다. 연결은 기다리지 않는다. */
++  private apply(retry: Retry): Promise<void> {
++    const next = this.last.then(() => this.converge(retry))
++    this.last = next.catch(() => undefined)
++    return next
++  }
++
++  private async converge(retry: Retry): Promise<void> {
++    const idle = ![...this.answering].some((answering) => answering())
++    if (idle) await this.managed?.refresh()
++    this.wanted = await this.desired()
++    const statuses = await this.statuses()
++    const names = new Set([...this.registered.keys(), ...this.wanted.keys()])
++    await Promise.all(
++      [...names].map(async (name) => {
++        const attempt = this.attempts.get(name)
++        if (attempt?.pending) attempt.again = true
++        else await this.fit(name, statuses.get(name), { idle, retry })
++      })
++    )
++  }
++
++  private async desired(): Promise<Map<string, OpenCodeWantedMcp>> {
++    const { client, control, policy, signal } = this.deps
++    const entries = await client.config.get(this.location, { signal })
++    const { all, shared } = openCodeMcpDefinitions(entries, policy)
++    const choices = control?.global('opencode') ?? {}
++    const wanted = new Map<string, OpenCodeWantedMcp>()
++    for (const [name, config] of all) {
++      const common = shared.get(name)
++      // 전역에 없으면 `undefined`
++      const same = common && isDeepStrictEqual(off(common), off(config))
++      const choice = same ? choices[`mcp:${name}`] : undefined
++      wanted.set(name, {
++        config,
++        enabled: choice ?? !config.disabled,
++        required: choice === true,
++        restricted: same === false
++      })
++    }
++    for (const [alias, value] of this.managed?.wanted(all.keys()) ?? []) wanted.set(alias, value)
++    return wanted
++  }
++
++  /** MCP 하나를 원하는 상태에 맞춘다. 하나가 실패해도 다른 것은 계속한다. */
++  private async fit(
++    name: string,
++    status: Status | undefined,
++    { idle, retry }: { idle: boolean; retry: Retry }
++  ): Promise<void> {
++    const { mcp } = this.deps.client.experimental
++    const server = { ...this.location, server: name }
++    const options = { signal: this.deps.signal }
++    const want = this.wanted.get(name)
++    try {
++      if (!want) {
++        if (status) await mcp.remove(server, options)
++        this.registered.delete(name)
++        this.attempts.delete(name)
++        return
++      }
++      const config = off(want.config)
++      // 서버가 폴더를 닫았다 열면 등록한 것이 없어진다
++      if (!status || !isDeepStrictEqual(this.registered.get(name), config)) {
++        await mcp.add({ ...server, config }, options)
++        this.registered.set(name, config)
++        this.attempts.delete(name)
++        status = 'disabled'
++      }
++      if (want.enabled) {
++        const failed = this.attempts.get(name)
++        if (status !== 'connected' && (!failed || retry(name, failed))) this.connect(name)
++      } else if (status !== 'disabled' && idle) {
++        await mcp.disconnect(server, options)
++        this.attempts.delete(name)
++      }
++    } catch {
++      // 상태 목록에 그대로 보이고, 끄지 못한 것은 이번 질문에서 뺀다
++    }
++  }
++
++  private connect(name: string): void {
++    const { client, signal } = this.deps
++    const attempt: Attempt = { pending: true, task: Promise.resolve() }
++    const started = performance.now()
++    this.attempts.set(name, attempt)
++    const connected = client.experimental.mcp.connect(
++      { ...this.location, server: name },
++      { signal }
++    )
++    // 결과는 상태 목록에 있다
++    attempt.task = connected
++      .catch(() => undefined)
++      .then(() => {
++        attempt.pending = false
++        attempt.slow = performance.now() - started > HELD_MS
++        if (attempt.again) void this.reconcile()
++        return this.report(name)
++      })
++  }
++
++  /** 앱이 관리하는 MCP가 연결되지 않으면 한 번 알린다. */
++  private async report(name: string): Promise<void> {
++    const managed = this.wanted.get(name)?.managed
++    if (!managed || this.deps.signal.aborted) return
++    const status = (await this.statuses().catch(() => undefined))?.get(name)
++    const key = `${this.managed?.version}:${name}:${status}`
++    const { reported } = this.deps
++    if ((status !== 'failed' && status !== 'needs_auth') || reported.has(key)) return
++    reported.add(key)
++    reportError({
++      event: 'managed-mcp.connection.failed',
++      scope: 'engine',
++      title: 'engineInternal',
++      level: 'warn',
++      detail: '일부 MCP 연결을 완료하지 못했습니다. 플러그인 설정을 확인해 주세요.',
++      data: { sourceId: managed.sourceId }
++    })
++  }
++
++  private async statuses(): Promise<Map<string, Status>> {
++    const { client, signal } = this.deps
++    const { data } = await client.mcp.list(this.location, { signal })
++    return new Map(data.map(({ name, status }) => [name, status.status]))
++  }
++}
++
++const RESTRICTED = '이 세션에서 전역 MCP와 같은 서버인지 확인할 수 없습니다.'
++const UNREGISTERED = '이 세션에 등록되지 않은 MCP입니다.'
++const STATUSES: Record<Status, NativeResource['status']> = {
++  connected: 'connected',
++  pending: 'pending',
++  disabled: 'disabled',
++  failed: 'failed',
++  needs_auth: 'needs-auth'
++}
++
++/** 기다리기를 그만두어도 하던 작업은 멈추지 않는다. */
++function waitFor<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
++  task.catch(() => undefined)
++  const cancelled = new Promise<never>((_, reject) => {
++    if (signal.aborted) reject(signal.reason)
++    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
++  })
++  return Promise.race([task, cancelled])
++}
+diff --git a/app/src/agent/adapters/opencode/v2/server-profile.test.ts b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
+index f3a33f50..7f2fb4a3 100644
+--- a/app/src/agent/adapters/opencode/v2/server-profile.test.ts
++++ b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
+@@ -109,6 +109,23 @@ describe('주입 설정', () => {
+     expect(instructions).toEqual(['./RULES.md', made.instructions!.path])
+   })
+ 
++  it('쓸 제공자를 고르는 값은 먼저 읽히는 파일에 둔다. 그 자리를 사용자가 쓰면 주입 설정에 둔다', () => {
++    const providers = { enabled_providers: ['a'] }
++    const made = profile({ providers })
++    expect(JSON.parse(made.policy!.content)).toEqual({ ...providers, policies: OPENCODE_POLICIES })
++    expect(content(made)).not.toHaveProperty('enabled_providers')
++    const config = { model: 'a/m' }
++    const own = profile({ config, providers, env: { OPENCODE_CONFIG: resolve('/mine.json') } })
++    expect(own.policy).toBeUndefined()
++    expect(content(own)).toMatchObject({ ...config, ...providers })
++  })
++
++  it('MCP를 앱이 등록하면 서버가 스스로 등록하지 않게 한다', () => {
++    const last = (options: Options): unknown => (content(profile(options)).plugins as []).at(-1)
++    expect(last({ ownMcp: true })).toBe('-opencode.config.mcp')
++    expect(last({})).toBe('opencode.tool.input.repair')
++  })
++
+   it('목록이 아닌 값은 버린다', () => {
+     const config = { permissions: 'allow', plugins: {}, instructions: 'a.md' }
+     expect(content(profile({ config }))).toMatchObject({
+diff --git a/app/src/agent/adapters/opencode/v2/server-profile.ts b/app/src/agent/adapters/opencode/v2/server-profile.ts
+index 920b9a35..ce902c27 100644
+--- a/app/src/agent/adapters/opencode/v2/server-profile.ts
++++ b/app/src/agent/adapters/opencode/v2/server-profile.ts
+@@ -34,6 +34,8 @@ const PLUGINS = [
+   '-opencode.tools.*',
+   ...TOOLS.map((name) => `opencode.tool.${name}`)
+ ]
++/** 설정에 적힌 MCP를 서버가 스스로 등록하지 않게 한다. 폴더를 열기만 해도 모두 연결하기 때문이다. */
++const OWN_MCP = '-opencode.config.mcp'
+ 
+ /** 앱이 만들어 서버에 경로로 넘기는 파일 */
+ export interface OpenCodeFile {
+@@ -72,7 +74,8 @@ export function openCodePathKey(path: string, platform = process.platform): stri
+ 
+ function serverConfig(
+   config: Record<string, unknown> | undefined,
+-  instructions: OpenCodeFile | undefined
++  instructions: OpenCodeFile | undefined,
++  ownMcp: boolean
+ ): string {
+   /** 엔진 설정에 적힌 목록. 앱이 정한 것을 그 뒤에 둔다. 뒤에 적은 것이 이긴다. */
+   const own = (name: string): unknown[] => {
+@@ -90,7 +93,7 @@ function serverConfig(
+     policies: OPENCODE_POLICIES,
+     // 다른 도구를 코드로 부르는 도구. 목록으로는 꺼지지 않는다.
+     permissions: [...own('permissions'), { action: 'execute', resource: '*', effect: 'deny' }],
+-    plugins: [...own('plugins'), ...PLUGINS],
++    plugins: [...own('plugins'), ...PLUGINS, ...(ownMcp ? [OWN_MCP] : [])],
+     instructions: [...own('instructions'), ...(instructions ? [instructions.path] : [])]
+   })
+ }
+@@ -105,9 +108,13 @@ export function openCodeServerProfile(options: {
+   executable: string
+   dataDirectory: string
+   config?: Record<string, unknown>
++  /** 쓸 제공자를 고르는 값. 프로젝트 설정보다 먼저 읽혀야 이긴다. */
++  providers?: Record<string, unknown>
+   env?: Readonly<Record<string, string>>
+   cwd?: string
+   instructions?: string
++  /** MCP를 앱이 등록한다. */
++  ownMcp?: boolean
+ }): OpenCodeServerProfile {
+   const { dataDirectory } = options
+   const environment: NodeJS.ProcessEnv = { ...process.env, ...options.env }
+@@ -126,13 +133,19 @@ export function openCodeServerProfile(options: {
+     else if (PATHS.includes(name)) environment[key] = resolve(source, value)
+   }
+   // 프로젝트 설정보다 먼저 읽히는 자리다. 사용자가 이미 쓰고 있으면 그대로 둔다.
+-  const policies = `${JSON.stringify({ policies: OPENCODE_POLICIES }, null, 2)}\n`
+-  const policy = userConfig ? undefined : appFile(dataDirectory, 'policy', 'json', policies)
++  const first = { ...options.providers, policies: OPENCODE_POLICIES }
++  const policy = userConfig
++    ? undefined
++    : appFile(dataDirectory, 'policy', 'json', `${JSON.stringify(first, null, 2)}\n`)
+   if (policy) environment.OPENCODE_CONFIG = policy.path
+   const instructions = options.instructions
+     ? appFile(dataDirectory, 'instructions', 'md', options.instructions)
+     : undefined
+-  environment.OPENCODE_CONFIG_CONTENT = serverConfig(options.config, instructions)
++  environment.OPENCODE_CONFIG_CONTENT = serverConfig(
++    policy ? options.config : { ...options.config, ...options.providers },
++    instructions,
++    options.ownMcp === true
++  )
+   const cwd = relativeXdg ? source : homedir()
+   return {
+     key: harnessEnvFingerprint({
+diff --git a/app/src/agent/adapters/opencode/v2/server.engine.test.ts b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
+new file mode 100644
+index 00000000..739959f1
+--- /dev/null
++++ b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
+@@ -0,0 +1,228 @@
++import type { ChildProcess, spawn } from 'node:child_process'
++import { EventEmitter } from 'node:events'
++import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { PassThrough } from 'node:stream'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import type { OpenCodeEvent } from './client'
++import { until } from './fake-server.testfixture'
++import { OpenCodeServers } from './server'
++
++interface Fake {
++  child: ChildProcess
++  config: { provider?: { p: { models: Record<string, object> } }; plugins: string[] }
++  say(): void
++  fail(): void
++  emit(type: string): void
++  ended: boolean
++}
++const state = vi.hoisted(() => ({
++  fakes: [] as Fake[],
++  /** 카탈로그에 있는 모델 */
++  released: [] as string[],
++  models: undefined as (() => void) | undefined
++}))
++
++vi.mock('./client', () => ({
++  createOpenCodeClient: ({ url }: { url: string }) => {
++    const fake = state.fakes[Number(new URL(url).port) - 50_000]
++    const events: OpenCodeEvent[] = []
++    let wake = (): void => undefined
++    fake.emit = (type) => {
++      events.push({ id: type, type, created: 0, data: {} } as unknown as OpenCodeEvent)
++      wake()
++    }
++    fake.emit('server.connected')
++    return {
++      server: { info: async () => ({ version: '2.6.7' }) },
++      event: {
++        subscribe: async function* ({ signal }: { signal: AbortSignal }) {
++          signal.addEventListener('abort', () => wake())
++          while (!signal.aborted) {
++            while (events.length) yield events.shift()
++            await new Promise<void>((resolve) => (wake = resolve))
++          }
++        }
++      },
++      plugin: { list: async () => ({ data: [{}] }) },
++      debug: { location: { list: async () => [] } },
++      model: {
++        list: async () => {
++          state.models?.()
++          const ids = Object.keys(fake.config.provider?.p.models ?? {})
++          return {
++            data: ids.map((id) => ({
++              providerID: 'p',
++              id,
++              time: { released: state.released.includes(id) ? 1 : 0 }
++            }))
++          }
++        }
++      }
++    }
++  }
++}))
++
++let root = ''
++let servers: OpenCodeServers
++let quick = true
++beforeEach(() => {
++  root = mkdtempSync(join(tmpdir(), 'oo-engine-'))
++  Object.assign(state, { fakes: [], released: [], models: undefined })
++  quick = true
++  const cli = join(root, process.platform === 'win32' ? 'opencode.exe' : 'opencode')
++  writeFileSync(cli, process.platform === 'win32' ? 'MZ' : '#!/bin/sh\n')
++  servers = new OpenCodeServers({
++    dataDirectory: join(root, 'data'),
++    executablePath: () => cli,
++    fetchImpl: fetch,
++    readVersion: async () => 'opencode v2.6.7',
++    mcp: {},
++    spawnProcess: ((_file: string, _args: string[], { env }: { env: NodeJS.ProcessEnv }) => {
++      const child = Object.assign(new EventEmitter(), {
++        pid: state.fakes.length + 1,
++        stdin: new PassThrough(),
++        stdout: new PassThrough()
++      })
++      const index = state.fakes.length
++      const fake: Fake = {
++        child: child as unknown as ChildProcess,
++        config: JSON.parse(env.OPENCODE_CONFIG_CONTENT!),
++        say: () => void child.stdout.write(`{"url":"http://127.0.0.1:${50_000 + index}"}\n`),
++        fail: () => void child.emit('exit', 1),
++        emit: () => undefined,
++        ended: false
++      }
++      child.stdin.on('finish', () => {
++        fake.ended = true
++        child.emit('exit', 0)
++      })
++      child.stdin.resume()
++      state.fakes.push(fake)
++      if (quick) fake.say()
++      return child
++    }) as unknown as typeof spawn
++  })
++})
++afterEach(async () => {
++  await servers.close()
++  rmSync(root, { recursive: true, force: true })
++})
++const engine = (
++  models: Record<string, object>,
++  name = 'e'
++): Parameters<OpenCodeServers['acquire']>[0] => ({
++  engine: name,
++  cwd: root,
++  config: { provider: { p: { models } } }
++})
++const limits = ({ config }: Fake): object =>
++  Object.fromEntries(
++    Object.entries(config.provider!.p.models).map(([id, model]) => [id, 'limit' in model])
++  )
++
++describe('적지 않은 값을 채운 엔진 설정으로 띄운다', () => {
++  it('모르는 모델이면 그 서버를 그대로 쓴다', async () => {
++    const [one, two] = await Promise.all([
++      servers.acquire(engine({ mine: {} })),
++      servers.acquire(engine({ mine: {} }))
++    ])
++    expect(one.client).toBe(two.client)
++    expect(state.fakes.map(limits)).toEqual([{ mine: true }])
++    expect(state.fakes[0].config.plugins.at(-1)).toBe('-opencode.config.mcp')
++  })
++
++  it('카탈로그에 있는 모델을 채웠으면 채우지 않은 서버로 바꾸고, 그 뒤로는 처음부터 채우지 않는다', async () => {
++    state.released = ['gpt']
++    const models = { gpt: {}, mine: {} }
++    const leases = await Promise.all([
++      servers.acquire(engine(models)),
++      servers.acquire(engine(models))
++    ])
++    expect(state.fakes.map(limits)).toEqual([
++      { gpt: true, mine: true },
++      { gpt: false, mine: true }
++    ])
++    expect(leases[0].client).toBe(leases[1].client)
++    await until(() => state.fakes[0].ended, '잘못 채운 서버를 닫음')
++    expect(state.fakes[1].ended).toBe(false)
++    await servers.acquire(engine({ gpt: {} }, 'other'))
++    expect(state.fakes.map(limits).at(-1)).toEqual({ gpt: false })
++    expect(state.fakes).toHaveLength(3)
++  })
++
++  it('채운 것이 없거나 폴더 없이 빌리면 모델 목록을 읽지 않는다', async () => {
++    const read = vi.fn()
++    state.models = read
++    const full = { limit: {}, modalities: {}, variants: {} }
++    await servers.acquire(engine({ full }))
++    await servers.acquire({ engine: 'none', cwd: root })
++    await servers.acquire({ ...engine({ mine: {} }), cwd: undefined })
++    expect(read).not.toHaveBeenCalled()
++    await servers.acquire(engine({ mine: {} }))
++    expect(read).toHaveBeenCalledOnce()
++  })
++
++  it('확인하지 못하면 서버를 놓고 까닭을 던진다', async () => {
++    state.models = () => {
++      throw new Error('목록을 읽지 못했다')
++    }
++    await expect(servers.acquire(engine({ mine: {} }))).rejects.toThrow('목록을 읽지 못했다')
++    servers.retireAll()
++    await until(() => state.fakes[0].ended, '쓰는 이가 없어 닫음')
++  })
++})
++
++describe('처음 뜨는 서버', () => {
++  it('하나가 뜰 때까지는 차례로 띄우고, 그 뒤로는 함께 띄운다', async () => {
++    quick = false
++    const leases = ['a', 'b', 'c'].map((name) => servers.acquire(engine({ [name]: {} }, name)))
++    await until(() => state.fakes.length, '첫 서버')
++    await new Promise((done) => setTimeout(done, 50))
++    expect(state.fakes).toHaveLength(1)
++    state.fakes[0].say()
++    await until(() => state.fakes.length === 3, '나머지는 함께')
++    for (const fake of state.fakes.slice(1)) fake.say()
++    await Promise.all(leases)
++  })
++
++  it('첫 서버가 뜨지 못하면 다음 것이 혼자 뜬다', async () => {
++    quick = false
++    const [first, ...others] = ['a', 'b', 'c'].map((name) =>
++      servers.acquire(engine({ [name]: {} }, name))
++    )
++    await until(() => state.fakes.length, '첫 서버')
++    state.fakes[0].fail()
++    await expect(first).rejects.toThrow('종료되었습니다')
++    await until(() => state.fakes.length === 2, '둘째 서버')
++    await new Promise((done) => setTimeout(done, 50))
++    expect(state.fakes).toHaveLength(2)
++    state.fakes[1].say()
++    await until(() => state.fakes.length === 3, '셋째 서버')
++    state.fakes[2].say()
++    await Promise.all(others)
++  })
++})
++
++it('목록을 바꾸는 이벤트를 모아서 한 번 알린다', async () => {
++  const changed = vi.fn()
++  servers.changed = changed
++  await servers.acquire(engine({}))
++  const { emit } = state.fakes[0]
++  emit('session.text.delta')
++  await new Promise((done) => setTimeout(done, 150))
++  expect(changed).not.toHaveBeenCalled()
++  for (const type of [
++    'mcp.status.changed',
++    'mcp.status.changed',
++    'config.updated',
++    'plugin.updated'
++  ])
++    emit(type)
++  await until(() => changed.mock.calls.length, '알림')
++  await new Promise((done) => setTimeout(done, 150))
++  expect(changed).toHaveBeenCalledTimes(1)
++  emit('plugin.updated')
++  await until(() => changed.mock.calls.length === 2, '다음 알림')
++})
+diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
+index 8c76aadf..e16fdceb 100644
+--- a/app/src/agent/adapters/opencode/v2/server.ts
++++ b/app/src/agent/adapters/opencode/v2/server.ts
+@@ -12,8 +12,10 @@ import {
+   type OpenCodeCli
+ } from './cli'
+ import { createOpenCodeClient, type OpenCodeClient } from './client'
++import { openCodeEngine } from './engine'
+ import { OpenCodeEventHub } from './event-hub'
+ import { OpenCodeFolders, OpenCodeIdleFolders } from './folders'
++import { OpenCodeFolderMcp, type OpenCodeMcpSettings } from './mcp'
+ import {
+   openCodeServerProfile,
+   writeOpenCodeFile,
+@@ -26,6 +28,9 @@ const START_MS = 15_000
+ /** 셸은 에이전트 호스트를 3초 뒤에 강제로 끝낸다. 대화를 끝내는 시간(`END_MS`)까지 합해 그보다 짧아야 한다. */
+ const CLOSE_MS = 800
+ const KILL_MS = 1_000
++const ANNOUNCE_MS = 100
++/** 화면의 목록을 바꾸는 이벤트 */
++const CHANGES = new Set<string>(['mcp.status.changed', 'config.updated', 'plugin.updated'])
+ 
+ export class OpenCodeUnavailableError extends Error {
+   constructor(
+@@ -72,6 +77,8 @@ interface Entry {
+   ended: AbortController
+   child?: ChildProcess
+   ready?: Promise<OpenCodeServer>
++  /** 앱이 값을 채운 모델 가운데 채우면 안 되는 것이 있었다. */
++  mistaken?: Promise<boolean>
+   stopping?: Promise<void>
+ }
+ 
+@@ -80,6 +87,8 @@ interface Dependencies {
+   executablePath: () => string | undefined
+   fetchImpl: typeof fetch
+   folderIdleMs?: number
++  /** 있으면 MCP를 앱이 등록하고 연결한다. */
++  mcp?: OpenCodeMcpSettings
+ }
+ const defaults = { spawnProcess: spawn, readVersion, killTree }
+ 
+@@ -90,6 +99,17 @@ export class OpenCodeServers {
+   private readonly alive = new Set<Entry>()
+   private readonly latest = new Map<string, Entry>()
+   private readonly idle = new OpenCodeIdleFolders()
++  /** 카탈로그에 있어 값을 채우지 않을 모델. 실행 파일마다 다르다. */
++  private readonly known = new Map<string, Set<string>>()
++  private readonly reported = new Set<string>()
++  /** 화면의 목록을 다시 읽어야 한다. */
++  changed?: () => void
++  private changing?: ReturnType<typeof setTimeout>
++  /**
++   * 하나라도 떴는지. 처음 뜨는 서버가 OpenCode의 저장소를 만들고, 둘이 함께 만들면 하나가 끝난다.
++   * 그래서 하나가 뜰 때까지는 차례로 띄운다.
++   */
++  private stored: Promise<boolean> = Promise.resolve(false)
+   private judged?: { identity: string; cli: Promise<OpenCodeCli> }
+   private closed?: Promise<void>
+   private readonly deps: Dependencies & typeof defaults
+@@ -98,6 +118,11 @@ export class OpenCodeServers {
+     this.deps = { ...defaults, ...deps }
+   }
+ 
++  /** 앱의 폴더. 어느 프로젝트에도 들지 않는 일을 여기서 한다. */
++  get directory(): string {
++    return this.deps.dataDirectory
++  }
++
+   executableIdentity(): string | undefined {
+     const path = findOpenCodeCli(this.deps.executablePath())
+     return path && openCodeExecutableIdentity(path)
+@@ -117,17 +142,38 @@ export class OpenCodeServers {
+     return cli
+   }
+ 
++  /** 채우면 안 되는 모델을 알게 되면 채우지 않은 서버로 한 번 바꾼다. */
+   async acquire(request: OpenCodeServerRequest): Promise<OpenCodeServerLease> {
++    const { lease, mistaken } = await this.lease(request)
++    try {
++      if (!(await mistaken())) return lease
++    } catch (error) {
++      lease.release()
++      throw error
++    }
++    lease.release()
++    return (await this.lease(request)).lease
++  }
++
++  private async lease(
++    request: OpenCodeServerRequest
++  ): Promise<{ lease: OpenCodeServerLease; mistaken(): Promise<boolean> }> {
+     const cli = await this.cli()
+     if (this.closed) throw new Error('OpenCode 서버 관리자가 종료되었습니다.')
+     if (!cli.usable) throw new OpenCodeUnavailableError(cli.message, cli.reason)
++    const executable = openCodeExecutableIdentity(cli.path)
++    let known = this.known.get(executable)
++    if (!known) this.known.set(executable, (known = new Set()))
++    const engine = openCodeEngine(request.config, known)
+     const profile = openCodeServerProfile({
+-      executable: openCodeExecutableIdentity(cli.path),
++      executable,
+       dataDirectory: this.deps.dataDirectory,
+-      config: request.config,
++      config: engine.content,
++      providers: engine.providers,
+       env: request.env,
+       cwd: request.cwd,
+-      instructions: request.instructions
++      instructions: request.instructions,
++      ownMcp: !!this.deps.mcp
+     })
+     const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)
+     entry.owners++
+@@ -137,15 +183,23 @@ export class OpenCodeServers {
+     if (!entry.running) request.onStarting?.()
+     const server = await entry.ready!
+     let released = false
+-    return {
+-      ...server,
+-      release: () => {
+-        if (released) return
+-        released = true
+-        entry.owners--
+-        this.settle(entry)
+-      }
++    const release = (): void => {
++      if (released) return
++      released = true
++      entry.owners--
++      this.settle(entry)
+     }
++    // 폴더 없이 빌리면 확인할 자리가 없다
++    const { cwd } = request
++    const mistaken = async (): Promise<boolean> =>
++      !!cwd && (await (entry.mistaken ??= recognize(server, engine.filled, cwd, known)))
++    return { lease: { ...server, release }, mistaken }
++  }
++
++  /** MCP를 켜고 끈 값이나 앱이 관리하는 MCP가 바뀌었다. */
++  async reconcile(): Promise<void> {
++    const servers = [...this.alive].map(({ ready }) => ready?.catch(() => undefined))
++    await Promise.all(servers.map(async (server) => (await server)?.folders.reconcile()))
+   }
+ 
+   /** 새 대화는 새 서버에서 시작한다. 쓰던 대화가 있는 서버는 그 대화들이 끝나면 닫는다. */
+@@ -185,12 +239,21 @@ export class OpenCodeServers {
+         reject(signal.reason)
+       })
+     })
+-    entry.ready = Promise.race([this.launch(entry, executable, profile), ended]).then(
++    const before = this.stored
++    const own = Promise.withResolvers<boolean>()
++    this.stored = own.promise
++    const launched = before.then((stored) => {
++      if (stored) own.resolve(true)
++      return this.launch(entry, executable, profile)
++    })
++    entry.ready = Promise.race([launched, ended]).then(
+       (server) => {
+         entry.running = true
++        own.resolve(true)
+         return server
+       },
+       (error) => {
++        own.resolve(before)
+         void this.stop(entry)
+         throw error
+       }
+@@ -241,17 +304,33 @@ export class OpenCodeServers {
+     })
+     await events.ready()
+     clearTimeout(timer)
++    events.subscribe(
++      ({ type }) => CHANGES.has(type),
++      () => this.announce()
++    )
++    const policy = { path: profile.environment.OPENCODE_CONFIG!, content: profile.policy?.content }
++    const { mcp } = this.deps
++    const { reported } = this
++    const own = (directory: string): OpenCodeFolderMcp =>
++      new OpenCodeFolderMcp({ ...mcp, client, events, directory, policy, signal, reported })
+     const folders = new OpenCodeFolders(
+-      { client, events, idle: this.idle, signal },
++      { client, events, idle: this.idle, signal, mcp: mcp && own },
+       this.deps.folderIdleMs
+     )
+     getLogger()
+       .child('opencode')
+       .info('opencode.server.started', { version, ms: Date.now() - started })
+-    const policy = { path: profile.environment.OPENCODE_CONFIG!, content: profile.policy?.content }
+     return { version, started, client, events, folders, policy, signal }
+   }
+ 
++  /** 여러 MCP가 함께 이어지면 이벤트도 함께 온다. 모아서 한 번 알린다. */
++  private announce(): void {
++    this.changing ??= setTimeout(() => {
++      this.changing = undefined
++      this.changed?.()
++    }, ANNOUNCE_MS).unref()
++  }
++
+   private stop(entry: Entry): Promise<void> {
+     return (entry.stopping ??= this.finish(entry))
+   }
+@@ -271,6 +350,27 @@ export class OpenCodeServers {
+   }
+ }
+ 
++/** 앱이 값을 채운 모델 가운데 카탈로그에 있는 것을 `known`에 더한다. 그런 모델에만 나온 날이 있다. */
++async function recognize(
++  { client, folders }: OpenCodeServer,
++  filled: readonly string[],
++  directory: string,
++  known: Set<string>
++): Promise<boolean> {
++  if (!filled.length) return false
++  const folder = await folders.acquire(directory)
++  try {
++    const { data } = await client.model.list({ location: { directory: folder.directory } })
++    const released = data.filter(({ time }) => time.released > 0)
++    const names = released.map(({ providerID, id }) => `${providerID}/${id}`)
++    const found = names.filter((name) => filled.includes(name))
++    for (const name of found) known.add(name)
++    return found.length > 0
++  } finally {
++    folder.release()
++  }
++}
++
+ /** 서버는 첫 줄에 주소를 JSON으로 적는다. */
+ async function listeningAddress(output: Readable): Promise<string> {
+   const line = await new Promise<string>((resolve) =>
+diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
+index 6161c9c8..18f94313 100644
+--- a/app/src/agent/adapters/opencode/v2/session.ts
++++ b/app/src/agent/adapters/opencode/v2/session.ts
+@@ -825,7 +825,7 @@ export class OpenCodeSession {
+   }
+ 
+   /** 도는 답변도 이어질 답변도 없다. */
+-  private get quiet(): boolean {
++  get quiet(): boolean {
+     const received = [...this.received.keys()].some((id) => !this.paused.has(id))
+     const waiting = this.handed.size || received || this.background.active
+     return !waiting && !this.tracks().some((track) => track.running)
+diff --git a/app/src/agent/app/agent-host/bootstrap.ts b/app/src/agent/app/agent-host/bootstrap.ts
+index 17b480c8..d66f5680 100644
+--- a/app/src/agent/app/agent-host/bootstrap.ts
++++ b/app/src/agent/app/agent-host/bootstrap.ts
+@@ -270,7 +270,8 @@ export class AgentBootstrap implements HostAssembly {
+       preferences: (harnessId) =>
+         this.mirror.ready() ? this.mirror.getAll().harnesses?.[harnessId] : undefined,
+       fetchImpl: netFetch,
+-      extensionControl: this.extensionChoices
++      extensionControl: this.extensionChoices,
++      sharedInstructions: (harnessId) => this.extensions?.sharedInstructions(harnessId)
+     })
+     this.prepareShutdown = nativeSettingsShutdown({
+       freeze: () => this.pendingMessages?.freeze(),
+diff --git a/app/src/agent/app/chat-turn/send.ts b/app/src/agent/app/chat-turn/send.ts
+index ef19635a..61cc1511 100644
+--- a/app/src/agent/app/chat-turn/send.ts
++++ b/app/src/agent/app/chat-turn/send.ts
+@@ -29,6 +29,7 @@ import type { TurnContext } from '../../../node/contracts/turn'
+ import { normalizeAttachments } from '../../../node/features/chat/attachments'
+ import { sessionPatchEvent } from '../../contracts/session-facts'
+ import { TurnCoordinator } from '../../features/chat/turn-coordinator'
++import { withHarnessInstructions } from '../../features/extensions/common/system-header'
+ import type { SessionRuntime } from '../../features/sessions/session-runtime'
+ import { getLogger } from '../../../node/infra/log'
+ import { sendChatEvent } from '../../../node/infra/ipc/send'
+@@ -220,13 +221,14 @@ export async function handleChatSend(
+     const extensions = instructions
+       ? {
+           ...baseExtensions,
+-          systemPromptAppend: [baseExtensions.systemPromptAppend, instructions]
+-            .filter(Boolean)
+-            .join('\n\n'),
++          systemPromptAppend: withHarnessInstructions(
++            baseExtensions.systemPromptAppend,
++            instructions
++          ),
+           ...(systemPromptParts && {
+             systemPromptParts: {
+               ...systemPromptParts,
+-              shared: `${systemPromptParts.shared}\n\n${instructions}`
++              shared: withHarnessInstructions(systemPromptParts.shared, instructions)
+             }
+           })
+         }
+diff --git a/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts b/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
+index 8880155a..6a977412 100644
+--- a/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
++++ b/app/src/agent/app/harnesses/opencode/mcp-reconcile.test.ts
+@@ -552,3 +552,19 @@ it.each(['failed', 'cancelled'] as const)(
+     await run
+   }
+ )
++
++it('하네스가 스스로 바꾼 것은 맞추지 않고 목록만 다시 보낸다', () => {
++  let notify = (): void => undefined
++  const adapter = {
++    onResourcesChanged: (listener: () => void) => void (notify = listener),
++    reconcileConnections: vi.fn(async () => undefined)
++  }
++  const changed = vi.fn(async () => undefined)
++  const own = new OpenCodeMcpReconcile({ adapter: adapter as never, peers: () => [], changed })
++  notify()
++  expect(changed).toHaveBeenCalledOnce()
++  expect(adapter.reconcileConnections).not.toHaveBeenCalled()
++  own.close()
++  notify()
++  expect(changed).toHaveBeenCalledOnce()
++})
+diff --git a/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts b/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
+index c3e04d51..74254538 100644
+--- a/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
++++ b/app/src/agent/app/harnesses/opencode/mcp-reconcile.ts
+@@ -30,6 +30,10 @@ export class OpenCodeMcpReconcile {
+             : projectResourcesIdle(activity, runtime)
+         )
+     )
++    // 하네스가 스스로 바꾼 것은 맞출 것이 없다. 목록만 다시 보낸다.
++    deps.adapter.onResourcesChanged?.(() => {
++      if (!this.closed) void deps.changed()
++    })
+   }
+   changed(): void {
+     this.revision++
+diff --git a/app/src/agent/app/harnesses/opencode/module.ts b/app/src/agent/app/harnesses/opencode/module.ts
+index ec623692..8efdbac0 100644
+--- a/app/src/agent/app/harnesses/opencode/module.ts
++++ b/app/src/agent/app/harnesses/opencode/module.ts
+@@ -25,6 +25,7 @@ export const openCodeMainModule: MainHarnessModule = {
+     createOpenCodeAdapter({
+       ...options,
+       preferences: () => options.preferences('opencode'),
++      instructions: () => options.sharedInstructions?.('opencode'),
+       openDatabase: openFileDatabase,
+       dataDirectory: join(options.dataDirectory, 'opencode')
+     }),
+diff --git a/app/src/agent/features/extensions/common/builder.test.ts b/app/src/agent/features/extensions/common/builder.test.ts
+index c0c400cb..6b66e185 100644
+--- a/app/src/agent/features/extensions/common/builder.test.ts
++++ b/app/src/agent/features/extensions/common/builder.test.ts
+@@ -127,6 +127,27 @@ describe('ExtensionBuilder.systemPromptParts', () => {
+   })
+ })
+ 
++describe('ExtensionBuilder.sharedInstructions', () => {
++  it('대화를 보낼 때의 공통 지시문에 그 하네스의 지시문을 붙인 것이다', async () => {
++    let settings = makeSettings({
++      accountInstructions: '간결하게',
++      harnesses: { claude: { instructions: 'C' }, opencode: { instructions: 'O' } } as never
++    })
++    const builder = new ExtensionBuilder(
++      seedDb(),
++      () => [],
++      () => settings,
++      '1.0.0'
++    )
++    const { systemPromptParts } = await builder.build(null, null, { agentInstructions: 'Work' })
++    expect(builder.sharedInstructions('opencode')).toBe(`${systemPromptParts!.shared}\n\nO`)
++    expect(builder.sharedInstructions('claude')).toBe(`${systemPromptParts!.shared}\n\nC`)
++    settings = makeSettings()
++    const plain = await builder.build(null, null)
++    expect(builder.sharedInstructions('opencode')).toBe(plain.systemPromptParts!.shared)
++  })
++})
++
+ describe('ExtensionBuilder.runtimeTools', () => {
+   it('adds only the profile header/key and preserves the exact tool snapshot, plugins and skills', async () => {
+     const snapshot = { revision: 17, servers: new Map() }
+diff --git a/app/src/agent/features/extensions/common/builder.ts b/app/src/agent/features/extensions/common/builder.ts
+index 2022467f..3ecfbb90 100644
+--- a/app/src/agent/features/extensions/common/builder.ts
++++ b/app/src/agent/features/extensions/common/builder.ts
+@@ -8,10 +8,10 @@
+ // buildSystemHeader(순수)가 조립한다. (정적 정책 append 체인 prompts/ 는 handoff 0062 에서 제거.)
+ //
+ 
+-import type { Settings, SkillInfo } from '../../../../shared/ipc'
++import type { Backend, Settings, SkillInfo } from '../../../../shared/ipc'
+ import type { TurnExtensions } from '../../../adapters/common/turn'
+ import type { RuntimeToolSource } from '../../../../data/adapters/common/runtime-tools'
+-import { joinSections, systemHeaderSections } from './system-header'
++import { joinSections, systemHeaderSections, withHarnessInstructions } from './system-header'
+ 
+ export interface ExtensionProfile {
+   agentInstructions?: string
+@@ -39,6 +39,23 @@ export class ExtensionBuilder {
+     private readonly managedMcp?: import('../../../../node/adapters/common/managed-mcp').ManagedMcpSource
+   ) {}
+ 
++  /**
++   * 모든 대화에 같은 지시문. 대화를 보낼 때의 `systemPromptParts.shared`(하네스 지시문까지 붙인 것)와 같다.
++   * 입력란의 목록이나 제목처럼 대화가 아닌 일도 같은 값을 넘겨야 대화와 서버 하나를 함께 쓴다.
++   */
++  sharedInstructions(harnessId: Backend): string {
++    const { language, accountInstructions, harnesses } = this.settings()
++    const sections = systemHeaderSections({
++      ooVersion: this.ooVersion,
++      language,
++      accountInstructions
++    })
++    return withHarnessInstructions(
++      joinSections(sections.filter(({ shared }) => shared)),
++      harnesses?.[harnessId]?.instructions
++    )
++  }
++
+   // sessionId 가 있으면 resume 경로(세션→프로젝트 조회), 없으면 새 채팅(projectId 직접 조회).
+   // 새 채팅이면 projectId 를, resume 면 null 을 넘긴다.
+   async build(
+diff --git a/app/src/agent/features/extensions/common/system-header.ts b/app/src/agent/features/extensions/common/system-header.ts
+index d3ca16c0..1f2fa143 100644
+--- a/app/src/agent/features/extensions/common/system-header.ts
++++ b/app/src/agent/features/extensions/common/system-header.ts
+@@ -98,5 +98,9 @@ export function systemHeaderSections(input: SystemHeaderInput): SystemHeaderSect
+   return sections
+ }
+ 
++/** 설정에 적은 하네스의 지시문을 끝에 붙인다. */
++export const withHarnessInstructions = (text: string | undefined, instructions?: string): string =>
++  [text, instructions].filter(Boolean).join('\n\n')
++
+ export const buildSystemHeader = (input: SystemHeaderInput): string =>
+   joinSections(systemHeaderSections(input))
+diff --git a/app/src/node/adapters/common/types.ts b/app/src/node/adapters/common/types.ts
+index 0b68b37a..be55b72d 100644
+--- a/app/src/node/adapters/common/types.ts
++++ b/app/src/node/adapters/common/types.ts
+@@ -85,6 +85,8 @@ export interface SessionAdapter {
+     snapshot: import('./managed-mcp').ManagedMcpSnapshot | undefined
+   ): number | undefined
+   extensionsChanged?(): void
++  /** 하네스가 스스로 바꾼 것(MCP 연결 결과·설정 다시 읽기)이 있으면 `listener`를 부른다. 앱이 목록을 다시 읽는다. */
++  onResourcesChanged?(listener: () => void): void
+   prepareComposer?(request: {
+     cwd: string
+     env?: Record<string, string>
+diff --git a/app/src/node/adapters/opencode/config.ts b/app/src/node/adapters/opencode/config.ts
+index f7d2b89d..5706b9dd 100644
+--- a/app/src/node/adapters/opencode/config.ts
++++ b/app/src/node/adapters/opencode/config.ts
+@@ -6,7 +6,9 @@
+ export {
+   loadOpenCodeProviderSettings,
+   parseOpenCodeModels,
+-  parseOpenCodeRuntimeModels
++  parseOpenCodeRuntimeModels,
++  readUserOpenCodeSettings
+ } from './v1/settings'
+-export { openCodeSkillDirectories } from './v1/skill-sources'
++export { openCodeSkillDirectories, openCodeSkillRoots, withinSkillRoot } from './v1/skill-sources'
++export { parseConfig as parseOpenCodeConfig } from './v1/openCodePluginConfig'
+ export { configuredOpenCodePluginSkillDirectories as openCodePluginSkillDirectories } from './v1/configured-resources'
+diff --git a/app/src/node/app/harnesses/common/contracts.ts b/app/src/node/app/harnesses/common/contracts.ts
+index 93dbc986..7cd3ef05 100644
+--- a/app/src/node/app/harnesses/common/contracts.ts
++++ b/app/src/node/app/harnesses/common/contracts.ts
+@@ -18,6 +18,8 @@ export interface HarnessRuntimeOptions {
+   ) => import('../../../../shared/harness').HarnessSettings[K]
+   fetchImpl: typeof fetch
+   extensionControl?: import('../../../adapters/common/extension-control').ExtensionControl
++  /** 모든 대화에 같은 지시문 */
++  sharedInstructions?: (harnessId: Backend) => string | undefined
+ }
+ 
+ // 실행 없이 읽는 구성 — 데이터 호스트(상태)도 쓴다(`config-registry.ts`, 0324 EP-1 (e3)).

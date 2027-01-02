@@ -192,7 +192,7 @@ export class PendingMessageQueue {
   }
 
   // 세션 키 재바인딩(0067 AC9) — 새 세션은 clientKey(draft UUID)로 적재됐다가 init 에서 실
-  // session id 로 갈아탄다(coordinator 가 session.updated 에서 호출).
+  // session id 로 갈아탄다(coordinator 가 세션 확정 패치에서 호출).
   rekey(oldKey: string, newKey: string): void {
     if (oldKey === newKey) return
     const held = this.heldBySession.get(oldKey)

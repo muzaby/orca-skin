@@ -39,11 +39,10 @@ describe('OpenCode last-step usage in the ledger', () => {
     try {
       let queries = new DbQueries(db)
       seed(queries)
-      new UsageTracker(queries.usage).recordTurnUsage(turn, {
-        type: 'telemetry',
-        sessionId: 's1',
-        usage: structuredClone(USAGE_SAMPLE.opencode.turnUsage) as never
-      })
+      new UsageTracker(queries.usage).recordTurnUsage(
+        turn,
+        structuredClone(USAGE_SAMPLE.opencode.turnUsage) as never
+      )
       db.close()
       db = openFileDatabase(file, { initialize: applyMigrations })
       queries = new DbQueries(db)
@@ -61,16 +60,14 @@ describe('OpenCode last-step usage in the ledger', () => {
       const queries = new DbQueries(db)
       seed(queries)
       const tracker = new UsageTracker(queries.usage)
-      tracker.recordTurnUsage(turn, {
-        type: 'telemetry',
-        sessionId: 's1',
-        usage: structuredClone(USAGE_SAMPLE.opencode.previousTurnUsage) as never
-      })
-      tracker.recordTurnUsage(turn, {
-        type: 'telemetry',
-        sessionId: 's1',
-        usage: structuredClone(USAGE_SAMPLE.opencode.emptyLatestTurnUsage) as never
-      })
+      tracker.recordTurnUsage(
+        turn,
+        structuredClone(USAGE_SAMPLE.opencode.previousTurnUsage) as never
+      )
+      tracker.recordTurnUsage(
+        turn,
+        structuredClone(USAGE_SAMPLE.opencode.emptyLatestTurnUsage) as never
+      )
       expect(lastTelemetry(queries, 's1')).toMatchObject({
         contextTokens: 0,
         contextWindow: 200000

@@ -1,0 +1,328 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "fd126d78bf348c8e3064c02198ac53ef879e3ef0",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/opencode-v2-server.cli.integration.test.ts",
+      "target": "app/scripts/e2e/opencode-v2-server.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/server.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/server.lifecycle.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/folders.lifecycle.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/folders.lifecycle.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/event-stream.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/event-stream.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/cli.contract.test.ts",
+      "target": "app/src/agent/adapters/opencode/v2/cli.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/HarnessUnavailableNotice.incomplete.test.ts",
+      "target": "app/src/renderer/src/features/chat/components/HarnessUnavailableNotice.incomplete.test.ts"
+    },
+    {
+      "source": "docs/handoff/0370-opencode-v2-server/tests/opencode-v2-boundary.test.mjs",
+      "target": "app/scripts/opencode-v2-boundary.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0340-execution-subject-layout/tests/execution-layout.test.mjs",
+      "target": "app/scripts/execution-layout.test.mjs"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/server-profile.test.ts"
+      ],
+      "task": "T2"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/server.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/text-feed.test.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/event-stream.contract.test.ts"
+      ],
+      "task": "T4"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": [
+        "src/agent/adapters/opencode/v2/cli.contract.test.ts",
+        "src/renderer/src/features/chat/components/HarnessUnavailableNotice.incomplete.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "tests": [
+        "scripts/opencode-v2-boundary.test.mjs",
+        "scripts/execution-layout.test.mjs"
+      ],
+      "command": "node --test scripts/opencode-v2-boundary.test.mjs scripts/execution-layout.test.mjs && node scripts/check-ui-thread.mjs",
+      "task": "T6"
+    },
+    {
+      "id": "VP-02",
+      "level": "ST",
+      "tests": [
+        "src/agent/adapters/opencode/v2/server.lifecycle.test.ts"
+      ],
+      "task": "T3"
+    },
+    {
+      "id": "VP-03",
+      "level": "ST",
+      "tests": [
+        "src/agent/adapters/opencode/v2/folders.lifecycle.test.ts"
+      ],
+      "task": "T5"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/opencode-v2-server.cli.integration.test.ts"
+      ],
+      "command": "node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-server.cli.integration.test.ts",
+      "task": "T6"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/opencode/v2/cli.ts",
+      "lines": "29-123",
+      "cite": "AC9 \"쓸 수 없는 CLI면 서버를 띄우지 않고 까닭과 할 일을 안내한다\" · D-012 \"지원하는 가장 낮은 버전은 2.4.6이다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+      "lines": "42-115",
+      "cite": "AC3 \"받은 저장소의 설정이 승인을 풀어도 명령을 묻는다\" · AC4 \"정책 파일은 서버보다 먼저 있고, 서버가 끝날 때까지 바뀌지 않는다\" · AC12 \"엔진 설정이 바뀌면 새 대화는 새 서버에서 시작한다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "lines": "95-277",
+      "cite": "AC1 \"명령과 MCP가 도는 중에 닫아도 남은 프로세스가 0개다\" · AC11 \"같은 설정으로 동시에 부르면 서버는 하나다\" · AC12 \"대화가 모두 끝나도 앱을 끝낼 때까지 남는다\" · AC13 \"앱을 끝내면 3초 안에 모두 끝난다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+      "task": "T3"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+      "lines": "43-102",
+      "cite": "AC5 \"답변 중에 이벤트 연결이 끊겼다 이어져도 본문이 빠지거나 겹치지 않는다\" · AC14 \"연결을 30초 동안 되살리지 못하면 서버를 닫고 대화에 알린다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+      "lines": "44-142",
+      "cite": "AC5 \"답변 중에 이벤트 연결이 끊겼다 이어져도 본문이 빠지거나 겹치지 않는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+      "task": "T4"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v2/folders.ts",
+      "lines": "14-172",
+      "cite": "AC6 \"같은 폴더의 두 번째 대화는 다시 준비하지 않는다\" · AC7 \"대화가 없는 폴더만 60초 뒤에 닫는다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+      "task": "T5"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/common/registry.ts",
+      "lines": "82",
+      "cite": "AC10 \"다시 설치하고 앱으로 돌아오면 다시 확인한다\"",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts src/agent/adapters/common/registry.availability.test.ts",
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/opencode/v2/cli.ts",
+      "old": "MINIMUM_OPENCODE_VERSION = '2.4.6'",
+      "new": "MINIMUM_OPENCODE_VERSION = '2.4.5'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/cli.contract.test.ts",
+      "reason": "D-012 — 2.4.5를 받아들인다",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+      "old": "resource: '*', effect: 'deny'",
+      "new": "resource: '*', effect: 'allow'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "reason": "AC3 — 묻지 않고 명령을 실행한다",
+      "task": "T2"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "old": "'--hostname', '127.0.0.1'",
+      "new": "'--hostname', '0.0.0.0'",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+      "reason": "AC2 — 같은 네트워크의 다른 PC에서 서버에 닿는다",
+      "task": "T3"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "old": "CLOSE_MS = 1_000",
+      "new": "CLOSE_MS = 3_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+      "reason": "AC13 — 프로세스 트리를 끝내기 전에 셸이 에이전트 호스트를 강제로 끝낸다",
+      "task": "T3"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/opencode/v2/server.ts",
+      "old": "START_MS = 15_000",
+      "new": "START_MS = 60_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server.lifecycle.test.ts src/agent/adapters/opencode/v2/server.test.ts",
+      "reason": "AC11 — 뜨지 않는 서버를 1분 기다린다",
+      "task": "T3"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+      "old": "GIVE_UP_MS = 30_000",
+      "new": "GIVE_UP_MS = 300_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+      "reason": "AC14 — 쓸 수 없는 서버를 5분 붙든다",
+      "task": "T4"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/adapters/opencode/v2/event-hub.ts",
+      "old": "SILENCE_MS = 45_000",
+      "new": "SILENCE_MS = 10_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+      "reason": "AC14 — 서버의 연결 확인(15초)보다 짧아 정상 연결을 끊는다",
+      "task": "T4"
+    },
+    {
+      "id": "M8",
+      "file": "src/agent/adapters/opencode/v2/folders.ts",
+      "old": "IDLE_MS = 60_000",
+      "new": "IDLE_MS = 90_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+      "reason": "D-004 · AC7 — 1.x의 90초로 돌아간다",
+      "task": "T5"
+    },
+    {
+      "id": "M9",
+      "file": "src/agent/adapters/opencode/v2/folders.ts",
+      "old": "MAX_IDLE = 4",
+      "new": "MAX_IDLE = 5",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+      "reason": "AC7 — 쉬는 폴더를 하나 더 남긴다",
+      "task": "T5"
+    },
+    {
+      "id": "M10",
+      "file": "src/agent/adapters/opencode/v2/folders.ts",
+      "old": "READY_MS = 30_000",
+      "new": "READY_MS = 300_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/folders.lifecycle.test.ts",
+      "reason": "AC6 — 열리지 않는 폴더를 5분 기다린다",
+      "task": "T5"
+    },
+    {
+      "id": "M11",
+      "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+      "old": "REREAD_MS = 500",
+      "new": "REREAD_MS = 5_000",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+      "reason": "AC5 — 놓친 뒤에는 본문이 5초마다 한 번씩만 보인다",
+      "task": "T4"
+    },
+    {
+      "id": "M12",
+      "file": "src/agent/adapters/opencode/v2/server-profile.ts",
+      "old": "{ ...process.env, ...options.env }",
+      "new": "{ ...options.env, ...process.env }",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/server-profile.test.ts",
+      "reason": "자리 맞바꿈 — 엔진에 적은 환경 변수를 PC의 값이 덮는다(AC12의 설정)",
+      "task": "T2"
+    },
+    {
+      "id": "M13",
+      "file": "src/agent/adapters/opencode/v2/text-feed.ts",
+      "old": "counts[item.type]++",
+      "new": "counts.text++",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v2/event-stream.contract.test.ts src/agent/adapters/opencode/v2/text-feed.test.ts",
+      "reason": "자리 맞바꿈 — 생각의 순번이 본문의 순번을 밀어 다른 본문에 이어 붙인다(AC5)",
+      "task": "T4"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "CLI 찾기 · 판정 · 화면 사유",
+      "budgetSeconds": 70
+    },
+    {
+      "id": "T2",
+      "title": "서버 프로필 · 정책 파일",
+      "budgetSeconds": 60
+    },
+    {
+      "id": "T3",
+      "title": "서버의 시작 · 유지 · 종료",
+      "budgetSeconds": 90
+    },
+    {
+      "id": "T4",
+      "title": "이벤트 연결 · 본문 잇기",
+      "budgetSeconds": 120
+    },
+    {
+      "id": "T5",
+      "title": "폴더의 준비 · 닫기",
+      "budgetSeconds": 60
+    },
+    {
+      "id": "T6",
+      "title": "실제 CLI 시험 · 배치 등록 · 문서",
+      "budgetSeconds": 200
+    }
+  ]
+}

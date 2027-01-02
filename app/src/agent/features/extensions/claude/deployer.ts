@@ -9,7 +9,7 @@
 //            플러그인(매니페스트 + skills 정션/심링크)으로 **링크**한다(0117 — settingSources
 //            user 배제 보전, harness-plugins/claude-user-skills.ts).
 //   mcp : 활성 MCP 를 확장한 뒤 dist/<engine>/plugins/orcinus-orca/.mcp.json 으로 **렌더** + 키 검증.
-//   agents/hooks : 빈 디렉토리 스캐폴드(후속 자산 수용). commands/settings 는 dist 로 배포하지 않는다.
+//   agents : 빈 디렉토리 스캐폴드(후속 자산 수용). hook 자산·commands/settings 는 dist 로 배포하지 않는다(ADR-014).
 //
 // dist/<engine> 는 편집 대상이 아니다. 무단 덮어쓰기를 막기 위해 기록 전 항상 백업한다(.bak 1개 롤링).
 // 레이아웃은 paths.ts 의 sources*/dist* 헬퍼와 일치해야 한다 — 본 함수는 테스트 용이성을 위해 root 를

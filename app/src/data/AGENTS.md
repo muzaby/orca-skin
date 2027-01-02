@@ -11,7 +11,7 @@ Electron **데이터 호스트(`data-host` utilityProcess)** 전용 코드가 �
 - **Z6 (에이전트 호스트 조립 금지)**: `app/agent-host/` 아래 파일 값 import 금지.
 - **Z7 (어댑터·서버 구현 금지)**: `adapters/claude/adapter.ts` · `adapters/claude/mock.ts` · `adapters/opencode/index.ts` · `adapters/opencode/v1/index.ts` · `adapters/opencode/v1/adapter.ts` · `adapters/opencode/v1/server.ts` 값 import 금지(`adapters/common/` 은 허용).
 - **Z8 (셸 명령 실행기 금지)**: `infra/shell/shell-runner.ts` 값 import 금지(예약 작업 셸 실행은 에이전트 호스트 교차 요청으로 위임).
-- **금지 패키지**: `child_process` · `node:child_process` · `@anthropic-ai/claude-agent-sdk` · `@opencode-ai/sdk`.
+- **금지 패키지**: `child_process` · `node:child_process` · `@anthropic-ai/claude-agent-sdk` · `@opencode-ai/sdk` · `@opencode/client`.
 
 ## 미도달 등록 (`fork-extension`)
 

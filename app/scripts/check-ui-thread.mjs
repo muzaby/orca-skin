@@ -182,12 +182,33 @@ function inAny(file, prefixes) {
 const packageMatches = (specifier, name) => specifier === name || specifier.startsWith(`${name}/`)
 
 // ── (n) 시험의 실행 주체 경계 (handoff 0341) ───────────────────────────────────────────
-const VI_MODULE_CALLS = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock'])
+const VI_MODULE_CALLS = new Set([
+  'mock',
+  'doMock',
+  'unmock',
+  'doUnmock',
+  'importActual',
+  'importMock'
+])
 const REGISTERED_DIRS = [
   ['policy', 'scripts/policy/'],
   ['e2e', 'scripts/e2e/']
 ]
-const RESOLVE_SUFFIXES = ['', '.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js', '/index.mjs']
+const RESOLVE_SUFFIXES = [
+  '',
+  '.ts',
+  '.tsx',
+  '.mts',
+  '.cts',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '/index.ts',
+  '/index.tsx',
+  '/index.js',
+  '/index.mjs'
+]
 
 export function walkTests(root, dir, out = [], fs = REAL_FS) {
   for (const name of ifPresent(() => fs.readdirSync(join(root, dir)).sort()) ?? []) {
@@ -209,7 +230,8 @@ function collectTestReferences(sf) {
     if (!ts.isIdentifier(target) || target.text !== 'vi' || !VI_MODULE_CALLS.has(name.text)) return
     const arg = node.arguments[0]
     // `vi.mock(import('./x'))` 의 지정자는 동적 import 로 이미 모았다.
-    if (arg && ts.isCallExpression(arg) && arg.expression.kind === ts.SyntaxKind.ImportKeyword) return
+    if (arg && ts.isCallExpression(arg) && arg.expression.kind === ts.SyntaxKind.ImportKeyword)
+      return
     out.push({
       specifier: arg && ts.isStringLiteralLike(arg) ? arg.text : null,
       typeOnly: false,
@@ -269,7 +291,13 @@ export function checkTestBoundary({ root, registry, fs = REAL_FS }) {
       const verdict = judgeSourceRead(file, target.path)
       if (verdict === null) continue
       if (ref.typeOnly) {
-        findings.push({ rule: 'n', file, line: ref.line, detail: `형식 전용 참조(면제): ${target.path}`, ok: true })
+        findings.push({
+          rule: 'n',
+          file,
+          line: ref.line,
+          detail: `형식 전용 참조(면제): ${target.path}`,
+          ok: true
+        })
       } else fail(file, ref.line, verdict)
     }
   }
@@ -283,13 +311,22 @@ export function checkTestBoundary({ root, registry, fs = REAL_FS }) {
       if (duplicate) fail(entry.file, 0, `ALLOWED.n.${kind} 에 같은 파일이 두 번 등록되었다`)
       else if (!entry.file.startsWith(dir) || !TEST_FILE.test(entry.file))
         fail(entry.file, 0, `ALLOWED.n.${kind} 등록은 \`${dir}\` 아래 시험 파일이어야 한다`)
-      else if (!existsSync(join(root, entry.file))) fail(entry.file, 0, '등록된 시험 파일이 없다(등록을 지운다)')
-      else findings.push({ rule: 'n', file: entry.file, line: 0, detail: `등록(${kind}): ${entry.reason}`, ok: true })
+      else if (!existsSync(join(root, entry.file)))
+        fail(entry.file, 0, '등록된 시험 파일이 없다(등록을 지운다)')
+      else
+        findings.push({
+          rule: 'n',
+          file: entry.file,
+          line: 0,
+          detail: `등록(${kind}): ${entry.reason}`,
+          ok: true
+        })
       if (typeof entry.reason !== 'string' || entry.reason.trim() === '')
         fail(entry.file, 0, `ALLOWED.n.${kind} 등록에 reason 이 비어 있다`)
     }
     for (const file of walkTests(root, dir.slice(0, -1), [], fs))
-      if (!registeredFiles.has(file)) fail(file, 0, `\`${dir}\` 의 시험이 ALLOWED.n.${kind} 에 등록되지 않았다`)
+      if (!registeredFiles.has(file))
+        fail(file, 0, `\`${dir}\` 의 시험이 ALLOWED.n.${kind} 에 등록되지 않았다`)
   }
   return { violations, findings }
 }
@@ -328,7 +365,12 @@ export function check(options = {}) {
 
   const mainFiles = NODE_SIDE.flatMap((dir) => listed(`src/${dir}`))
   const rendererFiles = listed('src/renderer/src')
-  const allFiles = [...mainFiles, ...listed('src/shared'), ...listed('src/preload'), ...rendererFiles]
+  const allFiles = [
+    ...mainFiles,
+    ...listed('src/shared'),
+    ...listed('src/preload'),
+    ...rendererFiles
+  ]
 
   // 해석하지 못한 지정자는 어느 규칙에서든 실패다 — 그 import 가 무엇을 가져오는지 모른다.
   const requireLiteral = (rule, file, imp) => {

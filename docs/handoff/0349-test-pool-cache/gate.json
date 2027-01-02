@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "5d5948619a902549db84be0bd2ab19bfdb1f220a",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0349-test-pool-cache/tests/test-pools-cache.test.mjs",
+      "target": "app/scripts/test-pools-cache.test.mjs"
+    },
+    {
+      "source": "docs/handoff/0349-test-pool-cache/tests/test-pools-cache.integration.test.mjs",
+      "target": "app/scripts/test-pools-cache.integration.test.mjs"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-03",
+      "level": "UT",
+      "tests": [
+        "scripts/test-pools-cache.unit.test.mjs"
+      ],
+      "command": "node --test scripts/test-pools-cache.unit.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "tests": [
+        "scripts/test-pools.test.mjs"
+      ],
+      "command": "node --test --test-name-pattern=\"classifyTestSource|partitionTestFiles|0341 AC7\" scripts/test-pools.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "tests": [
+        "scripts/test-pools-cache.integration.test.mjs"
+      ],
+      "command": "node --test scripts/test-pools-cache.integration.test.mjs",
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "tests": [
+        "src/node/infra/test-pools.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": [
+        "scripts/test-pools-cache.test.mjs"
+      ],
+      "command": "node --test scripts/test-pools-cache.test.mjs",
+      "task": "T1"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "scripts/test-pools.mjs",
+      "lines": "80-177",
+      "cite": "AC1~AC5 · D-001~D-004 — 크기와 수정 시각이 둘 다 같은 파일만 지난 사유를 다시 쓰고(읽지 않음), 규칙 지문·판이 다르거나 캐시를 못 읽으면 소스로 가르며, 바뀐 것(읽은 파일·항목 수)이 있을 때만 같은 폴더의 임시 파일을 바꿔 넣어 쓰고, 쓰기 실패는 분류를 바꾸지 않는다",
+      "oracleCommand": "node --test scripts/test-pools-cache.test.mjs scripts/test-pools-cache.unit.test.mjs",
+      "task": "T1"
+    }
+  ],
+  "mutants": [],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "시험 풀 분류 캐시",
+      "budgetSeconds": 600
+    }
+  ]
+}

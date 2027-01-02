@@ -608,17 +608,20 @@ export function transcriptMeasurementCases(modules) {
   const publish = {
     type: 'RECV_EVENT',
     event: {
-      type: 'output.captured',
+      // 0360 세션 이벤트 형태 — 레거시 output.captured 는 RECV_EVENT 가 받지 않는다(legacyToSessionEvent 는 시험 전용).
+      type: 'artifact.published',
       sessionId: 'j',
-      toolRunId: 'jt-0',
-      artifact: {
-        publicationId: 'j-artifact',
-        artifactFileId: 'j-file',
-        filename: 'test.txt',
-        title: 'Test',
-        kind: 'text',
-        sizeBytes: 1,
-        publishedAt: 1
+      oo: {
+        toolCallId: 'jt-0',
+        artifact: {
+          publicationId: 'j-artifact',
+          artifactFileId: 'j-file',
+          filename: 'test.txt',
+          title: 'Test',
+          kind: 'text',
+          sizeBytes: 1,
+          publishedAt: 1
+        }
       }
     }
   }
@@ -706,18 +709,24 @@ export function transcriptMeasurementCases(modules) {
     const update = {
       type: 'RECV_EVENT',
       event: {
-        type: 'tool.call.completed',
+        // 0360 세션 이벤트 형태 — 구조화 결과는 acp._meta 로 운반된다(legacySessionEvent 의 tool.call.completed 와 같은 모양).
+        type: 'session.tool',
         sessionId: 'j',
-        toolRunId: 'update',
-        messageKey: last.id,
-        isError: false,
-        result: 'updated',
-        structuredOutput: {
-          success: true,
-          taskId: '1',
-          updatedFields: ['status'],
-          statusChange: { from: 'pending', to: 'completed' }
-        }
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'update',
+          status: 'completed',
+          rawOutput: 'updated',
+          _meta: {
+            'com.orcinus-orca/structuredOutput': {
+              success: true,
+              taskId: '1',
+              updatedFields: ['status'],
+              statusChange: { from: 'pending', to: 'completed' }
+            }
+          }
+        },
+        oo: { messageKey: last.id }
       }
     }
     return modelCases(

@@ -207,14 +207,20 @@ async function revealBody(): Promise<boolean> {
     const live = useChatStore.getState().sessions[id].live
     streamedText = live.text
     ingestChatEvent({
-      type: 'message.completed',
+      type: 'session.message',
       sessionId: id,
-      message: { text: live.text },
-      messageKey: 'message',
-      messageKeySource: 'owner'
+      acp: {
+        sessionUpdate: 'agent_message',
+        messageId: 'message',
+        content: [{ type: 'text', text: live.text }]
+      },
+      oo: { messageKey: 'message', messageKeySource: 'owner' }
     })
-    ingestChatEvent({ type: 'turn.ended', sessionId: id })
-    ingestChatEvent({ type: 'telemetry', sessionId: id })
+    ingestChatEvent({
+      type: 'session.state',
+      sessionId: id,
+      acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
+    })
     if (useChatStore.getState().sessions[id].live.text) return false
   }
   const entry = useChatStore.getState().sessions[id]
@@ -291,10 +297,14 @@ async function measure(budget: number): Promise<unknown> {
         phase('first input')
       }
       ingestChatEvent({
-        type: 'message.delta',
+        type: 'session.message',
         sessionId: id,
-        messageKey: 'message',
-        delta: { text }
+        acp: {
+          sessionUpdate: 'agent_message_chunk',
+          messageId: 'message',
+          content: { type: 'text', text }
+        },
+        oo: { messageKey: 'message' }
       })
       delivered += text.length
       if (delivered === meta.characters) phase('last delta')

@@ -35,8 +35,16 @@ describe('wireLog', () => {
     const sink = vi.fn()
     setWireSink(sink)
     setWireLog(true)
-    wireLog('message.delta', { delta: { text: 'a' } })
-    wireLog('message.reasoning.delta', { delta: { text: 'b' } })
+    wireLog('session.message', {
+      type: 'session.message',
+      sessionId: 's1',
+      acp: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'a' } }
+    })
+    wireLog('session.message', {
+      type: 'session.message',
+      sessionId: 's1',
+      acp: { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'b' } }
+    })
     expect(sink).not.toHaveBeenCalled()
     // 델타가 아닌 고빈도 이벤트(telemetry·subagent.task)는 유지된다(사용자 결정 ②).
     wireLog('telemetry', {})
@@ -83,14 +91,23 @@ describe('setWireSink redact — 본문 제거', () => {
     expect(seen).toEqual(full)
   })
 
-  it('drops message body from message.completed but keeps metadata', () => {
+  it('drops message body from session.message agent_message but keeps metadata', () => {
     const out = redacted({
-      type: 'message.completed',
+      type: 'session.message',
       sessionId: 's1',
-      message: { text: 'secret conversation' },
-      parentToolRunId: 'run-9'
+      acp: {
+        sessionUpdate: 'agent_message',
+        messageId: 'm1',
+        content: [{ type: 'text', text: 'secret conversation' }]
+      },
+      oo: { messageKey: 'k1' }
     })
-    expect(out).toEqual({ type: 'message.completed', sessionId: 's1', parentToolRunId: 'run-9' })
+    expect(out).toEqual({
+      type: 'session.message',
+      sessionId: 's1',
+      acp: { sessionUpdate: 'agent_message', messageId: 'm1' },
+      oo: { messageKey: 'k1' }
+    })
   })
 
   it('drops reasoning/echo/queued text content, keeps identifiers', () => {

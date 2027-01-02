@@ -44,7 +44,7 @@ export const CHANNELS = {
   SESSION_LIST: 'oo:session:list'
 } as const
 
-export type NormalizedEvent =
+export type TurnEvent =
   | { type: 'message.delta'; sessionId: string }
   | {
       type: 'message.completed'
@@ -54,6 +54,19 @@ export type NormalizedEvent =
   | ChatActivitySnapshot
 
 export type Other = string
+`
+
+const SESSION_EVENTS_STUB = `
+export type SessionEventType =
+  // 세션
+  | 'session.message'
+  | 'session.tool'
+  | 'prompt.queued'
+
+type Update<K> = K
+
+type Other =
+  | 'never-count'
 `
 
 const PROTOCOL_STUB = `
@@ -69,6 +82,7 @@ export const SettingsPatchSchema = z.object({ theme: z.string() })
 function fullFixture(extra = {}) {
   return makeFixture({
     'app/src/shared/ipc.ts': IPC_STUB,
+    'app/src/shared/session-events.ts': SESSION_EVENTS_STUB,
     'app/src/node/shared/protocol.ts': PROTOCOL_STUB,
     'app/src/agent/features/chat/index.ts': '',
     'app/src/agent/features/sessions/index.ts': '',
@@ -98,14 +112,20 @@ describe('파서', () => {
   })
 
   test('union 은 인라인 멤버와 참조 멤버를 모두 센다', () => {
-    const union = parseUnionMembers(IPC_STUB, 'export type NormalizedEvent =')
+    const union = parseUnionMembers(IPC_STUB, 'export type TurnEvent =')
     assert.deepEqual(union.inline, ['message.delta', 'message.completed'])
     assert.deepEqual(union.referenced, ['ChatActivitySnapshot'])
     assert.equal(union.total, 3)
   })
 
+  test('union 은 문자열 멤버를 세고 다음 선언에서 멈춘다', () => {
+    const union = parseUnionMembers(SESSION_EVENTS_STUB, 'export type SessionEventType =')
+    assert.deepEqual(union.inline, ['session.message', 'session.tool', 'prompt.queued'])
+    assert.equal(union.total, 3)
+  })
+
   test('union 파싱이 다음 export 에서 멈춘다', () => {
-    const union = parseUnionMembers(IPC_STUB, 'export type NormalizedEvent =')
+    const union = parseUnionMembers(IPC_STUB, 'export type TurnEvent =')
     assert.ok(!union.referenced.includes('Other'))
   })
 })
@@ -117,7 +137,7 @@ describe('인벤토리 집계', () => {
       const inventory = countInventory(fx.appDir)
       assert.equal(inventory.ipcChannels.count, 3)
       assert.equal(inventory.ipcDomains.count, 2)
-      assert.equal(inventory.normalizedEventVariants.count, 3)
+      assert.equal(inventory.sessionEventTypes.count, 3)
       assert.equal(inventory.settingsKeys.count, 3)
       assert.equal(inventory.mainSlices.count, 2)
       assert.equal(inventory.contractModules.count, 1, '.test.ts 는 모듈이 아니다')
@@ -136,7 +156,7 @@ describe('인벤토리 집계', () => {
       for (const label of [
         'IPC 채널',
         'IPC 도메인',
-        'NormalizedEvent variant',
+        '세션 이벤트 종류',
         'settings 키',
         'main 수직 슬라이스',
         'main contracts 모듈',
@@ -163,7 +183,7 @@ describe('프로즈 스캐너', () => {
         'contracts 7모듈을 공유한다.',
         'electron-store 영속화(18 키)',
         '마이그레이션 16종',
-        'NormalizedEvent variant 21종',
+        '세션 이벤트 21종',
         '`handlers/*`(도메인 IPC **13종** — boot·cost·engine)', // app/AGENTS.md:50 실물
 
         '채널 **77 → 76**, contracts **7→5모듈**, IPC **82 → 71 채널**' // 실물 3형태
@@ -177,7 +197,7 @@ describe('프로즈 스캐너', () => {
       'contractModules',
       'settingsKeys',
       'migrations',
-      'normalizedEventVariants',
+      'sessionEventTypes',
       'ipcHandlers',
       'transition'
     ]) {

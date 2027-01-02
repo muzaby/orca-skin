@@ -33,8 +33,7 @@ const server = (over: Partial<McpServer> = {}): McpServer => ({
   ...over
 })
 
-// 0332 D-029: the harness toggle sits in the header (card form, left of the kebab); the body
-// keeps only next-input / reason / retry details (D-028).
+// 0332 D-029: the harness toggle sits in the header (card form, left of the kebab).
 const entry = (over: Partial<McpServer> = {}): Parameters<typeof ExtensionChoice>[0]['entry'] => ({
   backend: 'claude',
   resource: {
@@ -55,7 +54,6 @@ const render = (over: Partial<McpServer> = {}): string =>
     createElement(McpDetail, {
       server: server(over),
       controls: createElement(ExtensionChoice, { entry: entry(over) }),
-      choices: createElement(ExtensionChoice, { details: true, entry: entry(over) }),
       connection: { tone: 'slate', status: 'configured' },
       onEdit: () => {},
       onRemove: async () => {}
@@ -108,10 +106,10 @@ describe('McpDetail — 활성 상태는 토글이 갖는다', () => {
     expect(actions).toHaveLength(2)
     expect(actions.first().find('[role="switch"]')).toHaveLength(1)
     expect(actions.last().attr('aria-haspopup')).toBe('menu')
-    // 0332 AC31 · D-033: no next-input or session lines in the body even with pending sessions.
+    // 0332 D-033 · 0367 D-005: no next-input, session or harness-reason lines in the body.
     expect($.text()).not.toContain('다음 입력')
     expect($.text()).not.toContain('session-1')
-    expect($('[data-extension-details]').text()).toBe('제한 사유')
+    expect($.text()).not.toContain('제한 사유')
   })
 })
 
@@ -135,7 +133,6 @@ it('shows the representative connection state on the meta line', () => {
     renderToStaticMarkup(
       createElement(McpDetail, {
         server: server(),
-        choices: null,
         connection: { tone: 'red', status: 'failed' },
         onEdit: () => {},
         onRemove: async () => {}

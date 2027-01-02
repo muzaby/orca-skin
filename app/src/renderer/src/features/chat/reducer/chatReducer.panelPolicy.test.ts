@@ -5,6 +5,7 @@ import {
   rightPanelTarget,
   showsUnseenTaskBadge
 } from '../lib/panelTiles'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 const draft = (): ChatState =>
   chatReducer(initialChatState, { type: 'SET_AGENT_KIND', kind: 'work' })
@@ -35,12 +36,12 @@ describe('0224 r3 agent panel policy', () => {
   it('keeps plan approval data without reopening a closed Work panel', () => {
     const next = chatReducer(draft(), {
       type: 'RECV_EVENT',
-      event: {
+      event: legacyToSessionEvent({
         type: 'permission.requested',
         approvalId: 'p',
         origin: 'agent',
         action: { kind: 'plan_review', request: { requestId: 'p', plan: '# Work plan' } }
-      }
+      })
     })
     expect(next.pendingPlanReview?.plan).toBe('# Work plan')
     expect(next.planContent).toBe('# Work plan')

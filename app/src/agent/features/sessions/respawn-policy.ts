@@ -1,7 +1,6 @@
 export interface RespawnDecisionInput {
   channelAlive: boolean
   providerBoundaryChanged: boolean
-  modelChanged: boolean
   providerSettingsChanged: boolean
   // 0188 — spawn 당시 **최종 env** 와 이번 값이 다른가.
   //
@@ -31,7 +30,6 @@ export function decideRespawn(input: RespawnDecisionInput): boolean {
 
   return (
     input.providerBoundaryChanged ||
-    input.modelChanged ||
     input.providerSettingsChanged ||
     input.runtimeEnvChanged ||
     input.executionCwdRecovered ||

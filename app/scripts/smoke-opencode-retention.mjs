@@ -46,6 +46,9 @@ const { createManagedMcpSource } = await load('features/extensions/common/mcp/ma
 const { ManagedMcpBridge } = await load('features/extensions/common/mcp/bridge')
 const { createPluginBinding } = await load('app/deployment/plugins')
 const { setRootLogger } = await load('infra/log/registry')
+const { connectAcp } = await loader.ssrLoadModule(
+  '/src/agent/adapters/common/acp-connection.testfixture.ts'
+)
 const logger = {
   debug: (event, data) => at(event, data),
   info() {
@@ -327,20 +330,34 @@ async function stage(name, action) {
   stages.push(row)
   console.log(JSON.stringify(row))
 }
-let live, iterator
+let live, liveRun, idleWaiter
 let turnInFlight = false
 adapter.configureResourceActivity?.(() => !turnInFlight)
-async function finishTurn() {
-  for (;;) {
-    const next = await iterator.next()
-    if (next.done) throw new Error('channel ended')
-    const error = next.value.events.find((event) => event.type === 'error')
-    if (error) throw new Error(error.error?.message || 'turn failed')
-    if (next.value.events.some((event) => event.type === 'turn.ended')) {
-      turnInFlight = false
-      return
+const retentionClient = {
+  update: (note) => {
+    const u = note.update
+    if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+      const err = u._meta?.['com.orcinus-orca/error']
+      if (err) idleWaiter?.reject(new Error(err.message || 'turn failed'))
+      else idleWaiter?.resolve()
+      idleWaiter = undefined
     }
   }
+}
+let channelEnded = false
+let channelError
+function beginTurnWait() {
+  const waiter = Promise.withResolvers()
+  if (channelEnded) {
+    waiter.reject(channelError ?? new Error('channel ended'))
+    return waiter.promise
+  }
+  idleWaiter = waiter
+  return waiter.promise
+}
+async function awaitTurn(promise) {
+  await promise
+  turnInFlight = false
 }
 const deadline = setTimeout(() => {
   adapter.close()
@@ -387,21 +404,39 @@ try {
   await stage('landing', () => catalog('landing'))
   await stage('navigation-return', () => catalog('return'))
   await stage('first-send', async () => {
-    live = adapter.sendMessage({
-      sessionId: null,
-      cwd,
-      env,
-      providerSettings,
-      model: 'fixture/model',
-      text: 'Say local.',
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.snapshot() }
-    })
-    iterator = live.eventBatches[Symbol.asyncIterator]()
-    await finishTurn()
+    const turnDone = beginTurnWait()
+    live = connectAcp(
+      adapter.sendMessage({
+        sessionId: null,
+        cwd,
+        env,
+        providerSettings,
+        model: 'fixture/model',
+        text: 'Say local.',
+        extensions: { skills: [], managedMcp: managed.snapshot() }
+      }),
+      retentionClient
+    )
+    liveRun = live.run().then(
+      () => {
+        channelEnded = true
+        idleWaiter?.reject(new Error('channel ended'))
+        idleWaiter = undefined
+      },
+      (err) => {
+        channelEnded = true
+        channelError = err
+        idleWaiter?.reject(err)
+        idleWaiter = undefined
+      }
+    )
+    await awaitTurn(turnDone)
   })
   await stage('second-send', async () => {
+    void liveRun
+    const turnDone = beginTurnWait()
     await live.pushTurn({ text: 'Say local again.' })
-    await finishTurn()
+    await awaitTurn(turnDone)
   })
   await stage('idle-toggle', async () => {
     enabled = false
@@ -417,8 +452,9 @@ try {
       resume = done
     })
     const count = modelCalls
+    const turnDone = beginTurnWait()
     await live.pushTurn({ text: 'Delayed local reply.' })
-    const result = finishTurn()
+    const result = awaitTurn(turnDone)
     while (modelCalls === count) await delay(20)
     turnInFlight = true
     const changes = requests.filter((request) =>
@@ -441,7 +477,7 @@ try {
   })
   await stage('idle-expiry', async () => {
     live.close()
-    await iterator.return()
+    await liveRun
     live = undefined
     await delay(91_000)
   })

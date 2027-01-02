@@ -74,7 +74,8 @@ describe('makeCanUseTool — AskUserQuestion', () => {
           generation: 'generation-1'
         }
       },
-      identifiedCtx.signal
+      identifiedCtx.signal,
+      'tool-1'
     )
   })
 
@@ -90,7 +91,8 @@ describe('makeCanUseTool — AskUserQuestion', () => {
         kind: 'ask_question',
         request: { requestId: '', questions: QUESTIONS }
       },
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      undefined
     )
     expect(res).toEqual({
       behavior: 'allow',
@@ -131,7 +133,8 @@ describe('makeCanUseTool — AskUserQuestion', () => {
         kind: 'ask_question',
         request: { requestId: '', questions: [] }
       },
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      undefined
     )
   })
 
@@ -154,7 +157,8 @@ describe('makeCanUseTool — ExitPlanMode', () => {
         kind: 'plan_review',
         request: { requestId: '', plan: '# 계획\n- b.py 생성' }
       },
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      undefined
     )
     expect(res).toEqual({
       behavior: 'allow',
@@ -215,7 +219,8 @@ describe('makeCanUseTool — ExitPlanMode', () => {
         kind: 'plan_review',
         request: { requestId: '', plan: '' }
       },
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      undefined
     )
   })
 
@@ -246,7 +251,8 @@ describe('makeCanUseTool — 위험 도구 게이트(tool_approval)', () => {
           generation: 'generation-1'
         }
       },
-      identifiedCtx.signal
+      identifiedCtx.signal,
+      'tool-1'
     )
   })
 
@@ -257,7 +263,8 @@ describe('makeCanUseTool — 위험 도구 게이트(tool_approval)', () => {
     const res = await canUse(toolName, input, ctx)
     expect(requestApproval).toHaveBeenCalledWith(
       { kind: 'tool_approval', toolName, input },
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      undefined
     )
     expect(res).toEqual({ behavior: 'allow', updatedInput: input })
   })
@@ -303,7 +310,8 @@ describe('makeCanUseTool — 위험 도구 게이트(tool_approval)', () => {
     const result = await makeCanUseTool(requestApproval)('PowerShell', input, { signal } as never)
     expect(requestApproval).toHaveBeenCalledWith(
       { kind: 'tool_approval', toolName: 'PowerShell', input },
-      signal
+      signal,
+      undefined
     )
     expect(result).toEqual({ behavior: 'deny', message: '실행하지 마', interrupt: true })
   })
@@ -337,7 +345,8 @@ describe('makeCanUseTool — runtime MCP 도구 게이트(tool_approval)', () =>
 
     expect(requestApproval).toHaveBeenCalledWith(
       { kind: 'tool_approval', toolName: 'mcp__records__write', input },
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      undefined
     )
     expect(res).toEqual({ behavior: 'allow', updatedInput: input })
   })
@@ -473,7 +482,8 @@ describe('r4 Work plan approval target', () => {
     )
     expect(approve).toHaveBeenCalledWith(
       { kind: 'plan_review', request: { requestId: '', plan: '# Work plan' } },
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      undefined
     )
     expect(result).toEqual({
       behavior: 'allow',

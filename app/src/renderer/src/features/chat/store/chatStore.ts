@@ -1,4 +1,10 @@
-import { receiptEndsTurn } from '../lib/transcript/turnFailures'
+import type { SessionEvent } from '../../../../../shared/session-events'
+import {
+  acceptedIds,
+  awaitsRunning,
+  foregroundChange,
+  sendOutstanding
+} from '../lib/sessionEventState'
 import { HistoryBodyFailure, readDeferredParts } from '../lib/transcript/deferredBody'
 import type {
   HistoryWindow,
@@ -51,9 +57,9 @@ import type {
   EffortLevel,
   GitDiffPatch,
   GitDiffSummary,
-  NormalizedEvent,
   SendChatMessage
 } from '../../../../../shared/ipc'
+import { acpChildToolRun } from '../../../../../shared/acp-child-session'
 import {
   planApprovedMode,
   type NormalizedPermissionMode
@@ -475,8 +481,8 @@ function dispatchTo(key: string, action: ChatAction): void {
   }
   if (
     action.type === 'RECV_EVENT' &&
-    action.event.type === 'session.updated' &&
-    action.event.patch.permissionMode !== undefined
+    action.event.type === 'session.info' &&
+    action.event.oo?.patch?.permissionMode !== undefined
   ) {
     permissionUpdates.set(key, {
       request: permissionUpdates.get(key)?.request ?? 0,
@@ -573,28 +579,41 @@ function patchPendingSteer(
 
 // subagent.task 이벤트를 해당 엔트리의 transient subagentMeta[toolUseId] 에 병합한다 — 정의된
 // 필드만 갱신하고, 진행 중 경과시간 앵커(startedAtMs)는 첫 비-settled 이벤트에서 1회 기록.
-function patchSubagentMeta(
-  key: string,
-  ev: Extract<NormalizedEvent, { type: 'subagent.task' }>
-): void {
+function patchSubagentMeta(key: string, ev: SessionEvent<'session.task'>): void {
+  const acp = ev.acp
+  const notice = ev.oo?.notice
+  let toolUseId: string | undefined
+  let task: Record<string, unknown> | undefined
+  if (acp?.sessionUpdate === 'subagent_update') {
+    toolUseId = acpChildToolRun(acp.sessionId) ?? acp.sessionId
+    const meta = (acp._meta ?? {}) as Record<string, unknown>
+    task = meta['com.orcinus-orca/task'] as Record<string, unknown> | undefined
+  } else if (notice) {
+    toolUseId = notice.toolCallId
+  }
+  if (!toolUseId) return
   patchEntry(key, (entry) => {
-    const prev = entry.subagentMeta[ev.toolUseId] ?? {}
+    const prev = entry.subagentMeta[toolUseId] ?? {}
     const next: SubagentMetaState = { ...prev }
-    if (ev.taskId !== undefined) next.taskId = ev.taskId
-    if (ev.model !== undefined) next.model = ev.model
-    if (ev.subagentType !== undefined) next.subagentType = ev.subagentType
-    if (ev.durationMs !== undefined) next.durationMs = ev.durationMs
-    if (ev.toolUses !== undefined) next.toolUses = ev.toolUses
-    if (ev.lastToolName !== undefined) next.lastToolName = ev.lastToolName
-    if (ev.status !== undefined) next.status = ev.status
-    if (ev.phase !== 'settled' && next.startedAtMs === undefined) next.startedAtMs = Date.now()
-    return { ...entry, subagentMeta: { ...entry.subagentMeta, [ev.toolUseId]: next } }
+    if (task) {
+      if (typeof task.taskId === 'string') next.taskId = task.taskId
+      if (typeof task.model === 'string') next.model = task.model
+      if (typeof task.subagentType === 'string') next.subagentType = task.subagentType
+      if (typeof task.durationMs === 'number') next.durationMs = task.durationMs
+      if (typeof task.toolUses === 'number') next.toolUses = task.toolUses
+      if (typeof task.lastToolName === 'string') next.lastToolName = task.lastToolName
+      if (task.status === 'completed' || task.status === 'failed' || task.status === 'stopped')
+        next.status = task.status
+      if (task.phase !== 'settled' && next.startedAtMs === undefined) next.startedAtMs = Date.now()
+    } else if (notice) {
+      if (notice.durationMs !== undefined) next.durationMs = notice.durationMs
+      if (notice.status !== undefined) next.status = notice.status
+    }
+    return { ...entry, subagentMeta: { ...entry.subagentMeta, [toolUseId]: next } }
   })
 }
 
-// 턴-시작 낙관 커밋(0068) 합류 판정 — 해당 세션의 messages 에 같은 clientId 의 user 버블이
-// 이미 있으면 main 의 queued/committed 이벤트는 표시를 중복 생성하지 않는다.
-// 사용자 버블의 원문 — 낙관 커밋은 text 파트 하나에 보낸 원문을 담는다(첨부·요구 파트는 복원하지 않는다).
+// 사용자 버블의 원문 — 보류 버블은 text 파트 하나에 보낸 원문을 담는다(첨부·요구 파트는 복원하지 않는다).
 function userBubbleText(message: Message): string {
   return message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n\n')
 }
@@ -605,46 +624,40 @@ function hasCommittedClientId(key: string, id: string): boolean {
   return messageOrderFor(entry.session).messagePosition(userMessageId([id])) >= 0
 }
 
-function isTerminalWithoutSession(ev: NormalizedEvent): boolean {
-  if ('sessionId' in ev && ev.sessionId) return false
-  return ev.type === 'error' || ev.type === 'turn.aborted' || ev.type === 'telemetry'
+function isTerminalWithoutSession(ev: SessionEvent): boolean {
+  if (ev.sessionId) return false
+  if (ev.type === 'prompt.cancelled') return true
+  if (ev.type === 'session.state') {
+    if (ev.oo?.error) return true
+    if (
+      ev.acp?.sessionUpdate === 'state_update' &&
+      ev.acp.state === 'idle' &&
+      ev.acp.stopReason !== undefined
+    )
+      return true
+  }
+  return false
 }
 
-// 자동 연속 턴(0067 AC7) — renderer 의 send 없이 main 이 시작한 턴도 활동 이벤트가 오면
-// inflight 로 전이해 도넛/중단 버튼/스크롤 앵커가 정상 동작하게 한다.
-const TURN_ACTIVITY_EVENTS = new Set<NormalizedEvent['type']>([
-  'message.delta',
-  'message.reasoning.delta',
-  'message.completed',
-  'message.reasoning',
-  'tool.call.started'
-])
-
-// 이 이벤트가 유휴 세션의 턴을 열어야 하는가.
-//
-// 0143: 서브에이전트 child 이벤트(parentToolRunId)는 제외 — listen 대기 중 백그라운드 child
-// 스트림이 메인 inflight 를 점멸시키지 않는다(대기 표시는 listening 레벨 상태가 담당).
-// foreground(메인 턴 내) child 는 inflight 가 이미 true 라 제외해도 무영향.
-//
-// 0149: 델타가 코얼레서 배치 경로로 갈라지면서 이 규칙이 두 벌이 됐고, 0143 의 child 제외가
-// receive 쪽에만 붙어 라이브 델타에는 실효되지 않았다 — 두 경로가 같은 술어를 쓴다.
-function shouldBeginTurn(ev: NormalizedEvent, session: { inflight: boolean }): boolean {
-  return (
-    TURN_ACTIVITY_EVENTS.has(ev.type) &&
-    (ev as { parentToolRunId?: string }).parentToolRunId === undefined &&
-    session.inflight === false
-  )
-}
-
-// sessionId 를 가진 이벤트의 라우팅 키 — 엔트리가 있으면 그 키, 없으면 pending new-chat
-// draft 로 폴백(승격이 늦거나 어긋나도 그 턴이 draft 에 보이게 한다, r2 견고화).
-// 둘 다 아니면 삭제된 세션의 늦은 이벤트로 보고 폐기(null).
+// sessionId 를 가진 이벤트의 라우팅 키 — 엔트리가 있으면 그 키, 하위 세션(`subagent:<toolRunId>`)은
+// 그 도구를 가진 채널 세션, 없으면 pending new-chat draft 로 폴백.
 function resolveSessionKey(
-  sessions: Record<string, { session: { sessionId: string | null } }>,
+  sessions: Record<string, SessionEntry>,
   pendingNewChatKey: string | null,
   sessionId: string
 ): { key: string | null; pendingFallback: boolean } {
   if (sessions[sessionId]) return { key: sessionId, pendingFallback: false }
+  const parentToolRunId = acpChildToolRun(sessionId)
+  if (parentToolRunId !== undefined) {
+    for (const [key, entry] of Object.entries(sessions)) {
+      if (
+        entry.subagentMeta[parentToolRunId] !== undefined ||
+        messageOrderFor(entry.session, true).toolCallOwner(parentToolRunId) !== undefined
+      ) {
+        return { key, pendingFallback: false }
+      }
+    }
+  }
   if (pendingNewChatKey && sessions[pendingNewChatKey]?.session.sessionId == null) {
     return { key: pendingNewChatKey, pendingFallback: true }
   }
@@ -667,29 +680,33 @@ function resolveApprovalOwner(
 }
 
 // 한 scheduler window의 모든 live delta를 단일 Zustand transaction으로 반영한다.
-// session 커밋 슬라이스 identity는 BEGIN_TURN이 필요한 첫 활동을 제외하고 그대로 유지된다.
+// 모델 출력은 진행을 열지 않는다(0360 D-003).
 function receiveDeltaBatch(events: readonly DeltaEvent[]): void {
   if (events.length === 0) return
+  const chunkText = (ev: DeltaEvent): string =>
+    ev.acp.content.type === 'text' ? ev.acp.content.text : ''
   setState((state) => {
     let sessions = state.sessions
     for (let index = 0; index < events.length;) {
       const event = events[index++]
-      if (event.parentToolRunId) continue
-      const fragments = [event.delta.text]
+      if (acpChildToolRun(event.sessionId) !== undefined) continue
+      const fragments = [chunkText(event)]
+      const messageKey = event.oo?.messageKey
+      const updateKind = event.acp.sessionUpdate
       while (index < events.length) {
         const next = events[index]
-        if (next.parentToolRunId) {
+        if (acpChildToolRun(next.sessionId) !== undefined) {
           index++
           continue
         }
         if (
           next.sessionId !== event.sessionId ||
-          next.type !== event.type ||
-          next.messageKey !== event.messageKey
+          next.acp.sessionUpdate !== updateKind ||
+          next.oo?.messageKey !== messageKey
         ) {
           break
         }
-        fragments.push(next.delta.text)
+        fragments.push(chunkText(next))
         index++
       }
       const { key } = resolveSessionKey(sessions, state.pendingNewChatKey, event.sessionId)
@@ -698,13 +715,11 @@ function receiveDeltaBatch(events: readonly DeltaEvent[]): void {
       if (!entry) continue
 
       const text = fragments.join('')
-      let session = shouldBeginTurn(event, entry.session)
-        ? chatReducer(entry.session, { type: 'BEGIN_TURN', fromActivity: true })
-        : entry.session
+      let session = entry.session
       const previous = entry.live
       let live: LiveTurnState
-      if (event.type === 'message.delta') {
-        const sameMessage = event.messageKey === previous.textKey
+      if (updateKind === 'agent_message_chunk') {
+        const sameMessage = messageKey === previous.textKey
         if (!sameMessage && previous.text !== '') {
           session = chatReducer(session, {
             type: 'COMMIT_PENDING_TEXT',
@@ -715,14 +730,14 @@ function receiveDeltaBatch(events: readonly DeltaEvent[]): void {
         live = {
           ...previous,
           text: sameMessage ? previous.text + text : text,
-          textKey: event.messageKey
+          textKey: messageKey
         }
       } else {
-        const sameMessage = event.messageKey === previous.reasoningKey
+        const sameMessage = messageKey === previous.reasoningKey
         live = {
           ...previous,
           reasoning: sameMessage ? previous.reasoning + text : text,
-          reasoningKey: event.messageKey,
+          reasoningKey: messageKey,
           reasoningVisible: (sameMessage && previous.reasoningVisible) || hasSegmentReasoning(text)
         }
       }
@@ -747,11 +762,11 @@ function takeUnsubmittedAttachments(key: string, ids: string[]): ComposerAttachm
 
 function sendNewChatPayload(payload: SendChatMessage): void {
   void chatApi.send(payload).catch((error) => {
-    if (payload.clientKey && payload.clientRequestId) {
+    if (payload.clientKey) {
       ingestChatEvent({
-        type: 'message.cancelled',
+        type: 'prompt.cancelled',
         sessionId: payload.clientKey,
-        ids: [payload.clientRequestId]
+        oo: { ids: payload.clientRequestId ? [payload.clientRequestId] : [] }
       })
       dispatchTo(payload.clientKey, { type: 'CANCEL_CHAT' })
       releaseNewChatGate(payload.clientKey)
@@ -791,11 +806,9 @@ function releaseNewChatGate(expectedKey: string): void {
 
 // 새-채팅 pending draft 를 발급된 sessionId 키로 승격(re-key). 엔트리 객체 동일성을
 // 보존해 진행 중 라이브 버퍼·메시지가 그대로 따라간다. main 의 promote(turn, sessionId)
-// 신원가드가 resume session.updated 의 오승격을 차단하고, renderer 의 기존 sessionId
+// 신원가드가 resume session.info 의 오승격을 차단하고, renderer 의 기존 sessionId
 // 가드는 같은 세션 재방출을 방어한다(handoff 0040).
-function promotePendingNewChat(
-  event: Extract<NormalizedEvent, { type: 'session.updated' }>
-): boolean {
+function promotePendingNewChat(event: SessionEvent<'session.info'>): boolean {
   const sessionId = event.sessionId
   let nextPayload: SendChatMessage | null = null
   let missingPending = false
@@ -907,35 +920,42 @@ export function subscribeGeneratingSessions(
   })
 }
 
-function receive(ev: NormalizedEvent): void {
-  if (ev.type === 'error' && ev.failure) {
+// 보내기가 끝났으면 마무리한다 — 방금 꺼졌으면 남은 라이브 조각을 비우고, 세션 id 를 받지 못한 새 대화면 다음 새 대화를 보낸다.
+function settleEndedSend(key: string, wasInflight: boolean): void {
+  const session = getState().sessions[key]?.session
+  if (session?.inflight !== false || awaitsRunning(session.sendStage)) return
+  if (wasInflight) resetLive(key)
+  releaseNewChatGate(key)
+}
+
+function receive(ev: SessionEvent): void {
+  if (ev.type === 'session.state' && ev.oo?.failure) {
     if (ev.sessionId)
       patchEntry(ev.sessionId, (entry) => {
         const session = withoutDeletedProject(
           chatReducer(entry.session, { type: 'RECV_EVENT', event: ev })
         )
         if (session === entry.session) return entry
-        const live = receiptEndsTurn(entry.session, ev) ? EMPTY_LIVE : entry.live
+        const live = session.inflight ? entry.live : EMPTY_LIVE
         return { ...entry, session, live }
       })
     return
   }
-  if (ev.type === 'response.boundary' || ev.type === 'output.captured') {
-    // 소유권 이벤트는 세션이 일치할 때만 반영하고 새 턴/활성 draft를 만들지 않는다.
-    if (getState().sessions[ev.sessionId])
-      dispatchTo(ev.sessionId, { type: 'RECV_EVENT', event: ev })
-    return
-  }
   if (ev.type === 'artifact.published') {
+    if (ev.oo?.toolCallId !== undefined || ev.oo?.responseId !== undefined) {
+      if (getState().sessions[ev.sessionId])
+        dispatchTo(ev.sessionId, { type: 'RECV_EVENT', event: ev })
+      return
+    }
     // 목록 알림은 pending draft로 폴백하거나 transcript part를 만들지 않는다.
     if (getState().sessions[ev.sessionId]) void refreshArtifactList(ev.sessionId)
     return
   }
-  const evSessionId = 'sessionId' in ev ? ev.sessionId || null : null
+  const evSessionId = ev.sessionId || null
 
-  // session.updated = sessionId 발급/확정 시점 — main 에 진입한 pending draft 를 sessionId 키로 승격.
+  // session.info(patch) = sessionId 발급/확정 시점 — main 에 진입한 pending draft 를 sessionId 키로 승격.
   const promotedNewChat =
-    ev.type === 'session.updated' && !getState().sessions[ev.sessionId]
+    ev.type === 'session.info' && ev.oo?.patch && !getState().sessions[ev.sessionId]
       ? promotePendingNewChat(ev)
       : false
 
@@ -951,99 +971,111 @@ function receive(ev: NormalizedEvent): void {
     key = resolved.key
     pendingFallback = resolved.pendingFallback
   } else {
-    // sessionId 없는 message.queued = 새 세션 send 의 pending 등록(0067 — 핸드오프 자동 메시지
-    // 포함, 턴 시작 전 발행). startHandoff/send 가 방금 세운 pendingNewChatKey(draft)로
-    // 라우팅해야 사용자가 그 사이 다른 세션으로 이동해도 활성 화면을 오염하지 않는다.
-    // worktree 준비·독립 승인 콜백도 세션 발급 전에 올 수 있다. 해결은 이미 기록된
-    // approvalId 소유자를 찾아, 게이트가 넘어간 뒤의 늦은 응답도 다음 draft를 건드리지 않는다.
     key =
-      ev.type === 'permission.resolved'
-        ? resolveApprovalOwner(getState().sessions, ev.approvalId)
+      ev.type === 'session.permission' && ev.oo?.resolution && ev.oo.approvalId
+        ? resolveApprovalOwner(getState().sessions, ev.oo.approvalId)
         : isTerminalWithoutSession(ev) ||
-            ev.type === 'message.queued' ||
-            ev.type === 'worktree.preparing' ||
-            ev.type === 'permission.requested'
+            ev.type === 'prompt.queued' ||
+            ev.type === 'worktree.progress' ||
+            (ev.type === 'session.permission' && ev.oo?.action !== undefined)
           ? (getState().pendingNewChatKey ?? getState().activeKey)
           : getState().activeKey
   }
   if (!key) return // 미지 세션의 늦은 이벤트 — 폐기
 
   const entrySession = getState().sessions[key]?.session
-  if (entrySession && shouldBeginTurn(ev, entrySession)) {
-    dispatchTo(key, { type: 'BEGIN_TURN', fromActivity: true })
-  }
+  const isChild = acpChildToolRun(ev.sessionId) !== undefined
 
-  // 델타(message.delta·message.reasoning.delta)는 여기 오지 않는다 — 코얼레서가 전량
+  // 델타(agent_message_chunk·agent_thought_chunk)는 여기 오지 않는다 — 코얼레서가 전량
   // receiveDeltaBatch 로 라우팅한다(sink.emit=receive 는 비-델타 전용).
   switch (ev.type) {
-    case 'message.completed':
-      // 완성본(ev.message.text)이 text 파트로 커밋되므로 라이브 프리뷰는 비운다. 단,
-      // 서브에이전트(Task) child 텍스트(parentToolRunId)는 메인 스트리밍이 아니므로 메인
-      // 라이브 프리뷰를 건드리지 않는다(우측 패널 child 트랜스크립트 전용).
-      patchEntry(key, (entry) => {
-        const session = chatReducer(entry.session, { type: 'RECV_EVENT', event: ev })
-        const live =
-          ev.parentToolRunId === undefined &&
-          (entry.live.text !== '' || entry.live.textKey !== undefined) &&
-          ev.messageKey === entry.live.textKey
-            ? { ...entry.live, text: '', textKey: undefined }
-            : entry.live
-        return session === entry.session && live === entry.live
-          ? entry
-          : { ...entry, session, live }
-      })
+    case 'session.message': {
+      const acp = ev.acp
+      if (acp?.sessionUpdate === 'agent_message') {
+        patchEntry(key, (entry) => {
+          const session = chatReducer(entry.session, { type: 'RECV_EVENT', event: ev })
+          const live =
+            !isChild &&
+            (entry.live.text !== '' || entry.live.textKey !== undefined) &&
+            ev.oo?.messageKey === entry.live.textKey
+              ? { ...entry.live, text: '', textKey: undefined }
+              : entry.live
+          return session === entry.session && live === entry.live
+            ? entry
+            : { ...entry, session, live }
+        })
+        return
+      }
+      if (acp?.sessionUpdate === 'agent_thought') {
+        dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+        patchLive(key, (live) =>
+          !isChild &&
+          (live.reasoning !== '' || live.reasoningKey !== undefined) &&
+          ev.oo?.messageKey === live.reasoningKey
+            ? { ...live, reasoning: '', reasoningKey: undefined, reasoningVisible: false }
+            : live
+        )
+        return
+      }
+      // user_message 는 버블을 세우지 않는다 — 버블 자리는 prompt.accepted 가 정한다(0360 §10-A).
       return
+    }
 
-    case 'message.reasoning':
-      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
-      patchLive(key, (live) =>
-        ev.parentToolRunId === undefined &&
-        (live.reasoning !== '' || live.reasoningKey !== undefined) &&
-        ev.messageKey === live.reasoningKey
-          ? { ...live, reasoning: '', reasoningKey: undefined, reasoningVisible: false }
-          : live
-      )
-      return
-
-    case 'subagent.task':
-      // 우측 패널·AgentTaskRow 표시용 transient 메타 흡수 + **백그라운드 완료 통지**(0143) —
-      // settled+background(main 권위 게이팅)만 reducer 로 넘겨 subagent_notice 파트를 커밋한다
-      // (writer 영속과 동형 — 라이브·재로드 렌더 일치. 그 외 phase 는 종전대로 reducer 미경유).
+    case 'session.task': {
       patchSubagentMeta(key, ev)
-      if (ev.phase === 'settled' && ev.background === true) {
+      if (ev.oo?.notice && ev.oo.background === true) {
         dispatchTo(key, { type: 'RECV_EVENT', event: ev })
       }
-      // SDK task_updated(0212 AR-03) — `paused`·`is_backgrounded` 는 parts fold 로 만들 수 없는
-      // 라이브 상태다. transcript 파트를 오염시키지 않고 커밋 상태의 라이브 표식만 갱신한다
-      // (`stoppingTaskIds` 와 같은 자리 · D-014).
-      if (
-        ev.phase === 'updated' &&
-        (ev.runState !== undefined || ev.isBackgrounded !== undefined)
-      ) {
-        dispatchTo(key, {
-          type: 'SUBAGENT_RUN_STATE',
-          toolUseId: ev.toolUseId,
-          ...(ev.runState !== undefined ? { runState: ev.runState } : {}),
-          ...(ev.isBackgrounded !== undefined ? { isBackgrounded: ev.isBackgrounded } : {})
-        })
+      if (ev.acp?.sessionUpdate === 'subagent_update') {
+        const toolUseId = acpChildToolRun(ev.acp.sessionId) ?? ev.acp.sessionId
+        const meta = (ev.acp._meta ?? {}) as Record<string, unknown>
+        const task = meta['com.orcinus-orca/task'] as
+          | {
+              phase?: string
+              runState?: 'running' | 'paused'
+              isBackgrounded?: boolean
+            }
+          | undefined
+        if (
+          task?.phase === 'updated' &&
+          (task.runState !== undefined || task.isBackgrounded !== undefined)
+        ) {
+          dispatchTo(key, {
+            type: 'SUBAGENT_RUN_STATE',
+            toolUseId,
+            ...(task.runState !== undefined ? { runState: task.runState } : {}),
+            ...(task.isBackgrounded !== undefined ? { isBackgrounded: task.isBackgrounded } : {})
+          })
+        }
       }
       return
+    }
 
-    case 'message.queued':
-      // steer 예약·핸드오프 자동 메시지의 pending 버블(0067 AC8) — id(clientRequestId)로
-      // 낙관 항목과 합류(upsert). 턴-시작 send 는 이미 낙관 커밋 버블(0068)이므로 skip —
-      // pending 이중 표시를 만들지 않는다.
-      if (hasCommittedClientId(key, ev.id)) return
+    case 'prompt.queued': {
+      const oo = ev.oo
+      if (!oo) return
+      // 보낸 순간 버블이 선 입력 — 대기 줄이 아니라 그 보내기의 단계를 옮긴다.
+      if (hasCommittedClientId(key, oo.id)) {
+        dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+        return
+      }
+      const text = Array.isArray(ev.acp)
+        ? ev.acp
+            .flatMap((block) =>
+              block && typeof block === 'object' && block.type === 'text' ? [block.text] : []
+            )
+            .join('')
+        : ''
       patchPendingSteer(key, (pending) =>
-        pending.some((item) => item.id === ev.id)
+        pending.some((item) => item.id === oo.id)
           ? pending.map((item) =>
-              item.id === ev.id
+              item.id === oo.id
                 ? {
                     ...item,
-                    text: ev.text,
-                    createdAt: ev.createdAt,
-                    ...(ev.requirements
-                      ? { requirements: ev.requirements.map(wireDiffRequirementAnchor) }
+                    text,
+                    createdAt: oo.createdAt,
+                    ...(oo.requirements
+                      ? { requirements: oo.requirements.map(wireDiffRequirementAnchor) }
                       : {})
                   }
                 : item
@@ -1051,169 +1083,172 @@ function receive(ev: NormalizedEvent): void {
           : [
               ...pending,
               {
-                id: ev.id,
-                text: ev.text,
-                createdAt: ev.createdAt,
-                ...(ev.requirements
-                  ? { requirements: ev.requirements.map(wireDiffRequirementAnchor) }
+                id: oo.id,
+                text,
+                createdAt: oo.createdAt,
+                ...(oo.requirements
+                  ? { requirements: oo.requirements.map(wireDiffRequirementAnchor) }
                   : {})
               }
             ]
       )
       return
+    }
 
-    case 'message.committed':
-      takeUnsubmittedAttachments(key, ev.ids)
+    case 'prompt.accepted': {
+      const oo = ev.oo
+      if (!oo) return
+      const ids = [...acceptedIds(ev)]
+      takeUnsubmittedAttachments(key, ids)
       patchEntry(key, (entry) => {
         const session = chatReducer(entry.session, {
           type: 'APPEND_COMMITTED_USER_MESSAGE',
-          messageKey: ev.messageKey,
-          ids: ev.ids,
-          text: ev.text,
-          createdAt: ev.createdAt,
-          clientId: ev.ids[0],
-          requirements: ev.requirements,
-          origin: ev.origin,
-          attachmentViews: ev.attachmentViews
+          messageKey: oo.messageKey,
+          ids,
+          text: oo.text,
+          createdAt: oo.createdAt,
+          clientId: ids[0],
+          requirements: oo.requirements,
+          origin: oo.origin,
+          attachmentViews: oo.attachmentViews
         })
         const pending = entry.pendingSteer ?? EMPTY_PENDING_STEER
-        const pendingSteer = pending.some((item) => ev.ids.includes(item.id))
-          ? pending.filter((item) => !ev.ids.includes(item.id))
+        const pendingSteer = pending.some((item) => ids.includes(item.id))
+          ? pending.filter((item) => !ids.includes(item.id))
           : pending
         return session === entry.session && pendingSteer === pending
           ? entry
           : { ...entry, session, pendingSteer }
       })
       return
+    }
 
     case 'session.schedules':
-      // main이 runtime 소유권을 확인하고 chat.activity에 합친다. 원시 신호로 되감지 않는다.
       return
 
-    case 'message.submitted':
-      // 소유권 전이(0151) — held(취소 가능) ↔ submitted(전달됨). 취소 버튼 노출만 바뀌고 버블
-      // 자체는 그대로다(커밋은 여전히 message.committed 가 한다).
-      patchPendingSteer(key, (pending) => {
-        let changed = false
-        const next = pending.map((item) => {
-          if (!ev.ids.includes(item.id) || (item.submitted ?? false) === ev.submitted) return item
-          changed = true
-          return { ...item, submitted: ev.submitted }
-        })
-        return changed ? next : pending
-      })
-      return
-
-    case 'message.cancelled': {
-      // held 취소 동기화. 아직 pending 에 남아있는 항목(=중단 버튼 전량 취소)의 텍스트는
-      // composer draft 로 복원한다(0067 확정 5 — 편집 가능). hover 단건 취소는 renderer 가
-      // 이미 낙관 제거+복원했으므로 잔존 항목이 없어 자연히 no-op 이 된다.
-      // 턴을 연 send 의 낙관 버블(clientId = clientRequestId)도 같은 id 로 회수된다 — 시작 단계에서
-      // 보내지 못하고 체인이 끝난 입력·준비 중 Stop·준비 실패·세션 폐기(0301 D-017). main 은 확정된
-      // id 로 이 이벤트를 내지 않으므로 지우는 버블은 미확정 사용자 버블뿐이다.
-      const entry = getState().sessions[key]
-      const present = (entry?.pendingSteer ?? []).filter((item) => ev.ids.includes(item.id))
-      const presentIds = new Set(present.map((item) => item.id))
-      const bubbles: Message[] = []
-      if (entry) {
-        const order = messageOrderFor(entry.session)
-        const positions = new Set<number>()
-        for (const id of ev.ids) {
-          if (presentIds.has(id)) continue
-          const position = order.messagePosition(userMessageId([id]))
-          if (position >= 0) positions.add(position)
-        }
-        for (const position of [...positions].sort((a, b) => a - b)) {
-          const message = entry.session.messages[position]
-          if (message.role === 'user' && message.clientId !== undefined) bubbles.push(message)
-        }
-      }
-      patchPendingSteer(key, (pending) => pending.filter((item) => !ev.ids.includes(item.id)))
-      for (const bubble of bubbles) {
-        dispatchTo(key, { type: 'DROP_UNCOMMITTED_USER', clientId: bubble.clientId! })
-      }
-      const texts = [...bubbles.map(userBubbleText), ...present.map((item) => item.text)]
-      const attachments = takeUnsubmittedAttachments(key, ev.ids)
-      if (texts.length > 0 || attachments.length > 0) {
-        setState({
-          draftRestore: {
-            key,
-            seq: nextComposerDraftSequence(),
-            text: texts.join('\n\n'),
-            ...(attachments.length ? { attachments } : {})
+    case 'prompt.cancelled': {
+      const oo = ev.oo
+      const ids = oo?.ids ?? []
+      if (ids.length > 0) {
+        const entry = getState().sessions[key]
+        const present = (entry?.pendingSteer ?? []).filter((item) => ids.includes(item.id))
+        const presentIds = new Set(present.map((item) => item.id))
+        const bubbles: Message[] = []
+        if (entry) {
+          const order = messageOrderFor(entry.session)
+          const positions = new Set<number>()
+          for (const id of ids) {
+            if (presentIds.has(id)) continue
+            const position = order.messagePosition(userMessageId([id]))
+            if (position >= 0) positions.add(position)
           }
+          for (const position of [...positions].sort((a, b) => a - b)) {
+            const message = entry.session.messages[position]
+            if (message.role === 'user' && message.clientId !== undefined) bubbles.push(message)
+          }
+        }
+        patchPendingSteer(key, (pending) => pending.filter((item) => !ids.includes(item.id)))
+        for (const bubble of bubbles) {
+          dispatchTo(key, { type: 'DROP_UNCOMMITTED_USER', clientId: bubble.clientId! })
+        }
+        const texts = [...bubbles.map(userBubbleText), ...present.map((item) => item.text)]
+        const attachments = takeUnsubmittedAttachments(key, ids)
+        if (texts.length > 0 || attachments.length > 0) {
+          setState({
+            draftRestore: {
+              key,
+              seq: nextComposerDraftSequence(),
+              text: texts.join('\n\n'),
+              ...(attachments.length ? { attachments } : {})
+            }
+          })
+        }
+      }
+      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+      settleEndedSend(key, entrySession?.inflight === true)
+      return
+    }
+
+    case 'session.activity': {
+      // 이 창에 없는 세션의 점유는 준비 중인 새 대화의 것이 아니다 — 초안의 점유는 초안 키로 온다.
+      if (pendingFallback) return
+      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+      settleEndedSend(key, entrySession?.inflight === true)
+      return
+    }
+
+    case 'session.state': {
+      // init 전 초안의 채널은 첫 상태 갱신의 세션이다(reducer 와 같은 규칙).
+      const fg = foregroundChange(ev, entrySession?.sessionId ?? ev.sessionId)
+      if (fg === 'end') {
+        const stopReason =
+          ev.acp?.sessionUpdate === 'state_update' && ev.acp.state === 'idle'
+            ? ev.acp.stopReason
+            : undefined
+        const commitLive = stopReason !== 'cancelled' && stopReason !== 'error'
+        patchEntry(key, (entry) => {
+          const committed =
+            commitLive && entry.live.text !== ''
+              ? chatReducer(entry.session, {
+                  type: 'COMMIT_PENDING_TEXT',
+                  text: entry.live.text,
+                  messageKey: entry.live.textKey
+                })
+              : entry.session
+          const session = chatReducer(committed, { type: 'RECV_EVENT', event: ev })
+          const live =
+            entry.live.text !== '' ||
+            entry.live.reasoning !== '' ||
+            entry.live.textKey !== undefined ||
+            entry.live.reasoningKey !== undefined
+              ? EMPTY_LIVE
+              : entry.live
+          return session === entry.session && live === entry.live
+            ? entry
+            : { ...entry, session, live }
         })
+        // ΔV3(R8): 세션 완료 표시는 끝남(결과가 정상 끝)일 때만 — 중단·실패는 완료가 아니다.
+        if (
+          commitLive &&
+          ev.sessionId &&
+          key === ev.sessionId &&
+          entrySession?.sessionId === ev.sessionId
+        ) {
+          for (const listener of turnEndListeners) listener(ev.sessionId)
+        }
+        settleEndedSend(key, false)
+        return
+      }
+      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+      if (ev.oo?.error && !ev.acp) {
+        resetLive(key)
+        if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
+          releaseNewChatGate(key)
       }
       return
     }
 
-    case 'telemetry': {
-      // message.completed 없이 턴이 끝난 경우 잔여 라이브 텍스트를 text 파트로 굳힌다.
-      patchEntry(key, (entry) => {
-        const committed =
-          entry.live.text !== ''
-            ? chatReducer(entry.session, {
-                type: 'COMMIT_PENDING_TEXT',
-                text: entry.live.text,
-                messageKey: entry.live.textKey
-              })
-            : entry.session
-        const session = chatReducer(committed, { type: 'RECV_EVENT', event: ev })
-        const live =
-          entry.live.text !== '' ||
-          entry.live.reasoning !== '' ||
-          entry.live.textKey !== undefined ||
-          entry.live.reasoningKey !== undefined
-            ? EMPTY_LIVE
-            : entry.live
-        return session === entry.session && live === entry.live
-          ? entry
-          : { ...entry, session, live }
-      })
-      if (!evSessionId || pendingFallback) releaseNewChatGate(key)
+    case 'session.permission': {
+      if (ev.oo?.action) {
+        if (
+          ev.oo.action.kind === 'plan_review' &&
+          key === getState().activeKey &&
+          key === useRightPanelStore.getState().session.key &&
+          useRightPanelStore.getState().stack.length
+        )
+          panelActions.tile('plan')
+        dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+        if (ev.sessionId && key === ev.sessionId && entrySession?.sessionId === ev.sessionId) {
+          for (const listener of responseRequestListeners) listener(ev.sessionId)
+        }
+        return
+      }
+      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
       return
     }
 
-    // 0211 ΔV6 D-115 — Stop hook 신호. terminal 이 아니므로 라이브 상태를 건드리지 않고
-    // 새-채팅 게이트도 풀지 않는다: 리듀서가 tick 하나만 올린다.
-    case 'turn.ended':
+    case 'session.info': {
       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
-      // 미지/삭제 세션이나 미확정 draft로 폴백한 신호를 다른 세션의 완료로 만들지 않는다.
-      if (ev.sessionId && key === ev.sessionId && entrySession?.sessionId === ev.sessionId) {
-        for (const listener of turnEndListeners) listener(ev.sessionId)
-      }
-      return
-
-    case 'permission.requested':
-      if (
-        ev.action.kind === 'plan_review' &&
-        key === getState().activeKey &&
-        key === useRightPanelStore.getState().session.key &&
-        useRightPanelStore.getState().stack.length
-      )
-        panelActions.tile('plan')
-      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
-      if (ev.sessionId && key === ev.sessionId && entrySession?.sessionId === ev.sessionId) {
-        for (const listener of responseRequestListeners) listener(ev.sessionId)
-      }
-      return
-
-    case 'turn.aborted':
-    case 'error':
-      // 턴 중단 — 미완 라이브 프리뷰는 커밋하지 않고 버린다(기존 동작 동형).
-      // 폴백 라우팅(승격 실패)으로 끝난 턴도 새-채팅 게이트를 해제한다(r2).
-      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
-      resetLive(key)
-      // 세션 생성 전에 그 초안 키로 끝난 턴도 게이트를 푼다 — 같은 초안의 재전송이 큐에 묶이지
-      // 않게(0337 D-007). releaseNewChatGate는 대기 키가 이 키일 때만 동작한다.
-      if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
-        releaseNewChatGate(key)
-      return
-
-    case 'session.updated':
-      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
-      // 미확정 요청에는 nav 신원을 붙이지 않는다. 최초 승격 뒤에도 남아 있는 승인만
-      // 실제 세션으로 통지하며, 기존 세션/모드 patch는 열람으로 해제한 표시를 되살리지 않는다.
       if (promotedNewChat) {
         const session = getState().sessions[key]?.session
         if (
@@ -1225,12 +1260,11 @@ function receive(ev: NormalizedEvent): void {
           for (const listener of responseRequestListeners) listener(ev.sessionId)
         }
       }
-      // 마지막 활성 세션 영속화 — 백그라운드 턴이 lastSessionId 를 가로채지 않도록 활성만.
-      // 재열기용 세션만 기록한다. 새 대화의 lastBackend는 모델 선택 시 setModel이 저장한다.
-      if (key === getState().activeKey) {
+      if (ev.oo?.patch && key === getState().activeKey) {
         void settingsApi.set({ lastSessionId: ev.sessionId })
       }
       return
+    }
 
     default:
       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
@@ -1249,6 +1283,29 @@ const coalescer = createEventCoalescer(
 )
 
 // IPC 인바운드 이벤트 1개 라우팅(코얼레서 경유). ChatProvider 부트스트랩이 구독을 연결한다.
+// 보내는 중 메시지를 거절처럼 푼다(0360 R7 · H3): 버블을 지우고 글(과 첨부)을 입력창으로 되돌린다.
+// 호스트가 죽어 `prompt.accepted` 도 `prompt.cancelled` 도 오지 않으므로 store 가 같은 자리에서 한다.
+function dropPendingSends(key: string): void {
+  const entry = getState().sessions[key]
+  if (!entry) return
+  const bubbles = entry.session.messages.filter(
+    (message) =>
+      message.role === 'user' && message.pending === true && message.clientId !== undefined
+  )
+  if (bubbles.length === 0) return
+  const ids = bubbles.map((bubble) => bubble.clientId!)
+  for (const clientId of ids) dispatchTo(key, { type: 'DROP_UNCOMMITTED_USER', clientId })
+  const attachments = takeUnsubmittedAttachments(key, ids)
+  setState({
+    draftRestore: {
+      key,
+      seq: nextComposerDraftSequence(),
+      text: bubbles.map(userBubbleText).join('\n\n'),
+      ...(attachments.length ? { attachments } : {})
+    }
+  })
+}
+
 // 호스트 수명 통지 (0324 AC29′·AC33′).
 // - 실행 프로세스(에이전트 호스트)가 죽었다: 받은 이벤트를 먼저 반영하고, 진행 중이던 세션마다 턴을
 //   오류로 끝내 입력을 다시 받는다. 그 호스트가 보낼 마감 이벤트는 오지 않는다.
@@ -1262,8 +1319,11 @@ export function onHostLifecycle(event: HostLifecycleEvent): void {
       message: i18n.t('errors.agentHostLost'),
       retryable: true
     } as const
-    for (const key of Object.keys(getState().sessions))
+    for (const key of Object.keys(getState().sessions)) {
+      // 보내는 중 버블을 지우기 전에 HOST_LOST 를 보낸다 — 리듀서가 보내는 중을 보고 오류를 세운다(0360 R7 · ΔV4).
       dispatchTo(key, { type: 'HOST_LOST', error })
+      dropPendingSends(key)
+    }
     return
   }
   const active = getActiveChatSession()
@@ -1271,9 +1331,9 @@ export function onHostLifecycle(event: HostLifecycleEvent): void {
     void loadSession(active.sessionId, active.title ?? null, { revalidate: true })
 }
 
-export function ingestChatEvent(ev: NormalizedEvent): void {
+export function ingestChatEvent(ev: SessionEvent): void {
   // rAF를 기다리는 델타도 이미 수신한 live 데이터다. load가 먼저 완료되어도 덮지 않는다.
-  const key = 'sessionId' in ev && ev.sessionId ? ev.sessionId : getState().activeKey
+  const key = ev.sessionId ? ev.sessionId : getState().activeKey
   const loading = sessionLoads.get(key)
   if (loading) loading.liveChanged = true
   coalescer.push(ev)
@@ -1300,8 +1360,8 @@ function send(
   const anchors = requirements.map(wireDiffRequirementAnchor)
 
   if (cur.sessionId == null) {
-    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부.
-    if (cur.inflight) return false
+    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부. 멈춰도 첫 보내기가 끝나기 전에는 같다.
+    if (sendOutstanding(cur)) return false
     const activeKey = getState().activeKey
     // 세션 전에 실패한 초안의 재전송은 같은 draft 키를 쓴다 — `/new/<draft 키>` URL이 그 키를
     // 가리킨다(0337 D-007). 첫 전송(`__new__`)과 이어가기 초안은 새 키를 받는다.
@@ -1353,12 +1413,13 @@ function send(
         ...entry,
         clientKey: draftKey,
         ...(attachments.length ? { unsubmittedAttachments: { [requestId]: attachments } } : {}),
-        // 낙관 커밋(0068) — 첫 메시지가 즉시 정식 버블로 서고 랜딩→transcript 전환을
-        // 트리거한다. echo 커밋(message.committed)은 clientId 멱등으로 합류만 한다.
+        // 첫 메시지가 즉시 버블로 서고 진행이 켜진다 — 랜딩→transcript 전환을 트리거한다. 삽입 확인(`prompt.accepted`)이
+        // 같은 자리에서 정식 메시지로 바꾼다.
         session: chatReducer(chatReducer(entry.session, { type: 'BEGIN_TURN' }), {
           type: 'APPEND_COMMITTED_USER_MESSAGE',
           text: trimmed,
           clientId: requestId,
+          pending: true,
           requirements,
           ...(attachmentViews.length > 0 ? { attachmentViews: [...attachmentViews] } : {})
         }),
@@ -1385,21 +1446,16 @@ function send(
   const sendKey = snapshot.activeKey
   const requestId = crypto.randomUUID()
   // 0143: listen 대기(listening) 중에도 main 세션은 busy(턴-후 루프 진행 중) — steer 예약
-  // 경로로 보내야 낙관 커밋 vs message.queued 이중 렌더가 없다(main 은 held 로 수용 후
-  // 릴리즈 밸브/유예를 거쳐 연속 턴으로 커밋한다).
+  // 경로로 보내야 이중 렌더가 없다.
   const busy = sessionBusy(cur)
   // 0153: 예약 경로 판정은 busy 보다 넓다 — **미확정 예약이 남아 있으면** 지금 보내는 메시지는
-  // 반드시 그 뒤에 커밋되므로(main 이 적재 순서대로 병합) 낙관 커밋이 항상 틀린다. busy 신호가
-  // IPC 로 오는 사이의 창(telemetry 직후 ~ activity snapshot 도착 전)을 이것이 덮는다.
+  // 반드시 그 뒤에 커밋되므로 대기 줄에 선다.
   const queueAsPending = shouldQueueAsPending({
     inflight: cur.inflight,
     listening: sessionListening(cur),
     pendingCount: snapshot.sessions[sendKey]?.pendingSteer?.length ?? 0
   })
-  // 0119: busy 중 provider 경계를 넘는 모델이 선택돼 있으면 steer 예약을 거부한다 —
-  // 진행 턴의 채널은 낡은 provider env 라 경계 너머 메시지를 실을 수 없다(Composer 게이트의
-  // main-호출 직전 이중 방어). 본래 provider 로 되돌리면 통과. 판정 입력은 **진행 중 턴**이
-  // 기준이라 0153 의 넓은 predicate 가 아니라 busy 를 그대로 쓴다(0119 의미 보존).
+  // 0119: busy 중 provider 경계를 넘는 모델이 선택돼 있으면 steer 예약을 거부한다.
   if (
     steerBlockedByProviderBoundary({
       inflight: busy,
@@ -1415,15 +1471,14 @@ function send(
       unsubmittedAttachments: { ...entry.unsubmittedAttachments, [requestId]: attachments }
     }))
   if (!queueAsPending) {
-    // 턴을 여는 send — 잔여 라이브 버퍼 제거 + inflight 전이 + **낙관 커밋**(0068): 정식
-    // user 버블이 즉시 서서 다음 어시스턴트 스트림이 올바른 턴 경계 아래로 흐른다. echo
-    // 커밋(message.committed)은 clientId 멱등으로 화해만 한다.
+    // 보낸 순간 버블이 제자리에 서고 진행이 켜진다. 처리기 삽입 확인(`prompt.accepted`)이 같은 자리에서 정식 메시지로 바꾼다.
     resetLive(sendKey)
     dispatchActive({ type: 'BEGIN_TURN' })
     dispatchActive({
       type: 'APPEND_COMMITTED_USER_MESSAGE',
       text: trimmed,
       clientId: requestId,
+      pending: true,
       requirements,
       ...(attachmentViews.length > 0 ? { attachmentViews: [...attachmentViews] } : {})
     })
@@ -1439,8 +1494,7 @@ function send(
       }
     ])
   }
-  // fire-and-forget — 정상 턴 에러는 main 이 chat:error 이벤트로 surface 한다. invoke 자체가
-  // 거부되면(큐 미적재 = echo 없음) 낙관 버블/pending 항목을 되물려 유령 버블을 막는다.
+  // fire-and-forget — 정상 턴 에러는 main 이 session.state/prompt.cancelled 로 surface 한다.
   void chatApi
     .send({
       agentKind: cur.agentKind,
@@ -1461,7 +1515,7 @@ function send(
       clientRequestId: requestId
     })
     .catch((err) => {
-      ingestChatEvent({ type: 'message.cancelled', sessionId: sendKey, ids: [requestId] })
+      ingestChatEvent({ type: 'prompt.cancelled', sessionId: sendKey, oo: { ids: [requestId] } })
       if (!busy) dispatchTo(sendKey, { type: 'CANCEL_CHAT' })
       reportError({ event: 'chat.send.rejected', scope: 'chat', title: 'sendFailed', error: err })
     })
@@ -1686,7 +1740,7 @@ function cancel(): void {
 
   const sid = getActiveChatSession().sessionId
   if (sid) void chatApi.cancel(sid)
-  dispatchActive({ type: 'CANCEL_CHAT' })
+  dispatchActive({ type: sid ? 'CANCEL_CHAT' : 'HIDE_PROGRESS' })
 }
 
 // 작업 타일의 background 작업 단위 중단 — 활성 세션의 진행 중 턴에서 한 Agent 도구만
@@ -1952,7 +2006,8 @@ function startDetachedChat(input: {
     session: chatReducer(chatReducer({ ...base.session, ...settings }, { type: 'BEGIN_TURN' }), {
       type: 'APPEND_COMMITTED_USER_MESSAGE',
       text,
-      clientId: requestId
+      clientId: requestId,
+      pending: true
     })
   }
   let shouldDispatch = false
@@ -1974,7 +2029,7 @@ function detachedStartOutcome(draftKey: string): Promise<{ sessionId: string }> 
       const draft = s.sessions[draftKey]
       if (draft) {
         // 아직 세션 id 를 기다리는 중.
-        if (draft.session.inflight) return
+        if (sendOutstanding(draft.session)) return
         reject(new Error(draft.session.error?.message ?? 'start_failed'))
       } else {
         const promoted = Object.entries(s.sessions).find(
@@ -2033,6 +2088,7 @@ function startHandoff(): boolean {
     session: {
       ...seed,
       inflight: true,
+      sendStage: 'sent',
       turnStartedAt: Date.now(),
       handoffFrom: sourceSessionId
     },
@@ -3314,7 +3370,7 @@ export function useChatResponding(): boolean {
 }
 
 // 턴 종료 신호 수 (0211 ΔV6 D-115). git 조회 계기의 유일한 입력이다 — `sessionBusy` 와 달리
-// 백엔드 Stop hook 이 낸 `turn.ended` 만 센다.
+// 백엔드 Stop/응답 끝(`session.state` idle)만 센다.
 export function turnEndTick(s: Pick<ChatState, 'turnEndTick'>): number {
   return s.turnEndTick
 }
@@ -3454,9 +3510,8 @@ export function failedNewChatDraftKey(
   const e = s.sessions[s.activeKey]
   if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
   const session = e.session
-  return session.sessionId == null && !session.inflight && session.sendCount > 0
-    ? s.activeKey
-    : null
+  if (session.sessionId != null || sendOutstanding(session) || session.sendCount === 0) return null
+  return s.activeKey
 }
 
 export function useFailedNewChatDraftKey(): string | null {

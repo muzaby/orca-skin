@@ -1,0 +1,2574 @@
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index 41f059c3..55126728 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -1033,6 +1033,10 @@ export const ALLOWED = {
+         file: 'scripts/policy/acp-sdk-connect.test.ts',
+         reason:
+           '0366 AT-02 — 코드·실기 도구의 옛 포트 이름 스윕, SDK 앱을 만드는 두 자리와 결정 기록·현재 상태 문서 대조'
++      },
++      {
++        file: 'scripts/policy/send-progress-adr.test.ts',
++        reason: '0367 AT-04 — 보내기 진행 표시의 결정 기록과 현재 상태 문서 대조'
+       }
+     ],
+     // 실제 CLI·SDK 통합 — 에이전트와 데이터가 한 프로세스 안에서 실제로 맞물려야 성립한다.
+@@ -1144,6 +1148,15 @@ export const ALLOWED = {
+       {
+         file: 'scripts/e2e/processor-turns.testfixture.ts',
+         reason: '0364 AT-01 입력 표본 — 하네스 메시지와 데이터 기록기 대조 입력'
++      },
++      {
++        file: 'scripts/e2e/send-progress.test.ts',
++        reason:
++          '0367 IT-01 — 에이전트 보내기·중단 핸들러·점유·조정자·발행기와 화면 store 를 함께 조립해 진행 표시가 켜지고 꺼지는 자리 대조'
++      },
++      {
++        file: 'scripts/e2e/send-progress.testfixture.ts',
++        reason: '0367 IT-01 조립 하네스 — 에이전트 보내기 경로와 화면 store 연결'
+       }
+     ]
+   }
+diff --git a/app/src/renderer/src/app/hooks/useSessionCompletion.test.ts b/app/src/renderer/src/app/hooks/useSessionCompletion.test.ts
+index 5fbd30f7..1f919c0c 100644
+--- a/app/src/renderer/src/app/hooks/useSessionCompletion.test.ts
++++ b/app/src/renderer/src/app/hooks/useSessionCompletion.test.ts
+@@ -158,8 +158,8 @@ describe('0254 생성 중 스피너', () => {
+     const before = icon()('[data-context="session-agent-kind"]').toString()
+     expect(state()).toBe('default')
+     expect(chatActions.send('hello')).toBe(true)
+-    // 보내기는 보류 버블만 세운다 — 진행 표시는 채널 세션 running 에서 켠다(D-003 · D-004).
+-    expect(state()).toBe('default')
++    // 진행 표시는 보낸 순간 켜지고 그 응답의 running 에서도 그대로다(ADR-031).
++    expect(state()).toBe('in-progress')
+     ingestChatEvent(channelStateEvent('s', 'running'))
+     expect(state()).toBe('in-progress')
+     sessionsActions.setViewedSession('s')
+diff --git a/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts b/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts
+index 92d3ca8d..5c05ca2f 100644
+--- a/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts
++++ b/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts
+@@ -57,24 +57,30 @@ describe('TranscriptViewport.transition (VP-22 · SD-02 ↔ ST-02 · EP-10 ④ 
+       { reserve: true }
+     )
+     const scrollRef = { current: scroller }
+-    const render = (): void =>
++    const render = (reserve = true): void =>
+       dom!.render(
+         createElement(TranscriptViewport<ViewportBlockBase>, {
+           snapshot,
+           scrollRef,
+           estimateSizePx: 80,
+-          enableReserveGap: true,
+-          renderBlock: (block) => createElement('div', null, block.key)
++          enableReserveGap: reserve,
++          renderBlock: (block) => createElement('div', null, block.key),
++          footer: createElement('p', { 'data-status': '' })
+         })
+       )
+     render()
+     const gap = (): number =>
+-      (dom!.query('[data-reserve-spacer]')?.props.style as { height: number })?.height
++      (dom!.query('[data-reserve-spacer]')?.props.style as { minHeight: number })?.minHeight
+     const initial = gap()
+     expect(initial).toBeGreaterThan(0)
+     Object.defineProperty(scroller, 'scrollHeight', { value: 80 + initial })
+     render()
+     expect(gap()).toBe(initial)
++    // 0367 D-004: the spacer is the footer's own minimum height, so the status stands inside it.
++    expect(dom.query('[data-reserve-spacer]')!.querySelector('[data-status]')).toBeTruthy()
++    render(false)
++    expect(dom.query('[data-reserve-spacer]')).toBeNull()
++    expect(dom.query('[data-status]')!.parentElement!.props.style).toBeUndefined()
+   })
+ 
+   it('sending after a 5,000-block answer keeps mounted count, keys, measurements, expansion and selection (no row mounts — ΔV2 D-103)', () => {
+diff --git a/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx b/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx
+index 4bee025b..2ed8c15f 100644
+--- a/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx
++++ b/app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx
+@@ -1353,10 +1353,12 @@ export function TranscriptViewport<Block extends ViewportBlockBase>({
+               })}
+             </div>
+           )}
+-          {reserveSpacerPx > 0 && (
+-            <div data-reserve-spacer="" aria-hidden="true" style={{ height: reserveSpacerPx }} />
+-          )}
+-          <div ref={footerRef}>
++          {/* 여백은 이 묶음의 최소 높이다 — 진행 표시 · 대기 메시지 · 오류는 마지막 블록 바로 아래에 서고 빈 자리는 그 아래에 남는다. */}
++          <div
++            ref={footerRef}
++            data-reserve-spacer={reserveSpacerPx > 0 ? '' : undefined}
++            style={reserveSpacerPx > 0 ? { minHeight: reserveSpacerPx } : undefined}
++          >
+             {history?.after ? (
+               <HistoryEdge direction="after" history={history} pulling={pulling === 'after'} />
+             ) : (
+diff --git a/app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx b/app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx
+index 9d732550..7a7819d3 100644
+--- a/app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx
+@@ -104,11 +104,6 @@ export function CanonicalBackgroundContent(): React.JSX.Element {
+       className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto scroll-surface p-3"
+       data-background-tasks
+     >
+-      {state.connection !== 'connected' && (
+-        <p role="status" className="text-footnote text-t6">
+-          {tr(`background.${state.connection}`)}
+-        </p>
+-      )}
+       {view.loading && <p role="status">{tr('background.loading')}</p>}
+       {view.error && (
+         <p role="alert" className="text-footnote text-bad">
+diff --git a/app/src/renderer/src/features/chat/harnesses/claude/transcript/PendingAssistant.tsx b/app/src/renderer/src/features/chat/harnesses/claude/transcript/PendingAssistant.tsx
+index 88a33eaa..7b98170f 100644
+--- a/app/src/renderer/src/features/chat/harnesses/claude/transcript/PendingAssistant.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/claude/transcript/PendingAssistant.tsx
+@@ -1,8 +1,5 @@
+ import { StreamingMarkdown } from '../../../components/markdown/StreamingMarkdown'
+-import { PendingAssistantStatus } from '../../../components/transcript/PendingAssistantStatus'
+-import { useLiveText, useLiveReasoning, useChatSession } from '../../../store/chatStore'
+-import { useI18n } from '../../../../../shared/i18n'
+-import { errorCategoryKey } from '../../../lib/errorLabels'
++import { useLiveText, useLiveReasoning } from '../../../store/chatStore'
+ import { ReasoningBlock } from './ReasoningBlock'
+ import { surfaces } from '../surfaces'
+ 
+@@ -17,32 +14,14 @@ function LiveReasoning(): React.JSX.Element | null {
+   return text === '' ? null : <ReasoningBlock items={[{ text }]} defaultOpen streaming />
+ }
+ 
+-function RetryStatus(): React.JSX.Element | null {
+-  const { tr } = useI18n()
+-  const retry = useChatSession((s) => s.retry)
+-  if (!retry) return null
+-  const categoryKey = errorCategoryKey(retry.category)
+-  return (
+-    <div className="text-caption font-medium text-bad">
+-      {tr('errors.retrying', { attempt: retry.attempt, max: retry.max })} ·{' '}
+-      {categoryKey ? tr(categoryKey) : retry.category}
+-    </div>
+-  )
+-}
+-
+-export function PendingAssistant({
+-  showStatus = true
+-}: {
+-  showStatus?: boolean
+-}): React.JSX.Element {
++/** 아직 확정되지 않은 답변 글과 생각 — 상태 줄과 재시도 안내는 하단 묶음이 그린다. */
++export function PendingAssistant(): React.JSX.Element {
+   return (
+     <div
+       className={`flex flex-col gap-2.5 text-[calc(14px*var(--transcript-text-scale,1))] ${surfaces.message}`}
+     >
+       <LiveReasoning />
+       <LiveText />
+-      <RetryStatus />
+-      {showStatus && <PendingAssistantStatus />}
+     </div>
+   )
+ }
+diff --git a/app/src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx b/app/src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx
+index e550494d..3d67094f 100644
+--- a/app/src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx
+@@ -10,6 +10,7 @@ import { TurnErrorBanner } from '../../common/transcript/TurnErrorBanner'
+ import { PendingAssistant } from './PendingAssistant'
+ import { PendingAssistantStatus } from '../../../components/transcript/PendingAssistantStatus'
+ import { PendingSteerTurn } from '../../common/transcript/PendingSteerTurn'
++import { RetryStatus } from '../../common/transcript/RetryStatus'
+ import { ClaudeAssistantSegment } from './AssistantSegment'
+ import { ActivityDisclosure } from './WorkActivity'
+ import { turnCopyText } from '../../../lib/turns'
+@@ -97,16 +98,18 @@ export const ClaudeTranscriptView = memo(function ClaudeTranscriptView({
+ 
+   const footer = (
+     <>
++      {/* 진행 표시는 응답의 마지막이다 — 다음 차례를 기다리는 메시지는 그 아래에 선다. */}
++      {inflight && (
++        <div className="flex flex-col gap-2.5 pt-[16px]">
++          <RetryStatus />
++          <PendingAssistantStatus />
++        </div>
++      )}
+       {hasPending && (
+         <div className="pt-[24px]">
+           <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />
+         </div>
+       )}
+-      {inflight && (
+-        <div className="pt-[16px]">
+-          {snapshot.count === 0 ? <PendingAssistant /> : <PendingAssistantStatus />}
+-        </div>
+-      )}
+       {error && (
+         <div className="pt-[16px]">
+           <TurnErrorBanner error={error} />
+@@ -217,7 +220,7 @@ export const ClaudeTranscriptView = memo(function ClaudeTranscriptView({
+                   />
+                 )
+               case 'live':
+-                return <PendingAssistant showStatus={false} />
++                return <PendingAssistant />
+             }
+           }}
+         />
+diff --git a/app/src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts b/app/src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts
+new file mode 100644
+index 00000000..c12865ad
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts
+@@ -0,0 +1,36 @@
++// 0367 VP-10 · MD-04 — 재시도 안내 한 줄(단위 시험): 몇 번째인지와 사유, 없으면 아무것도 그리지 않는다.
++
++import { load } from 'cheerio'
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { expect, it, vi } from 'vitest'
++import type { ChatState } from '../../../reducer/chatReducer'
++import { installChatStoreHarness } from '../../../store/chatStore.testHarness'
++import { RetryStatus } from './RetryStatus'
++
++vi.mock('../../../store/chatStore', async (original) => {
++  const module = await original<typeof import('../../../store/chatStore')>()
++  return {
++    ...module,
++    useChatSession: (select: (state: ReturnType<typeof module.getActiveChatSession>) => unknown) =>
++      select(module.getActiveChatSession())
++  }
++})
++
++it.each<[string, ChatState['retry'], string]>([
++  ['재시도가 없으면', undefined, ''],
++  [
++    '아는 사유면 그 이름을 붙여',
++    { attempt: 2, max: 3, category: 'stream_error' },
++    '재시도 2/3 · 스트림 오류'
++  ],
++  [
++    '모르는 사유면 원문을 붙여',
++    { attempt: 1, max: 4, category: 'odd' as never },
++    '재시도 1/4 · odd'
++  ]
++])('%s 한 줄로 말한다', (_label, retry, text) => {
++  installChatStoreHarness({ retry })
++  const markup = renderToStaticMarkup(createElement(RetryStatus))
++  expect(load(markup).text()).toBe(text)
++})
+diff --git a/app/src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.tsx b/app/src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.tsx
+new file mode 100644
+index 00000000..b6b5f700
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.tsx
+@@ -0,0 +1,17 @@
++import { useI18n } from '../../../../../shared/i18n'
++import { errorCategoryKey } from '../../../lib/errorLabels'
++import { useChatSession } from '../../../store/chatStore'
++
++/** 다시 보내는 중 안내 — 몇 번째인지와 사유. 두 하네스의 하단 묶음이 상태 줄 위에 그린다. */
++export function RetryStatus(): React.JSX.Element | null {
++  const { tr } = useI18n()
++  const retry = useChatSession((s) => s.retry)
++  if (!retry) return null
++  const categoryKey = errorCategoryKey(retry.category)
++  return (
++    <div className="text-caption font-medium text-bad">
++      {tr('errors.retrying', { attempt: retry.attempt, max: retry.max })} ·{' '}
++      {categoryKey ? tr(categoryKey) : retry.category}
++    </div>
++  )
++}
+diff --git a/app/src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.tsx b/app/src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.tsx
+index 4811f7b0..9cf323f4 100644
+--- a/app/src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.tsx
+@@ -62,11 +62,6 @@ export function UserMessage({ message }: UserMessageProps): React.JSX.Element {
+           {text}
+         </UserBubbleText>
+       )}
+-      {message.pending && (
+-        <span data-message-pending="true" className="text-caption text-ink3">
+-          {tr('chat.messagePending')}
+-        </span>
+-      )}
+     </div>
+   )
+ }
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+index 37aa8ecf..2ade4ee8 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts
+@@ -97,7 +97,7 @@ describe('harness transcript routing', () => {
+   )
+   it('keeps Claude live text and reasoning in its own pending renderer', () => {
+     installChatStoreHarness({ backend: 'claude' })
+-    const live = render(createElement(PendingAssistant, { showStatus: false }))
++    const live = render(createElement(PendingAssistant))
+     expect(live.text()).toContain('Live answer')
+     expect(live.text()).toContain('Live reasoning')
+     expect(live('[data-component="opencode-reasoning"]')).toHaveLength(0)
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.tsx b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.tsx
+index 91316ce3..63572f0b 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.tsx
+@@ -16,13 +16,13 @@ import {
+ } from '../../../store/chatStore'
+ import { usePruneDisclosures } from '../../common/transcript/usePruneDisclosures'
+ import { transcriptPresentation } from '../../../lib/agentPresentation'
+-import { errorCategoryKey } from '../../../lib/errorLabels'
+ import { UserTurn } from '../../common/transcript/UserTurn'
+ import { MessageMeta } from '../../common/transcript/MessageMeta'
+ import { ArtifactCards } from '../../common/transcript/ArtifactCards'
+ import { TranscriptViewport } from '../../../components/transcript/TranscriptViewport'
+ import { PendingAssistantStatus } from '../../../components/transcript/PendingAssistantStatus'
+ import { PendingSteerTurn } from '../../common/transcript/PendingSteerTurn'
++import { RetryStatus } from '../../common/transcript/RetryStatus'
+ import { TurnErrorBanner } from '../../common/transcript/TurnErrorBanner'
+ import type { TranscriptTimelineProps } from '../../contracts'
+ import { OpenCodeAssistantSegment } from './AssistantSegment'
+@@ -248,16 +248,3 @@ function OpenCodeTextSegment({
+     />
+   )
+ }
+-
+-function RetryStatus(): React.JSX.Element | null {
+-  const { tr } = useI18n()
+-  const retry = useChatSession((session) => session.retry)
+-  if (!retry) return null
+-  const category = errorCategoryKey(retry.category)
+-  return (
+-    <div className="text-caption font-medium text-bad">
+-      {tr('errors.retrying', { attempt: retry.attempt, max: retry.max })} ·{' '}
+-      {category ? tr(category) : retry.category}
+-    </div>
+-  )
+-}
+diff --git a/app/src/renderer/src/features/chat/lib/errorLabels.ts b/app/src/renderer/src/features/chat/lib/errorLabels.ts
+index 056a9f7f..348fce89 100644
+--- a/app/src/renderer/src/features/chat/lib/errorLabels.ts
++++ b/app/src/renderer/src/features/chat/lib/errorLabels.ts
+@@ -1,5 +1,5 @@
+ // ClassifiedError.category → 카탈로그 키. 에러 배너(TurnErrorBanner)와 트랜스크립트
+-// ErrorCard·재시도 상태(PendingAssistant)가 공유한다. 라벨 문자열이 아니라 **키**만 주고
++// ErrorCard·재시도 안내(RetryStatus)가 공유한다. 라벨 문자열이 아니라 **키**만 주고
+ // 렌더에서 tr() 해석한다(0096 stale-방지 패턴 — 언어 전환 시 라이브 갱신). 미지정 category 는
+ // null 을 반환해 소비자가 원문 키를 그대로 노출한다(seam category 가 추가돼도 깨지지 않게).
+ 
+diff --git a/app/src/renderer/src/features/chat/lib/sessionEventState.test.ts b/app/src/renderer/src/features/chat/lib/sessionEventState.test.ts
+index 186db5e6..3b94762f 100644
+--- a/app/src/renderer/src/features/chat/lib/sessionEventState.test.ts
++++ b/app/src/renderer/src/features/chat/lib/sessionEventState.test.ts
+@@ -1,9 +1,17 @@
+ // 0360 VP-07 · MD-01 · C4 · C5 · M2 · M3 — 화면 수신 규칙 순수부(sessionEventState · session-segment) 단위 시험.
++// 0367 VP-07 · MD-01 — 이 창이 보낸 입력의 단계 규칙.
+ 
+ import { describe, expect, it } from 'vitest'
+ import type { SessionEvent } from '../../../../../shared/session-events'
+ import { SEGMENT_META, segmentOf, segmentOutcome } from '../../../../../shared/session-segment'
+-import { acceptedIds, foregroundChange, segmentEdge } from './sessionEventState'
++import {
++  acceptedIds,
++  awaitsRunning,
++  foregroundChange,
++  segmentEdge,
++  stageAfterActivity,
++  type SendStage
++} from './sessionEventState'
+ 
+ const stateEvent = (
+   sessionId: string,
+@@ -152,3 +160,42 @@ describe('sessionEventState (C4 · M3)', () => {
+     expect(acceptedIds(stateEvent('s1', 'running'))).toEqual([])
+   })
+ })
++
++describe('보낸 입력의 단계 (0367 MD-01)', () => {
++  it.each<[SendStage, boolean]>([
++    ['sent', true],
++    ['taken', true],
++    ['stopped', false],
++    [null, false]
++  ])('awaitsRunning(%s) → %s', (stage, expected) => {
++    expect(awaitsRunning(stage)).toBe(expected)
++  })
++
++  const PREPARING = { foreground: 'preparing', transport: 'idle' } as const
++  const STREAMING = { foreground: 'streaming', transport: 'idle' } as const
++  const EMPTY = { foreground: 'idle', transport: 'idle' } as const
++  const LISTENING = { foreground: 'idle', transport: 'listening' } as const
++  const READY = { foreground: 'idle', transport: 'ready' } as const
++
++  it.each([
++    // 에이전트가 받기 전 — 준비 시작만 단계를 옮긴다.
++    ['sent', PREPARING, 'taken'],
++    ['sent', STREAMING, 'sent'],
++    ['sent', EMPTY, 'sent'],
++    ['sent', LISTENING, 'sent'],
++    // 받은 뒤 · 멈춘 뒤 — 일을 모두 놓았을 때만 풀린다.
++    ['taken', EMPTY, 'released'],
++    ['taken', PREPARING, 'taken'],
++    ['taken', STREAMING, 'taken'],
++    ['taken', LISTENING, 'taken'],
++    ['taken', READY, 'taken'],
++    ['stopped', EMPTY, 'released'],
++    ['stopped', STREAMING, 'stopped'],
++    ['stopped', LISTENING, 'stopped'],
++    // 그 응답의 running 을 보았거나 보낸 것이 없다 — 점유는 아무것도 정하지 않는다.
++    [null, EMPTY, null],
++    [null, PREPARING, null]
++  ] as const)('stageAfterActivity(%s, %o) → %s', (stage, activity, expected) => {
++    expect(stageAfterActivity(stage, activity)).toBe(expected)
++  })
++})
+diff --git a/app/src/renderer/src/features/chat/lib/sessionEventState.ts b/app/src/renderer/src/features/chat/lib/sessionEventState.ts
+index be907903..9d6e39ee 100644
+--- a/app/src/renderer/src/features/chat/lib/sessionEventState.ts
++++ b/app/src/renderer/src/features/chat/lib/sessionEventState.ts
+@@ -1,9 +1,11 @@
+-// 화면 수신 규칙의 순수부(0360 §10-C · ADR-028) — 창 세션 이벤트에서 진행·끝·Work 구간·삽입 확인을 읽는다.
++// 화면 수신 규칙의 순수부(ADR-028 · ADR-031) — 창 세션 이벤트에서 진행·끝·Work 구간·삽입 확인을 읽는다.
+ //
+-// 진행 = 채널 세션 `state_update` running · requires_action, 끝 = 채널 세션 `state_update` idle(끝 사유) 하나. 모델 출력 ·
+-// 사용량 · 하위 세션 상태 · 끝 사유 없는 상태 갱신(백그라운드 목록)은 진행을 바꾸지 않는다. Work 구간은 수명 기계가 상태
+-// 갱신에 실은 구간 id(`_meta["com.orcinus-orca/segment"]`)로 열고 닫는다. store · reducer 는 이 함수들만으로 판정한다.
++// 진행 = 이 창의 보내기, 또는 채널 세션 `state_update` running · requires_action. 끝 = 채널 세션 `state_update` idle(끝 사유)
++// 하나이고, 보낸 입력이 running 을 만나기 전의 끝은 `SendStage` 가 정한다. 모델 출력 · 사용량 · 하위 세션 상태 · 끝 사유 없는
++// 상태 갱신(백그라운드 목록)은 진행을 바꾸지 않는다. Work 구간은 수명 기계가 상태 갱신에 실은 구간 id
++// (`_meta["com.orcinus-orca/segment"]`)로 열고 닫는다. store · reducer 는 이 함수들만으로 판정한다.
+ 
++import type { ChatActivitySnapshot } from '../../../../../shared/ipc'
+ import type { SessionEvent } from '../../../../../shared/session-events'
+ import {
+   segmentOf,
+@@ -12,6 +14,14 @@ import {
+ } from '../../../../../shared/session-segment'
+ 
+ export type ForegroundChange = 'begin' | 'end' | null
++/**
++ * 이 창이 보낸 입력의 단계 — 무엇이 진행 표시를 끄는지 정한다(ADR-031).
++ * - `sent`: 보냈다. 에이전트가 아직 받지 않았으므로 지금 오는 끝과 빈 점유는 앞 응답의 것이다.
++ * - `taken`: 에이전트가 받았다(준비 시작 · 대기열 등록). `running` 은 아직이다.
++ * - `stopped`: 이 창이 멈췄다. 늦은 `running` 이 표시를 다시 켤 수 있고, 그 끝은 다음 응답에 실려 올 수 있다.
++ * - null: 보낸 것이 없거나 그 응답의 `running` 을 보았다. 끝 갱신 하나만 끈다.
++ */
++export type SendStage = 'sent' | 'taken' | 'stopped' | null
+ export type SegmentEdge =
+   { phase: 'begin'; id: string } | { phase: 'end'; id: string; outcome: SegmentOutcome }
+ 
+@@ -55,6 +65,21 @@ export function segmentEdge(
+   return null
+ }
+ 
++/** 이 창이 보낸 입력의 `running` 을 기다리는 중인가 — 거절 · 회수 · 실패로도 표시가 꺼지는 단계다. */
++export function awaitsRunning(stage: SendStage): boolean {
++  return stage === 'sent' || stage === 'taken'
++}
++
++/** 점유 스냅숏 하나가 단계를 옮긴다. `released` 는 기다리던 끝 갱신이 오지 않는다는 뜻이다. */
++export function stageAfterActivity(
++  stage: SendStage,
++  activity: Pick<ChatActivitySnapshot, 'foreground' | 'transport'>
++): SendStage | 'released' {
++  if (stage === 'sent') return activity.foreground === 'preparing' ? 'taken' : 'sent'
++  if (stage === null) return null
++  return activity.foreground === 'idle' && activity.transport === 'idle' ? 'released' : stage
++}
++
+ /** 삽입 확인이 정식 버블로 바꿀 보류 요청 id. 삽입 확인이 아니면 빈 목록. */
+ export function acceptedIds(event: SessionEvent): readonly string[] {
+   return event.type === 'prompt.accepted' ? (event.oo?.ids ?? []) : []
+diff --git a/app/src/renderer/src/features/chat/reducer/chatReducer.model.test.ts b/app/src/renderer/src/features/chat/reducer/chatReducer.model.test.ts
+index 7f2558a6..8e5e9347 100644
+--- a/app/src/renderer/src/features/chat/reducer/chatReducer.model.test.ts
++++ b/app/src/renderer/src/features/chat/reducer/chatReducer.model.test.ts
+@@ -1,6 +1,10 @@
+ import { describe, expect, it } from 'vitest'
+ import { type ChatAction, type ChatState, chatReducer, initialChatState } from './chatReducer'
+-import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
++import {
++  channelStateEvent,
++  legacyToSessionEvent,
++  type LegacySessionEvent
++} from '../legacySessionEvent.testfixture'
+ 
+ const recv = (event: LegacySessionEvent): ChatAction => ({
+   type: 'RECV_EVENT',
+@@ -18,6 +22,13 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
+     modelFamily: 'opus'
+   }
+ 
++  // 보낸 입력의 응답이 시작된 대화 — 끝 갱신은 running 뒤에만 온다.
++  const running = (): ChatState =>
++    chatReducer(chatReducer(withProvider, { type: 'BEGIN_TURN' }), {
++      type: 'RECV_EVENT',
++      event: channelStateEvent('s1', 'running')
++    })
++
+   it('BEGIN_TURN 은 현재 providerKey 를 스냅샷한다', () => {
+     const next = chatReducer(withProvider, { type: 'BEGIN_TURN' })
+     expect(next.inflight).toBe(true)
+@@ -42,8 +53,7 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
+     ['turn.aborted', { type: 'turn.aborted', sessionId: 's1', reason: 'user_cancelled' }],
+     ['turn.ended', { type: 'turn.ended', sessionId: 's1' } as LegacySessionEvent]
+   ])('%s 는 스냅샷을 초기화한다', (_label, event) => {
+-    const started = chatReducer(withProvider, { type: 'BEGIN_TURN' })
+-    const next = chatReducer(started, recv(event))
++    const next = chatReducer(running(), recv(event))
+     expect(next.inflight).toBe(false)
+     expect(next.turnProviderKey).toBeNull()
+   })
+@@ -59,8 +69,7 @@ describe('chatReducer turnProviderKey 스냅샷(0119)', () => {
+       }
+     ]
+   ])('%s 는 턴을 끝내지 않으므로 스냅샷을 유지한다(D-003)', (_label, event) => {
+-    const started = chatReducer(withProvider, { type: 'BEGIN_TURN' })
+-    const next = chatReducer(started, recv(event))
++    const next = chatReducer(running(), recv(event))
+     expect(next.inflight).toBe(true)
+     expect(next.turnProviderKey).toBe('claude-anthropic')
+   })
+diff --git a/app/src/renderer/src/features/chat/reducer/chatReducer.parts.test.ts b/app/src/renderer/src/features/chat/reducer/chatReducer.parts.test.ts
+index af98a25b..7fdf18c8 100644
+--- a/app/src/renderer/src/features/chat/reducer/chatReducer.parts.test.ts
++++ b/app/src/renderer/src/features/chat/reducer/chatReducer.parts.test.ts
+@@ -1,4 +1,8 @@
+-import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
++import {
++  channelStateEvent,
++  legacyToSessionEvent,
++  type LegacySessionEvent
++} from '../legacySessionEvent.testfixture'
+ import { describe, it, expect } from 'vitest'
+ import { chatReducer, initialChatState, type ChatState } from './chatReducer'
+ import { partsText, partsToolCalls, partsAttachments } from '../lib/parts'
+@@ -218,6 +222,7 @@ describe('chatReducer — AppMessagePart 모델', () => {
+ 
+     // 빈 컨텍스트 턴 — usage 가 출력만/없음 → 직전 도넛 값 보존, 단 inflight 은 false 로.
+     s = sendUser(s, '/context')
++    s = chatReducer(s, { type: 'RECV_EVENT', event: channelStateEvent('s', 'running') })
+     s = apply(s, [{ type: 'telemetry', sessionId: 's', usage: { outputTokens: 10 } }])
+     expect(s.lastTelemetry?.inputTokens).toBe(5000)
+     expect(s.lastTelemetry?.cacheReadTokens).toBe(12000)
+diff --git a/app/src/renderer/src/features/chat/reducer/chatReducer.runtime-resilience.test.ts b/app/src/renderer/src/features/chat/reducer/chatReducer.runtime-resilience.test.ts
+index 328f99ba..8b415588 100644
+--- a/app/src/renderer/src/features/chat/reducer/chatReducer.runtime-resilience.test.ts
++++ b/app/src/renderer/src/features/chat/reducer/chatReducer.runtime-resilience.test.ts
+@@ -1,13 +1,19 @@
+ import { describe, expect, it } from 'vitest'
+ import type { LoadedSession } from '../../../../../shared/ipc'
+ import { type ChatAction, type ChatState, chatReducer, initialChatState } from './chatReducer'
+-import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
++import {
++  channelStateEvent,
++  legacyToSessionEvent,
++  type LegacySessionEvent
++} from '../legacySessionEvent.testfixture'
+ 
+ const recv = (event: LegacySessionEvent): ChatAction => ({
+   type: 'RECV_EVENT',
+   event: legacyToSessionEvent(event)
+ })
+ 
++const running: ChatAction = { type: 'RECV_EVENT', event: channelStateEvent('s1', 'running') }
++
+ // 0067 pending-first — 구 SEND_USER_MESSAGE 의 테스트 등가물(BEGIN_TURN + echo 커밋 승격).
+ const sendUser = (s: ChatState, text: string): ChatState =>
+   chatReducer(chatReducer(s, { type: 'BEGIN_TURN' }), {
+@@ -18,7 +24,7 @@ const sendUser = (s: ChatState, text: string): ChatState =>
+ describe('chatReducer runtime resilience', () => {
+   it('turn.aborted 는 에러 없이 inflight 와 승인 게이트를 종료한다', () => {
+     // 턴 끝은 채널 세션(state.sessionId) 의 idle 상태 갱신이다(0360 D-003) — 채널 세션을 먼저 세운다.
+-    const started = { ...sendUser(initialChatState, 'hi'), sessionId: 's1' }
++    const started = chatReducer({ ...sendUser(initialChatState, 'hi'), sessionId: 's1' }, running)
+     const next = chatReducer(
+       {
+         ...started,
+@@ -60,8 +66,7 @@ describe('chatReducer runtime resilience', () => {
+   })
+ })
+ 
+-it('turn.retrying 은 inflight 를 유지하며 retry 표시 상태를 세팅하고 턴이 끝나면 지운다', () => {
+-  // 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003).
++it('turn.retrying 은 inflight 를 유지하며 retry 표시 상태를 세팅하고 응답이 시작하면 지운다', () => {
+   const started = { ...sendUser(initialChatState, 'hi'), sessionId: 's1' }
+   const retrying = chatReducer(
+     started,
+@@ -77,6 +82,8 @@ it('turn.retrying 은 inflight 를 유지하며 retry 표시 상태를 세팅하
+   expect(retrying.inflight).toBe(true)
+   expect(retrying.retry).toEqual({ attempt: 1, max: 2, category: 'stream_error' })
+ 
+-  const done = chatReducer(retrying, recv({ type: 'turn.ended', sessionId: 's1' }))
+-  expect(done.retry).toBeUndefined()
++  // 재시도 통지는 첫 출력 전에만 온다 — 그 응답의 running 이 안내를 걷는다.
++  const answering = chatReducer(retrying, running)
++  expect(answering.inflight).toBe(true)
++  expect(answering.retry).toBeUndefined()
+ })
+diff --git a/app/src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts b/app/src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts
+new file mode 100644
+index 00000000..687a74fd
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts
+@@ -0,0 +1,258 @@
++// 0367 VP-08 · MD-02 — 보낸 입력의 단계(`sendStage`)와 진행 표시(`inflight`)가 함께 옮겨 가는 자리(단위 시험).
++
++import { describe, expect, it } from 'vitest'
++import type { LoadedSession } from '../../../../../shared/ipc'
++import { userMessageId } from '../../../../../shared/message-id'
++import type { SessionEvent } from '../../../../../shared/session-events'
++import { chatReducer, initialChatState, type ChatState } from './chatReducer'
++
++type Json = Record<string, unknown>
++const ERROR = { category: 'stream_error', message: '실행 오류', retryable: false } as const
++const recv = (state: ChatState, event: Json): ChatState =>
++  chatReducer(state, {
++    type: 'RECV_EVENT',
++    event: { sessionId: 's', ...event } as unknown as SessionEvent
++  })
++
++const activity = (foreground: string, transport = 'idle', revision = 1): Json => ({
++  type: 'session.activity',
++  oo: {
++    activity: {
++      sessionId: 's',
++      revision,
++      foreground,
++      transport,
++      queuedCount: 0,
++      deliveryPendingCount: 0,
++      residualCount: 0,
++      backgroundTaskCount: 0
++    }
++  }
++})
++const running = { type: 'session.state', acp: { sessionUpdate: 'state_update', state: 'running' } }
++const idle = (stopReason: string): Json => ({
++  type: 'session.state',
++  acp: { sessionUpdate: 'state_update', state: 'idle', stopReason }
++})
++const failure = (owner: string): Json => ({
++  type: 'session.state',
++  oo: {
++    messageKey: 'a:f',
++    error: ERROR,
++    failure: {
++      failureId: 'f',
++      occurredAt: 1,
++      ownerUserMessageKey: owner,
++      assistantMessageKey: 'a:f'
++    }
++  }
++})
++
++const KEY = userMessageId(['c1'])
++/** 이 창이 'c1' 을 보낸 대화. 메인 승인과 하위 작업 승인이 하나씩 떠 있다. */
++function sentChat(over: Partial<ChatState> = {}): ChatState {
++  const started = chatReducer({ ...initialChatState, sessionId: 's' }, { type: 'BEGIN_TURN' })
++  const state = chatReducer(started, {
++    type: 'APPEND_COMMITTED_USER_MESSAGE',
++    text: '질문',
++    clientId: 'c1',
++    pending: true
++  })
++  return {
++    ...state,
++    turnStartedAt: 1_000,
++    worktreePrepareStep: 'worktree',
++    retry: { attempt: 1, max: 3, category: 'stream_error' },
++    pendingToolApprovals: [
++      { approvalId: 'main', toolName: 'Bash', input: {} },
++      {
++        approvalId: 'child',
++        toolName: 'Bash',
++        input: {},
++        providerRequest: { requestId: 'r', toolUseId: 't', agentId: 'a', generation: 'g' }
++      }
++    ] as unknown as ChatState['pendingToolApprovals'],
++    ...over
++  }
++}
++const approvals = (state: ChatState): string[] =>
++  state.pendingToolApprovals.map((approval) => approval.approvalId)
++/** 진행이 꺼진 뒤의 모양 — 턴에 묶인 값이 비고 하위 작업의 승인만 남는다. */
++function expectOff(state: ChatState): void {
++  expect(state).toMatchObject({
++    inflight: false,
++    sendStage: null,
++    turnInputKeys: [],
++    turnProviderKey: null,
++    turnStartedAt: null,
++    worktreePrepareStep: null
++  })
++  expect(state.retry).toBeUndefined()
++  expect(approvals(state)).toEqual(['child'])
++}
++/** 진행과 턴에 묶인 값이 그대로다. */
++function expectOn(state: ChatState, sendStage: ChatState['sendStage']): void {
++  expect(state).toMatchObject({ inflight: true, sendStage, turnInputKeys: [KEY] })
++  expect(state.turnStartedAt).toBe(1_000)
++  expect(approvals(state)).toEqual(['main', 'child'])
++}
++
++describe('보내기', () => {
++  it('BEGIN_TURN 은 진행을 켜고 앞 턴의 값을 지운다', () => {
++    const before = sentChat({ sendStage: null, inflight: false, error: ERROR })
++    const next = chatReducer(before, { type: 'BEGIN_TURN' })
++    expect(next).toMatchObject({
++      inflight: true,
++      sendStage: 'sent',
++      turnInputKeys: [],
++      agentKindLocked: true,
++      sendCount: before.sendCount + 1,
++      openCodeTodoTurnStartIndex: before.messages.length,
++      worktreePrepareStep: null
++    })
++    expect(next.turnStartedAt).toBeGreaterThan(1_000)
++    expect(next.error).toBeUndefined()
++    expect(next.retry).toBeUndefined()
++  })
++
++  it('보류 버블은 전송 앵커를 다시 올리지 않는다', () => {
++    const started = chatReducer({ ...initialChatState, sessionId: 's' }, { type: 'BEGIN_TURN' })
++    expect(sentChat().sendCount).toBe(started.sendCount)
++  })
++})
++
++describe('에이전트가 받는 자리', () => {
++  it('준비 시작과 대기열 등록이 단계를 옮긴다 — 진행이 꺼져 있으면 옮기지 않는다', () => {
++    expectOn(recv(sentChat(), activity('preparing')), 'taken')
++    expectOn(recv(sentChat(), { type: 'prompt.queued', oo: { id: 'c1' } }), 'taken')
++    const off = { ...initialChatState, sessionId: 's' }
++    expect(recv(off, { type: 'prompt.queued', oo: { id: 'c1' } })).toBe(off)
++    expect(recv(off, activity('preparing'))).toMatchObject({ inflight: false, sendStage: null })
++  })
++
++  it('받기 전의 빈 점유는 그대로 두고, 받은 뒤의 빈 점유는 끈다', () => {
++    expectOn(recv(sentChat(), activity('idle')), 'sent')
++    const off = recv(sentChat({ sendStage: 'taken' }), activity('idle'))
++    expectOff(off)
++    expect(off.activity).toMatchObject({ foreground: 'idle', transport: 'idle', revision: 1 })
++  })
++
++  it('이미 본 점유는 아무것도 바꾸지 않는다', () => {
++    const state = recv(sentChat(), activity('preparing', 'idle', 5))
++    expect(recv(state, activity('idle', 'idle', 5))).toBe(state)
++  })
++})
++
++describe('running', () => {
++  it.each(['sent', 'taken'] as const)(
++    '%s 의 응답이 시작되면 준비·재시도 안내만 걷는다',
++    (stage) => {
++      const before = sentChat({ sendStage: stage })
++      const next = recv(before, running)
++      expectOn(next, null)
++      expect(next.sendCount).toBe(before.sendCount)
++      expect(next.worktreePrepareStep).toBeNull()
++      expect(next.retry).toBeUndefined()
++    }
++  )
++
++  it.each([null, 'stopped'] as const)('꺼져 있으면 새로 켠다 — 단계(%s)는 그대로다', (stage) => {
++    const before = { ...initialChatState, sessionId: 's', sendStage: stage, error: ERROR }
++    const next = recv(before, running)
++    expect(next).toMatchObject({ inflight: true, sendStage: stage, sendCount: 1 })
++    expect(next.turnStartedAt).not.toBeNull()
++    expect(next.error).toBeUndefined()
++  })
++})
++
++describe('끝 갱신', () => {
++  it.each(['sent', 'taken'] as const)('%s 에 온 끝은 앞 응답의 것이다', (stage) => {
++    const before = sentChat({ sendStage: stage })
++    const ended = recv(before, idle('end_turn'))
++    expectOn(ended, stage)
++    expect(ended.turnEndTick).toBe(before.turnEndTick + 1)
++    expect(recv(before, idle('cancelled')).turnEndTick).toBe(before.turnEndTick)
++  })
++
++  it.each([null, 'stopped'] as const)('켜진 진행(단계 %s)을 끈다', (stage) => {
++    const before = sentChat({ sendStage: stage })
++    const ended = recv(before, idle('end_turn'))
++    expectOff(ended)
++    expect(ended.turnEndTick).toBe(before.turnEndTick + 1)
++  })
++})
++
++describe('running 없이 끝나는 자리', () => {
++  it('턴 오류 — 답변 중이면 오류만 남긴다', () => {
++    const event = { type: 'session.state', oo: { error: ERROR } }
++    const off = recv(sentChat(), event)
++    expectOff(off)
++    expect(off.error).toEqual(ERROR)
++    const on = recv(sentChat({ sendStage: null }), event)
++    expectOn(on, null)
++    expect(on.error).toEqual(ERROR)
++  })
++
++  it('실패 영수증 — 이 입력의 것만, 답변 중이 아닐 때만 끈다', () => {
++    expectOff(recv(sentChat(), failure(KEY)))
++    expectOn(recv(sentChat(), failure('u:other')), 'sent')
++    expectOn(recv(sentChat({ sendStage: null }), failure(KEY)), null)
++  })
++
++  it('회수 — 보낸 입력이 모두 사라졌을 때만 끈다', () => {
++    const cancelled = (oo: Json = {}): Json => ({
++      type: 'prompt.cancelled',
++      oo: { ids: ['c1'], ...oo }
++    })
++    expectOff(recv(sentChat({ turnInputKeys: [] }), cancelled()))
++    const refused = recv(sentChat({ turnInputKeys: [] }), cancelled({ error: ERROR }))
++    expectOff(refused)
++    expect(refused.error).toEqual(ERROR)
++    // 사유 없는 회수는 앞서 온 오류를 지우지 않는다.
++    expect(recv(sentChat({ turnInputKeys: [], error: ERROR }), cancelled()).error).toEqual(ERROR)
++    const waiting = sentChat()
++    expect(recv(waiting, cancelled())).toBe(waiting)
++    const answering = sentChat({ sendStage: null, turnInputKeys: [] })
++    expect(recv(answering, cancelled())).toBe(answering)
++    expect(recv(answering, cancelled({ error: ERROR }))).toMatchObject({
++      inflight: true,
++      error: ERROR
++    })
++  })
++
++  it('중단 — 꺼지고 멈춘 단계가 남는다', () => {
++    const stopped = chatReducer(sentChat(), { type: 'CANCEL_CHAT' })
++    expectOff({ ...stopped, sendStage: null })
++    expect(stopped.sendStage).toBe('stopped')
++  })
++})
++
++describe('이력을 불러올 때', () => {
++  const session = (foreground: string, revision = 2): LoadedSession =>
++    ({
++      agentKind: 'code',
++      id: 's',
++      backend: 'claude',
++      title: null,
++      messages: [],
++      activity: (activity(foreground, 'idle', revision).oo as Json).activity
++    }) as unknown as LoadedSession
++
++  it.each([
++    ['preparing', true, 'taken'],
++    ['streaming', true, null],
++    ['idle', false, null]
++  ] as const)('점유 %s → 진행 %s · 단계 %s', (foreground, inflight, sendStage) => {
++    const loaded = chatReducer(initialChatState, {
++      type: 'LOAD_SESSION',
++      session: session(foreground)
++    })
++    expect(loaded).toMatchObject({ inflight, sendStage })
++  })
++
++  it('이 창이 더 새 점유를 보았으면 진행과 단계를 함께 지킨다', () => {
++    const live = recv(sentChat(), activity('preparing', 'idle', 9))
++    const loaded = chatReducer(live, { type: 'LOAD_SESSION', session: session('idle') })
++    expect(loaded).toMatchObject({ inflight: true, sendStage: 'taken' })
++  })
++})
+diff --git a/app/src/renderer/src/features/chat/reducer/chatReducer.ts b/app/src/renderer/src/features/chat/reducer/chatReducer.ts
+index 0102d1e9..1d907a77 100644
+--- a/app/src/renderer/src/features/chat/reducer/chatReducer.ts
++++ b/app/src/renderer/src/features/chat/reducer/chatReducer.ts
+@@ -82,12 +82,19 @@ import {
+ import { messageOrderFor } from '../lib/transcript/messageOrder'
+ import { partMergeKey } from '../lib/transcript/mergeKey'
+ import {
++  receiptEndsTurn,
+   restoreTurnFailures,
+   validFailure,
+   type SavedFailure
+ } from '../lib/transcript/turnFailures'
+ import type { SessionEvent } from '../../../../../shared/session-events'
+-import { foregroundChange, segmentEdge } from '../lib/sessionEventState'
++import {
++  awaitsRunning,
++  foregroundChange,
++  segmentEdge,
++  stageAfterActivity,
++  type SendStage
++} from '../lib/sessionEventState'
+ import { isTurnStart } from '../../../../../shared/history-turn'
+ import { contextTokens } from '../lib/telemetry'
+ 
+@@ -345,6 +352,8 @@ export interface ChatState extends HeldParts {
+   // 세션의 마지막 user 메시지 등 오탐) 없이 SEND 만 정확히 감지하기 위한 카운터.
+   sendCount: number
+   inflight: boolean
++  // 이 창이 보낸 입력의 단계 — `inflight` 를 무엇이 끄는지 정한다.
++  sendStage: SendStage
+   // 사이드바 세션 클릭 또는 부팅 시 lastSessionId 자동 복원으로 메시지를 비동기 로드하는
+   // 동안 true. ChatPane 이 인디케이터를 표시한다.
+   loadingSession: boolean
+@@ -550,6 +559,7 @@ export const initialChatState: ChatState = {
+   ...emptyHeldParts(),
+   sendCount: 0,
+   inflight: false,
++  sendStage: null,
+   activity: IDLE_ACTIVITY,
+   listenStartedAt: null,
+   loadingSession: false,
+@@ -610,6 +620,7 @@ export const initialChatState: ChatState = {
+ const TURN_END_RESET: Pick<
+   ChatState,
+   | 'inflight'
++  | 'sendStage'
+   | 'turnProviderKey'
+   | 'turnStartedAt'
+   | 'retry'
+@@ -617,6 +628,7 @@ const TURN_END_RESET: Pick<
+   | 'turnInputKeys'
+ > = {
+   inflight: false,
++  sendStage: null,
+   turnInputKeys: [],
+   turnProviderKey: null,
+   turnStartedAt: null,
+@@ -663,7 +675,7 @@ export interface TaskStopError {
+ export type ChatAction =
+   // 턴 시작 전이 — user 버블은 붙이지 않는다(버블은 낙관 커밋 또는 echo 커밋이 별도로).
+   // 자동 연속 턴(send 없는 턴)도 store 가 활동 이벤트에서 같은 액션으로 전이시킨다.
+-  | { type: 'BEGIN_TURN'; fromActivity?: boolean }
++  | { type: 'BEGIN_TURN' }
+   | { type: 'SET_AGENT_KIND'; kind: import('../../../../../shared/agent-kind').AgentKind }
+   // 사용자 메시지 커밋 버블. 턴-시작 send 는 낙관 커밋(clientId=clientRequestId, 0068)으로
+   // 즉시 붙고, steer 예약·핸드오프 자동 메시지는 echo 커밋(message.committed)으로 붙는다 —
+@@ -1041,18 +1053,16 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+         ),
+         permissionModeError: false
+       }
+-    case 'BEGIN_TURN': {
+-      const turnInputKeys = action.fromActivity ? state.turnInputKeys : []
+-      const first = turnInputKeys.length
+-        ? messageOrderFor(state).messagePosition(turnInputKeys[0])
+-        : -1
++    // 이 창의 보내기 — 보낸 순간 진행을 켠다. 그 뒤의 단계는 `sendStage` 가 든다.
++    case 'BEGIN_TURN':
+       return {
+         ...state,
+-        turnInputKeys,
++        turnInputKeys: [],
+         agentKindLocked: true,
+         sendCount: state.sendCount + 1,
+-        openCodeTodoTurnStartIndex: first < 0 ? state.messages.length : first,
++        openCodeTodoTurnStartIndex: state.messages.length,
+         inflight: true,
++        sendStage: 'sent',
+         // 0119: 이 턴이 쓰는 provider 고정 — 이후 SET_MODEL 이 providerKey 를 바꿔도
+         // steer 게이트가 진행 턴의 provider 를 기억한다.
+         turnProviderKey: state.providerKey,
+@@ -1063,7 +1073,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+         error: undefined,
+         retry: undefined
+       }
+-    }
+ 
+     case 'APPEND_COMMITTED_USER_MESSAGE': {
+       const id =
+@@ -1085,12 +1094,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+         })
+       }
+       const committedId = id ?? rendererMessageId(crypto.randomUUID())
+-      // D-004: 보류 송신이 SEND 다 — 전송 앵커(sendCount)와 에이전트 종류 잠금을 여기서 세운다.
+-      // 같은 턴의 running 은 turnInputKeys 가 이미 있으므로 sendCount 를 다시 올리지 않는다.
+-      // 새 보류 발신은 지난 실패 오류를 지운다 — 실패한 초안을 같은 키로 다시 보낼 수 있다(0337 D-007).
+-      const pendingSend = action.pending
+-        ? { agentKindLocked: true, sendCount: state.sendCount + 1, error: undefined }
+-        : {}
+       const committed: Message = {
+         id: committedId,
+         role: 'user',
+@@ -1119,7 +1122,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+         return {
+           ...state,
+           turnInputKeys,
+-          ...pendingSend,
+           ...writeMessages(
+             state,
+             messages,
+@@ -1145,7 +1147,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+       return {
+         ...state,
+         turnInputKeys,
+-        ...pendingSend,
+         ...writeMessages(
+           state,
+           restoreTurnFailures(messages, state.acknowledgedFailures.values(), committedId),
+@@ -1669,8 +1670,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+         case 'session.activity': {
+           const act = ev.oo?.activity
+           if (!act || act.revision <= state.activity.revision) return state
++          const stage = stageAfterActivity(state.sendStage, act)
+           return {
+             ...state,
++            ...(stage === 'released'
++              ? { ...TURN_END_RESET, ...childApprovalState(state) }
++              : { sendStage: stage }),
+             activity: activityOf(act),
+             ...(act.sessionSchedules !== undefined
+               ? { sessionSchedules: act.sessionSchedules }
+@@ -1772,8 +1777,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+                 next = {
+                   ...next,
+                   agentKindLocked: true,
+-                  // 보류 송신이 이미 이 턴의 SEND 를 셌으면(turnInputKeys) 다시 올리지 않는다(D-004).
+-                  sendCount: next.sendCount + (next.turnInputKeys.length > 0 ? 0 : 1),
++                  sendCount: next.sendCount + 1,
+                   openCodeTodoTurnStartIndex: first < 0 ? next.messages.length : first,
+                   inflight: true,
+                   turnProviderKey: next.providerKey,
+@@ -1782,14 +1786,19 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+                   error: undefined,
+                   retry: undefined
+                 }
++              } else if (awaitsRunning(next.sendStage)) {
++                // 이 창이 보낸 입력의 응답이 시작됐다 — 보낸 순간 세운 시작 시각과 앵커를 그대로 쓴다.
++                next = { ...next, sendStage: null, worktreePrepareStep: null, retry: undefined }
+               }
+             } else if (fg === 'end') {
+               // 중단(cancelled)은 작업 결과물을 만들지 않았으므로 턴 종료 계기가 아니다(0211 D-114).
+               const aborted = (acp as { stopReason?: string }).stopReason === 'cancelled'
+               next = {
+                 ...next,
+-                ...TURN_END_RESET,
+-                ...childApprovalState(next),
++                // 끝은 언제나 앞선 running 의 끝이다 — 보낸 입력이 running 을 기다리는 중이면 앞 응답의 늦은 끝이다.
++                ...(awaitsRunning(next.sendStage)
++                  ? {}
++                  : { ...TURN_END_RESET, ...childApprovalState(next) }),
+                 turnEndTick: next.turnEndTick + (aborted ? 0 : 1)
+               }
+             }
+@@ -1815,20 +1824,39 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+                     kind: 'reset',
+                     complete: state.historyComplete
+                   })),
++              ...(awaitsRunning(state.sendStage) && receiptEndsTurn(state, ev)
++                ? { ...TURN_END_RESET, ...childApprovalState(state) }
++                : {}),
+               acknowledgedFailures
+             }
+           }
+           if (ev.oo?.error) {
+             return {
+               ...state,
++              ...(awaitsRunning(state.sendStage)
++                ? { ...TURN_END_RESET, ...childApprovalState(state) }
++                : {}),
+               error: ev.oo.error
+             }
+           }
+           return state
+         }
+ 
+-        case 'prompt.cancelled':
+-          return ev.oo?.error ? { ...state, error: ev.oo.error } : state
++        // 대기열 등록 — 에이전트가 이 창의 입력을 받았고 그 응답은 아직 시작하지 않았다. 대기 줄 항목은 store 가 넘기지 않는다.
++        case 'prompt.queued':
++          return state.inflight ? { ...state, sendStage: 'taken' } : state
++
++        case 'prompt.cancelled': {
++          // 기다리던 보내기의 입력이 모두 회수됐으면 running 은 오지 않는다. 대기 줄 항목만 회수됐으면 진행은 그대로다.
++          const recalled = awaitsRunning(state.sendStage) && state.turnInputKeys.length === 0
++          const error = ev.oo?.error
++          if (!recalled && !error) return state
++          return {
++            ...state,
++            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),
++            ...(error ? { error } : {})
++          }
++        }
+       }
+       return state
+     }
+@@ -1934,6 +1962,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+       return {
+         ...state,
+         ...TURN_END_RESET,
++        sendStage: 'stopped',
+         error: undefined,
+         activity: { ...state.activity, transport: 'idle' },
+         listenStartedAt: null,
+@@ -2192,6 +2221,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+           ? {
+               activity: state.activity,
+               inflight: state.inflight,
++              sendStage: state.sendStage,
+               listenStartedAt: state.listenStartedAt
+             }
+           : activity
+@@ -2200,6 +2230,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+                 // **hydrate 만 스냅샷으로 inflight 를 세운다** — 세션 전환·재접속 시점에는 로컬
+                 // 진실(BEGIN_TURN 이력)이 없기 때문(G-4 초기 동기화). 라이브 스냅샷은 건드리지 않는다.
+                 inflight: activity.foreground !== 'idle',
++                sendStage: activity.foreground === 'preparing' ? 'taken' : null,
+                 listenStartedAt: activity.transport === 'listening' ? Date.now() : null
+               }
+             : {}),
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.concurrency.order.test.ts b/app/src/renderer/src/features/chat/store/chatStore.concurrency.order.test.ts
+index 7f0e3572..11a4aa9f 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.concurrency.order.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.concurrency.order.test.ts
+@@ -13,7 +13,11 @@ import {
+   useChatStore
+ } from './chatStore'
+ import { installConcurrencyHarness } from './chatStore.concurrency.testfixture'
+-import { legacyToSessionEvent, type LegacySessionEvent } from '../legacySessionEvent.testfixture'
++import {
++  channelStateEvent,
++  legacyToSessionEvent,
++  type LegacySessionEvent
++} from '../legacySessionEvent.testfixture'
+ 
+ type Step = { column: 'L' | 'C' | 'K'; index: number }
+ 
+@@ -140,6 +144,9 @@ describe('SD-2 all channel interleavings and every prefix', () => {
+                 draft
+             } else if (step.column === 'C') {
+               const kind = scenario.chat[step.index]
++              // 끝 갱신은 그 응답의 running 뒤에만 온다.
++              if (kind === 'ended' || kind === 'aborted')
++                ingestChatEvent(channelStateEvent('s1', 'running'))
+               ingestChatEvent(legacyToSessionEvent(chatEvent(kind)))
+               if (kind === 'recovered') recovered = true
+             } else {
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.detached.test.ts b/app/src/renderer/src/features/chat/store/chatStore.detached.test.ts
+index c5c5c7b5..cf02dc0d 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.detached.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.detached.test.ts
+@@ -50,9 +50,9 @@ describe('chatActions.startDetachedChat', () => {
+     const state = useChatStore.getState()
+     expect(state.activeKey).toBe('s')
+     expect(state.pendingNewChatKey).toBe(draftKey)
+-    // draft 는 첫 사용자 메시지가 보류(보내는 중)로 선 대화다 — 진행은 채널 running 에서 켠다(0360 D-004).
++    // draft 는 첫 사용자 메시지가 보류로 서고 진행이 켜진 대화다(ADR-031).
+     const draft = state.sessions[draftKey!]!.session
+-    expect(draft.inflight).toBe(false)
++    expect(draft.inflight).toBe(true)
+     expect(draft.messages[0]!.pending).toBe(true)
+     expect(draft.pendingProjectId).toBe('project-a')
+     expect(draft.messages.map((message) => message.role)).toEqual(['user'])
+@@ -98,6 +98,29 @@ describe('chatActions.startDetachedChat', () => {
+     expect(useChatStore.getState().pendingNewChatKey).toBeNull()
+   })
+ 
++  it('세션 id 없이 점유가 풀리면 실패한다', async () => {
++    const started = chatActions.startDetachedChat(input)
++    const [draftKey] = draftKeys()
++    for (const [revision, foreground] of ['preparing', 'idle'].entries())
++      ingestChatEvent({
++        type: 'session.activity',
++        sessionId: draftKey,
++        oo: {
++          activity: {
++            sessionId: draftKey,
++            revision: revision + 1,
++            foreground,
++            transport: 'idle',
++            queuedCount: 0,
++            deliveryPendingCount: 0,
++            residualCount: 0,
++            backgroundTaskCount: 0
++          }
++        }
++      } as never)
++    await expect(started).rejects.toThrow('start_failed')
++  })
++
+   it('세션 id 없이 대화가 지워지면 실패한다', async () => {
+     const started = chatActions.startDetachedChat(input)
+     const [draftKey] = draftKeys()
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.listen.test.ts b/app/src/renderer/src/features/chat/store/chatStore.listen.test.ts
+index a07edfab..1f69578d 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.listen.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.listen.test.ts
+@@ -140,11 +140,11 @@ describe('chatStore — chat.activity 라우팅', () => {
+     expect(st.pendingSteer?.map((p) => p.text)).toEqual(['잔여 유발', '그 다음'])
+   })
+ 
+-  it('유휴(비-listening) send 는 보내는 중 버블을 세우고, 진행은 running 에서 켠다 (D-004)', () => {
++  it('유휴(비-listening) send 는 보류 버블을 세우고 바로 진행을 켠다 (ADR-031)', () => {
+     const ok = chatActions.send('일반 전송')
+     expect(ok).toBe(true)
+     const st = useChatStore.getState().sessions.s
+-    expect(st.session.inflight).toBe(false)
++    expect(st.session.inflight).toBe(true)
+     expect(st.session.messages).toHaveLength(1)
+     expect(st.session.messages[0].pending).toBe(true)
+     expect(st.pendingSteer ?? []).toHaveLength(0)
+@@ -186,7 +186,7 @@ describe('chatStore — 턴 경계 낙관 커밋 금지 (0153)', () => {
+     expect(st.pendingSteer?.map((p) => p.text)).toEqual(['666', '777', '888', '999'])
+   })
+ 
+-  it('예약이 모두 커밋된 뒤의 유휴 send 는 낙관 커밋 없이 보내는 중 버블 (D-004)', () => {
++  it('예약이 모두 커밋된 뒤의 유휴 send 는 대기 줄이 아니라 보류 버블과 진행 (ADR-031)', () => {
+     ingestChatEvent(legacyToSessionEvent(activity(1, 'listening')))
+     flushRaf()
+     chatActions.send('잔여')
+@@ -208,7 +208,7 @@ describe('chatStore — 턴 경계 낙관 커밋 금지 (0153)', () => {
+ 
+     chatActions.send('새 턴')
+     const st = useChatStore.getState().sessions.s
+-    expect(st.session.inflight).toBe(false)
++    expect(st.session.inflight).toBe(true)
+     expect(st.session.messages.at(-1)?.role).toBe('user')
+     expect(st.session.messages.at(-1)?.pending).toBe(true)
+   })
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.panelTiles.test.ts b/app/src/renderer/src/features/chat/store/chatStore.panelTiles.test.ts
+index 79011c7a..bf008b59 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.panelTiles.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.panelTiles.test.ts
+@@ -73,8 +73,7 @@ it('AC9 only an active open panel navigates to an arriving plan review', () => {
+ it('AC9 beginning a user turn keeps a closed panel closed', () => {
+   panelActions.close()
+   expect(chatActions.send('begin turn')).toBe(true)
+-  // D-004: 보낸 직후에는 진행이 꺼져 있고, 채널 세션 running 에서 켜진다.
+-  expect(getActiveChatSession().inflight).toBe(false)
++  expect(getActiveChatSession().inflight).toBe(true)
+   ingestChatEvent(channelStateEvent('s', 'running'))
+   expect(getActiveChatSession().inflight).toBe(true)
+   expect(useRightPanelStore.getState().stack).toEqual([])
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.planOwner.test.ts b/app/src/renderer/src/features/chat/store/chatStore.planOwner.test.ts
+index d7217720..94f76f6b 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.planOwner.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.planOwner.test.ts
+@@ -172,6 +172,7 @@ describe('0249 ΔV3.1 — 실제 requester와 draft 승인 수명', () => {
+     expect(useChatStore.getState().sessions[queued]).toBe(next)
+     expect(chatSend).toHaveBeenCalledTimes(1)
+     // 초안의 채널 세션 idle 끝 사유(cancelled)가 턴을 닫는다(D-003) — sessionless 중단은 채널이 없다.
++    ingestChatEvent(channelStateEvent('sid-owner', 'running'))
+     ingestChatEvent(channelStateEvent('sid-owner', 'idle', 'cancelled'))
+     expect(useChatStore.getState().pendingNewChatKey).toBe(queued)
+     expect(chatSend).toHaveBeenCalledTimes(2)
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts b/app/src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts
+new file mode 100644
+index 00000000..125d8b21
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts
+@@ -0,0 +1,161 @@
++// 0367 VP-09 · MD-03 — 끝 갱신 없이 끝난 보내기의 마감(단위 시험): 남은 라이브 조각, 이어가기 초안, 새 대화 차례.
++
++import { beforeEach, describe, expect, it } from 'vitest'
++import type { Message } from '../reducer/chatReducer'
++import { chatActions, ingestChatEvent, useChatStore, type SessionEntry } from './chatStore'
++import { flushRaf, installChatStoreHarness, type ChatStoreHarness } from './chatStore.testHarness'
++
++type Json = Record<string, unknown>
++const ERROR = { category: 'stream_error', message: '실행 오류', retryable: false }
++
++let harness: ChatStoreHarness
++let revision = 0
++beforeEach(() => {
++  revision = 0
++  harness = installChatStoreHarness()
++})
++
++const entry = (key = 's'): SessionEntry => useChatStore.getState().sessions[key]!
++const ingest = (...events: Json[]): void => {
++  for (const event of events) {
++    ingestChatEvent({ sessionId: 's', ...event } as never)
++    flushRaf()
++  }
++}
++const activity = (
++  foreground: 'idle' | 'preparing',
++  sessionId = 's',
++  transport: 'idle' | 'listening' = 'idle'
++): Json => ({
++  type: 'session.activity',
++  sessionId,
++  oo: {
++    activity: {
++      sessionId,
++      revision: (revision += 1),
++      foreground,
++      transport,
++      queuedCount: 0,
++      deliveryPendingCount: 0,
++      residualCount: 0,
++      backgroundTaskCount: 0
++    }
++  }
++})
++const running = { type: 'session.state', acp: { sessionUpdate: 'state_update', state: 'running' } }
++/** 확정되지 않은 답변 글이 화면에 남아 있다. */
++const leaveLiveText = (): void =>
++  useChatStore.setState((state) => ({
++    sessions: {
++      ...state.sessions,
++      s: { ...state.sessions.s!, live: { ...state.sessions.s!.live, text: '남은 글' } }
++    }
++  }))
++const sentMessage = (): Message => entry().session.messages.at(-1)!
++/** 보낸 입력의 실패 영수증. */
++const failed = (): Json => ({
++  type: 'session.state',
++  oo: {
++    messageKey: 'a:f',
++    error: ERROR,
++    failure: {
++      failureId: 'f',
++      occurredAt: 1,
++      ownerUserMessageKey: sentMessage().id,
++      assistantMessageKey: 'a:f'
++    }
++  }
++})
++
++describe('남은 라이브 조각', () => {
++  it.each<[string, () => Json[]]>([
++    [
++      '거절',
++      () => [{ type: 'prompt.cancelled', oo: { ids: [sentMessage().clientId], error: ERROR } }]
++    ],
++    ['사유 없는 회수', () => [{ type: 'prompt.cancelled', oo: { ids: [sentMessage().clientId] } }]],
++    ['running 없이 풀린 점유', () => [activity('preparing'), activity('idle')]],
++    ['실패 영수증', () => [failed()]]
++  ])('%s에 끝나면 비운다', (_label, events) => {
++    chatActions.send('질문')
++    leaveLiveText()
++    ingest(...events())
++    expect(entry().session.inflight).toBe(false)
++    expect(entry().live.text).toBe('')
++  })
++
++  it('진행이 이어지면 그대로 둔다', () => {
++    chatActions.send('질문')
++    ingest(activity('preparing'), running)
++    expect(chatActions.send('다음')).toBe(true)
++    leaveLiveText()
++    ingest(activity('idle'), failed(), {
++      type: 'prompt.cancelled',
++      oo: { ids: [entry().pendingSteer![0]!.id] }
++    })
++    expect(entry().session.inflight).toBe(true)
++    expect(entry().live.text).toBe('남은 글')
++  })
++})
++
++describe('이어가기 초안', () => {
++  it('보내기와 같은 단계를 지난다 — 받은 뒤 점유가 풀리면 꺼지고 다음 새 대화가 나간다', () => {
++    const user = (id: string): Message => ({
++      id,
++      role: 'user',
++      createdAt: 1,
++      parts: [{ type: 'text', text: id }]
++    })
++    useChatStore.setState((state) => ({
++      sessions: {
++        ...state.sessions,
++        s: {
++          ...state.sessions.s!,
++          session: { ...state.sessions.s!.session, messages: [user('u:1'), user('u:2')] }
++        }
++      }
++    }))
++    expect(chatActions.startHandoff()).toBe(true)
++    const draft = useChatStore.getState().pendingNewChatKey!
++    expect(entry(draft).session).toMatchObject({ inflight: true, sendStage: 'sent' })
++    chatActions.newChat()
++    expect(chatActions.send('다음 새 대화')).toBe(true)
++    expect(harness.chatSend).toHaveBeenCalledTimes(1)
++    // 앞 대화의 끝 갱신은 이 초안의 것이 아니다.
++    ingest(activity('preparing', draft), {
++      type: 'session.state',
++      sessionId: 'elsewhere',
++      acp: { sessionUpdate: 'state_update', state: 'idle', stopReason: 'end_turn' }
++    })
++    expect(entry(draft).session.inflight).toBe(true)
++    expect(harness.chatSend).toHaveBeenCalledTimes(1)
++    ingest(activity('idle', draft))
++    expect(entry(draft).session.inflight).toBe(false)
++    expect(harness.chatSend).toHaveBeenCalledTimes(2)
++  })
++})
++
++describe('새 대화의 차례', () => {
++  beforeEach(() => {
++    harness = installChatStoreHarness({ sessionId: null })
++  })
++
++  it('첫 메시지의 진행 중에는 같은 초안에서 또 보내지 않는다', () => {
++    expect(chatActions.send('첫 메시지')).toBe(true)
++    expect(chatActions.send('또 보내기')).toBe(false)
++    expect(harness.chatSend).toHaveBeenCalledTimes(1)
++  })
++
++  it('멈춘 새 대화의 채널이 일을 놓은 뒤에 다음 새 대화가 나간다', () => {
++    chatActions.send('첫 메시지')
++    const draft = useChatStore.getState().pendingNewChatKey!
++    ingest(activity('preparing', draft))
++    chatActions.cancel()
++    chatActions.newChat()
++    expect(chatActions.send('다음 새 대화')).toBe(true)
++    ingest(activity('preparing', draft), activity('idle', draft, 'listening'))
++    expect(harness.chatSend).toHaveBeenCalledTimes(1)
++    ingest(activity('idle', draft))
++    expect(harness.chatSend).toHaveBeenCalledTimes(2)
++  })
++})
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.test.ts b/app/src/renderer/src/features/chat/store/chatStore.test.ts
+index e538ec54..b9b705d2 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.test.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.test.ts
+@@ -646,6 +646,9 @@ describe('chatStore — 0040 새-채팅 직렬 디스패치 게이트', () => {
+     chatActions.newChat()
+     chatActions.send('B')
+ 
++    // 끝 갱신은 그 응답의 running 뒤에만 온다.
++    if (terminal.type === 'turn.aborted')
++      ingestChatEvent(channelStateEvent(terminal.sessionId, 'running'))
+     ingestChatEvent(legacyToSessionEvent(terminal))
+ 
+     const st = useChatStore.getState()
+@@ -1033,6 +1036,7 @@ describe('chatStore — 0064 r4 핸드오프 에코 순서', () => {
+ 
+     // 스트림 순서: init → echo 커밋(committed, main 이 요약 전에 발신) → 압축 경계 → 요약.
+     ingestChatEvent(legacyToSessionEvent({ type: 'session.updated', sessionId: 'ho', patch: {} }))
++    ingestChatEvent(channelStateEvent('ho', 'running'))
+     ingestChatEvent(
+       legacyToSessionEvent({
+         type: 'message.committed',
+@@ -1297,7 +1301,7 @@ describe('chatStore — pending message lifecycle (0067)', () => {
+     expect(useChatStore.getState().sessions.s.pendingSteer).toEqual([])
+   })
+ 
+-  it('idle 세션 send 는 보류 버블(보내는 중) — 진행은 채널 running 에서 켠다(0360 D-004 · 0068 대체)', () => {
++  it('idle 세션 send 는 보류 버블과 함께 진행을 켠다(ADR-031)', () => {
+     useChatStore.setState((s) => ({
+       sessions: {
+         ...s.sessions,
+@@ -1312,7 +1316,7 @@ describe('chatStore — pending message lifecycle (0067)', () => {
+     expect(st.sessions.s.session.messages.map((m) => m.role)).toEqual(['user'])
+     expect(partsText(st.sessions.s.session.messages[0].parts)).toBe('새 메시지')
+     expect(st.sessions.s.session.messages[0].pending).toBe(true)
+-    expect(st.sessions.s.session.inflight).toBe(false)
++    expect(st.sessions.s.session.inflight).toBe(true)
+     ingestChatEvent(channelStateEvent('s', 'running'))
+     expect(useChatStore.getState().sessions.s.session.inflight).toBe(true)
+     expect(st.sessions.s.pendingSteer ?? []).toHaveLength(0)
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.ts b/app/src/renderer/src/features/chat/store/chatStore.ts
+index e102aa36..ce2a5738 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.ts
+@@ -915,6 +915,13 @@ export function subscribeGeneratingSessions(
+   })
+ }
+ 
++// 진행이 꺼졌으면 마무리한다 — 방금 꺼졌으면 남은 라이브 조각을 비우고, 세션 id 를 받지 못한 새 대화면 다음 새 대화를 보낸다.
++function settleEndedSend(key: string, wasInflight: boolean): void {
++  if (getState().sessions[key]?.session.inflight !== false) return
++  if (wasInflight) resetLive(key)
++  releaseNewChatGate(key)
++}
++
+ function receive(ev: SessionEvent): void {
+   if (ev.type === 'session.state' && ev.oo?.failure) {
+     if (ev.sessionId)
+@@ -922,7 +929,9 @@ function receive(ev: SessionEvent): void {
+         const session = withoutDeletedProject(
+           chatReducer(entry.session, { type: 'RECV_EVENT', event: ev })
+         )
+-        return session === entry.session ? entry : { ...entry, session }
++        if (session === entry.session) return entry
++        const live = session.inflight ? entry.live : EMPTY_LIVE
++        return { ...entry, session, live }
+       })
+     return
+   }
+@@ -1038,7 +1047,12 @@ function receive(ev: SessionEvent): void {
+ 
+     case 'prompt.queued': {
+       const oo = ev.oo
+-      if (!oo || hasCommittedClientId(key, oo.id)) return
++      if (!oo) return
++      // 보낸 순간 버블이 선 입력 — 대기 줄이 아니라 그 보내기의 단계를 옮긴다.
++      if (hasCommittedClientId(key, oo.id)) {
++        dispatchTo(key, { type: 'RECV_EVENT', event: ev })
++        return
++      }
+       const text = Array.isArray(ev.acp)
+         ? ev.acp
+             .flatMap((block) =>
+@@ -1144,12 +1158,18 @@ function receive(ev: SessionEvent): void {
+           })
+         }
+       }
+-      if (oo?.error) {
+-        dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+-        resetLive(key)
+-        if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
+-          releaseNewChatGate(key)
+-      }
++      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
++      settleEndedSend(key, entrySession?.inflight === true)
++      return
++    }
++
++    case 'session.activity': {
++      // 이 창에 없는 세션의 점유는 준비 중인 새 대화의 것이 아니다 — 초안의 점유는 초안 키로 온다.
++      if (pendingFallback) return
++      dispatchTo(key, { type: 'RECV_EVENT', event: ev })
++      const activity = ev.oo?.activity
++      if (activity?.foreground === 'idle' && activity.transport === 'idle')
++        settleEndedSend(key, entrySession?.inflight === true)
+       return
+     }
+ 
+@@ -1192,8 +1212,7 @@ function receive(ev: SessionEvent): void {
+         ) {
+           for (const listener of turnEndListeners) listener(ev.sessionId)
+         }
+-        if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
+-          releaseNewChatGate(key)
++        settleEndedSend(key, false)
+         return
+       }
+       dispatchTo(key, { type: 'RECV_EVENT', event: ev })
+@@ -1337,8 +1356,8 @@ function send(
+   const anchors = requirements.map(wireDiffRequirementAnchor)
+ 
+   if (cur.sessionId == null) {
+-    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부. 보내는 중도 보내기 진행이다(R7).
+-    if (sendingInFlight(cur)) return false
++    // 새 세션 첫 턴 진행 중(id 미발급)엔 예약 큐 키가 없다 — main 가드와 대칭으로 거부.
++    if (cur.inflight) return false
+     const activeKey = getState().activeKey
+     // 세션 전에 실패한 초안의 재전송은 같은 draft 키를 쓴다 — `/new/<draft 키>` URL이 그 키를
+     // 가리킨다(0337 D-007). 첫 전송(`__new__`)과 이어가기 초안은 새 키를 받는다.
+@@ -1390,9 +1409,9 @@ function send(
+         ...entry,
+         clientKey: draftKey,
+         ...(attachments.length ? { unsubmittedAttachments: { [requestId]: attachments } } : {}),
+-        // 보류 버블(0360 D-004 · R5) — 첫 메시지가 즉시 제자리에 보류('보내는 중')로 서고
+-        // 랜딩→transcript 전환을 즉시 트리거한다. 진행 표시는 running 에서 켠다.
+-        session: chatReducer(entry.session, {
++        // 첫 메시지가 즉시 버블로 서고 진행이 켜진다 — 랜딩→transcript 전환을 트리거한다. 삽입 확인(`prompt.accepted`)이
++        // 같은 자리에서 정식 메시지로 바꾼다.
++        session: chatReducer(chatReducer(entry.session, { type: 'BEGIN_TURN' }), {
+           type: 'APPEND_COMMITTED_USER_MESSAGE',
+           text: trimmed,
+           clientId: requestId,
+@@ -1428,14 +1447,14 @@ function send(
+   // 0153: 예약 경로 판정은 busy 보다 넓다 — **미확정 예약이 남아 있으면** 지금 보내는 메시지는
+   // 반드시 그 뒤에 커밋되므로 대기 줄에 선다.
+   const queueAsPending = shouldQueueAsPending({
+-    inflight: sendingInFlight(cur),
++    inflight: cur.inflight,
+     listening: sessionListening(cur),
+     pendingCount: snapshot.sessions[sendKey]?.pendingSteer?.length ?? 0
+   })
+-  // 0119: busy 중 provider 경계를 넘는 모델이 선택돼 있으면 steer 예약을 거부한다. 보내는 중도 보내기 진행이다(R7).
++  // 0119: busy 중 provider 경계를 넘는 모델이 선택돼 있으면 steer 예약을 거부한다.
+   if (
+     steerBlockedByProviderBoundary({
+-      inflight: busy || sendingInFlight(cur),
++      inflight: busy,
+       turnProviderKey: cur.turnProviderKey,
+       selectedProviderKey: cur.providerKey
+     })
+@@ -1448,9 +1467,9 @@ function send(
+       unsubmittedAttachments: { ...entry.unsubmittedAttachments, [requestId]: attachments }
+     }))
+   if (!queueAsPending) {
+-    // 보류 버블(0360 D-004 · R5) — 보낸 직후 제자리에 '보내는 중' 버블이 서고,
+-    // 진행 표시는 running 에서 켠다. 처리기 삽입 확인(`prompt.accepted`)이 정식 버블로 바꾼다.
++    // 보낸 순간 버블이 제자리에 서고 진행이 켜진다. 처리기 삽입 확인(`prompt.accepted`)이 같은 자리에서 정식 메시지로 바꾼다.
+     resetLive(sendKey)
++    dispatchActive({ type: 'BEGIN_TURN' })
+     dispatchActive({
+       type: 'APPEND_COMMITTED_USER_MESSAGE',
+       text: trimmed,
+@@ -1980,15 +1999,12 @@ function startDetachedChat(input: {
+   const draft: SessionEntry = {
+     ...base,
+     clientKey: draftKey,
+-    session: chatReducer(
+-      { ...base.session, ...settings },
+-      {
+-        type: 'APPEND_COMMITTED_USER_MESSAGE',
+-        text,
+-        clientId: requestId,
+-        pending: true
+-      }
+-    )
++    session: chatReducer(chatReducer({ ...base.session, ...settings }, { type: 'BEGIN_TURN' }), {
++      type: 'APPEND_COMMITTED_USER_MESSAGE',
++      text,
++      clientId: requestId,
++      pending: true
++    })
+   }
+   let shouldDispatch = false
+   setState((s) => {
+@@ -2008,11 +2024,8 @@ function detachedStartOutcome(draftKey: string): Promise<{ sessionId: string }>
+     const unsubscribe = useChatStore.subscribe((s) => {
+       const draft = s.sessions[draftKey]
+       if (draft) {
+-        // 아직 세션 id 를 기다리는 중 — 보낸 직후는 보류 버블이고 진행은 running 에서 켜진다(0360 D-004).
+-        const waiting =
+-          draft.session.error == null &&
+-          (draft.session.inflight || draft.session.messages.some((m) => m.pending === true))
+-        if (waiting) return
++        // 아직 세션 id 를 기다리는 중.
++        if (draft.session.inflight) return
+         reject(new Error(draft.session.error?.message ?? 'start_failed'))
+       } else {
+         const promoted = Object.entries(s.sessions).find(
+@@ -2071,6 +2084,7 @@ function startHandoff(): boolean {
+     session: {
+       ...seed,
+       inflight: true,
++      sendStage: 'sent',
+       turnStartedAt: Date.now(),
+       handoffFrom: sourceSessionId
+     },
+@@ -3342,17 +3356,6 @@ export function sessionBusy(s: Pick<ChatState, 'inflight'> & TransportState): bo
+   return s.inflight || sessionListening(s)
+ }
+ 
+-/**
+- * 보내기 진행 = 턴 진행(inflight) 또는 보내는 중 메시지(`pending`). 진행 표시(스피너 · 응답 중 · 완료 알림)는 쓰지 않고,
+- * 보내기 진행을 묻는 소비처(실패 초안 · 재전송 거부 · 대기 줄 · provider 경계)만 쓴다(0360 R7 · ΔV3).
+- */
+-export function sendingInFlight(s: Pick<ChatState, 'inflight' | 'messages' | 'error'>): boolean {
+-  // 오류가 온 보류 발신은 실패한 것이다 — 그 뒤 같은 초안의 다시 보내기를 막지 않는다.
+-  return (
+-    s.inflight || (s.error === undefined && s.messages.some((message) => message.pending === true))
+-  )
+-}
+-
+ /** 답변 표면 전용. 채널을 유지하며 다음 예약을 기다리는 ready는 응답 중이 아니다. */
+ export function sessionResponding(s: Pick<ChatState, 'inflight'> & TransportState): boolean {
+   return s.inflight || s.activity.transport === 'listening'
+@@ -3504,8 +3507,7 @@ export function failedNewChatDraftKey(
+   if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
+   const session = e.session
+   if (session.sessionId != null || session.inflight || session.sendCount === 0) return null
+-  // 보류 발신이 남아 있는 동안은 보내는 중이다. 오류가 왔으면 그 발신은 실패한 것이다(0337 D-007 · 0360 D-004).
+-  return session.error !== undefined || !sendingInFlight(session) ? s.activeKey : null
++  return s.activeKey
+ }
+ 
+ export function useFailedNewChatDraftKey(): string | null {
+diff --git a/app/src/renderer/src/features/skills/components/customize/CustomizeList.tsx b/app/src/renderer/src/features/skills/components/customize/CustomizeList.tsx
+index 14b0c1f4..1e7b98c5 100644
+--- a/app/src/renderer/src/features/skills/components/customize/CustomizeList.tsx
++++ b/app/src/renderer/src/features/skills/components/customize/CustomizeList.tsx
+@@ -1,4 +1,3 @@
+-import { catalogResourceKey } from '../../../../../../shared/native-resources'
+ import type { McpServer, ProviderInfo, SkillInfo } from '../../../../../../shared/ipc'
+ import { useI18n } from '../../../../shared/i18n'
+ import { CatalogListRow } from '../../../../shared/ui/CatalogListRow'
+@@ -29,7 +28,6 @@ export function CustomizeList({
+   providers,
+   selectedId,
+   nativeMcp = [],
+-  failedWrites,
+   onNativeToggle,
+   onSkillToggle,
+ 
+@@ -43,7 +41,6 @@ export function CustomizeList({
+   providers: ProviderInfo[]
+   selectedId?: string | null
+   nativeMcp?: { backend: Backend; resource: NativeResource }[]
+-  failedWrites?: ReadonlyMap<string, boolean>
+   onNativeToggle?: (
+     backend: Backend,
+     resource: NativeResource,
+@@ -104,7 +101,6 @@ export function CustomizeList({
+     <ExtensionChoice
+       key={`${entry.backend}:${entry.resource.kind}:${entry.resource.id}`}
+       entry={entry}
+-      failedTarget={failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
+       onToggle={onNativeToggle}
+     />
+   )
+diff --git a/app/src/renderer/src/features/skills/components/customize/ExtensionChoice.render.test.ts b/app/src/renderer/src/features/skills/components/customize/ExtensionChoice.render.test.ts
+index 846466aa..29312552 100644
+--- a/app/src/renderer/src/features/skills/components/customize/ExtensionChoice.render.test.ts
++++ b/app/src/renderer/src/features/skills/components/customize/ExtensionChoice.render.test.ts
+@@ -1,3 +1,4 @@
++import { load } from 'cheerio'
+ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+ import { expect, it } from 'vitest'
+@@ -13,28 +14,33 @@ const resource = (patch: Partial<NativeResource>): NativeResource => ({
+   canToggle: true,
+   ...patch
+ })
+-const details = (patch: Partial<NativeResource>, failedTarget?: boolean): string =>
+-  renderToStaticMarkup(
+-    createElement(ExtensionChoice, {
+-      entry: { backend: 'opencode', resource: resource(patch) },
+-      details: true,
+-      ...(failedTarget === undefined ? {} : { failedTarget })
+-    })
++const choice = (patch: Partial<NativeResource>): ReturnType<typeof load> =>
++  load(
++    renderToStaticMarkup(
++      createElement(ExtensionChoice, { entry: { backend: 'opencode', resource: resource(patch) } })
++    )
+   )
+ 
+-// 0333 AC7 — a fixed row shows why, and only a supported row offers a retry.
+-it('explains a fixed row and keeps a harness reason ahead of the generic one', () => {
+-  expect(details({ canToggle: false })).toContain('하네스에서 변경할 수 없는 항목입니다')
+-  expect(details({ canToggle: false, controlReason: '이 세션에 미등록' })).toContain(
+-    '이 세션에 미등록'
+-  )
+-  expect(details({ canToggle: true })).toBe('')
+-})
+-
+-it('offers a retry for a failed supported row and for a failed save, never for a fixed row', () => {
+-  expect(details({ status: 'failed', canToggle: true, selected: true })).toContain('다시 시도')
+-  expect(details({ status: 'failed', canToggle: false, selected: true })).not.toContain('다시 시도')
+-  const saveFailed = details({ status: 'connected', canToggle: true }, true)
+-  expect(saveFailed).toContain('설정을 저장하지 못했습니다')
+-  expect(saveFailed).toContain('다시 시도')
++// 0367 D-005 — the choice is the switch alone. A detail's meta line names the state once, so neither
++// a fixed row, a failed connection nor a harness reason adds words here.
++it.each<[string, Partial<NativeResource>, { checked: string; disabled: boolean }]>([
++  ['a selected row', { selected: true }, { checked: 'true', disabled: false }],
++  ['an unselected row', { selected: false }, { checked: 'false', disabled: false }],
++  [
++    'a failed connection keeps the saved selection',
++    { status: 'failed', selected: true, enabled: false },
++    { checked: 'true', disabled: false }
++  ],
++  [
++    'a fixed row with a harness reason',
++    { canToggle: false, controlReason: '이 세션에 미등록' },
++    { checked: 'true', disabled: true }
++  ]
++])('draws only the switch for %s', (_label, patch, expected) => {
++  const $ = choice(patch)
++  const toggle = $('[role="switch"]')
++  expect(toggle).toHaveLength(1)
++  expect(toggle.attr('aria-checked')).toBe(expected.checked)
++  expect(toggle.attr('disabled') !== undefined).toBe(expected.disabled)
++  expect($.text()).toBe('')
+ })
+diff --git a/app/src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx b/app/src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx
+index 658a8aaa..a0237b5e 100644
+--- a/app/src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx
++++ b/app/src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx
+@@ -1,63 +1,27 @@
+ import type { Backend } from '../../../../../../shared/ipc'
+ import type { NativeResource } from '../../../../../../shared/native-resources'
+ import { harnessSourceTitle } from '../../../../shared/extension-sources'
+-import { useI18n } from '../../../../shared/i18n'
+ import { CatalogToggle } from './CatalogToggle'
+ 
+ export type CatalogEntry = { backend: Backend; resource: NativeResource }
+ 
+-// 카드(기본)는 토글뿐이다 — 연결 상태 점·글을 두지 않는다(0332 D-021·D-027). 상세 머리의 토글도 이 카드
+-// 형태를 쓴다(D-029). 상세 본문(`details`)은 제한 사유·재시도만 보인다 — 하네스·상태는 상세 보조 줄이,
+-// 다음 입력 적용·세션 관측은 보이지 않는다(D-028·D-033). 보일 것이 없으면 그리지 않는다.
++// 토글 하나다 — 카드와 상세 머리가 함께 쓴다(0332 D-027·D-029). 연결 상태는 상세 보조 줄이 점과 글로 한 번 말한다. 제한 사유 ·
++// 연결 실패 · 저장 실패를 여기서 글로 설명하지 않는다(0367 D-005).
+ export function ExtensionChoice({
+   entry: { backend, resource },
+-  failedTarget,
+-  onToggle,
+-  details = false
++  onToggle
+ }: {
+   entry: CatalogEntry
+-  failedTarget?: boolean
+   onToggle?: (backend: Backend, resource: NativeResource, desired?: boolean) => void | Promise<void>
+-  details?: boolean
+-}): React.JSX.Element | null {
+-  const { tr } = useI18n()
+-  const reason =
+-    resource.controlReason ??
+-    (!resource.canToggle ? tr('chat.nativeResources.readOnlyReason') : undefined)
+-  const failedConnection =
+-    resource.status === 'failed' || resource.observations?.some((s) => s.status === 'failed')
+-  const retryTarget =
+-    failedTarget ?? (failedConnection && resource.canToggle ? resource.selected : undefined)
+-  const toggle = (
+-    <CatalogToggle
+-      name={`${harnessSourceTitle(backend)} · ${resource.name}`}
+-      enabled={resource.selected ?? resource.enabled}
+-      canToggle={resource.canToggle}
+-      onToggle={() => onToggle?.(backend, resource)}
+-    />
+-  )
+-  if (!details)
+-    return (
+-      <div data-extension-choice={backend} className="flex shrink-0 items-center gap-g2">
+-        {toggle}
+-      </div>
+-    )
+-  if (!reason && retryTarget === undefined) return null
++}): React.JSX.Element {
+   return (
+-    <div data-extension-details={backend} className="min-w-0 text-caption text-ink3">
+-      {reason && <p>{reason}</p>}
+-      {retryTarget !== undefined && (
+-        <div role="alert">
+-          {tr(
+-            failedTarget !== undefined
+-              ? 'chat.nativeResources.saveFailed'
+-              : 'chat.nativeResources.failed'
+-          )}{' '}
+-          <button type="button" onClick={() => void onToggle?.(backend, resource, retryTarget)}>
+-            {tr('chat.nativeResources.retry')}
+-          </button>
+-        </div>
+-      )}
++    <div data-extension-choice={backend} className="flex shrink-0 items-center gap-g2">
++      <CatalogToggle
++        name={`${harnessSourceTitle(backend)} · ${resource.name}`}
++        enabled={resource.selected ?? resource.enabled}
++        canToggle={resource.canToggle}
++        onToggle={() => onToggle?.(backend, resource)}
++      />
+     </div>
+   )
+ }
+diff --git a/app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.interaction.test.ts b/app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.interaction.test.ts
+index e785bd38..12a74d43 100644
+--- a/app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.interaction.test.ts
++++ b/app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.interaction.test.ts
+@@ -439,7 +439,8 @@ it('the global switch writes only to the harness entries that differ', async ()
+   api.mcpList.mockResolvedValue([])
+ })
+ 
+-it('retries a failed live connection without flipping the saved selection', async () => {
++// 0367 D-005: a failed connection adds no retry button — its switch still acts on the saved selection.
++it('turns a failed MCP off from its detail with the saved selection', async () => {
+   const item: NativeResource = {
+     ...resource('server', 'mcp'),
+     status: 'failed',
+@@ -456,15 +457,15 @@ it('retries a failed live connection without flipping the saved selection', asyn
+   tab(2)
+   await flush()
+   await openDetail()
+-  const retry = dom.queryAll('[type="button"]').find((node) => node.textContent === '다시 시도')
+-  expect(retry).toBeDefined()
+-  dom.click(retry!)
++  const toggle = dom.query('[data-plugin-detail-actions]')!.querySelector('[role="switch"]')!
++  expect(toggle.props['aria-checked']).toBe(true)
++  dom.click(toggle)
+   await flush()
+   expect(api.write).toHaveBeenCalledExactlyOnceWith({
+     backend: 'claude',
+     kind: 'mcp',
+     id: 'server',
+-    enabled: true
++    enabled: false
+   })
+ })
+ 
+diff --git a/app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.tsx b/app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.tsx
+index e41898ef..307b7dba 100644
+--- a/app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.tsx
++++ b/app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.tsx
+@@ -1,4 +1,3 @@
+-import { catalogResourceKey } from '../../../../../../shared/native-resources'
+ import { managedConnection } from '../../lib/connectionTone'
+ import { useId, useRef, useState } from 'react'
+ import { useNavigate } from 'react-router-dom'
+@@ -20,7 +19,7 @@ import { SidePaneHost } from '../../../../shared/ui/SidePaneHost'
+ import { CustomizeTabs } from './CustomizeTabs'
+ import { CustomizeList } from './CustomizeList'
+ import { SkillDetail } from './SkillDetail'
+-import { ExtensionChoice, ManagedChoice, type CatalogEntry } from './ExtensionChoice'
++import { ManagedChoice, type CatalogEntry } from './ExtensionChoice'
+ import { McpDetail } from './McpDetail'
+ import { NativeResourceDetail } from './NativeResourceDetail'
+ import { ProviderDetail } from './ProviderDetail'
+@@ -69,22 +68,12 @@ export function ExtensionsCatalogView(): React.JSX.Element {
+       !resource.managedSource &&
+       `native:${backend}:${resource.kind}:${resource.id}` === selection.selectedId
+   )
+-  const renderChoice = (entry: CatalogEntry): React.JSX.Element => (
+-    <ExtensionChoice
+-      key={entry.backend}
+-      entry={entry}
+-      details
+-      failedTarget={nativeMcp.failedWrites?.get(catalogResourceKey(entry.backend, entry.resource))}
+-      onToggle={nativeMcp.toggle}
+-    />
+-  )
+   const managedEntries = (kind: 'builtin' | 'user', id: string): CatalogEntry[] =>
+     nativeMcp.list.filter(
+       ({ resource }) =>
+         resource.managedSource?.kind === kind && resource.managedSource.sourceId === id
+     )
+-  // 관리 항목의 토글은 상세 머리 오른쪽에(0332 D-029 — 두 하네스면 로고로 구분), 다음 입력 적용·
+-  // 제한 사유·재시도는 본문에 둔다(D-028).
++  // 관리 항목의 토글은 상세 머리 오른쪽에 둔다(0332 D-029).
+   const managedToggles = (kind: 'builtin' | 'user', id: string): React.JSX.Element | undefined => {
+     const entries = managedEntries(kind, id)
+     if (!entries.length) return undefined
+@@ -96,8 +85,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
+       />
+     )
+   }
+-  const managedChoices = (kind: 'builtin' | 'user', id: string): React.JSX.Element[] =>
+-    managedEntries(kind, id).map(renderChoice)
+   const detail = selectedSkill ?? selectedMcp ?? selectedProvider ?? selectedNative
+   const title = tr(
+     selection.tab === 'skills'
+@@ -172,7 +159,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
+           <McpDetail
+             server={selectedMcp}
+             controls={managedToggles('user', selectedMcp.id)}
+-            choices={managedChoices('user', selectedMcp.id)}
+             connection={managedConnection(
+               managedEntries('user', selectedMcp.id).map(({ resource }) => resource),
+               { needsAuth: !!selectedMcp.authEnvKey && !selectedMcp.hasAuth }
+@@ -187,7 +173,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
+               key={selectedProvider.id}
+               provider={selectedProvider}
+               toggles={managedToggles('builtin', selectedProvider.id)}
+-              choices={managedChoices('builtin', selectedProvider.id)}
+               step={providers.step}
+               onLogin={(authKind) => void providers.login(selectedProvider.id, authKind)}
+               onSubmit={(input) => void providers.submit(selectedProvider.id, input)}
+@@ -199,9 +184,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
+         ) : selectedNative ? (
+           <NativeResourceDetail
+             entry={selectedNative}
+-            failedTarget={nativeMcp.failedWrites?.get(
+-              catalogResourceKey(selectedNative.backend, selectedNative.resource)
+-            )}
+             onToggle={nativeMcp.toggle}
+             onOpen={() => void nativeMcp.open(selectedNative.backend, selectedNative.resource)}
+           />
+@@ -282,7 +264,6 @@ export function ExtensionsCatalogView(): React.JSX.Element {
+                 providers={providers.list}
+                 nativeMcp={nativeMcp.list}
+                 suppressEmpty={selection.tab !== 'skills' && nativeMcp.failed}
+-                failedWrites={nativeMcp.failedWrites}
+                 onNativeToggle={nativeMcp.toggle}
+                 onSkillToggle={(skill) =>
+                   skills.setEnabled({
+diff --git a/app/src/renderer/src/features/skills/components/customize/McpDetail.tsx b/app/src/renderer/src/features/skills/components/customize/McpDetail.tsx
+index cb39cd7d..186884cf 100644
+--- a/app/src/renderer/src/features/skills/components/customize/McpDetail.tsx
++++ b/app/src/renderer/src/features/skills/components/customize/McpDetail.tsx
+@@ -16,7 +16,6 @@ import { useI18n } from '../../../../shared/i18n'
+ export function McpDetail({
+   server,
+   controls,
+-  choices,
+   connection,
+   onEdit,
+   onRemove
+@@ -24,7 +23,6 @@ export function McpDetail({
+   server: McpServer
+   /** 머리 오른쪽 케밥 왼쪽 — 하네스별 토글(0332 D-029). */
+   controls?: React.ReactNode
+-  choices: React.ReactNode
+   /** 하네스 항목들의 대표 연결 상태(0332 D-024). */
+   connection?: { tone: StatusTone; status: NativeResource['status'] }
+   onEdit: () => void
+@@ -82,7 +80,6 @@ export function McpDetail({
+         ]}
+       />
+ 
+-      {choices}
+       <Popover
+         open={menuOpen}
+         anchorRef={menuRef}
+diff --git a/app/src/renderer/src/features/skills/components/customize/NativeResourceDetail.tsx b/app/src/renderer/src/features/skills/components/customize/NativeResourceDetail.tsx
+index 4a1ae74a..2e914a92 100644
+--- a/app/src/renderer/src/features/skills/components/customize/NativeResourceDetail.tsx
++++ b/app/src/renderer/src/features/skills/components/customize/NativeResourceDetail.tsx
+@@ -15,12 +15,10 @@ import { PluginDetailHeader } from './PluginDetailHeader'
+ // 케밥 메뉴의 ‘폴더에서 보기’(스킬 탭과 같은 이름)로 연다.
+ export function NativeResourceDetail({
+   entry,
+-  failedTarget,
+   onToggle,
+   onOpen
+ }: {
+   entry: CatalogEntry
+-  failedTarget?: boolean
+   onToggle: (backend: Backend, resource: NativeResource, desired?: boolean) => void | Promise<void>
+   onOpen: () => void
+ }): React.JSX.Element {
+@@ -77,7 +75,6 @@ export function NativeResourceDetail({
+         </MenuItem>
+       </Popover>
+       {resource.description && <p>{resource.description}</p>}
+-      <ExtensionChoice entry={entry} details failedTarget={failedTarget} onToggle={onToggle} />
+     </div>
+   )
+ }
+diff --git a/app/src/renderer/src/features/skills/components/customize/ProviderDetail.render.test.ts b/app/src/renderer/src/features/skills/components/customize/ProviderDetail.render.test.ts
+index 6e7b1823..ea2cf013 100644
+--- a/app/src/renderer/src/features/skills/components/customize/ProviderDetail.render.test.ts
++++ b/app/src/renderer/src/features/skills/components/customize/ProviderDetail.render.test.ts
+@@ -126,7 +126,7 @@ describe('ProviderDetail plugin presentation', () => {
+     expect(markup).not.toContain('@atlassian-dc-mcp/jira')
+   })
+ 
+-  it('colors the connection dot and shows the failure reason', () => {
++  it('colors the connection dot and names the state once, without the failure reason', () => {
+     const render = (state: 'idle' | 'checking' | 'connected' | 'failed'): string =>
+       renderToStaticMarkup(
+         createElement(ProviderDetail, {
+@@ -161,11 +161,10 @@ describe('ProviderDetail plugin presentation', () => {
+     const connected = render('connected')
+     expect(connected).toContain('bg-good')
+     expect(connected).toContain('>연결됨</span>')
+-    expect(connected).not.toContain('provider-connection-error')
+     const failed = render('failed')
+     expect(failed).toContain('bg-bad')
+     expect(failed).toContain('>연결 실패</span>')
+-    expect(failed).toMatch(/text-bad[^>]*>OpenCode가 설치되어 있지 않습니다\.</)
++    expect(failed).not.toContain('OpenCode가 설치되어 있지 않습니다')
+     expect(failed).toContain('>다시 연결<')
+   })
+ })
+@@ -226,15 +225,14 @@ it('adds the active auth method as the last meta item', async () => {
+ })
+ 
+ // 0332 AC27 · D-029: the harness toggles of the provider's MCP sit first in the header actions
+-// (left of the auth control); their next-input/reason details sit in the body.
+-it('puts the managed MCP toggles first in the header actions and their details in the body', async () => {
++// (left of the auth control).
++it('puts the managed MCP toggles first in the header actions', async () => {
+   const { load } = await import('cheerio')
+   const $ = load(
+     renderToStaticMarkup(
+       createElement(ProviderDetail, {
+         provider,
+         toggles: createElement('span', { 'data-fixture-toggles': '' }),
+-        choices: createElement('p', { 'data-fixture-details': '' }),
+         step: null,
+         onLogin: vi.fn(),
+         onSubmit: vi.fn(),
+@@ -247,6 +245,4 @@ it('puts the managed MCP toggles first in the header actions and their details i
+   const actions = $('[data-plugin-detail-actions]').children()
+   expect(actions.first().is('[data-fixture-toggles]')).toBe(true)
+   expect(actions.length).toBeGreaterThan(1)
+-  expect($('[data-plugin-detail-header] [data-fixture-details]')).toHaveLength(0)
+-  expect($('[data-fixture-details]')).toHaveLength(1)
+ })
+diff --git a/app/src/renderer/src/features/skills/components/customize/ProviderDetail.tsx b/app/src/renderer/src/features/skills/components/customize/ProviderDetail.tsx
+index c9ecf267..d455fd23 100644
+--- a/app/src/renderer/src/features/skills/components/customize/ProviderDetail.tsx
++++ b/app/src/renderer/src/features/skills/components/customize/ProviderDetail.tsx
+@@ -21,7 +21,6 @@ import { ProviderAuthActions } from './ProviderAuthActions'
+ export function ProviderDetail({
+   provider,
+   toggles,
+-  choices: managed,
+   step,
+   onLogin,
+   onSubmit,
+@@ -32,8 +31,6 @@ export function ProviderDetail({
+   provider: ProviderInfo
+   /** 머리 오른쪽 인증 조작 왼쪽 — 이 서비스가 제공하는 MCP 의 하네스별 토글(0332 D-029). */
+   toggles?: React.ReactNode
+-  /** 본문 상단 — 그 토글들의 다음 입력 적용·제한 사유·재시도(D-028). */
+-  choices?: React.ReactNode
+   step: ProviderStepInfo | null
+   onLogin: (authKind?: ProviderAuthKind) => void
+   onSubmit: (input: Record<string, string>) => void
+@@ -85,14 +82,6 @@ export function ProviderDetail({
+         ]}
+       />
+ 
+-      {managed}
+-
+-      {provider.connection?.state === 'failed' && provider.connection.message !== null && (
+-        <p className="mt-p7 mb-0 text-footnote text-bad" data-role="provider-connection-error">
+-          {provider.connection.message}
+-        </p>
+-      )}
+-
+       {presentation.body && (
+         <p className="mt-p7 mb-0 whitespace-pre-wrap text-footnote text-ink2">
+           {presentation.body}
+@@ -144,7 +133,7 @@ export function ProviderDetail({
+       </dl>
+ 
+       {/* 모델이 실제로 부르는 이름 그대로 보여준다 — 승인 설정·프롬프트가 쓰는 것과 같은 값이다.
+-          등록은 연결 상태를 따라가고 다음 spawn 부터 반영되므로, 연결 전에는 안내를 함께 둔다. */}
++          등록은 연결 상태를 따라가고 다음 spawn 부터 반영된다. */}
+       {provider.tools.length > 0 && (
+         <section className="mt-p8">
+           <h3 className="m-0 text-caption text-ink3">{tr('skills.provider.tools')}</h3>
+@@ -155,11 +144,6 @@ export function ProviderDetail({
+               </li>
+             ))}
+           </ul>
+-          {provider.status !== 'valid' && (
+-            <p className="mt-g2 mb-0 text-caption text-ink3">
+-              {tr('skills.provider.toolsInactive')}
+-            </p>
+-          )}
+         </section>
+       )}
+ 
+diff --git a/app/src/renderer/src/features/skills/components/customize/mcpDetail.render.test.ts b/app/src/renderer/src/features/skills/components/customize/mcpDetail.render.test.ts
+index a22caf0f..e0ac8bc0 100644
+--- a/app/src/renderer/src/features/skills/components/customize/mcpDetail.render.test.ts
++++ b/app/src/renderer/src/features/skills/components/customize/mcpDetail.render.test.ts
+@@ -33,8 +33,7 @@ const server = (over: Partial<McpServer> = {}): McpServer => ({
+   ...over
+ })
+ 
+-// 0332 D-029: the harness toggle sits in the header (card form, left of the kebab); the body
+-// keeps only next-input / reason / retry details (D-028).
++// 0332 D-029: the harness toggle sits in the header (card form, left of the kebab).
+ const entry = (over: Partial<McpServer> = {}): Parameters<typeof ExtensionChoice>[0]['entry'] => ({
+   backend: 'claude',
+   resource: {
+@@ -55,7 +54,6 @@ const render = (over: Partial<McpServer> = {}): string =>
+     createElement(McpDetail, {
+       server: server(over),
+       controls: createElement(ExtensionChoice, { entry: entry(over) }),
+-      choices: createElement(ExtensionChoice, { details: true, entry: entry(over) }),
+       connection: { tone: 'slate', status: 'configured' },
+       onEdit: () => {},
+       onRemove: async () => {}
+@@ -108,10 +106,10 @@ describe('McpDetail — 활성 상태는 토글이 갖는다', () => {
+     expect(actions).toHaveLength(2)
+     expect(actions.first().find('[role="switch"]')).toHaveLength(1)
+     expect(actions.last().attr('aria-haspopup')).toBe('menu')
+-    // 0332 AC31 · D-033: no next-input or session lines in the body even with pending sessions.
++    // 0332 D-033 · 0367 D-005: no next-input, session or harness-reason lines in the body.
+     expect($.text()).not.toContain('다음 입력')
+     expect($.text()).not.toContain('session-1')
+-    expect($('[data-extension-details]').text()).toBe('제한 사유')
++    expect($.text()).not.toContain('제한 사유')
+   })
+ })
+ 
+@@ -135,7 +133,6 @@ it('shows the representative connection state on the meta line', () => {
+     renderToStaticMarkup(
+       createElement(McpDetail, {
+         server: server(),
+-        choices: null,
+         connection: { tone: 'red', status: 'failed' },
+         onEdit: () => {},
+         onRemove: async () => {}
+diff --git a/app/src/renderer/src/features/skills/hooks/useNativeMcpCatalog.ts b/app/src/renderer/src/features/skills/hooks/useNativeMcpCatalog.ts
+index aeeb8a96..e1c43803 100644
+--- a/app/src/renderer/src/features/skills/hooks/useNativeMcpCatalog.ts
++++ b/app/src/renderer/src/features/skills/hooks/useNativeMcpCatalog.ts
+@@ -1,7 +1,6 @@
+ import { useCallback, useEffect, useRef, useState } from 'react'
+ import type { Backend } from '../../../../../shared/ipc'
+ import {
+-  catalogResourceKey,
+   NATIVE_RESOURCE_FRESH_MS,
+   type NativeResource,
+   type NativeResources
+@@ -12,7 +11,6 @@ import { reportError } from '../../../shared/errors'
+ /** Native global navigation. Never owns a composer/server/project lease. */
+ export function useNativeMcpCatalog(): {
+   list: { backend: Backend; resource: NativeResource }[]
+-  failedWrites: ReadonlyMap<string, boolean>
+   failed: boolean
+   loading: boolean
+   refresh(): Promise<void>
+@@ -22,7 +20,6 @@ export function useNativeMcpCatalog(): {
+   const [list, setList] = useState<{ backend: Backend; resource: NativeResource }[]>([])
+   const [failed, setFailed] = useState(false)
+   const [loading, setLoading] = useState(true)
+-  const [failedWrites, setFailedWrites] = useState<ReadonlyMap<string, boolean>>(new Map())
+   const loaded = useRef(new Set<Backend>())
+   const versions = useRef({ claude: 0, opencode: 0 })
+   const failures = useRef(new Set<Backend>())
+@@ -136,17 +133,9 @@ export function useNativeMcpCatalog(): {
+     }
+     try {
+       const value = await sessionApi.setGlobalExtension(request)
+-      setFailedWrites((previous) => {
+-        const next = new Map(previous)
+-        next.delete(catalogResourceKey(backend, resource))
+-        return next
+-      })
+       if (value.status === 'applied' && mounted.current && version === versions.current[backend])
+         accept(backend, value.resources)
+     } catch (error) {
+-      setFailedWrites((previous) =>
+-        new Map(previous).set(catalogResourceKey(backend, resource), request.enabled)
+-      )
+       reportError({
+         event: 'skills.native.toggle-failed',
+         scope: 'native-resources',
+@@ -160,7 +149,6 @@ export function useNativeMcpCatalog(): {
+   }
+   return {
+     list,
+-    failedWrites,
+     failed,
+     loading,
+     refresh,
+diff --git a/app/src/renderer/src/shared/i18n/resources/en.ts b/app/src/renderer/src/shared/i18n/resources/en.ts
+index 685ebeb6..af541664 100644
+--- a/app/src/renderer/src/shared/i18n/resources/en.ts
++++ b/app/src/renderer/src/shared/i18n/resources/en.ts
+@@ -33,9 +33,7 @@ export const en: typeof ko = {
+     pending: 'Pending',
+     unknown: 'State unknown',
+     sync: 'Synchronizing live membership',
+-    disconnected: 'Disconnected · current state unknown',
+     terminated: 'Process ended · historical execution',
+-    resynchronizing: 'Resynchronizing task list',
+     conflict: 'Conflicting termination evidence',
+     requested: 'Requesting stop',
+     acknowledged: 'Awaiting termination',
+@@ -251,7 +249,6 @@ export const en: typeof ko = {
+       origin: 'Address',
+       id: 'Identifier',
+       tools: 'Exposed tools',
+-      toolsInactive: 'Exposed to the model once connected.',
+       source: 'Source',
+       version: 'Version',
+       license: 'License'
+@@ -713,10 +710,6 @@ export const en: typeof ko = {
+       more: 'Show more'
+     },
+     nativeResources: {
+-      nextInput: 'Applies on the next input ({{count}} sessions)',
+-      saveFailed: 'Could not save this choice',
+-      readOnlyReason: 'This harness cannot change this item',
+-      retry: 'Retry',
+       useMcp: 'Use the {{name}} MCP tools to ',
+       configured: 'Configured · runtime unconfirmed',
+       installed: 'Installed',
+@@ -826,7 +819,6 @@ export const en: typeof ko = {
+       task: 'Task notification',
+       peer: 'Another agent'
+     },
+-    messagePending: 'Sending...',
+     artifactViewer: {
+       open: 'Preview {{title}}',
+       title: 'File viewer',
+diff --git a/app/src/renderer/src/shared/i18n/resources/ko.ts b/app/src/renderer/src/shared/i18n/resources/ko.ts
+index 20e69157..34bf0d14 100644
+--- a/app/src/renderer/src/shared/i18n/resources/ko.ts
++++ b/app/src/renderer/src/shared/i18n/resources/ko.ts
+@@ -33,9 +33,7 @@ export const ko = {
+     pending: '시작 대기',
+     unknown: '상태 확인 필요',
+     sync: '실행 목록 동기화 중',
+-    disconnected: '연결 끊김 · 현재 상태 미확인',
+     terminated: '프로세스 종료 · 과거 실행',
+-    resynchronizing: '실행 목록 재동기화 중',
+     conflict: '종료 상태 불일치',
+     requested: '중단 요청 중',
+     acknowledged: '종료 확인 중',
+@@ -254,7 +252,6 @@ export const ko = {
+       // 선언과 어긋난 호출이 나도 사용자가 대조할 근거가 없다.
+       id: '식별자',
+       tools: '노출 도구',
+-      toolsInactive: '연결되면 모델에게 노출됩니다.',
+       source: '출처',
+       version: '버전',
+       license: '라이선스'
+@@ -717,10 +714,6 @@ export const ko = {
+       more: '더 보기'
+     },
+     nativeResources: {
+-      nextInput: '다음 입력에 적용 ({{count}}개 세션)',
+-      saveFailed: '설정을 저장하지 못했습니다',
+-      readOnlyReason: '하네스에서 변경할 수 없는 항목입니다',
+-      retry: '다시 시도',
+       useMcp: '{{name}} MCP 도구를 사용해 ',
+       configured: '설정됨 · 실행 미확인',
+       installed: '설치됨',
+@@ -830,7 +823,6 @@ export const ko = {
+       task: '작업 알림',
+       peer: '다른 에이전트'
+     },
+-    messagePending: '보내는 중',
+     artifactViewer: {
+       open: '{{title}} 미리보기',
+       title: '파일 뷰어',
+diff --git a/app/src/shared/concurrency-order.testfixture.ts b/app/src/shared/concurrency-order.testfixture.ts
+index b62bcc0f..7f2f7aa3 100644
+--- a/app/src/shared/concurrency-order.testfixture.ts
++++ b/app/src/shared/concurrency-order.testfixture.ts
+@@ -66,8 +66,7 @@ export const CONCURRENCY_ORDER: readonly ConcurrencyOrderScenario[] = [
+     initialOther: true,
+     newSession: true,
+     local: ['send'],
+-    // 송신은 턴을 열지 않는다(D-004) — 로컬 응답 상태는 listening(진행 신호)으로 만든다.
+-    chat: ['confirm', 'listening', 'telemetry'],
++    chat: ['confirm', 'telemetry'],
+     lists: [['other', 'draft'], ['other', 'confirmed'], ['other'], []]
+   },
+   {
+diff --git a/app/src/shared/native-resources.test.ts b/app/src/shared/native-resources.test.ts
+deleted file mode 100644
+index c88824ca..00000000
+--- a/app/src/shared/native-resources.test.ts
++++ /dev/null
+@@ -1,20 +0,0 @@
+-import { expect, it } from 'vitest'
+-import { catalogResourceKey, type NativeResource } from './native-resources'
+-
+-it('separates a native row from an Orcinus orca row with the same id (0333 §9.1)', () => {
+-  const native: NativeResource = {
+-    id: 'docs',
+-    name: 'docs',
+-    kind: 'mcp',
+-    status: 'configured',
+-    enabled: true,
+-    canToggle: true
+-  }
+-  const managed: NativeResource = { ...native, managedSource: { kind: 'user', sourceId: 'docs' } }
+-  const builtin: NativeResource = {
+-    ...native,
+-    managedSource: { kind: 'builtin', sourceId: 'docs' }
+-  }
+-  const keys = [native, managed, builtin].map((item) => catalogResourceKey('opencode', item))
+-  expect(new Set(keys).size).toBe(3)
+-})
+diff --git a/app/src/shared/native-resources.ts b/app/src/shared/native-resources.ts
+index 5433d4e4..6c48fa08 100644
+--- a/app/src/shared/native-resources.ts
++++ b/app/src/shared/native-resources.ts
+@@ -31,9 +31,6 @@ export interface NativeResource {
+   managedSource?: { kind: 'builtin' | 'user'; sourceId: string }
+   mentionId?: string
+ }
+-export function catalogResourceKey(backend: Backend, item: NativeResource): string {
+-  return JSON.stringify([backend, item.managedSource?.kind ?? null, item.kind, item.id])
+-}
+ 
+ export interface NativeCommand {
+   name: string
+diff --git a/docs/INDEX.md b/docs/INDEX.md
+index d56ddcf0..2b2131e3 100644
+--- a/docs/INDEX.md
++++ b/docs/INDEX.md
+@@ -44,6 +44,7 @@
+ | 백그라운드 제어(`terminal/cancel` · `tool_call/cancel` · 하위 `session/cancel` · 확장 요청) | [`arch/backend/provider-runtime.md`](arch/backend/provider-runtime.md) §21 · 결정 근거 [`decisions/025`](decisions/025-acp-background-control.md) |
+ | 세션 이벤트 저장 스트림(`SessionEvent` · `SessionEventOoValues` · 기록기 직접 소비) | [`arch/backend/runtime-ipc.md`](arch/backend/runtime-ipc.md) §2.4 · 결정 근거 [`decisions/027`](decisions/027-session-events-storage.md) |
+ | 창 세션 이벤트(`oo:chat:event` · 화면 상태 전이 · `prompt.accepted` · `com.orcinus-orca/segment`) | [`arch/frontend/state.md`](arch/frontend/state.md) · [`IPC_CONTRACT.md`](IPC_CONTRACT.md) · 결정 근거 [`decisions/028`](decisions/028-session-events-screen.md) |
++| 보내기 진행 표시(스피너 · 상태 표시가 켜지고 꺼지는 때) | [`arch/frontend/state.md`](arch/frontend/state.md) §1.2 · 결정 근거 [`decisions/031`](decisions/031-send-progress.md) |
+ | 셸 수명 이벤트 이름(`session.busy` · `session.idle` · `approval.pending` · `session.deleted` · `harness.exited`) | [`arch/execution-model.md`](arch/execution-model.md) 연결 표 · 결정 근거 [`decisions/029`](decisions/029-shell-lifecycle-names.md) |
+ | **인증 provider · 로그인 프리 Plugin** (로그인 게이트 · LLM 자격증명 · 사내 서비스 · 기본 제공 도구) | [`arch/backend/auth.md`](arch/backend/auth.md) |
+ | Electron 보안 경계 · 자격증명 · 원격 전송 스택 | [`arch/backend/security.md`](arch/backend/security.md) |
+diff --git a/docs/IPC_CONTRACT.md b/docs/IPC_CONTRACT.md
+index cd38be46..6bc5bfb4 100644
+--- a/docs/IPC_CONTRACT.md
++++ b/docs/IPC_CONTRACT.md
+@@ -604,7 +604,7 @@ Work의 응답 경계는 `session.state` 의 ACP `state_update` 와 `_meta` 로
+ | `session.task` | `subagent_update` \| `terminal_update` \| `terminal_output_chunk` \| `tool_call_update` \| `tool_call_content_chunk` | `messageKey?`, `messageKeySource?`, `notice?`, `background?`, `backgroundFact?` | 백그라운드·서브에이전트 작업 수명과 그 하위 도구 호출. `oo.notice` 는 백그라운드 완료 알림(`subagent_notice`), `oo.backgroundFact` 는 작업·호출·제어 사실이다. |
+ | `session.info` | `session_info_update` \| `config_option_update` | `patch?: SessionPatch` | 세션 확정 및 메타 패치(`model`, `cwd`, `permissionMode`, `worktree`, `agentTools`, `cliVersion`, `projectId`, `agentKind`, `backend`). 패치가 있으면 세션이 확정됐다. `worktree` 는 키 유무(`Object.hasOwn`)로 3상태를 구분한다. |
+ | `session.compaction` | `compaction_update` \| `compaction_summary_chunk` | `messageKey?`, `messageKeySource?` | 네이티브 압축 경계와 요약. `compact_boundary` 파트로 커밋해 재로드 복원한다. |
+-| `session.notice` | `notice` | `retry?: { attempt; maxRetries; error: ClassifiedError }` | 턴 재시도 등 비터미널 안내. `inflight` 를 유지하며 PendingAssistant 에 `재시도 N/M` 을 표시한다. |
++| `session.notice` | `notice` | `retry?: { attempt; maxRetries; error: ClassifiedError }` | 턴 재시도 등 비터미널 안내. `inflight` 를 유지하며 진행 표시 위에 `재시도 N/M` 을 표시한다(`RetryStatus`). |
+ | `session.schedules` | 없음 | 없음 | 세션 예약 스냅샷(`schedules`, `pendingWakeup`) — 채널 내부·활동 스냅샷 갱신용. |
+ | `session.activity` | 없음 | `activity: ChatActivitySnapshot` | lease·pending queue·background tracker·채널 활동·세션 예약·대기 단계(`waitPhase`)의 단조 `revision` 활동 스냅샷. |
+ | `prompt.queued` | `AcpPromptRequest['prompt']` | `id`, `createdAt`, `requirements?`, `attachmentViews?` | 사용자 프롬프트가 pending message queue 에 접수됨. 낙관 항목과 `id` 로 합류하며 새 세션은 `pendingNewChatKey` 로 라우팅한다. |
+diff --git a/docs/arch/backend/auth.md b/docs/arch/backend/auth.md
+index cce2ce5c..7a238055 100644
+--- a/docs/arch/backend/auth.md
++++ b/docs/arch/backend/auth.md
+@@ -410,7 +410,7 @@ browser-session 에도 그대로 걸린다 — 빠지면 교환이 만든 token
+   `host`는 Bootstrap이 `createHostHarnessPort(registry)`로 만들며, 설치 판정은 하네스 서버 시작이 쓰는
+   같은 `isInstalled()`다. 주입이 없으면 연결은 실패로 끝난다(fail-closed).
+ - 동시 호출은 진행 중 실행을 공유한다. 전체 상한은 `LOGIN_FREE_CONNECT_TIMEOUT_MS`이고, 상한에 닿으면
+-  signal을 abort하고 결과를 기다리지 않는다. 실패 메시지는 화면에 나가므로 길이를 자른다.
++  signal을 abort하고 결과를 기다리지 않는다. 실패 메시지는 로그에 남기며 길이를 자른다.
+ - 마지막 성공 결과는 `AuthRuntime.connectionValue(id)`로만 읽고 connected가 아니면 `undefined`다.
+   배포 augmenter가 이것을 runtime 모델로 바꾼다(§6.2).
+ - `connect()`는 connect 선언 대상에만 성립한다 — 무선언·자격증명·미등록 id는 던진다. 연결 해제는 없다.
+diff --git a/docs/arch/frontend/design-components.md b/docs/arch/frontend/design-components.md
+index 2eff0a0d..3b19d6c0 100644
+--- a/docs/arch/frontend/design-components.md
++++ b/docs/arch/frontend/design-components.md
+@@ -77,7 +77,7 @@ Orcinus orca 공통 토큰이 기본이다. stage·개발 전용 표면은 아
+ | [shared/ui/Meter.tsx](../../../app/src/renderer/src/shared/ui/Meter.tsx) — `Meter` | ratio·tone API와 공통 의미색을 사용한다. 수치와 함께 표시한다. |
+ | [shared/ui/Modal.tsx](../../../app/src/renderer/src/shared/ui/Modal.tsx) — `MODAL_BACKDROP_CLASS`, `Modal`, `MODAL_LABEL`, `MODAL_INPUT`, `MODAL_SECTION_LABEL`, `MODAL_CARD`, `ModalActions` | Modal·ModalActions·MODAL_LABEL·MODAL_INPUT 재사용. 섹션으로 나뉜 폼은 MODAL_SECTION_LABEL·MODAL_CARD, 한 줄 선택은 MenuChip. busy 닫기 정책·크롬리스 ariaLabel 확인. |
+ | [shared/ui/DetailSidePane.tsx](../../../app/src/renderer/src/shared/ui/DetailSidePane.tsx) — `DetailSidePane` | 카탈로그 화면의 우측 상세 패널 셸 — 크기 조절·펼치기·닫기·Esc, 열리면 닫기 버튼에 초점. 가장 가까운 `data-side-pane-host`가 펼침을 받는다. 플러그인 카탈로그(`ExtensionDetailPane`)와 예약 작업이 함께 쓴다. |
+-| [features/skills/components/customize/PluginDetailHeader.tsx](../../../app/src/renderer/src/features/skills/components/customize/PluginDetailHeader.tsx) — `PluginDetailHeader` | 플러그인 라우팅 상세 패널 상단 템플릿 — 2행 3열: 1열 아이콘·3열 조작([토글][케밥])은 두 행을 합친 칸의 세로 가운데, 2열은 1행 제목 · 2행 보조 줄(설명·메타·연결 상태). 연결 상태 점은 보조 줄에만 두고 토글과 같은 상태를 말한다(`toggleConnection` — 꺼짐 회색). 카드에는 점이 없다. Orcinus orca 관리 MCP(사용자 MCP·내장 서비스)는 하네스가 여럿이어도 토글 1개(`ManagedChoice`). 네이티브 상세의 설정 위치는 케밥 ‘폴더에서 보기’(`NativeResourceDetail`). transcript는 쓰지 않는다. (0332) |
++| [features/skills/components/customize/PluginDetailHeader.tsx](../../../app/src/renderer/src/features/skills/components/customize/PluginDetailHeader.tsx) — `PluginDetailHeader` | 플러그인 라우팅 상세 패널 상단 템플릿 — 2행 3열: 1열 아이콘·3열 조작([토글][케밥])은 두 행을 합친 칸의 세로 가운데, 2열은 1행 제목 · 2행 보조 줄(설명·메타·연결 상태). 연결 상태 점은 보조 줄에만 두고 토글과 같은 상태를 말한다(`toggleConnection` — 꺼짐 회색). 상세 본문은 그 상태를 되풀이하거나 설명하지 않는다. 카드에는 점이 없다. Orcinus orca 관리 MCP(사용자 MCP·내장 서비스)는 하네스가 여럿이어도 토글 1개(`ManagedChoice`). 네이티브 상세의 설정 위치는 케밥 ‘폴더에서 보기’(`NativeResourceDetail`). transcript는 쓰지 않는다. (0332) |
+ | [shared/ui/SidePaneHost.tsx](../../../app/src/renderer/src/shared/ui/SidePaneHost.tsx) — `SidePaneHost` | 라우팅 페이지(플러그인·산출물·예약 작업) 우측 패널의 공통 호스트. 페이지는 본문·`pane`(없으면 `null`)·`paneWidth`(붙기 전 폭)만 넘기고 열기·닫기·내용 교체 전환은 여기서 받는다. `data-side-pane-host`는 이 컴포넌트와 세션 `ChatTile`만 쓴다(`sidePaneHost.guard.test.ts` · `sidePaneHost.paneWidth.guard.test.ts`). (0332) |
+ | [shared/ui/SidePaneSlot.tsx](../../../app/src/renderer/src/shared/ui/SidePaneSlot.tsx) — `SidePaneSlot` | 폭 0↔W 열림 전환(`useSidePaneOpenTransition` — 세션 `RightPanelFrame`과 같은 훅). 닫힘→열기 움직임 동안 `paneWidth`(호스트 범위 자름)와 `PaneLoading`을 두고 열림 뒤 내용을 붙인다(실측 폭). 닫는 동안 내용 마운트(`inert`) 후 해제, 열린 채 새 항목 등장 전환. (0332) |
+ | [shared/ui/PaneLoading.tsx](../../../app/src/renderer/src/shared/ui/PaneLoading.tsx) — `PaneLoading` | 닫힘에서 열릴 때 내용이 붙기 전까지 패널 내용 영역 정중앙에 앱 공통 `ArcSpinner` 하나를 표시한다(`role="status"` · `common.loading`). 세션 프레임과 라우팅 슬롯이 함께 쓴다. (0332) |
+@@ -133,7 +133,7 @@ Orcinus orca 공통 토큰이 기본이다. stage·개발 전용 표면은 아
+ | [features/chat/components/transcript/LineageBanner.tsx](../../../app/src/renderer/src/features/chat/components/transcript/LineageBanner.tsx) — `LineageBanner` | 세션 계보·이동 동작을 낮은 강조 행으로 표시하고 원문과 구별한다. |
+ | [features/chat/components/transcript/PendingAssistantStatus.tsx](../../../app/src/renderer/src/features/chat/components/transcript/PendingAssistantStatus.tsx) — `PendingAssistantStatus` | 응답 대기 상태의 하네스 표시를 선택한다. 별도 spinner·문구를 중복 표시하지 않는다. |
+ | [features/chat/components/transcript/TranscriptView.tsx](../../../app/src/renderer/src/features/chat/components/transcript/TranscriptView.tsx) — `TranscriptView` | 하네스 viewport·본문 배율·가상화 경계 유지. 읽는 위치를 보존한다(선택은 브라우저 기본 — 복원하지 않는다). |
+-| [features/chat/components/transcript/TranscriptViewport.tsx](../../../app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx) — `TranscriptViewport` | 세 화면의 가상화된 행을 측정하고 배치한다. 이력 머리의 조회·당김 상태와 앞삽입 직후 읽던 글줄의 복원을 맡는다. 스크롤 제어기가 적용할 위치는 같은 모듈의 쓰기 함수로 전달한다. 선택·복사는 브라우저 기본이고 선택 중 새 행이 마운트되면 선택을 취소한다. |
++| [features/chat/components/transcript/TranscriptViewport.tsx](../../../app/src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx) — `TranscriptViewport` | 세 화면의 가상화된 행을 측정하고 배치한다. 이력 머리의 조회·당김 상태와 앞삽입 직후 읽던 글줄의 복원을 맡는다. 하단 묶음(진행 표시·대기 메시지·오류)은 마지막 행 바로 아래에 두고 전송 예약 높이를 그 최소 높이로 준다. 스크롤 제어기가 적용할 위치는 같은 모듈의 쓰기 함수로 전달한다. 선택·복사는 브라우저 기본이고 선택 중 새 행이 마운트되면 선택을 취소한다. |
+ 
+ ## 공유 composer
+ 
+@@ -180,6 +180,7 @@ Orcinus orca 본문·버블·의미 상태 토큰을 사용한다. 메시지별
+ | [features/chat/harnesses/common/transcript/InlineSubagentDetail.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/InlineSubagentDetail.tsx) — `InlineSubagentDetail` | 하위 작업 상세를 같은 transcript 밀도로 표시하고 펼침 시 부모 선택·스크롤을 보존한다. |
+ | [features/chat/harnesses/common/transcript/MessageMeta.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/MessageMeta.tsx) — `MessageMeta` | 시간·모델·사용량 등 메타는 보조 활자로, 숫자는 고정 자릿수 폭으로 표시한다. |
+ | [features/chat/harnesses/common/transcript/PendingSteerTurn.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/PendingSteerTurn.tsx) — `PendingSteerTurn` | 대기 입력·즉시 보내기·취소를 현재 응답과 구별하고 입력 원문을 유지한다. |
++| [features/chat/harnesses/common/transcript/RetryStatus.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.tsx) — `RetryStatus` | 응답을 다시 시도하는 동안 몇 번째인지와 사유를 진행 표시 위의 한 줄로 알린다. 두 하네스가 함께 쓴다. |
+ | [features/chat/harnesses/common/transcript/StatusLine.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/StatusLine.tsx) — `StatusLine` | 진행 아이콘·상태 문구·경과값을 같은 작은 행에 정렬한다. |
+ | [features/chat/harnesses/common/transcript/SubagentNoticeRow.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/SubagentNoticeRow.tsx) — `SubagentNoticeRow` | 하위 작업 알림·상태·상세 진입을 일반 assistant 본문과 구별한다. |
+ | [features/chat/harnesses/common/transcript/TranscriptActionRow.tsx](../../../app/src/renderer/src/features/chat/harnesses/common/transcript/TranscriptActionRow.tsx) — `TranscriptActionRow` | 메시지 복사·분기 등 액션의 icon 크기·tooltip·hover/focus 노출을 맞춘다. |
+@@ -242,14 +243,14 @@ Orcinus orca 공통 팔레트와 기존 Claude 활자·카드·메뉴를 따른
+ | [features/chat/harnesses/claude/composer/StatusPopover.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/composer/StatusPopover.tsx) — `StatusPopover` | 진행 상태 세부값·설명·행 정렬을 Popover와 공통 보조 활자로 표시한다. |
+ | [features/chat/harnesses/claude/composer/SubmitButton.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/composer/SubmitButton.tsx) — `SubmitButton` | 보내기·중단·busy·disabled 상태와 접근성 이름을 하네스 정책에 맞게 표시한다. |
+ | [features/chat/harnesses/claude/composer/ToolApproval.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/composer/ToolApproval.tsx) — `ToolApprovalBody` | 도구명·입력·승인/거부·세션 정책·진행 상태를 명확히 구별한다. |
+-| [features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx) — `CanonicalBackgroundContent`, `BackgroundTaskCard` | 백그라운드 작업의 원본 상태·목록·출력을 공통 타일 chrome에 표시한다. |
++| [features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx) — `CanonicalBackgroundContent`, `BackgroundTaskCard` | 백그라운드 작업의 원본 상태·목록·출력을 공통 타일 chrome에 표시한다. 작업 목록의 연결 상태는 글로 설명하지 않는다. |
+ | [features/chat/harnesses/claude/rightpanel/LegacySubAgentTile.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/LegacySubAgentTile.tsx) — `LegacySubAgentHeader`, `LegacySubAgentContent`, `SubAgentTaskList` | 원본 상태가 없는 세션의 하위 에이전트 목록·상세·상태를 같은 작업 타일 밀도로 표시한다. |
+ | [features/chat/harnesses/claude/rightpanel/SubAgentTileContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/SubAgentTileContent.tsx) — `SubAgentTileHeader`, `SubAgentTileContent` | 백그라운드 타일을 원본 상태 표시와 transcript 기반 표시 중 어느 쪽으로 그릴지 고른다. |
+ | [features/chat/harnesses/claude/rightpanel/TaskTileContent.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/rightpanel/TaskTileContent.tsx) — `TaskTileHeader`, `TaskTileContent` | 작업 목록·선택·진행·출력을 공통 타일 구획에 배치한다. |
+ | [features/chat/harnesses/claude/transcript/AskExchange.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/AskExchange.tsx) — `AskExchange` | 질문과 답변의 연결·순서·메타를 유지하며 일반 도구 로그와 구별한다. |
+ | [features/chat/harnesses/claude/transcript/AssistantSegment.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/AssistantSegment.tsx) — `ClaudeAssistantSegment` | 텍스트·추론·도구 segment를 하네스 transcript 위계에 맞게 분리한다. |
+ | [features/chat/harnesses/claude/transcript/ErrorCard.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/ErrorCard.tsx) — `ErrorCard` | 실패 설명·원인·재시도를 읽기 열 안에서 표시한다. |
+-| [features/chat/harnesses/claude/transcript/PendingAssistant.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/PendingAssistant.tsx) — `PendingAssistant` | 대기 spinner·문구를 하네스 기본 상태 행과 일치시킨다. |
++| [features/chat/harnesses/claude/transcript/PendingAssistant.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/PendingAssistant.tsx) — `PendingAssistant` | 커밋 전 스트리밍 본문(추론·답변)을 그린다. 진행 표시는 타임라인 하단 묶음이 맡는다. |
+ | [features/chat/harnesses/claude/transcript/ReasoningBlock.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/ReasoningBlock.tsx) — `ReasoningBlock` | 추론 제목·상태·접힘·본문을 낮은 강조 표면으로 구별한다. |
+ | [features/chat/harnesses/claude/transcript/ScrollController.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/ScrollController.tsx) — `ClaudeScrollController` | 읽기/선택 중 자동 추종 해제·최신 이동·세션별 복원을 유지한다. 색상/장식 책임을 넣지 않는다. |
+ | [features/chat/harnesses/claude/transcript/Timeline.tsx](../../../app/src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx) — `ClaudeTranscriptView` | 하네스별 가상화·행/교환 key·읽기 열·스크롤과 선택을 보존한다. |
+@@ -322,7 +323,7 @@ Provider와 registry는 시각 컴포넌트 선택/수명 책임만 갖는다. 
+ 
+ | 소스 / 표시 단위 | 적용 규칙 |
+ |---|---|
+-| [features/skills/components/customize/ExtensionChoice.tsx](../../../app/src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx) — `ExtensionChoice` | 플러그인·MCP 목록과 상세가 하네스별 선택, 관측 상태, 저장 실패 재시도를 공유한다. |
++| [features/skills/components/customize/ExtensionChoice.tsx](../../../app/src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx) — `ExtensionChoice` | 플러그인·MCP 목록과 상세 머리가 함께 쓰는 하네스별 토글이다. 상태·제한·저장 실패를 글로 설명하지 않는다 — 상태는 상세 보조 줄이, 저장 실패는 토스트가 말한다. |
+ | [features/artifacts/components/ArtifactCatalogRow.tsx](../../../app/src/renderer/src/features/artifacts/components/ArtifactCatalogRow.tsx) — `ArtifactCatalogRow` | CatalogListRow에 파일 종류·제목·위치·시각·상태·메뉴를 같은 슬롯으로 제공한다. |
+ | [features/artifacts/components/ArtifactsView.tsx](../../../app/src/renderer/src/features/artifacts/components/ArtifactsView.tsx) — `ArtifactsView` | CatalogTabs·CatalogSearch·행·뷰어 pane. 목록/상세 폭과 빈/로딩 상태를 유지한다. |
+ | [features/captures/components/CapturesView.tsx](../../../app/src/renderer/src/features/captures/components/CapturesView.tsx) — `CapturesView` | Future Scope 안내 화면. 중앙 아이콘·serif 제목·설명·참조 메타의 위계를 유지하고 미구현 목록·미리보기를 동작하는 UI처럼 제시하지 않는다. |
+@@ -408,7 +409,7 @@ Provider와 registry는 시각 컴포넌트 선택/수명 책임만 갖는다. 
+ | [features/skills/components/customize/ExtensionsCatalogView.tsx](../../../app/src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.tsx) — `ExtensionsCatalogView` | 카탈로그 hero·탭·추가 메뉴·목록·선택 상세의 밀도와 폭을 맞춘다. 플러그인·MCP 탭의 native 목록 조회 실패는 tabpanel에 행을 두지 않고 토스트로만 알린다(빈 상태 문구도 숨김). |
+ | [features/skills/components/customize/McpDetail.tsx](../../../app/src/renderer/src/features/skills/components/customize/McpDetail.tsx) — `McpDetail` | 서버명·상태·전송 방식·설정 요약·메뉴를 label/값/코드 위계로 표시한다. |
+ | [features/skills/components/customize/ProviderAuthActions.tsx](../../../app/src/renderer/src/features/skills/components/customize/ProviderAuthActions.tsx) — `ProviderAuthActions` | 미인증 인증 버튼·재인증 메뉴·연결 해제의 중립/파괴적 동작 위계를 유지한다. 연결 선언 로그인 프리 행은 primary `연결`/`다시 연결` 버튼 하나이고 확인 중에는 `busy`다. |
+-| [features/skills/components/customize/ProviderDetail.tsx](../../../app/src/renderer/src/features/skills/components/customize/ProviderDetail.tsx) — `ProviderDetail` | Plugin 설명·연결 상태·인증·출처/버전/license를 구별하고 긴 URL을 안전하게 줄바꿈한다. 연결 선언 로그인 프리 행은 상태 점이 slate·amber·green·red이고 실패 사유를 `text-bad`로 표시한다. |
++| [features/skills/components/customize/ProviderDetail.tsx](../../../app/src/renderer/src/features/skills/components/customize/ProviderDetail.tsx) — `ProviderDetail` | Plugin 설명·연결 상태·인증·출처/버전/license를 구별하고 긴 URL을 안전하게 줄바꿈한다. 연결 선언 로그인 프리 행은 상태 점이 slate·amber·green·red이다. |
+ | [features/skills/components/customize/SkillAddMenu.tsx](../../../app/src/renderer/src/features/skills/components/customize/SkillAddMenu.tsx) — `SkillAddMenu` | 작성·업로드 등 진입을 동일한 메뉴 행·아이콘·간격으로 표시한다. |
+ | [features/skills/components/customize/SkillAuthorModal.tsx](../../../app/src/renderer/src/features/skills/components/customize/SkillAuthorModal.tsx) — `SkillAuthorModal` | 이름·설명·지침·유효성 오류를 공통 Modal 폼으로 표시한다. |
+ | [features/skills/components/customize/SkillDetail.tsx](../../../app/src/renderer/src/features/skills/components/customize/SkillDetail.tsx) — `SkillDetail` | 스킬 메타·활성화·편집/삭제·Markdown/원문 전환의 위계를 유지한다. |
+diff --git a/docs/arch/frontend/rendering.md b/docs/arch/frontend/rendering.md
+index 072f8796..e90608d4 100644
+--- a/docs/arch/frontend/rendering.md
++++ b/docs/arch/frontend/rendering.md
+@@ -193,7 +193,7 @@ interface ReconnectPolicy { maxRetries: number; backoffMs: (attempt: number) =>
+ - (설계) `TerminalCard` stdout/stderr 를 위 `StreamBufferPolicy.maxBytesPerToolRun` 으로 캡 → 초과 시 `truncated` props 로 "잘림" 표시. **미구현** — 현재 코드에 버퍼 상한이 없다.
+ - SSE 재연결 시 마지막 `seq` 까지 dedup. Claude iterator 는 재연결 개념 없음 → `resumeFrom:'restart'` + 쿼리 재실행 정책 별도.
+ - auto-scroll pin **구현 완료** (`hooks/useScrollAnchor.ts`, 0008 이전): 스크롤 컨테이너가 맨 아래(`scrollHeight-scrollTop-clientHeight < 24px`)에 붙어 있을 때만 스트리밍을 따라 내려간다(로그 뷰어 패턴). 사용자가 위로 스크롤하면 `pinnedRef` 해제 → 과거 대화 고정. pin 해제 상태에선 컴포저 기준 상단·가로 중앙(`Composer.tsx` 의 `absolute bottom-full left-1/2`)에 **"맨 아래로" 버튼**(`chevD` 아이콘)을 띄워 클릭 시 재-pin. 버튼 props 는 optional — transcript 가 없는 랜딩(NewChat/Project)엔 미전달. 바닥 추적은 콘텐츠 wrapper(ReadingColumn) **ResizeObserver**(`pinned && inflight` 게이트)가 수행 — idle 중 성장(ToolCard 펼침·shiki 교체)엔 no-op 으로 네이티브 scroll anchoring 과 싸우지 않는다(컨테이너는 `[overflow-anchor:none]` 으로 자체 제어).
+-- **새 user 메시지 50% 미드라인 앵커 — CSS 예약공간 방식**: transcript 블록 모델(`claudeBlocks.ts` `createClaudeBlockModel` · `opencodeBlocks.ts` `createOpenCodeBlockModel`)이 확정 메시지가 바뀐 지점부터만 다시 투영해 내용이 같은 블록은 이전 객체를 재사용하고, `TranscriptViewport` 가 스크롤 컨테이너 기준 **라이브 전송으로 생긴 마지막 사용자 턴 이후 구간의 예약 높이(50% 미드라인)** 를 유지한다. 전송 시 `useScrollAnchor` 가 바닥으로 스크롤해 마지막 user 블록 상단이 미드라인에 정렬된다.
++- **새 user 메시지 50% 미드라인 앵커 — CSS 예약공간 방식**: transcript 블록 모델(`claudeBlocks.ts` `createClaudeBlockModel` · `opencodeBlocks.ts` `createOpenCodeBlockModel`)이 확정 메시지가 바뀐 지점부터만 다시 투영해 내용이 같은 블록은 이전 객체를 재사용하고, `TranscriptViewport` 가 스크롤 컨테이너 기준 **라이브 전송으로 생긴 마지막 사용자 턴 이후 구간의 예약 높이(50% 미드라인)** 를 유지한다. 전송 시 `useScrollAnchor` 가 바닥으로 스크롤해 마지막 user 블록 상단이 미드라인에 정렬된다. 예약은 하단 묶음(진행 표시 · 대기 메시지 · 턴 오류)의 최소 높이(`min-height`)라서, 이 묶음은 마지막 블록 바로 아래에 서고 빈 자리는 그 아래에 남는다.
+   - **fill 단계 레이아웃 JS = 0**: 답변이 예약공간 내부를 채우는 동안 `scrollHeight` 불변 → 스크롤 이벤트/측정/보정 전무, 버블은 미드라인에 정지. 예약을 초과하면 scrollHeight 가 자라며 pin-follow(RO)가 이어받는다. Composer 성장/윈도 리사이즈는 CSS/뷰포트 예약이 자동 추종.
+   - **회수 정책 = 다음 메시지까지 유지 (사용자 결정 2026-06-11)**: 턴 완료 후 짧은 답변의 잔여 여백은 회수하지 않는다(보이는 중 제거 = 콘텐츠가 여백만큼 내려오는 움직임이 기하학적으로 불가피). 다음 전송에서 이전 교환이 "마지막"에서 벗어나며 같은 레이아웃 flush 의 새 예약+앵커 스크롤에 가려 **무점프 해제**된다.
+   - **앵커 트리거 = reducer `sendCount`**(SEND 마다 단조 증가): 메시지 배열 휴리스틱(로드된 세션의 마지막 user 메시지 오탐) 없이 라이브 전송만 정확히 감지. **세션 전환 판정 = sessionId 변화 ∧ messages 교체 동시** — `session.info` 의 null→id 발급은 messages 를 안 건드리므로 턴 중 예약이 풀리지 않고, 로드/캐시 복원/NEW_CHAT 은 예약 해제 + 즉시 바닥 점프(옛 세션 하단에 여백이 남지 않음).
+diff --git a/docs/arch/frontend/state.md b/docs/arch/frontend/state.md
+index 34c2511d..65bf5908 100644
+--- a/docs/arch/frontend/state.md
++++ b/docs/arch/frontend/state.md
+@@ -1,7 +1,7 @@
+ # Frontend Architecture — State Management (상태관리·Zustand·멀티세션)
+ 
+ > 이 문서의 독자: AI agent (1순위), 팀 동료 (2순위)
+-> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [../backend/provider-runtime.md](../backend/provider-runtime.md), [rendering.md](./rendering.md), [ADR-028](../../decisions/028-session-events-screen.md)(창 세션 이벤트 · 진행/끝/버블/Work 구간)
++> 관련 문서: [../../ARCHITECTURE.md](../../ARCHITECTURE.md) (인덱스), [../backend/provider-runtime.md](../backend/provider-runtime.md), [rendering.md](./rendering.md), [ADR-028](../../decisions/028-session-events-screen.md)(창 세션 이벤트 · 끝/버블/Work 구간), [ADR-031](../../decisions/031-send-progress.md)(진행 표시의 시작과 끝)
+ > 진실의 기준: **코드와 어긋날 경우 코드 우선** — 발견 시 사용자에게 보고.
+ 
+ ## 1. 상태 관리
+@@ -76,6 +76,7 @@ interface SessionEntry {
+ ```
+ 
+ - **키 라우팅 (0013)**: IPC 이벤트는 `ev.sessionId` 로 해당 엔트리에 라우팅 — 비활성 세션의 턴이 백그라운드 누적되고 활성 UI 를 깨우지 않는다. sessionId 없는 이벤트는 활성 폴백, 미지 sessionId(엔트리 삭제 후 늦은 도착)는 폐기. `session.info` 가 `NEW_CHAT_KEY` 엔트리를 sessionId 키로 승격(활성이면 activeKey 추종 — `useChatRouteSync` 방향 2 의 URL 승격 트리거).
++- **진행 표시(`inflight`)** — 이 창이 메시지를 보낸 순간, 또는 채널 세션의 `running`·`requires_action` 에서 켜진다. 스피너 · 상태 표시 · 중단 버튼 · 사이드바의 생성 중 표시가 이 값을 읽는다. 무엇이 끄는지는 보낸 입력의 단계(`ChatState.sendStage`, 규칙은 `lib/sessionEventState.ts`)가 정한다 — 그 응답의 `running` 을 본 뒤에는 끝 사유 있는 `idle` 하나이고, 그 전에는 거절·회수·오류·실패 영수증과 (에이전트가 받은 뒤의) 빈 점유다. `running` 전에 온 `idle` 은 앞 응답의 끝이므로 진행을 바꾸지 않는다. 이력을 불러올 때만 점유 스냅숏으로 켠다. Decision rationale: [ADR-031](../../decisions/031-send-progress.md)
+ - **새 대화의 하네스** — `chatStore`의 마지막 백엔드를 새 대화·프로젝트 랜딩에 적용한다. 모델 선택과 OpenCode 사용 불가로 인한 자동 Claude 전환은 결정 즉시 `lastBackend`에 저장한다. 설치 상태가 복구돼도 기본값은 되돌리지 않는다. 기존 세션 재열기·분기·핸드오프 초안은 원본 하네스를 유지하며, 그 안의 모델 선택은 새 대화 기본값을 바꾸지 않는다.
+ - **세션 재열기** — sessions Record의 기존 화면을 즉시 표시하면서 IPC로 native 이력을 갱신한다. 요청 세대·삭제·live 이벤트·낙관 전송 경합을 확인해 늦은 응답을 버린다. 갱신은 모델·권한·패널 선택을 보존하고 실패는 기존 화면과 함께 안내한다. LRU cap은 Future Scope.
+ - **마지막 사용 모델** — 사용자 입력이 소비된 턴의 provider와 정확한 model 식별자([1m] 포함)를 세션 메타에 함께 기록한다. cold load는 그 모델을 Composer에 복원하고 alias는 현재 catalog로 채운다. 캐시된 세션 재열기는 더 최신인 로컬 선택을 보존한다. 새 모델 기록이 없는 레거시 세션은 마지막 telemetry 모델을 사용하고, 그 기록도 없으면 provider 기본 모델로 시작한다.
+diff --git a/docs/decisions/028-session-events-screen.md b/docs/decisions/028-session-events-screen.md
+index 12dd3afe..dc705411 100644
+--- a/docs/decisions/028-session-events-screen.md
++++ b/docs/decisions/028-session-events-screen.md
+@@ -1,6 +1,6 @@
+ # ADR-028 — 창 채팅 통지(`oo:chat:event`)의 페이로드는 세션 이벤트이고, 화면은 ACP 상태 갱신과 삽입으로 턴·버블·구간을 정한다
+ 
+-- 상태: 수락 (H5 2단계 화면 쪽 완료; 셸 이름은 3단계, 백그라운드 채널·짝 장치·옛 이름 제거와 SDK 연결은 4단계 — SDK 연결은 [ADR-030](030-acp-sdk-connect.md))
++- 상태: 수락 (H5 2단계 화면 쪽 완료; 셸 이름은 3단계, 백그라운드 채널·짝 장치·옛 이름 제거와 SDK 연결은 4단계 — SDK 연결은 [ADR-030](030-acp-sdk-connect.md); 일부 superseded by [ADR-031](031-send-progress.md) — 진행 표시의 시작과 `running` 전의 끝)
+ - 날짜: 2026-12-16
+ - 관련 문서: [구현 계획](../handoff/0360-session-events-screen/plan.md) · [H5 시리즈 설계](../handoff/0359-session-events-storage/design.md)
+ - 관련 ADR: [ADR-015](015-acp-v2-session-protocol.md)(결정 4 의 창 쪽 실현) · [ADR-016](016-session-publisher.md) · [ADR-019](019-acp-content-updates.md) · [ADR-027](027-session-events-storage.md)
+diff --git a/docs/decisions/031-send-progress.md b/docs/decisions/031-send-progress.md
+new file mode 100644
+index 00000000..162df858
+--- /dev/null
++++ b/docs/decisions/031-send-progress.md
+@@ -0,0 +1,39 @@
++# ADR-031 — 진행 표시는 보낸 순간 켜지고, 무엇이 끄는지는 보낸 입력의 단계가 정한다
++
++- 상태: 수락
++- 날짜: 2026-12-24
++- 관련 문서: [구현 계획](../handoff/0367-screen-regression-restore/plan.md)
++- 관련 ADR: [ADR-028](028-session-events-screen.md)(결정 3 의 "진행을 바꾸지 않는다" 가운데 `running` 전의 실패 · 결정 4 의 "진행 꺼짐" · invariant 셋째 줄을 대체한다)
++
++## 문제
++
++- [ADR-028](028-session-events-screen.md)은 보낸 메시지를 진행 표시 없이 '보내는 중' 글과 함께 세우고, 하네스의 `running` 에서 진행을 켰다. 보낸 뒤 응답이 시작할 때까지 스피너와 상태 표시(대기 단계 · 워크트리 준비 · 재시도)가 보이지 않았다.
++- 사용자 결정(2026-12-24): '보내는 중' 글을 없애고 보낸 순간부터 스피너와 상태 표시를 보인다.
++- 보낸 순간 켜면 `running` 이 오지 않는 길에서 표시가 남을 수 있다. 채널을 열지 못하거나, 아무 말 없이 닫히거나, 대기열에 오른 채 앞 응답의 채널이 끝나는 길이다. 반대로 앞 응답의 늦은 끝이 방금 켠 표시를 끌 수도 있다.
++
++## 결정
++
++1. **시작은 둘이다.** 이 창의 보내기, 또는 채널 세션의 `running`·`requires_action`. 시작 시각과 전송 앵커는 보낸 순간 한 번 서고, 그 응답의 `running` 이 다시 세우지 않는다.
++2. **보낸 입력은 단계를 갖는다.** `app/src/renderer/src/features/chat/lib/sessionEventState.ts` 의 `SendStage` 하나가 무엇이 진행을 끄는지 정하고, `app/src/renderer/src/features/chat/reducer/chatReducer.ts` 가 진행(`inflight`)과 함께 옮긴다.
++
++   | 단계 | 언제 | 끄는 것 |
++   |---|---|---|
++   | `sent` | 보냈고 에이전트가 아직 받지 않았다 | 거절 · 회수 · 오류 · 실패 영수증 · 중단 · 호스트 잃음 |
++   | `taken` | 에이전트가 준비를 시작했거나 대기열에 올렸다 | 위와 같고, 빈 점유(foreground · transport 모두 idle) |
++   | `stopped` | 이 창이 멈췄다 | 이미 꺼져 있다. 늦은 `running` 이 다시 켜면 `idle`(끝 사유)이나 빈 점유가 끈다 |
++   | 없음 | 그 응답의 `running` 을 보았다 | `idle`(끝 사유) 하나 · 중단 · 호스트 잃음 |
++
++3. **`running` 전에 온 `idle` 은 앞 응답의 끝이다.** `sent`·`taken` 단계의 끝 갱신은 진행을 바꾸지 않고 완료 표시와 Work 구간에만 쓴다.
++4. **보류 버블은 데이터로 남는다.** `prompt.accepted` 가 같은 자리의 정식 버블로 바꾸고, 호스트를 잃으면 글을 입력창으로 되돌리는 데 쓴다. 화면은 보류를 글로 말하지 않는다.
++
++## 포기한 것
++
++- **`running` 에서만 켜기(지금까지의 안)**: 응답이 시작할 때까지 앱이 멈춘 것처럼 보인다.
++- **빈 점유에서 언제나 끄기**: 저장을 기다리는 응답은 빈 점유가 마지막 메시지와 `idle` 보다 먼저 올 수 있어, 답변이 끝나기 전에 표시가 꺼진다.
++- **에이전트가 끝 갱신을 지어내기**: 하네스가 내지 않은 상태를 만들면 저장과 화면이 읽는 값이 하네스의 값과 갈라진다.
++
++## invariant
++
++- 진행은 이 창의 보내기나 채널 세션의 `running`·`requires_action` 에서만 켜진다. 이력을 불러올 때만 점유 스냅숏이 정한다.
++- 그 응답의 `running` 을 본 진행은 끝 사유 있는 `idle` · 이 창의 중단 · 호스트 잃음으로만 꺼진다.
++- 에이전트가 일을 모두 놓으면(빈 점유) 이 창이 보낸 입력의 진행은 남지 않는다 — `app/scripts/e2e/send-progress.test.ts` 가 실제 에이전트 쪽 코드로 잠근다.
+diff --git a/docs/decisions/README.md b/docs/decisions/README.md
+index 3c51ab6f..812bfa68 100644
+--- a/docs/decisions/README.md
++++ b/docs/decisions/README.md
+@@ -54,8 +54,9 @@ ADR 이 없으면 architecture 본문이 그 역할을 대신한다 — 실제
+ | [026](026-acp-sdk-adoption.md) | ACP 타입·메서드 상수·오류는 `@agentclientprotocol/sdk`(v2 experimental 진입점)에서 가져오고 SDK 는 프록시 한 곳으로만 들인다 | `app/src/shared/acp/sdk.ts` · `app/src/shared/acp/v2.ts` · `app/src/agent/adapters/common/acp-port.ts` · `app/scripts/policy/acp-sdk-proxy.test.ts` · `handoff/0358-acp-sdk-adoption/plan.md` |
+ | [025](025-acp-background-control.md) | 백그라운드 작업 중지는 ACP v2 cancel 요청, 백그라운드로 보내기는 Orcinus orca 확장 요청으로 전환한다 | `app/src/agent/features/sessions/session-runtime.ts` · `app/src/agent/features/sessions/acp-session-state.ts` · `app/src/agent/adapters/common/acp-extensions.ts` · `handoff/0357-acp-background-control/plan.md` |
+ | [027](027-session-events-storage.md) | 턴 저장 스트림의 페이로드는 세션 이벤트(`SessionEvent`)이고 ACP 값은 처리기가 받은 갱신 그대로 싣으며 기록기는 직접 읽어 같은 DB 행을 쓴다 | `app/src/shared/session-events.ts` · `app/src/agent/app/agent-host/persistence-sender.ts` · `app/src/data/app/data-host/persistence-receiver.ts` · `app/src/data/features/history/writer.ts` · `handoff/0359-session-events-storage/plan.md` |
+-| [028](028-session-events-screen.md) | 창 채팅 통지(`oo:chat:event`)의 페이로드는 세션 이벤트(`SessionEvent`)이고 화면은 ACP 상태 갱신(`running`/`idle`)·삽입(`prompt.accepted`)·구간 id(`com.orcinus-orca/segment`)를 직접 읽는다 | `app/src/shared/session-events.ts` · `app/src/agent/adapters/common/acp-lifecycle.ts` · `app/src/agent/app/agent-host/persistence-sender.ts` · `app/src/renderer/src/features/chat/store/chatStore.ts` · `app/src/renderer/src/features/chat/reducer/chatReducer.ts` · `handoff/0360-session-events-screen/plan.md` |
++| [028](028-session-events-screen.md) | 창 채팅 통지(`oo:chat:event`)의 페이로드는 세션 이벤트(`SessionEvent`)이고 화면은 ACP 상태 갱신(`running`/`idle`)·삽입(`prompt.accepted`)·구간 id(`com.orcinus-orca/segment`)를 직접 읽는다(진행 표시의 시작은 031 이 대체) | `app/src/shared/session-events.ts` · `app/src/agent/adapters/common/acp-lifecycle.ts` · `app/src/agent/app/agent-host/persistence-sender.ts` · `app/src/renderer/src/features/chat/store/chatStore.ts` · `app/src/renderer/src/features/chat/reducer/chatReducer.ts` · `handoff/0360-session-events-screen/plan.md` |
+ | [030](030-acp-sdk-connect.md) | 어댑터 채널은 ACP SDK `agent()` 앱이고 세션 처리기는 채널마다 `client()` 앱으로 연결한다 — 내리기 · 중단 · 오류 · 승인이 이 연결로 오간다 | `app/src/agent/adapters/common/acp-agent-app.ts` · `app/src/agent/features/sessions/acp-channel.ts` · `app/scripts/policy/acp-sdk-connect.test.ts` · `handoff/0366-acp-sdk-connect/plan.md` |
++| [031](031-send-progress.md) | 진행 표시는 보낸 순간 켜지고, 무엇이 끄는지는 보낸 입력의 단계(`SendStage`)가 정한다 | `app/src/renderer/src/features/chat/lib/sessionEventState.ts` · `app/src/renderer/src/features/chat/reducer/chatReducer.ts` · `app/scripts/e2e/send-progress.test.ts` · `handoff/0367-screen-regression-restore/plan.md` |
+ 
+ ## 새 ADR 을 쓸 때
+ 
+diff --git a/docs/guides/closed-network-extensions.md b/docs/guides/closed-network-extensions.md
+index f57a7243..9fdbd6ac 100644
+--- a/docs/guides/closed-network-extensions.md
++++ b/docs/guides/closed-network-extensions.md
+@@ -991,12 +991,12 @@ export function createConfigApiAugmenters(deps: HarnessConfigApiDeps): RuntimeCo
+ 
+ | 순서 | 하는 일 | 확인 지점 |
+ |---|---|---|
+-| 선언 | `LoginFreeDefinition`에 `connect.run({host, signal})`을 넣고 `LOGIN_FREE_DEFINITIONS`에 담는다 | `run`은 설치 확인 → 모델 목록 → 결과 반환. 실패는 `throw`(메시지가 플러그인 탭에 그대로 나간다) |
++| 선언 | `LoginFreeDefinition`에 `connect.run({host, signal})`을 넣고 `LOGIN_FREE_DEFINITIONS`에 담는다 | `run`은 설치 확인 → 모델 목록 → 결과 반환. 실패는 `throw`(화면은 `연결 실패`만 보이고, 메시지는 로그 `auth.login-free.connect-failed` 에 남는다) |
+ | 카탈로그 | `RUNTIME_MODEL_CONTRIBUTIONS`에 `{authId: 선언.id, key, harnessId:'opencode', modelProviderId}`를 더한다 | key는 settings 디렉터리와 겹치지 않는 새 key |
+ | 보강 | `createConfigApiAugmenters`가 그 key에 `deps.auth.connectionValue(id)` → `listedModelsOf` → `runtimeModelsFromListing`을 돌려준다 | 결과가 없으면 throw — 부분 카드를 만들지 않는다 |
+ | 행 | `createConnectionSources`에 `harnessRows([{auth: deps.auth.bindLoginFreePlugin(id), harnessModelProviderKey: key, catalog}])`를 더한다 | 안 하면 연결 버튼이 보이지 않는다 |
+ | 검증 | `npm run typecheck`와 `./node_modules/.bin/vitest run src/data/app/deployment src/agent/app/opencode-connection-deployment.test.ts src/data/features/auth` | 같은 예제를 `app/src/agent/app/opencode-connection-deployment.test.ts`가 컴파일·실행한다 |
+-| 실기 | 플러그인 탭 `연결` → 초록 `연결됨` → 엔진&모델 카드 → 새 채팅 턴. 미설치·잘못된 provider → 빨강 `연결 실패`와 사유. 재시작 → `확인 중…` → 결과 | 연결 해제 버튼은 없다. 결과는 디스크에 남지 않는다 |
++| 실기 | 플러그인 탭 `연결` → 초록 `연결됨` → 엔진&모델 카드 → 새 채팅 턴. 미설치·잘못된 provider → 빨강 `연결 실패`(사유는 로그). 재시작 → `확인 중…` → 결과 | 연결 해제 버튼은 없다. 결과는 디스크에 남지 않는다 |
+ 
+ ```ts
+ // app/deployment/auth-definitions.ts

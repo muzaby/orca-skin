@@ -3,14 +3,14 @@ import { BackgroundController } from './background-controller'
 import { BackgroundTaskTracker } from './background-tasks'
 import {
   backgroundKey,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundEventSource
 } from '../../../shared/background-task'
 
 const request = { sessionId: 'session', generation: 'generation', toolUseId: 'shell-1' }
 interface Fixture {
   controller: BackgroundController
-  journal: BackgroundEvent[]
+  journal: BackgroundFact[]
   source(): BackgroundEventSource
   runtime: {
     generation: string
@@ -20,7 +20,7 @@ interface Fixture {
   replaceRuntime(): void
 }
 function fixture(toolName = 'Bash'): Fixture {
-  const journal: BackgroundEvent[] = []
+  const journal: BackgroundFact[] = []
   let runtime = {
     generation: request.generation,
     stopTask: vi.fn(async () => {}),

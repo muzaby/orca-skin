@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { UsageQueries } from '../../infra/db/usage-queries'
 import { usageRowToTelemetry } from '../../infra/ipc/dto'
-import type { NormalizedEvent, ProviderReportedTelemetry } from '../../../shared/ipc'
+import type { ProviderReportedTelemetry } from '../../../shared/ipc'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type {
   ProviderUsageReportRow,
@@ -366,12 +366,8 @@ function turnCtx(over: Partial<TurnContext> = {}): TurnContext {
   } as TurnContext
 }
 
-function telemetry(): Extract<NormalizedEvent, { type: 'telemetry' }> {
-  return {
-    type: 'telemetry',
-    sessionId: 'sess-1',
-    usage: { inputTokens: 10, outputTokens: 4, costUsd: 0.5, model: 'claude-sonnet-4' }
-  } as Extract<NormalizedEvent, { type: 'telemetry' }>
+function telemetry(): ProviderReportedTelemetry {
+  return { inputTokens: 10, outputTokens: 4, costUsd: 0.5, model: 'claude-sonnet-4' }
 }
 
 describe('recordTurnUsage', () => {
@@ -405,12 +401,7 @@ describe('recordTurnUsage', () => {
     const cost = new UsageTracker(db)
     vi.spyOn(cost, 'recordAndBroadcast').mockImplementation(recordAndBroadcast)
 
-    const empty = {
-      type: 'telemetry',
-      sessionId: 'sess-1',
-      usage: { inputTokens: 0, outputTokens: 0 }
-    } as Extract<NormalizedEvent, { type: 'telemetry' }>
-    cost.recordTurnUsage(turnCtx(), empty)
+    cost.recordTurnUsage(turnCtx(), { inputTokens: 0, outputTokens: 0 })
 
     expect(insertTurnUsage).not.toHaveBeenCalled()
     expect(recordAndBroadcast).not.toHaveBeenCalled()
@@ -424,7 +415,7 @@ describe('UsageTracker 원장 기록', () => {
       const { db, insertTurnUsage } = fakeDb()
       const broadcast = vi.fn()
       const cost = new UsageTracker(db, broadcast)
-      cost.recordTurnUsage(turnCtx(), { ...telemetry(), usage })
+      cost.recordTurnUsage(turnCtx(), usage)
       expect(insertTurnUsage).not.toHaveBeenCalled()
       expect(broadcast).not.toHaveBeenCalled()
     }
@@ -438,7 +429,7 @@ describe('UsageTracker 원장 기록', () => {
     const { db, insertTurnUsage, sumForProvider } = fakeDb()
     const broadcast = vi.fn()
     const cost = new UsageTracker(db, broadcast)
-    cost.recordTurnUsage(turnCtx(), { ...telemetry(), usage })
+    cost.recordTurnUsage(turnCtx(), usage)
     expect(insertTurnUsage).toHaveBeenCalledWith(
       expect.objectContaining({ sessionId: 'sess-1', messageId: 7 })
     )
@@ -452,7 +443,7 @@ describe('UsageTracker 원장 기록', () => {
     const broadcast = vi.fn()
     const cost = new UsageTracker(db, broadcast)
     cost.recordTurnUsage(turnCtx({ dbSessionId: null }), telemetry())
-    cost.recordTurnUsage(turnCtx(), { type: 'telemetry', sessionId: 'sess-1' })
+    cost.recordTurnUsage(turnCtx(), undefined)
     expect(insertTurnUsage).not.toHaveBeenCalled()
     expect(broadcast).not.toHaveBeenCalled()
   })
@@ -462,14 +453,11 @@ describe('UsageTracker 원장 기록', () => {
     const broadcast = vi.fn()
     const cost = new UsageTracker(db, broadcast)
     cost.recordTurnUsage(turnCtx(), {
-      ...telemetry(),
-      usage: {
-        inputTokens: 10,
-        model: 'fallback',
-        modelUsage: {
-          a: { inputTokens: 8, contextWindow: 200000 },
-          b: { inputTokens: 2, costUsd: 0.2 }
-        }
+      inputTokens: 10,
+      model: 'fallback',
+      modelUsage: {
+        a: { inputTokens: 8, contextWindow: 200000 },
+        b: { inputTokens: 2, costUsd: 0.2 }
       }
     })
     expect(insertTurnModelUsage.mock.calls.map(([row]) => row)).toEqual([
@@ -506,10 +494,7 @@ describe('UsageTracker 원장 기록', () => {
     const { db, insertTurnModelUsage } = fakeDb()
     const broadcast = vi.fn()
     const cost = new UsageTracker(db, broadcast)
-    cost.recordTurnUsage(turnCtx(), {
-      ...telemetry(),
-      usage: { inputTokens: 10, model: 'single', contextWindow: 100000 }
-    })
+    cost.recordTurnUsage(turnCtx(), { inputTokens: 10, model: 'single', contextWindow: 100000 })
     expect(insertTurnModelUsage).toHaveBeenCalledWith(
       expect.objectContaining({ model: 'single', contextWindow: 100000 })
     )
@@ -527,20 +512,12 @@ describe('UsageTracker 원장 기록', () => {
 // 표본이 어댑터 wire 에서 그 값을 만드는지는 에이전트 쪽 `map.usage.contract.test.ts` 가 본다.
 // fake DB 는 insert 인자를 DB 행 형상으로 옮기기만 하고 컨텍스트 판정을 재구현하지 않는다.
 describe('프록시 컨텍스트 사용량 원장·복원', () => {
-  function telemetryOf(
-    usage: ProviderReportedTelemetry
-  ): Extract<NormalizedEvent, { type: 'telemetry' }> {
-    return { type: 'telemetry', sessionId: 'sess-1', usage }
-  }
-
   it('AC9 마지막 delta 입력 17,023을 1행 기록하고 같은 컨텍스트로 복원한다', () => {
-    const ev = telemetryOf(
-      structuredClone(USAGE_SAMPLE.claude.turnUsage) as ProviderReportedTelemetry
-    )
-    expect(ev.usage?.inputTokens).toBe(17023)
+    const usage = structuredClone(USAGE_SAMPLE.claude.turnUsage) as ProviderReportedTelemetry
+    expect(usage.inputTokens).toBe(17023)
 
     const { db, insertTurnUsage, insertTurnModelUsage } = fakeDb()
-    new UsageTracker(db).recordTurnUsage(turnCtx(), ev)
+    new UsageTracker(db).recordTurnUsage(turnCtx(), usage)
 
     expect(insertTurnUsage).toHaveBeenCalledTimes(1)
     const inserted = insertTurnUsage.mock.calls[0][0] as TurnUsageInsert
@@ -587,12 +564,12 @@ describe('프록시 컨텍스트 사용량 원장·복원', () => {
 
   it('AC9 usage 미반환 프록시의 output-only delta는 원장을 기록하지 않는다', () => {
     // 어댑터가 output-only delta 를 컨텍스트로 채택하지 않아 입력 0·출력만 있는 사용량이 온다.
-    const ev = telemetryOf({ inputTokens: 0, outputTokens: 16 })
-    expect(primaryModelScore(ev.usage ?? {})).toBe(0)
+    const usage: ProviderReportedTelemetry = { inputTokens: 0, outputTokens: 16 }
+    expect(primaryModelScore(usage)).toBe(0)
 
     const { db, insertTurnUsage, insertTurnModelUsage } = fakeDb()
     const broadcast = vi.fn()
-    new UsageTracker(db, broadcast).recordTurnUsage(turnCtx(), ev)
+    new UsageTracker(db, broadcast).recordTurnUsage(turnCtx(), usage)
 
     expect(insertTurnUsage).not.toHaveBeenCalled()
     expect(insertTurnModelUsage).not.toHaveBeenCalled()

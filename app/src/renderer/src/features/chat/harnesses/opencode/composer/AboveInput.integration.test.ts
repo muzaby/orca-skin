@@ -6,6 +6,7 @@ import { chatReducer, initialChatState } from '../../../reducer/chatReducer'
 import { chatActions, ingestChatEvent } from '../../../store/chatStore'
 import { harnessSession, installChatStoreHarness } from '../../../store/chatStore.testHarness'
 import { AboveInput } from './AboveInput'
+import { legacyToSessionEvent } from '../../../legacySessionEvent.testfixture'
 
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
@@ -68,20 +69,24 @@ it.each(['before send', 'empty current turn', 'current write'] as const)(
       dom.render(createElement(AboveInput, { inflight: true }))
       if (phase === 'current write') {
         dom.act(() => {
-          ingestChatEvent({
-            type: 'tool.call.started',
-            sessionId: 's',
-            toolRunId: 'now',
-            toolName: 'TodoWrite',
-            args: { todos: [{ content: 'new', status: 'in_progress' }] }
-          })
-          ingestChatEvent({
-            type: 'tool.call.completed',
-            sessionId: 's',
-            toolRunId: 'now',
-            result: 'ok',
-            isError: false
-          })
+          ingestChatEvent(
+            legacyToSessionEvent({
+              type: 'tool.call.started',
+              sessionId: 's',
+              toolRunId: 'now',
+              toolName: 'TodoWrite',
+              args: { todos: [{ content: 'new', status: 'in_progress' }] }
+            })
+          )
+          ingestChatEvent(
+            legacyToSessionEvent({
+              type: 'tool.call.completed',
+              sessionId: 's',
+              toolRunId: 'now',
+              result: 'ok',
+              isError: false
+            })
+          )
         })
       }
       const items = (): string[] => dom.queryAll('[data-status]').map((item) => item.textContent)

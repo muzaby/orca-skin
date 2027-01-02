@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "handoff": "0366",
+  "label": "r1-t2",
+  "kind": "impl",
+  "task": "T2",
+  "dryRun": false,
+  "head": "f8f7497e2fb192f49efcedf43cfd3f0aa5c95436",
+  "dirty": true,
+  "roundBase": "46219831c6c6650bcbf28c287a618fbb8d9bc630",
+  "previous": null,
+  "startedAt": "2026-12-23T22:36:29.787Z",
+  "finishedAt": "2026-12-23T22:37:01.911Z",
+  "elapsedSeconds": 32,
+  "budgetSeconds": 70,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0366-acp-sdk-connect/tests/acp-connection.testfixture.ts",
+      "target": "app/src/agent/adapters/common/acp-connection.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0366-acp-sdk-connect/tests/acp-sdk-connect.test.ts",
+      "target": "app/scripts/policy/acp-sdk-connect.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0366-acp-sdk-connect/tests/session-runtime.connection.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.connection.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0366-acp-sdk-connect/tests/bootstrap.shutdown.test.ts",
+      "target": "app/src/agent/app/agent-host/bootstrap.shutdown.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0366-acp-sdk-connect/tests/acp-prompt-failure.test.ts",
+      "target": "app/src/agent/app/chat-turn/acp-prompt-failure.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0366-acp-sdk-connect/tests/acp-connection-values.test.ts",
+      "target": "app/src/agent/adapters/common/acp-connection-values.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0366-acp-sdk-connect/tests/claude-adapter.acp-connection.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-connection.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0366-acp-sdk-connect/tests/opencode-channel.acp-connection.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-connection.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/claude-acp-fact-carrier.test.ts",
+      "target": "app/src/agent/adapters/claude/acp-fact-carrier.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/claude-acp-signals.recorded.test.ts",
+      "target": "app/src/agent/adapters/claude/acp-signals.recorded.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/claude-acp-background.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/claude-acp-cancel.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0355-acp-user-requests/tests/claude-acp-requests.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-requests.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/adapter.acp-run.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-run.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/claude-adapter.background-facts.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0343-hook-legacy-removal/tests/adapter.sdk-hooks.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/mock.acp.test.ts",
+      "target": "app/src/agent/adapters/claude/mock.acp.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/acp-content.recorded.test.ts",
+      "target": "app/src/agent/adapters/common/acp-content.recorded.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/acp-lifecycle.background.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.background.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/acp-lifecycle.failure.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/acp-lifecycle.stages.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/acp-prompt.contract.test.ts",
+      "target": "app/src/agent/adapters/common/acp-prompt.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/opencode-acp-fact-carrier.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0348-opencode-acp-port/tests/opencode-acp-signals.recorded.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/opencode-adapter.background-facts.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/opencode-acp-background.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/opencode-acp-cancel.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/opencode-channel.acp-config-defaults.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/opencode-channel.acp-config.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-config.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/opencode-channel.acp-content.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-content.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0355-acp-user-requests/tests/opencode-acp-requests.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-requests.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/channel.acp-run.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/opencode-channel.background-facts.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/claude-acp-prompt.test.ts",
+      "target": "app/src/agent/app/chat-turn/claude-acp-prompt.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/opencode-acp-prompt.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-acp-prompt.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/post-turn.port-hold.test.ts",
+      "target": "app/src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/session-state.background.test.ts",
+      "target": "app/src/agent/features/sessions/acp-session-state.background.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/session-runtime.acp-cancel.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/session-runtime.acp-config-defaults.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/session-runtime.acp-config.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/session-runtime.acp-insertion.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-insertion.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/session-runtime.acp-port.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-port.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/session-runtime.acp-prompt.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-prompt.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0355-acp-user-requests/tests/session-runtime.acp-requests.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-requests.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/session-runtime.acp-scope.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/session-runtime.acp-state.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-state.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/session-runtime.background-facts.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.background-facts.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/session-runtime.frames.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.frames.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/session-runtime.port-state.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.port-state.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-11",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/claude/adapter.acp-requests.test.ts src/agent/adapters/claude/adapter.acp-run.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts src/agent/adapters/claude/adapter.sdk-hooks.test.ts src/agent/adapters/claude/mock.acp.test.ts src/agent/adapters/common/acp-content.recorded.test.ts src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/common/acp-prompt.contract.test.ts src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/adapters/opencode/v1/channel.acp-content.test.ts src/agent/adapters/opencode/v1/channel.acp-requests.test.ts src/agent/adapters/opencode/v1/channel.acp-run.test.ts src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 10213,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m137 passed\u001b[39m\u001b[22m\u001b[90m (137)\u001b[39m"
+    },
+    {
+      "id": "VP-12",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/claude-acp-prompt.test.ts src/agent/app/chat-turn/opencode-acp-prompt.test.ts src/agent/app/chat-turn/post-turn.port-hold.test.ts src/agent/features/sessions/acp-session-state.background.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.acp-port.test.ts src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/features/sessions/session-runtime.acp-requests.test.ts src/agent/features/sessions/session-runtime.acp-scope.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/features/sessions/session-runtime.background-facts.test.ts src/agent/features/sessions/session-runtime.frames.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 8497,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m88 passed\u001b[39m\u001b[22m\u001b[90m (88)\u001b[39m"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-sdk-connect.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2919,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (6)\u001b[39m"
+    }
+  ],
+  "coreSites": [],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/common/acp-prompt.contract.test.ts",
+      "result": "pass",
+      "ms": 1788,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/chat-turn/opencode-acp-prompt.test.ts",
+      "result": "pass",
+      "ms": 3112,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M20",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1726,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M20",
+        "file": "src/agent/adapters/common/acp-prompt.ts",
+        "old": "prelude: request._meta?.[ACP_PRELUDE_META] === true",
+        "new": "prelude: false",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/common/acp-prompt.contract.test.ts",
+        "reason": "D-083 — 앞 입력이 본 입력과 갈라져 따로 넘어간다"
+      }
+    },
+    {
+      "id": "M21",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3813,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M21",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "prompt.key, prompt !== main)",
+        "new": "prompt.key, prompt === main)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/chat-turn/opencode-acp-prompt.test.ts",
+        "reason": "D-083 — 앞 입력 ↔ 본 입력"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

@@ -1,18 +1,3 @@
-import type { NormalizedEvent } from './ipc'
-
-export const PART_EVENT_TYPES = [
-  'response.boundary',
-  'message.completed',
-  'message.reasoning',
-  'tool.call.started',
-  'tool.call.completed',
-  'session.compacted',
-  'subagent.task',
-  'error'
-] as const satisfies ReadonlyArray<NormalizedEvent['type']>
-
-export type PartEventType = (typeof PART_EVENT_TYPES)[number]
-
 export function assistantMessageId(id: string): string {
   return `a:${encodeURIComponent(id)}`
 }

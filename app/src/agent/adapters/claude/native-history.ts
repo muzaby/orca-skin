@@ -4,7 +4,10 @@ import path from 'node:path'
 import { isAbsolutePath, isFilesystemRoot } from '../../../shared/absolute-path'
 import { isRecord } from '../../../shared/obj'
 import { isWithinDir } from '../../../node/infra/config/paths'
-import type { NativeHistoryRequest, NativeHistoryResult } from '../../../node/adapters/common/native-history'
+import type {
+  NativeHistoryRequest,
+  NativeHistoryResult
+} from '../../../node/adapters/common/native-history'
 import { envLookup } from './context-policy'
 import {
   isClaudeHistoryComplete,

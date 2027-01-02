@@ -1,63 +1,27 @@
 import type { Backend } from '../../../../../../shared/ipc'
 import type { NativeResource } from '../../../../../../shared/native-resources'
 import { harnessSourceTitle } from '../../../../shared/extension-sources'
-import { useI18n } from '../../../../shared/i18n'
 import { CatalogToggle } from './CatalogToggle'
 
 export type CatalogEntry = { backend: Backend; resource: NativeResource }
 
-// 카드(기본)는 토글뿐이다 — 연결 상태 점·글을 두지 않는다(0332 D-021·D-027). 상세 머리의 토글도 이 카드
-// 형태를 쓴다(D-029). 상세 본문(`details`)은 제한 사유·재시도만 보인다 — 하네스·상태는 상세 보조 줄이,
-// 다음 입력 적용·세션 관측은 보이지 않는다(D-028·D-033). 보일 것이 없으면 그리지 않는다.
+// 토글 하나다 — 카드와 상세 머리가 함께 쓴다(0332 D-027·D-029). 연결 상태는 상세 보조 줄이 점과 글로 한 번 말한다. 제한 사유 ·
+// 연결 실패 · 저장 실패를 여기서 글로 설명하지 않는다(0367 D-005).
 export function ExtensionChoice({
   entry: { backend, resource },
-  failedTarget,
-  onToggle,
-  details = false
+  onToggle
 }: {
   entry: CatalogEntry
-  failedTarget?: boolean
   onToggle?: (backend: Backend, resource: NativeResource, desired?: boolean) => void | Promise<void>
-  details?: boolean
-}): React.JSX.Element | null {
-  const { tr } = useI18n()
-  const reason =
-    resource.controlReason ??
-    (!resource.canToggle ? tr('chat.nativeResources.readOnlyReason') : undefined)
-  const failedConnection =
-    resource.status === 'failed' || resource.observations?.some((s) => s.status === 'failed')
-  const retryTarget =
-    failedTarget ?? (failedConnection && resource.canToggle ? resource.selected : undefined)
-  const toggle = (
-    <CatalogToggle
-      name={`${harnessSourceTitle(backend)} · ${resource.name}`}
-      enabled={resource.selected ?? resource.enabled}
-      canToggle={resource.canToggle}
-      onToggle={() => onToggle?.(backend, resource)}
-    />
-  )
-  if (!details)
-    return (
-      <div data-extension-choice={backend} className="flex shrink-0 items-center gap-g2">
-        {toggle}
-      </div>
-    )
-  if (!reason && retryTarget === undefined) return null
+}): React.JSX.Element {
   return (
-    <div data-extension-details={backend} className="min-w-0 text-caption text-ink3">
-      {reason && <p>{reason}</p>}
-      {retryTarget !== undefined && (
-        <div role="alert">
-          {tr(
-            failedTarget !== undefined
-              ? 'chat.nativeResources.saveFailed'
-              : 'chat.nativeResources.failed'
-          )}{' '}
-          <button type="button" onClick={() => void onToggle?.(backend, resource, retryTarget)}>
-            {tr('chat.nativeResources.retry')}
-          </button>
-        </div>
-      )}
+    <div data-extension-choice={backend} className="flex shrink-0 items-center gap-g2">
+      <CatalogToggle
+        name={`${harnessSourceTitle(backend)} · ${resource.name}`}
+        enabled={resource.selected ?? resource.enabled}
+        canToggle={resource.canToggle}
+        onToggle={() => onToggle?.(backend, resource)}
+      />
     </div>
   )
 }

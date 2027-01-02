@@ -84,7 +84,7 @@ describe('Claude session continuation after a restart (no live channel)', () => 
         cwd,
         text: 'next input',
         env,
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       })
       try {
         expect(query.mock.calls[0]?.[0].options).toMatchObject({ resume: sessionId, cwd })

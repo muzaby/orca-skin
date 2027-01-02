@@ -19,6 +19,7 @@ import { backgroundBoardStatus } from '../../lib/taskBoard'
 import { partsToolCalls } from '../../lib/parts'
 import { workToolPresentation } from '../../lib/workToolPresentation'
 import { toolGroupSegments } from '../../lib/toolMeta'
+import { legacyToSessionEvent } from '../../legacySessionEvent.testfixture'
 
 const policy = agentUiPolicy('code').transcript
 const inputs = [
@@ -34,24 +35,24 @@ describe('0239 result status surfaces', () => {
       let live = chatReducer(initialChatState, { type: 'BEGIN_TURN' })
       live = chatReducer(live, {
         type: 'RECV_EVENT',
-        event: {
+        event: legacyToSessionEvent({
           type: 'tool.call.started',
           sessionId: 's',
           toolRunId: 't',
           toolName: 'Read',
           args: {}
-        }
+        })
       })
       live = chatReducer(live, {
         type: 'RECV_EVENT',
-        event: {
+        event: legacyToSessionEvent({
           type: 'tool.call.completed',
           sessionId: 's',
           toolRunId: 't',
           result: { reason: 'not_executed' },
           isError: true,
           nonExecution: { source: 'host', kind }
-        }
+        })
       })
       const reload = chatReducer(initialChatState, {
         type: 'LOAD_SESSION',

@@ -1,4 +1,5 @@
 import type { HookCallback } from '@anthropic-ai/claude-agent-sdk'
+import type { ClaudeHookFragment } from './adapt'
 
 // Claude names MCP tools `mcp__<server>__<tool>`. The CLI may normalize characters outside
 // [A-Za-z0-9_-] in the server segment, so both spellings identify the server (0337 D-003).
@@ -21,7 +22,7 @@ export function claudeMcpServerOf(toolName: string, servers: Iterable<string>): 
 
 // PreToolUse gate for MCP servers this input could not confirm. It reads the current set on
 // every call; the adapter replaces the set at each input admission.
-export function makeMcpExclusionHook(excluded: () => ReadonlySet<string>): object {
+export function makeMcpExclusionHook(excluded: () => ReadonlySet<string>): ClaudeHookFragment {
   const callback: HookCallback = async (input) => {
     const i = input as { hook_event_name?: string; tool_name?: string }
     if (i.hook_event_name !== 'PreToolUse') return {}

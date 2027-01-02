@@ -64,7 +64,7 @@ describe('0250 IT-02 — 도구 경계 입력 무주입', () => {
         sessionId: 's1',
         text: 'initial',
         cwd: '/tmp',
-        extensions: { skills: [], hooks: { normalized: {} } }
+        extensions: { skills: [] }
       }
     )
     const runtime = new SessionRuntime(new ClaudeAdapter())

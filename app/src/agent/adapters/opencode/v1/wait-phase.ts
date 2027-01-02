@@ -1,6 +1,15 @@
 import type { SessionStatus } from '@opencode-ai/sdk/v2/client'
 import type { ChatWaitPhase } from '../../../../shared/ipc'
-import { isModelOutputEvent } from '../../../shared/model-output'
+import type { HarnessEvent } from '../../common/harness-event'
+
+/** 모델이 답을 내기 시작했다고 보는 해석값. */
+const MODEL_OUTPUT: ReadonlySet<HarnessEvent['type']> = new Set([
+  'message.delta',
+  'message.reasoning.delta',
+  'message.reasoning',
+  'message.completed',
+  'tool.call.started'
+])
 
 function samePhase(a: ChatWaitPhase | null, b: ChatWaitPhase | null): boolean {
   if (a === b) return true
@@ -51,8 +60,8 @@ export class OpenCodeWaitPhase {
     }
   }
 
-  observe(events: ReadonlyArray<{ type: string }>): void {
-    if (events.some(isModelOutputEvent)) {
+  observe(events: readonly HarnessEvent[]): void {
+    if (events.some((event) => MODEL_OUTPUT.has(event.type))) {
       this.outputObserved = true
       this.emit(null)
     }

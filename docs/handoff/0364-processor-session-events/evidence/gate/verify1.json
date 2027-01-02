@@ -1,0 +1,4250 @@
+{
+  "version": 1,
+  "handoff": "0364",
+  "label": "verify1",
+  "kind": "verify",
+  "task": null,
+  "dryRun": false,
+  "head": "ef923777eb74efd0961249d86f05256290004cb7",
+  "dirty": false,
+  "roundBase": "5871cdf664433e3e3846ed50f8b04d06dd5cc2ef",
+  "previous": null,
+  "startedAt": "2026-12-22T14:36:23.714Z",
+  "finishedAt": "2026-12-22T14:41:50.524Z",
+  "elapsedSeconds": 327,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/adapter.acp-run.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-run.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/channel.acp-run.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/mock.acp.test.ts",
+      "target": "app/src/agent/adapters/claude/mock.acp.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/session-runtime.frames.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.frames.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/turn-coordinator.session-events.test.ts",
+      "target": "app/src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/persistence-sender.message-key.test.ts",
+      "target": "app/src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.test.ts",
+      "target": "app/scripts/e2e/processor-turns.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.testfixture.ts",
+      "target": "app/scripts/e2e/processor-turns.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.golden.json",
+      "target": "app/scripts/e2e/processor-turns.golden.json",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-events-retired.test.ts",
+      "target": "app/scripts/policy/processor-events-retired.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/wire-log.session-events.test.ts",
+      "target": "app/src/node/infra/ipc/wire-log.session-events.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-order.test.ts",
+      "target": "app/src/agent/app/agent-host/session-order.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher-exits.test.ts",
+      "target": "app/scripts/policy/session-event-exits.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher.test.ts",
+      "target": "app/src/agent/features/sessions/session-publisher.stages.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0347-acp-agent-port/tests/session-runtime.acp-port.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-port.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/post-turn.port-hold.test.ts",
+      "target": "app/src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/session-runtime.acp-state.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-state.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0350-acp-session-processor/tests/session-runtime.port-state.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.port-state.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/session-runtime.acp-scope.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/session-runtime.acp-config.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0352-acp-config-options/tests/session-runtime.acp-config-defaults.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/session-runtime.acp-prompt.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-prompt.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0353-acp-prompt-submission/tests/opencode-acp-prompt.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-acp-prompt.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/session-runtime.acp-insertion.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-insertion.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/turn-coordinator.insertion.test.ts",
+      "target": "app/src/agent/features/chat/turn-coordinator.insertion.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/claude-insertion-confirm.test.ts",
+      "target": "app/src/agent/app/chat-turn/claude-insertion-confirm.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/opencode-insertion-confirm.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-insertion-confirm.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0355-acp-user-requests/tests/session-runtime.acp-requests.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-requests.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0355-acp-user-requests/tests/user-requests.test.ts",
+      "target": "app/src/agent/app/chat-turn/acp-user-requests.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0356-acp-background-updates/tests/claude-acp-background.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.acp-background.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0357-acp-background-control/tests/session-runtime.acp-cancel.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/session-runtime.background-facts.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.background-facts.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/contracts/session-facts.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1509,
+      "summary": "vitest 50 passed (50)"
+    },
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-lifecycle.test.ts src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/common/acp-port.test.ts src/agent/adapters/claude/acp-signals.test.ts src/agent/adapters/claude/adapter.acp-port.test.ts src/agent/adapters/claude/adapter.eventbatches.test.ts src/agent/adapters/claude/adapter.turnEnd.test.ts src/agent/adapters/claude/adapter.steer-replay.test.ts src/agent/adapters/claude/input-receipts.test.ts src/agent/adapters/claude/mock-scenarios.test.ts src/agent/adapters/opencode/v1/acp-signals.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts src/agent/adapters/opencode/v1/channel.config.test.ts src/agent/adapters/opencode/v1/channel.warm-fence.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 6523,
+      "summary": "vitest 225 passed (225)"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.test.ts src/agent/features/sessions/session-runtime.settings.test.ts src/agent/features/sessions/session-runtime.prompt.test.ts src/agent/features/sessions/session-runtime.prepare.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts src/agent/features/sessions/acp-session-state.test.ts src/agent/features/sessions/acp-session-state.cancel.test.ts src/agent/features/sessions/acp-shadow.test.ts src/agent/features/sessions/supervisor.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3208,
+      "summary": "vitest 179 passed (179)"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/turn-coordinator.test.ts src/agent/features/chat/turn-coordinator.turn-failure.test.ts src/agent/features/chat/turn-coordinator.response-boundary.test.ts src/agent/features/chat/turn-coordinator.message-identity.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts src/agent/features/chat/settle.test.ts src/agent/features/chat/subagent-settlement.test.ts src/agent/features/chat/stop-subagent.test.ts src/agent/features/chat/turn-sinks.test.ts src/agent/features/chat/session-activity-projector.test.ts src/agent/features/approvals/permission-bridge.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2516,
+      "summary": "vitest 159 passed (159)"
+    },
+    {
+      "id": "VP-01",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.acp-run.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1776,
+      "summary": "vitest 10 passed (10)"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1433,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/mock.acp.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1241,
+      "summary": "vitest 19 passed (19)"
+    },
+    {
+      "id": "VP-08",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1329,
+      "summary": "vitest 32 passed (32)"
+    },
+    {
+      "id": "VP-11",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/settlement.contract.test.ts src/agent/app/agent-host/persistence-sender.test.ts src/agent/app/agent-host/persistence-sender.session-line.test.ts src/agent/app/agent-host/persistence-sender.scenarios.test.ts src/agent/app/agent-host/persistence-sender.contract.test.ts src/agent/app/agent-host/persistence-sender.continuity.test.ts src/agent/app/chat-turn/send.worktree.test.ts src/agent/app/chat-turn/send.permission-mode.test.ts src/agent/app/chat-turn/returned-input.test.ts src/agent/app/chat-turn/retry-submission.test.ts src/agent/app/chat-turn/post-turn.schedules.test.ts src/agent/app/chat-turn/planMode.contract.test.ts src/agent/app/chat-turn/permission-mode-observer.test.ts src/agent/app/chat-turn/opencode-continuation.test.ts src/agent/app/chat-turn/managed-mcp-revision.test.ts src/agent/app/chat-turn/concurrency-identity.test.ts src/agent/app/chat-turn/background.integration.test.ts src/agent/app/chat-turn/approval.plan-input.test.ts src/agent/app/chat-turn/approval.main-scope.test.ts src/agent/app/chat-turn/approval.lifetime.test.ts src/agent/app/chat-turn/approval.identity.test.ts src/agent/app/chat-turn/approval.contract.test.ts src/agent/app/chat-turn/opencode-runtime.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 8860,
+      "summary": "vitest 272 passed (272)"
+    },
+    {
+      "id": "VP-15",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts src/data/app/data-host/session-load.refresh.test.ts src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts src/agent/adapters/claude/adapter.sdk-hooks.test.ts scripts/policy/legacy-hook-contract.test.ts src/shared/session-events.contract.test.ts scripts/policy/session-protocol-docs.test.ts src/agent/features/sessions/session-publisher.stages.test.ts src/agent/app/agent-host/session-order.test.ts scripts/policy/session-event-exits.test.ts scripts/policy/session-publisher-adr.test.ts src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/features/sessions/session-runtime.acp-port.test.ts scripts/policy/acp-agent-port-adr.test.ts src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts scripts/policy/opencode-acp-port-docs.test.ts src/agent/app/chat-turn/post-turn.port-hold.test.ts scripts/policy/acp-session-processor-adr.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/adapters/common/acp-content.recorded.test.ts src/agent/features/sessions/session-runtime.acp-scope.test.ts scripts/policy/acp-content-adr.test.ts src/agent/adapters/opencode/v1/channel.acp-content.test.ts src/agent/adapters/common/acp-config.contract.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts src/agent/adapters/opencode/v1/channel.acp-config.test.ts scripts/policy/acp-config-adr.test.ts src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts src/agent/adapters/common/acp-prompt.contract.test.ts src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/app/chat-turn/claude-acp-prompt.test.ts src/agent/app/chat-turn/opencode-acp-prompt.test.ts scripts/policy/acp-prompt-adr.test.ts src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/app/chat-turn/claude-insertion-confirm.test.ts src/agent/app/chat-turn/opencode-insertion-confirm.test.ts scripts/policy/acp-insertion-adr.test.ts src/agent/features/sessions/session-runtime.acp-requests.test.ts src/shared/acp/elicitation.contract.test.ts src/agent/adapters/claude/adapter.acp-requests.test.ts src/agent/adapters/opencode/v1/channel.acp-requests.test.ts src/agent/app/chat-turn/acp-user-requests.test.ts scripts/policy/acp-user-requests-adr.test.ts src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/features/sessions/acp-session-state.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts scripts/policy/acp-background-adr.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts scripts/policy/acp-control-adr.test.ts scripts/policy/acp-sdk-adr.test.ts src/agent/adapters/common/acp-port.sdk.test.ts scripts/e2e/session-events-storage.test.ts scripts/e2e/session-events-source.test.ts src/shared/session-events.storage.contract.test.ts scripts/policy/session-events-storage-adr.test.ts scripts/e2e/session-events-screen.test.ts scripts/e2e/session-events-screen-source.test.ts src/shared/session-events.screen.contract.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts src/agent/adapters/common/acp-lifecycle.segment.test.ts scripts/policy/session-events-screen-adr.test.ts src/agent/adapters/common/acp-oo-meta.contract.test.ts src/agent/adapters/common/acp-fact-slots.test.ts src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/claude/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts scripts/e2e/background-facts.test.ts scripts/policy/background-facts-retired.test.ts scripts/policy/background-facts-types.test.ts src/agent/features/sessions/session-runtime.background-facts.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts src/agent/adapters/opencode/v1/channel.background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 25312,
+      "summary": "vitest 374 passed (374)"
+    },
+    {
+      "id": "VP-16",
+      "level": "IT",
+      "command": "node scripts/check-ui-thread.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 4913,
+      "summary": "check-ui-thread: OK"
+    },
+    {
+      "id": "VP-06",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.frames.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1751,
+      "summary": "vitest 19 passed (19)"
+    },
+    {
+      "id": "VP-07",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1391,
+      "summary": "vitest 30 passed (30)"
+    },
+    {
+      "id": "VP-12",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/processor-turns.test.ts scripts/e2e/processor-turns.testfixture.ts scripts/e2e/processor-turns.golden.json",
+      "result": "pass",
+      "code": 0,
+      "ms": 3999,
+      "summary": "vitest 43 passed (43)"
+    },
+    {
+      "id": "VP-13",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/processor-events-retired.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1717,
+      "summary": "vitest 6 passed (6)"
+    },
+    {
+      "id": "VP-14",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/node/infra/ipc/wire-log.session-events.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 804,
+      "summary": "vitest 6 passed (6)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/contracts/session-facts.ts",
+      "lines": "74-91",
+      "cite": "AC4 · D-046 · D-057 — 갱신 이름 · 합성 작업 호출 → 세션 이벤트 종류, 확정 패치 · 실행 안 됨의 오류 여부만 oo",
+      "terms": 17,
+      "inRound": 17
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/contracts/session-facts.ts",
+      "lines": "145-166",
+      "cite": "AC5 · D-048 — 채널 세션 idle 의 분류가 정본, 분류 없는 error 는 stream_error, 묶이지 못한 실패는 oo.error",
+      "terms": 21,
+      "inRound": 21
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/contracts/session-facts.ts",
+      "lines": "203-212",
+      "cite": "AC5 · D-054 — 끝난 도구와 거둔 도구를 가른다",
+      "terms": 9,
+      "inRound": 9
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/contracts/session-facts.ts",
+      "lines": "266-297",
+      "cite": "AC4 · AC5 · D-049 · D-050 — 첫 모델 출력 · 조용한 갱신 · 버리는 동안에도 받는 일",
+      "terms": 16,
+      "inRound": 16
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "61-69",
+      "cite": "AC7 · D-051 — 본문 없이 끝난 응답은 빈 구간, 시작 없는 실패는 그 실패를 싣는 idle 하나",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "245-251",
+      "cite": "AC7 · D-047 — 묶이지 못한 채 닫힌 실패를 모은다",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "270-273",
+      "cite": "AC8 · D-052 — 넘기는 동안 온 하네스의 일은 미룬다",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "834-839",
+      "cite": "AC8 · D-051 — 이 세션의 열린 응답이 답을 냈거나 멈춘 뒤의 idle 만 끝이다",
+      "terms": 9,
+      "inRound": 9
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "859-863",
+      "cite": "AC8 · D-051 — 멈춘 응답의 끝은 cancelled",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "870-888",
+      "cite": "AC8 · D-051 — 끝일 때만 빈 구간을 열고, 루트 실패는 그 자리에서 닫는다",
+      "terms": 11,
+      "inRound": 3
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "174-178",
+      "cite": "AC4 · D-050 — 버리는 응답에서 남는 것",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C12",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "939-1007",
+      "cite": "AC4 · D-047 · D-048 · D-050 — 프레임 열기 · 실행 끝 · 배달 · 버리기",
+      "terms": 19,
+      "inRound": 19
+    },
+    {
+      "id": "C13",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1240-1252",
+      "cite": "AC4 · D-048 — 현재 채널만 · 구간의 끝",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "441-457",
+      "cite": "AC5 · D-048 · D-049 · D-054 — 이 턴의 끝 · 실패 · 받은 것의 수 · 철회",
+      "terms": 19,
+      "inRound": 19
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "512-519",
+      "cite": "AC5 · D-049 — 끝 앞의 정착과 끼어든 입력의 저장 자리",
+      "terms": 7,
+      "inRound": 7
+    },
+    {
+      "id": "C16",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "550-558",
+      "cite": "AC5 · D-047 · D-057 — 발행 · 끝 · 실패 저장 · 세션 확정",
+      "terms": 6,
+      "inRound": 6
+    },
+    {
+      "id": "C17",
+      "file": "src/agent/features/chat/settle.ts",
+      "lines": "146-157",
+      "cite": "AC5 · D-054 — 아직 열린 도구만 정착한다",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C18",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "142-166",
+      "cite": "AC6 · D-053 — 묶음 표: 저장되는 내용 · 시작한 호출 · 끝난 호출",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "C19",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "303-318",
+      "cite": "AC6 · D-053 — K1~K3 · K5 · K6",
+      "terms": 12,
+      "inRound": 12
+    },
+    {
+      "id": "C20",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "360-361",
+      "cite": "AC6 · D-053 — K4",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "C21",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "449-459",
+      "cite": "AC6 · D-055 — 실패가 붙는 메시지와 구간 id",
+      "terms": 9,
+      "inRound": 5
+    },
+    {
+      "id": "C22",
+      "file": "src/node/infra/ipc/wire-log.ts",
+      "lines": "38-59",
+      "cite": "AC3 · D-060 — 델타 미기록 · 본문 제거",
+      "terms": 11,
+      "inRound": 5
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+      "result": "pass",
+      "ms": 1176,
+      "summary": "vitest 50 passed (50)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mock.acp.test.ts",
+      "result": "pass",
+      "ms": 1211,
+      "summary": "vitest 19 passed (19)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+      "result": "pass",
+      "ms": 1494,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+      "result": "pass",
+      "ms": 1188,
+      "summary": "vitest 30 passed (30)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+      "result": "pass",
+      "ms": 1460,
+      "summary": "vitest 32 passed (32)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
+      "result": "pass",
+      "ms": 771,
+      "summary": "vitest 6 passed (6)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+      "result": "pass",
+      "ms": 1425,
+      "summary": "vitest 19 passed (19)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/adapter.acp-run.test.ts",
+      "result": "pass",
+      "ms": 1781,
+      "summary": "vitest 10 passed (10)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1184,
+      "summary": "vitest 1 failed | 12 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "old": "  compaction_update: 'session.compaction',\n  compaction_summary_chunk: 'session.compaction',\n  notice: 'session.notice'",
+        "new": "  compaction_update: 'session.notice',\n  compaction_summary_chunk: 'session.compaction',\n  notice: 'session.compaction'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "reason": "D-046 — 압축 표시 ↔ 알림의 종류 맞바꿈"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1215,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/claude/mock.ts",
+        "old": "lifecycle.apply({ kind: 'ended', stopReason: 'end_turn' })",
+        "new": "lifecycle.apply({ kind: 'ended', stopReason: 'cancelled' })",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/mock.acp.test.ts",
+        "reason": "D-036 — 시나리오의 끝 ↔ 중단의 끝"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1610,
+      "summary": "vitest 1 failed | 4 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "old": "            submitting !== undefined && value.kind === 'background'",
+        "new": "            submitting !== undefined && value.kind !== 'background'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "reason": "D-052 — 넘기는 동안 바로 알리는 것(백그라운드 목록) ↔ 미루는 것"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1394,
+      "summary": "vitest 1 failed | 23 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "old": "              if (closing) {\n                sawTerminal = true\n                terminalForwarded = true\n                // 미소비 pending 은 여기서도 flush 하지 않는다(D2).\n                await this.commitConsumed(turn, inputs)\n              }\n              if (failure) await publishFailure(ev.sessionId, failure, receivedAt)",
+        "new": "              if (failure) await publishFailure(ev.sessionId, failure, receivedAt)\n              if (closing) {\n                sawTerminal = true\n                terminalForwarded = true\n                // 미소비 pending 은 여기서도 flush 하지 않는다(D2).\n                await this.commitConsumed(turn, inputs)\n              }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "reason": "D-048 — 넣은 입력의 저장 ↔ 그 입력의 실패 저장 차례"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1341,
+      "summary": "vitest 1 failed | 3 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/features/chat/settle.ts",
+        "old": "notExecuted(toolCallId, info, 'retracted')",
+        "new": "notExecuted(toolCallId, info, 'no_result')",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "reason": "D-054 — 철회 ↔ 결과 없음"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1353,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/agent/features/chat/settle.ts",
+        "old": "notExecuted(toolRunId, info, 'no_result')",
+        "new": "notExecuted(toolRunId, info, 'retracted')",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "reason": "0239 D-008 — 결과 없음 ↔ 철회"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1307,
+      "summary": "vitest 1 failed | 11 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "old": "      return { stored: true }\n    case 'agent_message_chunk':\n    case 'agent_thought_chunk':\n    case 'subagent_update':\n      return { stored: false }",
+        "new": "      return { stored: false }\n    case 'agent_message_chunk':\n    case 'agent_thought_chunk':\n    case 'subagent_update':\n      return { stored: true }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "reason": "D-053 · D-055 — 저장되는 내용 ↔ 조각 · 하위 작업 갱신"
+      }
+    },
+    {
+      "id": "M8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 885,
+      "summary": "vitest 1 failed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "M8",
+        "file": "src/node/infra/ipc/wire-log.ts",
+        "old": "const DELTA_UPDATES = new Set<unknown>(['agent_message_chunk', 'agent_thought_chunk'])\nconst MESSAGE_UPDATES = new Set<unknown>(['user_message', 'agent_message', 'agent_thought'])",
+        "new": "const MESSAGE_UPDATES = new Set<unknown>(['agent_message_chunk', 'agent_thought_chunk'])\nconst DELTA_UPDATES = new Set<unknown>(['user_message', 'agent_message', 'agent_thought'])",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
+        "reason": "D-060 — 기록하지 않는 델타 ↔ 본문만 지우는 메시지"
+      }
+    },
+    {
+      "id": "M9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1434,
+      "summary": "vitest 1 failed | 5 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "M9",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "        for (const error of unbound) this.route(unboundFailureEvent(error), true)\n        this.finishPump(null)",
+        "new": "        this.finishPump(null)\n        for (const error of unbound) this.route(unboundFailureEvent(error), true)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "reason": "D-047 — 묶이지 못한 실패의 배달 ↔ 채널 내리기"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:75-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1258,
+      "summary": "vitest 1 failed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:75-ternary1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 75,
+        "old": "  return 'toolCallId' in update && update.toolCallId.startsWith('task:')\n    ? 'session.task'\n    : ACP_EVENT[update.sessionUpdate]",
+        "new": "  return 'session.task'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:75-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1206,
+      "summary": "vitest 1 failed | 15 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:75-ternary2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 75,
+        "old": "  return 'toolCallId' in update && update.toolCallId.startsWith('task:')\n    ? 'session.task'\n    : ACP_EVENT[update.sessionUpdate]",
+        "new": "  return ACP_EVENT[update.sessionUpdate]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:75-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1076,
+      "summary": "Duration  567ms (transform 155ms, setup 103ms, import 0ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:75-and3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 75,
+        "old": "  return 'toolCallId' in update && update.toolCallId.startsWith('task:')",
+        "new": "  return update.toolCallId.startsWith('task:')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:75-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1148,
+      "summary": "vitest 1 failed | 15 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:75-and4",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 75,
+        "old": "  return 'toolCallId' in update && update.toolCallId.startsWith('task:')",
+        "new": "  return 'toolCallId' in update",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:84-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1214,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:84-ternary1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 84,
+        "old": "    update.sessionUpdate === 'session_info_update' ? sessionPatchOfMeta(update._meta) : undefined",
+        "new": "    sessionPatchOfMeta(update._meta)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:84-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1193,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:84-ternary2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 84,
+        "old": "    update.sessionUpdate === 'session_info_update' ? sessionPatchOfMeta(update._meta) : undefined",
+        "new": "    undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:85-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1145,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:85-if1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 85,
+        "old": "  if (patch) return { ...event, oo: { patch } } as SessionEvent",
+        "new": "  if (false) return { ...event, oo: { patch } } as SessionEvent",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:85-spread2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1167,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:85-spread2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 85,
+        "old": "  if (patch) return { ...event, oo: { patch } } as SessionEvent",
+        "new": "  if (patch) return { oo: { patch } } as SessionEvent",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:85-candidate3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1157,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:85-candidate3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 85,
+        "old": "  if (patch) return { ...event, oo: { patch } } as SessionEvent",
+        "new": "  if (patch) return { ...event } as SessionEvent",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:87-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1131,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:87-ternary1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 87,
+        "old": "    update.sessionUpdate === 'tool_call_update' && update.status === 'cancelled'\n      ? isErrorOfMeta(update._meta)\n      : undefined",
+        "new": "    isErrorOfMeta(update._meta)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:87-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1112,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:87-ternary2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 87,
+        "old": "    update.sessionUpdate === 'tool_call_update' && update.status === 'cancelled'\n      ? isErrorOfMeta(update._meta)\n      : undefined",
+        "new": "    undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:87-and3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1103,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:87-and3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 87,
+        "old": "    update.sessionUpdate === 'tool_call_update' && update.status === 'cancelled'",
+        "new": "    update.status === 'cancelled'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:87-and4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1131,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:87-and4",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 87,
+        "old": "    update.sessionUpdate === 'tool_call_update' && update.status === 'cancelled'",
+        "new": "    update.sessionUpdate === 'tool_call_update'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:90-ternary1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1100,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:90-ternary1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 90,
+        "old": "  return (isError === undefined ? event : { ...event, oo: { isError } }) as SessionEvent",
+        "new": "  return (event) as SessionEvent",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:90-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1128,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:90-ternary2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 90,
+        "old": "  return (isError === undefined ? event : { ...event, oo: { isError } }) as SessionEvent",
+        "new": "  return ({ ...event, oo: { isError } }) as SessionEvent",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:90-spread3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1039,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:90-spread3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 90,
+        "old": "  return (isError === undefined ? event : { ...event, oo: { isError } }) as SessionEvent",
+        "new": "  return (isError === undefined ? event : { oo: { isError } }) as SessionEvent",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:90-candidate4",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1164,
+      "summary": "vitest 1 failed | 16 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:90-candidate4",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 90,
+        "old": "  return (isError === undefined ? event : { ...event, oo: { isError } }) as SessionEvent",
+        "new": "  return (isError === undefined ? event : { ...event }) as SessionEvent",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:146-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1127,
+      "summary": "vitest 1 failed | 22 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:146-if1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 146,
+        "old": "  if (event.type !== 'session.state' || !isChannelEvent(event)) return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:146-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1062,
+      "summary": "vitest 1 failed | 22 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:146-or2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 146,
+        "old": "  if (event.type !== 'session.state' || !isChannelEvent(event)) return undefined",
+        "new": "  if (!isChannelEvent(event)) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:146-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1105,
+      "summary": "vitest 1 failed | 22 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:146-or3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 146,
+        "old": "  if (event.type !== 'session.state' || !isChannelEvent(event)) return undefined",
+        "new": "  if (event.type !== 'session.state') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:148-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1106,
+      "summary": "vitest 1 failed | 23 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:148-if1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 148,
+        "old": "  if (!update) return event.oo?.error ? { error: event.oo.error } : undefined",
+        "new": "  if (false) return event.oo?.error ? { error: event.oo.error } : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:148-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1098,
+      "summary": "vitest 1 failed | 23 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:148-ternary2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 148,
+        "old": "  if (!update) return event.oo?.error ? { error: event.oo.error } : undefined",
+        "new": "  if (!update) return { error: event.oo.error }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:148-ternary3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1096,
+      "summary": "vitest 1 failed | 23 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:148-ternary3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 148,
+        "old": "  if (!update) return event.oo?.error ? { error: event.oo.error } : undefined",
+        "new": "  if (!update) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:149-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1236,
+      "summary": "vitest 1 failed | 22 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:149-if1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 149,
+        "old": "  if (update.sessionUpdate !== 'state_update' || update.state !== 'idle') return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:149-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1137,
+      "summary": "vitest 1 failed | 22 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:149-or2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 149,
+        "old": "  if (update.sessionUpdate !== 'state_update' || update.state !== 'idle') return undefined",
+        "new": "  if (update.state !== 'idle') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:149-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1202,
+      "summary": "vitest 1 failed | 22 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:149-or3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 149,
+        "old": "  if (update.sessionUpdate !== 'state_update' || update.state !== 'idle') return undefined",
+        "new": "  if (update.sessionUpdate !== 'state_update') return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:151-nullish1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1055,
+      "summary": "vitest 1 failed | 20 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:151-nullish1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 151,
+        "old": "    errorOfMeta(update._meta) ??\n    (update.stopReason === 'error'\n      ? {\n          category: 'stream_error' as const,\n          message: update.error?.message ?? 'Provider failed',\n          retryable: false\n        }\n      : undefined)",
+        "new": "    (update.stopReason === 'error'\n      ? {\n          category: 'stream_error' as const,\n          message: update.error?.message ?? 'Provider failed',\n          retryable: false\n        }\n      : undefined)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:152-nullish1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1081,
+      "summary": "vitest 1 failed | 21 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:152-nullish1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 152,
+        "old": "    errorOfMeta(update._meta) ??\n    (update.stopReason === 'error'\n      ? {\n          category: 'stream_error' as const,\n          message: update.error?.message ?? 'Provider failed',\n          retryable: false\n        }\n      : undefined)",
+        "new": "    errorOfMeta(update._meta)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:152-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1030,
+      "summary": "vitest 1 failed | 21 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:152-ternary2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 152,
+        "old": "    (update.stopReason === 'error'\n      ? {\n          category: 'stream_error' as const,\n          message: update.error?.message ?? 'Provider failed',\n          retryable: false\n        }\n      : undefined)",
+        "new": "    ({\n          category: 'stream_error' as const,\n          message: update.error?.message ?? 'Provider failed',\n          retryable: false\n        })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:152-ternary3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1105,
+      "summary": "vitest 1 failed | 21 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:152-ternary3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 152,
+        "old": "    (update.stopReason === 'error'\n      ? {\n          category: 'stream_error' as const,\n          message: update.error?.message ?? 'Provider failed',\n          retryable: false\n        }\n      : undefined)",
+        "new": "    (undefined)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:155-nullish1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1039,
+      "summary": "vitest 1 failed | 21 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:155-nullish1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 155,
+        "old": "          message: update.error?.message ?? 'Provider failed',",
+        "new": "          message: 'Provider failed',",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:155-nullish2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1045,
+      "summary": "vitest 1 failed | 21 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:155-nullish2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 155,
+        "old": "          message: update.error?.message ?? 'Provider failed',",
+        "new": "          message: update.error?.message,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:159-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1197,
+      "summary": "vitest 1 failed | 21 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:159-if1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 159,
+        "old": "  if (!error) return undefined",
+        "new": "  if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:162-candidate1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1158,
+      "summary": "vitest 1 failed | 20 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:162-candidate1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 162,
+        "old": "    error,\n    ...failureOfMeta(update._meta),",
+        "new": "    ...failureOfMeta(update._meta),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:163-spread1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1093,
+      "summary": "vitest 1 failed | 20 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:163-spread1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 163,
+        "old": "    ...failureOfMeta(update._meta),\n    ...(segment !== undefined ? { segment } : {})",
+        "new": "    ...(segment !== undefined ? { segment } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:164-spread1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1088,
+      "summary": "vitest 1 failed | 20 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:164-spread1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 164,
+        "old": "    ...failureOfMeta(update._meta),\n    ...(segment !== undefined ? { segment } : {})",
+        "new": "    ...failureOfMeta(update._meta)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:164-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1101,
+      "summary": "vitest 1 failed | 20 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:164-ternary2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 164,
+        "old": "    ...(segment !== undefined ? { segment } : {})",
+        "new": "    ...({ segment })",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:164-ternary3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1147,
+      "summary": "vitest 1 failed | 20 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:164-ternary3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 164,
+        "old": "    ...(segment !== undefined ? { segment } : {})",
+        "new": "    ...({})",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:205-ternary1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1237,
+      "summary": "vitest 1 failed | 26 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:205-ternary1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 205,
+        "old": "  return update && FINAL.has(update.status) && !isRetractedMeta(update._meta) ? update : undefined",
+        "new": "  return update",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:205-ternary2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1200,
+      "summary": "vitest 1 failed | 26 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:205-ternary2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 205,
+        "old": "  return update && FINAL.has(update.status) && !isRetractedMeta(update._meta) ? update : undefined",
+        "new": "  return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:205-and3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1148,
+      "summary": "vitest 1 failed | 29 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:205-and3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 205,
+        "old": "  return update && FINAL.has(update.status) && !isRetractedMeta(update._meta) ? update : undefined",
+        "new": "  return FINAL.has(update.status) && !isRetractedMeta(update._meta) ? update : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:205-and4",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1175,
+      "summary": "vitest 1 failed | 29 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:205-and4",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 205,
+        "old": "  return update && FINAL.has(update.status) && !isRetractedMeta(update._meta) ? update : undefined",
+        "new": "  return update && !isRetractedMeta(update._meta) ? update : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:205-and5",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1101,
+      "summary": "vitest 1 failed | 26 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:205-and5",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 205,
+        "old": "  return update && FINAL.has(update.status) && !isRetractedMeta(update._meta) ? update : undefined",
+        "new": "  return update && FINAL.has(update.status) ? update : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:211-ternary1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1171,
+      "summary": "vitest 1 failed | 26 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:211-ternary1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 211,
+        "old": "  return update && isRetractedMeta(update._meta) ? update.toolCallId : undefined",
+        "new": "  return update.toolCallId",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:211-ternary2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1231,
+      "summary": "vitest 1 failed | 26 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:211-ternary2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 211,
+        "old": "  return update && isRetractedMeta(update._meta) ? update.toolCallId : undefined",
+        "new": "  return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:211-and3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1199,
+      "summary": "vitest 1 failed | 29 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:211-and3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 211,
+        "old": "  return update && isRetractedMeta(update._meta) ? update.toolCallId : undefined",
+        "new": "  return isRetractedMeta(update._meta) ? update.toolCallId : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:211-and4",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1254,
+      "summary": "vitest 1 failed | 26 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:211-and4",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 211,
+        "old": "  return update && isRetractedMeta(update._meta) ? update.toolCallId : undefined",
+        "new": "  return update ? update.toolCallId : undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:268-and1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1184,
+      "summary": "vitest 1 failed | 32 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:268-and1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 268,
+        "old": "    isChannelEvent(event) &&\n    (toolStartOf(event) !== undefined || MODEL_TEXT.has(acpOf(event)?.sessionUpdate))",
+        "new": "    (toolStartOf(event) !== undefined || MODEL_TEXT.has(acpOf(event)?.sessionUpdate))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:269-and1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1174,
+      "summary": "vitest 1 failed | 32 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:269-and1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 269,
+        "old": "    isChannelEvent(event) &&\n    (toolStartOf(event) !== undefined || MODEL_TEXT.has(acpOf(event)?.sessionUpdate))",
+        "new": "    isChannelEvent(event)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:269-or2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1215,
+      "summary": "vitest 1 failed | 32 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:269-or2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 269,
+        "old": "    (toolStartOf(event) !== undefined || MODEL_TEXT.has(acpOf(event)?.sessionUpdate))",
+        "new": "    (MODEL_TEXT.has(acpOf(event)?.sessionUpdate))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:269-or3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1158,
+      "summary": "vitest 1 failed | 32 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:269-or3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 269,
+        "old": "    (toolStartOf(event) !== undefined || MODEL_TEXT.has(acpOf(event)?.sessionUpdate))",
+        "new": "    (toolStartOf(event) !== undefined)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:281-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1108,
+      "summary": "vitest 1 failed | 42 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:281-if1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 281,
+        "old": "  if (!update || taskOf(event)) return false",
+        "new": "  if (false) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:281-or2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1116,
+      "summary": "vitest 1 failed | 46 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:281-or2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 281,
+        "old": "  if (!update || taskOf(event)) return false",
+        "new": "  if (taskOf(event)) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:281-or3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1091,
+      "summary": "vitest 1 failed | 42 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:281-or3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 281,
+        "old": "  if (!update || taskOf(event)) return false",
+        "new": "  if (!update) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:282-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1184,
+      "summary": "vitest 1 failed | 36 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:282-if1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 282,
+        "old": "  if (update.sessionUpdate === 'user_message') return receivedInputOf(event) === undefined",
+        "new": "  if (false) return receivedInputOf(event) === undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:283-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1159,
+      "summary": "vitest 1 failed | 37 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:283-if1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 283,
+        "old": "  if (update.sessionUpdate === 'tool_call_content_chunk') return update.content.type === 'terminal'",
+        "new": "  if (false) return update.content.type === 'terminal'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:285-or1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1113,
+      "summary": "vitest 1 failed | 33 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:285-or1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 285,
+        "old": "    QUIET.has(update.sessionUpdate) ||\n    (event.type === 'session.task' && update.sessionUpdate !== 'subagent_update')",
+        "new": "    (event.type === 'session.task' && update.sessionUpdate !== 'subagent_update')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:286-or1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1126,
+      "summary": "vitest 1 failed | 38 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:286-or1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 286,
+        "old": "    QUIET.has(update.sessionUpdate) ||\n    (event.type === 'session.task' && update.sessionUpdate !== 'subagent_update')",
+        "new": "    QUIET.has(update.sessionUpdate)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:286-and2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1164,
+      "summary": "vitest 1 failed | 44 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:286-and2",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 286,
+        "old": "    (event.type === 'session.task' && update.sessionUpdate !== 'subagent_update')",
+        "new": "    (update.sessionUpdate !== 'subagent_update')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:286-and3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1026,
+      "summary": "vitest 1 failed | 43 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:286-and3",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 286,
+        "old": "    (event.type === 'session.task' && update.sessionUpdate !== 'subagent_update')",
+        "new": "    (event.type === 'session.task')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:293-or1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1055,
+      "summary": "vitest 1 failed | 48 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:293-or1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 293,
+        "old": "    !isChannelEvent(event) ||\n    event.type === 'session.task' ||\n    acpOf(event)?.sessionUpdate === 'tool_call_content_chunk'",
+        "new": "    event.type === 'session.task' || acpOf(event)?.sessionUpdate === 'tool_call_content_chunk'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:294-or1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1086,
+      "summary": "vitest 1 failed | 48 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:294-or1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 294,
+        "old": "    !isChannelEvent(event) ||\n    event.type === 'session.task' ||\n    acpOf(event)?.sessionUpdate === 'tool_call_content_chunk'",
+        "new": "    !isChannelEvent(event) || acpOf(event)?.sessionUpdate === 'tool_call_content_chunk'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-facts.ts:295-or1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1099,
+      "summary": "vitest 1 failed | 48 passed (50)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-facts.ts:295-or1",
+        "file": "src/agent/contracts/session-facts.ts",
+        "line": 295,
+        "old": "    !isChannelEvent(event) ||\n    event.type === 'session.task' ||\n    acpOf(event)?.sessionUpdate === 'tool_call_content_chunk'",
+        "new": "    !isChannelEvent(event) || event.type === 'session.task'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/contracts/session-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:67-if1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1698,
+      "summary": "vitest 1 failed | 1 passed (10)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:67-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 67,
+        "old": "  if (has('ended') && !has('failed')) lifecycle.apply({ kind: 'running' })",
+        "new": "  if (false) lifecycle.apply({ kind: 'running' })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/adapter.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:67-and2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1732,
+      "summary": "vitest 1 failed (10)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:67-and2",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 67,
+        "old": "  if (has('ended') && !has('failed')) lifecycle.apply({ kind: 'running' })",
+        "new": "  if (!has('failed')) lifecycle.apply({ kind: 'running' })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/adapter.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:67-and3",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1684,
+      "summary": "vitest 1 failed | 3 passed (10)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:67-and3",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 67,
+        "old": "  if (has('ended') && !has('failed')) lifecycle.apply({ kind: 'running' })",
+        "new": "  if (has('ended')) lifecycle.apply({ kind: 'running' })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/adapter.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-lifecycle.ts:250-if1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1690,
+      "summary": "vitest 1 failed | 5 passed (10)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-lifecycle.ts:250-if1",
+        "file": "src/agent/adapters/common/acp-lifecycle.ts",
+        "line": 250,
+        "old": "        if (error) unbound.push(error)",
+        "new": "        if (false) unbound.push(error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/claude/adapter.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:271-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1476,
+      "summary": "vitest 1 failed | 4 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:271-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 271,
+        "old": "    if (submitting) submitting.push(step)",
+        "new": "    if (false) submitting.push(step)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:271-if2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2424,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:271-if2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 271,
+        "old": "    if (submitting) submitting.push(step)",
+        "new": "    if (true) submitting.push(step)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:834-and1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1423,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:834-and1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 834,
+        "old": "          idle &&\n          'sessionID' in event.properties &&\n          event.properties.sessionID === sessionId &&\n          responseOpen &&\n          (activity.root.sawAssistant || interrupted)",
+        "new": "          idle && 'sessionID' in event.properties && responseOpen && (activity.root.sawAssistant || interrupted)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:835-and1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2413,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:835-and1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 835,
+        "old": "          idle &&\n          'sessionID' in event.properties &&\n          event.properties.sessionID === sessionId &&\n          responseOpen &&\n          (activity.root.sawAssistant || interrupted)",
+        "new": "          idle && 'sessionID' in event.properties && event.properties.sessionID === sessionId && (activity.root.sawAssistant || interrupted)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:836-and1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2423,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:836-and1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 836,
+        "old": "          idle &&\n          'sessionID' in event.properties &&\n          event.properties.sessionID === sessionId &&\n          responseOpen &&\n          (activity.root.sawAssistant || interrupted)",
+        "new": "          idle && 'sessionID' in event.properties && event.properties.sessionID === sessionId && responseOpen",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:836-or2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1514,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:836-or2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 836,
+        "old": "          (activity.root.sawAssistant || interrupted)",
+        "new": "          (interrupted)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:836-or3",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2504,
+      "summary": "vitest 1 failed | 2 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:836-or3",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 836,
+        "old": "          (activity.root.sawAssistant || interrupted)",
+        "new": "          (activity.root.sawAssistant)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:838-ternary1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1426,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:838-ternary1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 838,
+        "old": "        const finished = ending ? activity.finish() : []",
+        "new": "        const finished = activity.finish()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:838-ternary2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1418,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:838-ternary2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 838,
+        "old": "        const finished = ending ? activity.finish() : []",
+        "new": "        const finished = []",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:839-ternary1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1409,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:839-ternary1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 839,
+        "old": "        const closing = interrupted ? [aborted()] : finished",
+        "new": "        const closing = [aborted()]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:839-ternary2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1436,
+      "summary": "vitest 1 failed | 2 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:839-ternary2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 839,
+        "old": "        const closing = interrupted ? [aborted()] : finished",
+        "new": "        const closing = finished",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:859-ternary1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 2337,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:859-ternary1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 859,
+        "old": "          const settled = interrupted\n            ? signals.map((value): AcpLifecycleSignal =>\n                value.kind === 'ended' ? { kind: 'ended', stopReason: 'cancelled' } : value\n              )\n            : signals",
+        "new": "          const settled = signals.map((value): AcpLifecycleSignal =>\n                value.kind === 'ended' ? { kind: 'ended', stopReason: 'cancelled' } : value\n              )",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:859-ternary2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 2422,
+      "summary": "vitest 1 failed | 2 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:859-ternary2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 859,
+        "old": "          const settled = interrupted\n            ? signals.map((value): AcpLifecycleSignal =>\n                value.kind === 'ended' ? { kind: 'ended', stopReason: 'cancelled' } : value\n              )\n            : signals",
+        "new": "          const settled = signals",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:861-ternary1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 810,
+      "summary": "Duration  337ms (transform 158ms, setup 121ms, import 0ms, tests 0ms, environment 0ms)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:861-ternary1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 861,
+        "old": "                value.kind === 'ended' ? { kind: 'ended', stopReason: 'cancelled' } : value",
+        "new": "                { kind: 'ended', stopReason: 'cancelled' }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:861-ternary2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 2377,
+      "summary": "vitest 1 failed | 2 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:861-ternary2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 861,
+        "old": "                value.kind === 'ended' ? { kind: 'ended', stopReason: 'cancelled' } : value",
+        "new": "                value",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:870-if1",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 2477,
+      "summary": "vitest 1 failed | 2 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:870-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 870,
+        "old": "            if (ending) applyAcpSignals(lifecycle, rest)",
+        "new": "            if (false) applyAcpSignals(lifecycle, rest)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:870-if2",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 2361,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:870-if2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 870,
+        "old": "            if (ending) applyAcpSignals(lifecycle, rest)",
+        "new": "            if (true) applyAcpSignals(lifecycle, rest)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:888-if1",
+      "origin": "term",
+      "site": "C10",
+      "result": "red",
+      "code": 1,
+      "ms": 1454,
+      "summary": "vitest 1 failed | 1 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:888-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 888,
+        "old": "          if (ended) deliver(() => lifecycle.apply(ended))",
+        "new": "          if (false) deliver(() => lifecycle.apply(ended))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/adapters/opencode/v1/channel.acp-run.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:176-if1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 1462,
+      "summary": "vitest 1 failed | 10 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:176-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 176,
+        "old": "  if (state) return state.stopReason !== undefined",
+        "new": "  if (false) return state.stopReason !== undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:177-and1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 1466,
+      "summary": "vitest 1 failed | 8 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:177-and1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 177,
+        "old": "  return isQuiet(event) && acpOf(event)?.sessionUpdate !== 'user_message'",
+        "new": "  return acpOf(event)?.sessionUpdate !== 'user_message'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:177-and2",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 1387,
+      "summary": "vitest 1 failed | 8 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:177-and2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 177,
+        "old": "  return isQuiet(event) && acpOf(event)?.sessionUpdate !== 'user_message'",
+        "new": "  return isQuiet(event)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:943-ternary1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1353,
+      "summary": "vitest 1 failed | 3 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:943-ternary1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 943,
+        "old": "    const claimed = this.unframed.splice(0, end < 0 ? this.unframed.length : end + 1)",
+        "new": "    const claimed = this.unframed.splice(0, this.unframed.length)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:943-ternary2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1337,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:943-ternary2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 943,
+        "old": "    const claimed = this.unframed.splice(0, end < 0 ? this.unframed.length : end + 1)",
+        "new": "    const claimed = this.unframed.splice(0, end + 1)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:945-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 2391,
+      "summary": "vitest 1 failed | 3 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:945-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 945,
+        "old": "    if (end >= 0) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:965-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1485,
+      "summary": "vitest 1 failed | 10 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:965-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 965,
+        "old": "        if (this.live !== live) return",
+        "new": "        if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:970-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1398,
+      "summary": "vitest 1 failed | 6 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:970-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 970,
+        "old": "        if (this.live === live) this.finishPump(error)",
+        "new": "        if (false) this.finishPump(error)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:978-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1461,
+      "summary": "vitest 1 failed | 8 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:978-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 978,
+        "old": "    if (this.draining) this.drain(event, ended)",
+        "new": "    if (false) this.drain(event, ended)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:978-if2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1358,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:978-if2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 978,
+        "old": "    if (this.draining) this.drain(event, ended)",
+        "new": "    if (true) this.drain(event, ended)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:979-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 2463,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:979-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 979,
+        "old": "    else if (this.frame) {",
+        "new": "    else if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:979-if2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1343,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:979-if2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 979,
+        "old": "    else if (this.frame) {",
+        "new": "    else if (true) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:981-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 2270,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:981-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 981,
+        "old": "      if (ended) this.endSegment()",
+        "new": "      if (false) this.endSegment()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:984-and1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1382,
+      "summary": "vitest 1 failed | 4 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:984-and1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 984,
+        "old": "    else this.unframed.push({ entry: { event }, ended, quiet: !ended && isQuiet(event) })",
+        "new": "    else this.unframed.push({ entry: { event }, ended, quiet: isQuiet(event) })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:984-and2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1297,
+      "summary": "vitest 1 failed | 1 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:984-and2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 984,
+        "old": "    else this.unframed.push({ entry: { event }, ended, quiet: !ended && isQuiet(event) })",
+        "new": "    else this.unframed.push({ entry: { event }, ended, quiet: !ended })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:993-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1334,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:993-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 993,
+        "old": "    if (this.pumpRunning) this.status.markLive()",
+        "new": "    if (false) this.status.markLive()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:998-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1382,
+      "summary": "vitest 1 failed | 8 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:998-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 998,
+        "old": "    if (isBackgroundScoped(event) || outlivesResponse(event)) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:998-or2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1438,
+      "summary": "vitest 1 failed | 8 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:998-or2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 998,
+        "old": "    if (isBackgroundScoped(event) || outlivesResponse(event)) {",
+        "new": "    if (outlivesResponse(event)) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:998-or3",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1420,
+      "summary": "vitest 1 failed | 8 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:998-or3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 998,
+        "old": "    if (isBackgroundScoped(event) || outlivesResponse(event)) {",
+        "new": "    if (isBackgroundScoped(event)) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:999-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1402,
+      "summary": "vitest 1 failed | 9 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:999-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 999,
+        "old": "      if (this.frame) this.frame.push({ event })",
+        "new": "      if (false) this.frame.push({ event })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:999-if2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1419,
+      "summary": "vitest 1 failed | 8 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:999-if2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 999,
+        "old": "      if (this.frame) this.frame.push({ event })",
+        "new": "      if (true) this.frame.push({ event })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1004-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 1396,
+      "summary": "vitest 1 failed | 8 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1004-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1004,
+        "old": "    if (!ended) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1241-if1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 1484,
+      "summary": "vitest 1 failed | 14 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1241-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1241,
+        "old": "          if (retired()) {",
+        "new": "          if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1251-or1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 2233,
+      "summary": "vitest 1 failed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1251-or1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1251,
+        "old": "            this.acpState.endedSegments !== endedSegments || failureOf(event) !== undefined",
+        "new": "            failureOf(event) !== undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1251-or2",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 1271,
+      "summary": "vitest 1 failed | 4 passed (19)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1251-or2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1251,
+        "old": "            this.acpState.endedSegments !== endedSegments || failureOf(event) !== undefined",
+        "new": "            this.acpState.endedSegments !== endedSegments",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/sessions/session-runtime.frames.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:442-if1",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1264,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:442-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 442,
+        "old": "              if (state?.state === 'running') segments.add(state.segment)",
+        "new": "              if (false) segments.add(state.segment)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:443-and1",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 2234,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:443-and1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 443,
+        "old": "              const ending = state?.stopReason !== undefined && segments.has(state.segment)",
+        "new": "              const ending = segments.has(state.segment)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:443-and2",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1199,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:443-and2",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 443,
+        "old": "              const ending = state?.stopReason !== undefined && segments.has(state.segment)",
+        "new": "              const ending = state?.stopReason !== undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:446-ternary1",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1175,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:446-ternary1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 446,
+        "old": "                (state?.stopReason === undefined || ending) &&\n                !turn.controller.signal.aborted &&\n                !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)\n                  ? failureOf(ev)\n                  : undefined",
+        "new": "                failureOf(ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:446-ternary2",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1183,
+      "summary": "vitest 1 failed | 19 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:446-ternary2",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 446,
+        "old": "                (state?.stopReason === undefined || ending) &&\n                !turn.controller.signal.aborted &&\n                !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)\n                  ? failureOf(ev)\n                  : undefined",
+        "new": "                undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:446-and3",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1206,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:446-and3",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 446,
+        "old": "                (state?.stopReason === undefined || ending) &&\n                !turn.controller.signal.aborted &&\n                !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)",
+        "new": "                !turn.controller.signal.aborted && !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:447-and1",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1190,
+      "summary": "vitest 1 failed | 2 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:447-and1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 447,
+        "old": "                (state?.stopReason === undefined || ending) &&\n                !turn.controller.signal.aborted &&\n                !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)",
+        "new": "                (state?.stopReason === undefined || ending) && !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:448-and1",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1258,
+      "summary": "vitest 1 failed | 22 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:448-and1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 448,
+        "old": "                (state?.stopReason === undefined || ending) &&\n                !turn.controller.signal.aborted &&\n                !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)",
+        "new": "                (state?.stopReason === undefined || ending) && !turn.controller.signal.aborted",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:446-or4",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1229,
+      "summary": "vitest 1 failed | 22 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:446-or4",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 446,
+        "old": "                (state?.stopReason === undefined || ending) &&",
+        "new": "                (ending) &&",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:446-or5",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1227,
+      "summary": "vitest 1 failed | 19 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:446-or5",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 446,
+        "old": "                (state?.stopReason === undefined || ending) &&",
+        "new": "                (state?.stopReason === undefined) &&",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:448-and2",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1201,
+      "summary": "vitest 1 failed | 24 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:448-and2",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 448,
+        "old": "                !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)",
+        "new": "                !(turn.dbSessionId && ev.sessionId !== turn.dbSessionId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:448-and3",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1237,
+      "summary": "vitest 1 failed | 19 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:448-and3",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 448,
+        "old": "                !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)",
+        "new": "                !(ev.sessionId && ev.sessionId !== turn.dbSessionId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:448-and4",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1145,
+      "summary": "vitest 1 failed | 21 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:448-and4",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 448,
+        "old": "                !(ev.sessionId && turn.dbSessionId && ev.sessionId !== turn.dbSessionId)",
+        "new": "                !(ev.sessionId && turn.dbSessionId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:452-or1",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1210,
+      "summary": "vitest 1 failed | 23 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:452-or1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 452,
+        "old": "              const closing = failure !== undefined || (ending && state?.stopReason !== 'cancelled')",
+        "new": "              const closing = (ending && state?.stopReason !== 'cancelled')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:452-or2",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1166,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:452-or2",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 452,
+        "old": "              const closing = failure !== undefined || (ending && state?.stopReason !== 'cancelled')",
+        "new": "              const closing = failure !== undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:452-and3",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1169,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:452-and3",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 452,
+        "old": "              const closing = failure !== undefined || (ending && state?.stopReason !== 'cancelled')",
+        "new": "              const closing = failure !== undefined || (state?.stopReason !== 'cancelled')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:452-and4",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1148,
+      "summary": "vitest 1 failed | 1 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:452-and4",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 452,
+        "old": "              const closing = failure !== undefined || (ending && state?.stopReason !== 'cancelled')",
+        "new": "              const closing = failure !== undefined || (ending)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:454-if1",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 2177,
+      "summary": "vitest 1 failed | 5 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:454-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 454,
+        "old": "              if (!isQuiet(ev)) eventsReceived += 1",
+        "new": "              if (false) eventsReceived += 1",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:457-if1",
+      "origin": "term",
+      "site": "C14",
+      "result": "red",
+      "code": 1,
+      "ms": 1205,
+      "summary": "vitest 1 failed | 3 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:457-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 457,
+        "old": "              if (retracted !== undefined) {",
+        "new": "              if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:512-if1",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 1164,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:512-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 512,
+        "old": "              if (closing)",
+        "new": "              if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:519-if1",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 1183,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:519-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 519,
+        "old": "              if (!closing && !usage && (!isQuiet(ev) || state?.stopReason !== undefined))",
+        "new": "              if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:519-and2",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 1237,
+      "summary": "vitest 1 failed | 29 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:519-and2",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 519,
+        "old": "              if (!closing && !usage && (!isQuiet(ev) || state?.stopReason !== undefined))",
+        "new": "              if (!usage && (!isQuiet(ev) || state?.stopReason !== undefined))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:519-and3",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 1267,
+      "summary": "vitest 1 failed | 29 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:519-and3",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 519,
+        "old": "              if (!closing && !usage && (!isQuiet(ev) || state?.stopReason !== undefined))",
+        "new": "              if (!closing && (!isQuiet(ev) || state?.stopReason !== undefined))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:519-and4",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 1225,
+      "summary": "vitest 1 failed | 29 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:519-and4",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 519,
+        "old": "              if (!closing && !usage && (!isQuiet(ev) || state?.stopReason !== undefined))",
+        "new": "              if (!closing && !usage)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:519-or5",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 1227,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:519-or5",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 519,
+        "old": "              if (!closing && !usage && (!isQuiet(ev) || state?.stopReason !== undefined))",
+        "new": "              if (!closing && !usage && (state?.stopReason !== undefined))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:519-or6",
+      "origin": "term",
+      "site": "C15",
+      "result": "red",
+      "code": 1,
+      "ms": 1238,
+      "summary": "vitest 1 failed | 29 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:519-or6",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 519,
+        "old": "              if (!closing && !usage && (!isQuiet(ev) || state?.stopReason !== undefined))",
+        "new": "              if (!closing && !usage && (!isQuiet(ev)))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:550-if1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 1245,
+      "summary": "vitest 1 failed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:550-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 550,
+        "old": "              if (!failure || acpOf(ev)) this.emit(turn, ev)",
+        "new": "              if (false) this.emit(turn, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:550-or2",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 1221,
+      "summary": "vitest 1 failed | 20 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:550-or2",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 550,
+        "old": "              if (!failure || acpOf(ev)) this.emit(turn, ev)",
+        "new": "              if (acpOf(ev)) this.emit(turn, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:550-or3",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 1247,
+      "summary": "vitest 1 failed | 19 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:550-or3",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 550,
+        "old": "              if (!failure || acpOf(ev)) this.emit(turn, ev)",
+        "new": "              if (!failure) this.emit(turn, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:551-if1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 1256,
+      "summary": "vitest 1 failed | 23 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:551-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 551,
+        "old": "              if (closing) {",
+        "new": "              if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:557-if1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 1220,
+      "summary": "vitest 1 failed | 19 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:557-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 557,
+        "old": "              if (failure) await publishFailure(ev.sessionId, failure, receivedAt)",
+        "new": "              if (false) await publishFailure(ev.sessionId, failure, receivedAt)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:558-if1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 1199,
+      "summary": "vitest 1 failed | 17 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:558-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 558,
+        "old": "              if (sessionPatchOf(ev)) {",
+        "new": "              if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settle.ts:153-if1",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1217,
+      "summary": "vitest 1 failed | 3 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settle.ts:153-if1",
+        "file": "src/agent/features/chat/settle.ts",
+        "line": 153,
+        "old": "  if (!info) return",
+        "new": "  if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settle.ts:155-spread1",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1203,
+      "summary": "vitest 1 failed | 3 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settle.ts:155-spread1",
+        "file": "src/agent/features/chat/settle.ts",
+        "line": 155,
+        "old": "  emit(turn, { ...ev, oo: { settled } } as SessionEvent<'session.tool'>)",
+        "new": "  emit(turn, { oo: { settled } } as SessionEvent<'session.tool'>)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-settle.ts:155-candidate2",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1254,
+      "summary": "vitest 1 failed | 3 passed (30)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-settle.ts:155-candidate2",
+        "file": "src/agent/features/chat/settle.ts",
+        "line": 155,
+        "old": "  emit(turn, { ...ev, oo: { settled } } as SessionEvent<'session.tool'>)",
+        "new": "  emit(turn, { ...ev } as SessionEvent<'session.tool'>)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/features/chat/turn-coordinator.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:144-if1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1127,
+      "summary": "vitest 1 failed | 1 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:144-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 144,
+        "old": "  if (settled) return { stored: true, ends: settled.toolCallId }",
+        "new": "  if (false) return { stored: true, ends: settled.toolCallId }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:145-if1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1170,
+      "summary": "vitest 1 failed | 8 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:145-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 145,
+        "old": "  if (notice) return { stored: true }",
+        "new": "  if (false) return { stored: true }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:157-if1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1065,
+      "summary": "vitest 1 failed | 9 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:157-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 157,
+        "old": "      if (ev.type !== 'session.tool') return undefined",
+        "new": "      if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:159-ternary1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1100,
+      "summary": "vitest 1 failed | 1 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:159-ternary1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 159,
+        "old": "      return toolFinalOf(ev)\n        ? { stored: true, ends: toolCallId }\n        : { stored: true, starts: toolCallId }",
+        "new": "      return { stored: true, ends: toolCallId }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:159-ternary2",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1087,
+      "summary": "vitest 1 failed | 1 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:159-ternary2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 159,
+        "old": "      return toolFinalOf(ev)\n        ? { stored: true, ends: toolCallId }\n        : { stored: true, starts: toolCallId }",
+        "new": "      return { stored: true, starts: toolCallId }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:304-if1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1091,
+      "summary": "vitest 1 failed | 1 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:304-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 304,
+        "old": "    if (!group) return undefined",
+        "new": "    if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:307-nullish1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1090,
+      "summary": "vitest 1 failed | 1 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:307-nullish1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 307,
+        "old": "    const messageKey = owner ?? currentKey(state)",
+        "new": "    const messageKey = currentKey(state)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:307-nullish2",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1100,
+      "summary": "vitest 1 failed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:307-nullish2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 307,
+        "old": "    const messageKey = owner ?? currentKey(state)",
+        "new": "    const messageKey = owner",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:308-if1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1055,
+      "summary": "vitest 1 failed | 1 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:308-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 308,
+        "old": "    if (starts !== undefined && !state.callKeys.has(starts)) state.callKeys.set(starts, messageKey)",
+        "new": "    if (false) state.callKeys.set(starts, messageKey)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:308-and2",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1036,
+      "summary": "vitest 1 failed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:308-and2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 308,
+        "old": "    if (starts !== undefined && !state.callKeys.has(starts)) state.callKeys.set(starts, messageKey)",
+        "new": "    if (!state.callKeys.has(starts)) state.callKeys.set(starts, messageKey)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:308-and3",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1088,
+      "summary": "vitest 1 failed | 1 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:308-and3",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 308,
+        "old": "    if (starts !== undefined && !state.callKeys.has(starts)) state.callKeys.set(starts, messageKey)",
+        "new": "    if (starts !== undefined) state.callKeys.set(starts, messageKey)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:310-if1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1091,
+      "summary": "vitest 1 failed | 11 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:310-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 310,
+        "old": "      state.segment !== undefined &&\n      stored &&\n      owner === undefined &&\n      isChannelEvent(ev) &&\n      !state.boundaryKeys.has(state.segment)",
+        "new": "      false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:310-and2",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1066,
+      "summary": "vitest 1 failed | 13 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:310-and2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 310,
+        "old": "      state.segment !== undefined &&\n      stored &&\n      owner === undefined &&\n      isChannelEvent(ev) &&\n      !state.boundaryKeys.has(state.segment)",
+        "new": "      stored && owner === undefined && isChannelEvent(ev) && !state.boundaryKeys.has(state.segment)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:311-and1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1112,
+      "summary": "vitest 1 failed | 15 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:311-and1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 311,
+        "old": "      state.segment !== undefined &&\n      stored &&\n      owner === undefined &&\n      isChannelEvent(ev) &&\n      !state.boundaryKeys.has(state.segment)",
+        "new": "      state.segment !== undefined && owner === undefined && isChannelEvent(ev) && !state.boundaryKeys.has(state.segment)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:312-and1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1085,
+      "summary": "vitest 1 failed | 17 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:312-and1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 312,
+        "old": "      state.segment !== undefined &&\n      stored &&\n      owner === undefined &&\n      isChannelEvent(ev) &&\n      !state.boundaryKeys.has(state.segment)",
+        "new": "      state.segment !== undefined && stored && isChannelEvent(ev) && !state.boundaryKeys.has(state.segment)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:313-and1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1075,
+      "summary": "vitest 1 failed | 16 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:313-and1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 313,
+        "old": "      state.segment !== undefined &&\n      stored &&\n      owner === undefined &&\n      isChannelEvent(ev) &&\n      !state.boundaryKeys.has(state.segment)",
+        "new": "      state.segment !== undefined && stored && owner === undefined && !state.boundaryKeys.has(state.segment)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:314-and1",
+      "origin": "term",
+      "site": "C19",
+      "result": "red",
+      "code": 1,
+      "ms": 1088,
+      "summary": "vitest 1 failed | 11 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:314-and1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 314,
+        "old": "      state.segment !== undefined &&\n      stored &&\n      owner === undefined &&\n      isChannelEvent(ev) &&\n      !state.boundaryKeys.has(state.segment)",
+        "new": "      state.segment !== undefined && stored && owner === undefined && isChannelEvent(ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:360-if1",
+      "origin": "term",
+      "site": "C20",
+      "result": "red",
+      "code": 1,
+      "ms": 1162,
+      "summary": "vitest 1 failed | 1 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:360-if1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 360,
+        "old": "      if (usageOf(ev) || (channel?.stopReason !== undefined && !failureOf(ev)))",
+        "new": "      if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:360-or2",
+      "origin": "term",
+      "site": "C20",
+      "result": "red",
+      "code": 1,
+      "ms": 1116,
+      "summary": "vitest 1 failed | 1 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:360-or2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 360,
+        "old": "      if (usageOf(ev) || (channel?.stopReason !== undefined && !failureOf(ev)))",
+        "new": "      if ((channel?.stopReason !== undefined && !failureOf(ev)))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:360-or3",
+      "origin": "term",
+      "site": "C20",
+      "result": "red",
+      "code": 1,
+      "ms": 1096,
+      "summary": "vitest 1 failed | 3 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:360-or3",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 360,
+        "old": "      if (usageOf(ev) || (channel?.stopReason !== undefined && !failureOf(ev)))",
+        "new": "      if (usageOf(ev))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:360-and4",
+      "origin": "term",
+      "site": "C20",
+      "result": "red",
+      "code": 1,
+      "ms": 1175,
+      "summary": "vitest 1 failed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:360-and4",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 360,
+        "old": "      if (usageOf(ev) || (channel?.stopReason !== undefined && !failureOf(ev)))",
+        "new": "      if (usageOf(ev) || (!failureOf(ev)))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:360-and5",
+      "origin": "term",
+      "site": "C20",
+      "result": "red",
+      "code": 1,
+      "ms": 1137,
+      "summary": "vitest 1 failed | 10 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:360-and5",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 360,
+        "old": "      if (usageOf(ev) || (channel?.stopReason !== undefined && !failureOf(ev)))",
+        "new": "      if (usageOf(ev) || (channel?.stopReason !== undefined))",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:456-spread1",
+      "origin": "term",
+      "site": "C21",
+      "result": "red",
+      "code": 1,
+      "ms": 1116,
+      "summary": "vitest 1 failed | 10 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:456-spread1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 456,
+        "old": "        ...occurred,\n        assistantMessageKey,",
+        "new": "        assistantMessageKey,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:457-candidate1",
+      "origin": "term",
+      "site": "C21",
+      "result": "red",
+      "code": 1,
+      "ms": 1109,
+      "summary": "vitest 1 failed | 10 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:457-candidate1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 457,
+        "old": "        assistantMessageKey,\n        ...(boundaryKey !== undefined ? { responseBoundaryId } : {})",
+        "new": "        ...(boundaryKey !== undefined ? { responseBoundaryId } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:458-spread1",
+      "origin": "term",
+      "site": "C21",
+      "result": "red",
+      "code": 1,
+      "ms": 1120,
+      "summary": "vitest 1 failed | 11 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:458-spread1",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 458,
+        "old": "        assistantMessageKey,\n        ...(boundaryKey !== undefined ? { responseBoundaryId } : {})",
+        "new": "        assistantMessageKey",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:458-ternary2",
+      "origin": "term",
+      "site": "C21",
+      "result": "red",
+      "code": 1,
+      "ms": 1162,
+      "summary": "vitest 1 failed | 13 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:458-ternary2",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 458,
+        "old": "        ...(boundaryKey !== undefined ? { responseBoundaryId } : {})",
+        "new": "        ...({ responseBoundaryId })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-sender.ts:458-ternary3",
+      "origin": "term",
+      "site": "C21",
+      "result": "red",
+      "code": 1,
+      "ms": 1116,
+      "summary": "vitest 1 failed | 11 passed (32)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-sender.ts:458-ternary3",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "line": 458,
+        "old": "        ...(boundaryKey !== undefined ? { responseBoundaryId } : {})",
+        "new": "        ...({})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/agent/app/agent-host/persistence-sender.message-key.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-wire-log.ts:40-if1",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 771,
+      "summary": "vitest 1 failed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-wire-log.ts:40-if1",
+        "file": "src/node/infra/ipc/wire-log.ts",
+        "line": 40,
+        "old": "  if (DELTA_UPDATES.has(updateOf(data))) return",
+        "new": "  if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-wire-log.ts:55-if1",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 770,
+      "summary": "vitest 1 failed | 1 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-wire-log.ts:55-if1",
+        "file": "src/node/infra/ipc/wire-log.ts",
+        "line": 55,
+        "old": "  if (Array.isArray(kept.acp)) delete kept.acp",
+        "new": "  if (false) delete kept.acp",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-wire-log.ts:55-if2",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 860,
+      "summary": "vitest 1 failed | 1 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-wire-log.ts:55-if2",
+        "file": "src/node/infra/ipc/wire-log.ts",
+        "line": 55,
+        "old": "  if (Array.isArray(kept.acp)) delete kept.acp",
+        "new": "  if (true) delete kept.acp",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-wire-log.ts:56-if1",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 778,
+      "summary": "vitest 1 failed | 1 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-wire-log.ts:56-if1",
+        "file": "src/node/infra/ipc/wire-log.ts",
+        "line": 56,
+        "old": "  else if (MESSAGE_UPDATES.has(updateOf(kept))) kept.acp = without(kept.acp, ['content'])",
+        "new": "  else if (false) kept.acp = without(kept.acp, ['content'])",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-wire-log.ts:57-if1",
+      "origin": "term",
+      "site": "C22",
+      "result": "red",
+      "code": 1,
+      "ms": 838,
+      "summary": "vitest 1 failed | 1 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-wire-log.ts:57-if1",
+        "file": "src/node/infra/ipc/wire-log.ts",
+        "line": 57,
+        "old": "  if (kept.oo) kept.oo = without(kept.oo, MESSAGE_CONTENT_KEYS)",
+        "new": "  if (false) kept.oo = without(kept.oo, MESSAGE_CONTENT_KEYS)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 1000 src/node/infra/ipc/wire-log.session-events.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

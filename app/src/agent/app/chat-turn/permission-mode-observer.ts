@@ -4,12 +4,14 @@ import type { ClientRef } from '../../../node/contracts/client'
 import type { NormalizedPermissionMode } from '../../../shared/permission-mode'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { PermissionModeController } from '../../features/approvals/permission-mode-controller'
-import { sendChatEvent } from '../../../node/infra/ipc/send'
+import { sessionPatchEvent } from '../../contracts/session-facts'
+import type { SessionPublisher } from '../../contracts/session-publisher'
 
 type ObservedTurn = Pick<TurnContext, 'dbSessionId' | 'controller'>
 
 export function createPermissionModeObserver(deps: {
   wc: ClientRef
+  publisher: SessionPublisher<ClientRef>
   permissionModes: PermissionModeController
   getActiveTurn: () => ObservedTurn
 }): {
@@ -20,10 +22,11 @@ export function createPermissionModeObserver(deps: {
 
   const publish = (sessionId: string, mode: NormalizedPermissionMode): void => {
     void deps.permissionModes.setMode(sessionId, mode)
-    sendChatEvent(deps.wc, {
-      type: 'session.updated',
-      sessionId,
-      patch: { permissionMode: mode }
+    deps.publisher.publish({
+      route: 'direct',
+      owner: deps.wc,
+      turn: null,
+      event: sessionPatchEvent(sessionId, { permissionMode: mode })
     })
   }
   const current = (): ObservedTurn | undefined => {

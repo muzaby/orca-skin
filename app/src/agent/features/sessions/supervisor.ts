@@ -55,6 +55,8 @@ export class RuntimeSupervisor<W = unknown> {
   private readonly capacity: number | null
   private readonly leases: SessionChainLeaseRegistry<W>
   private readonly leaseListeners = new Set<(logicalKey: string) => void>()
+  // 내준 런타임에서 내려가는 중인 채널 — 다 내려가면 빠진다.
+  private readonly retiring = new Set<Promise<void>>()
 
   constructor(options: RuntimeSupervisorOptions<W> = {}) {
     this.registry = options.registry ?? new SessionRuntimeRegistry<W>()
@@ -84,7 +86,7 @@ export class RuntimeSupervisor<W = unknown> {
     this.registry.startNew(owner, turn)
   }
 
-  // 새-채팅 pending 턴을 session.updated 도착 시 sessionId 키로 승격(코디네이터가 호출).
+  // 새-채팅 pending 턴을 세션 확정 패치 도착 시 sessionId 키로 승격(코디네이터가 호출).
   promote(turn: TurnContext<W>, sessionId: string): void {
     this.registry.promote(turn, sessionId)
     const lease = this.leases.all().find((candidate) => candidate.activeChild === turn)
@@ -259,7 +261,18 @@ export class RuntimeSupervisor<W = unknown> {
     const reused = this.pool.take(sessionId) as RT | undefined
     if (reused) return reused
     this.enforceCap()
-    return factory()
+    const runtime = factory()
+    // 누가 어느 길로 닫든(설치 준비 · 폐기 · 반납 · 용량 정리 · 준비 실패) 앱 종료가 기다릴 수 있게 여기서 한 번 건다.
+    runtime.onRetiring = (settled) => {
+      this.retiring.add(settled)
+      void settled.finally(() => this.retiring.delete(settled))
+    }
+    return runtime
+  }
+
+  // 내려가는 중인 채널이 모두 내려간 뒤에 풀린다 — 앱 종료가 채널의 마지막 사실을 잃지 않게 기다린다.
+  async retired(): Promise<void> {
+    await Promise.all(this.retiring)
   }
 
   // 런타임 반납 — reusable 핸들의 idle 보존. 'live'(정상 종료)에 더해 'interrupting'(취소 직후 —
@@ -277,7 +290,7 @@ export class RuntimeSupervisor<W = unknown> {
     runtime.close()
   }
 
-  // 앱 종료 정리 — idle 보존 핸들 일괄 close(진행 턴 정리는 all()+abort 가 담당).
+  // 설치 준비 · 앱 종료 정리 — idle 보존 핸들 일괄 close(진행 턴 정리는 all()+abort 가 담당).
   closeIdleRuntimes(): void {
     this.pool.closeAll()
   }

@@ -4,6 +4,7 @@ import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { flushRaf, installChatStoreHarness } from './chatStore.testHarness'
 import { initialChatState } from '../reducer/chatReducer'
 import { partsText } from '../lib/parts'
+import { channelStateEvent, legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 beforeEach(() => installChatStoreHarness({ inflight: true, turnStartedAt: 1 }))
 
@@ -30,7 +31,9 @@ describe('chat entry update boundaries', () => {
       subagentMeta: {}
     }
     useChatStore.setState((state) => ({ sessions: { ...state.sessions, other } }))
-    ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'partial' } })
+    ingestChatEvent(
+      legacyToSessionEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'partial' } })
+    )
     flushRaf()
     const observed: { text: string; live: string }[] = []
     const unsubscribe = useChatStore.subscribe((state) => {
@@ -38,7 +41,13 @@ describe('chat entry update boundaries', () => {
       observed.push({ text: partsText(entry.session.messages[0].parts), live: entry.live.text })
     })
     try {
-      ingestChatEvent({ type: 'message.completed', sessionId: 's', message: { text: 'complete' } })
+      ingestChatEvent(
+        legacyToSessionEvent({
+          type: 'message.completed',
+          sessionId: 's',
+          message: { text: 'complete' }
+        })
+      )
       expect(observed).toEqual([{ text: 'complete', live: '' }])
       expect(useChatStore.getState().sessions.other).toBe(other)
     } finally {
@@ -53,22 +62,41 @@ describe('chat entry update boundaries', () => {
       subagentMeta: {}
     }
     useChatStore.setState((state) => ({ sessions: { ...state.sessions, other } }))
-    ingestChatEvent({ type: 'message.delta', sessionId: 's', delta: { text: 'main preview' } })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.delta',
+        sessionId: 's',
+        delta: { text: 'main preview' }
+      })
+    )
     flushRaf()
     const mainLive = useChatStore.getState().sessions.s.live
+    // 하위 세션 이벤트는 그 도구 호출을 가진 채널 세션으로만 라우팅된다 — 부모 호출을 먼저 둔다.
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'tool.call.started',
+        sessionId: 's',
+        toolRunId: 'parent-task',
+        toolName: 'Task',
+        args: {}
+      })
+    )
 
-    ingestChatEvent({
-      type: 'message.completed',
-      sessionId: 's',
-      parentToolRunId: 'parent-task',
-      message: { text: 'child complete' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.completed',
+        sessionId: 's',
+        parentToolRunId: 'parent-task',
+        message: { text: 'child complete' }
+      })
+    )
 
     const state = useChatStore.getState()
     const entry = state.sessions.s
     expect(entry.live).toBe(mainLive)
     expect(entry.live.text).toBe('main preview')
     expect(entry.session.messages.flatMap((message) => message.parts)).toEqual([
+      { type: 'tool_call', toolRunId: 'parent-task', toolName: 'Task', args: {} },
       { type: 'text', text: 'child complete', parentToolRunId: 'parent-task' }
     ])
     expect(entry.session.messages.map((message) => partsText(message.parts))).toEqual([''])
@@ -78,7 +106,7 @@ describe('chat entry update boundaries', () => {
     expect(state.sessions.other).toBe(other)
   })
 
-  it('commits remaining text before telemetry settles the turn, then advances and sends the queued draft', () => {
+  it('commits remaining text before the idle end settles the turn, then advances and sends the queued draft', () => {
     const { chatSend } = installChatStoreHarness({
       sessionId: null,
       inflight: true,
@@ -89,12 +117,20 @@ describe('chat entry update boundaries', () => {
       pendingNewChatKey: 's',
       newChatQueue: [{ key: 'next', payload: { sessionId: null, projectId: null, text: 'next' } }]
     }))
-    ingestChatEvent({ type: 'message.delta', sessionId: 'unissued', delta: { text: 'remaining' } })
-    ingestChatEvent({
-      type: 'message.reasoning.delta',
-      sessionId: 'unissued',
-      delta: { text: 'thinking' }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.delta',
+        sessionId: 'unissued',
+        delta: { text: 'remaining' }
+      })
+    )
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'message.reasoning.delta',
+        sessionId: 'unissued',
+        delta: { text: 'thinking' }
+      })
+    )
     flushRaf()
     const order: string[] = []
     const unsubscribe = useChatStore.subscribe((state) => {
@@ -110,11 +146,8 @@ describe('chat entry update boundaries', () => {
       return Promise.resolve()
     })
     try {
-      ingestChatEvent({
-        type: 'telemetry',
-        sessionId: 'unissued',
-        usage: { inputTokens: 1, outputTokens: 2 }
-      })
+      // 턴 끝은 채널 세션 idle 하나다 — 사용량(telemetry)은 턴을 닫지 않는다(H10).
+      ingestChatEvent(channelStateEvent('unissued', 'idle', 'end_turn'))
       expect(order).toEqual(['settled', 'gate', 'send'])
       expect(chatSend).toHaveBeenCalledExactlyOnceWith({
         sessionId: null,

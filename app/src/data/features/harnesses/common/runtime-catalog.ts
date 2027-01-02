@@ -3,7 +3,11 @@ import type { AuthId, AuthSnapshot } from '../../../contracts/auth'
 import type { HarnessRuntimeConfigService } from './runtime-config'
 import type { HarnessRuntimeConfig } from '../../../../agent/adapters/common/harness-config'
 import type { ParsedModel } from '../../../../node/features/harnesses/common/model-types'
-import { canonicalAgentKey, mergeAgentEnvironments, toAgentEnvironment } from '../../../../node/features/harnesses/common/models'
+import {
+  canonicalAgentKey,
+  mergeAgentEnvironments,
+  toAgentEnvironment
+} from '../../../../node/features/harnesses/common/models'
 
 export interface RuntimeModelContribution {
   readonly authId: AuthId

@@ -1,0 +1,2456 @@
+{
+  "version": 1,
+  "handoff": "0367",
+  "label": "verify1",
+  "kind": "verify",
+  "task": null,
+  "dryRun": false,
+  "head": "69a96e1beb0954768af8e762856c03d140979d69",
+  "dirty": false,
+  "roundBase": "f47d04773589df3fd386f6390cd2480e6dd75172",
+  "previous": null,
+  "startedAt": "2026-12-24T11:59:44.474Z",
+  "finishedAt": "2026-12-24T12:04:08.146Z",
+  "elapsedSeconds": 264,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/ChatTile.sendProgress.test.ts",
+      "target": "app/src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/send-progress.states.test.ts",
+      "target": "app/src/renderer/src/features/chat/store/send-progress.states.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/send-progress.test.ts",
+      "target": "app/scripts/e2e/send-progress.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/send-progress.testfixture.ts",
+      "target": "app/scripts/e2e/send-progress.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/ExtensionDetail.stateText.test.ts",
+      "target": "app/src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/CanonicalBackgroundContent.stateText.test.ts",
+      "target": "app/src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.stateText.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0367-screen-regression-restore/tests/send-progress-adr.test.ts",
+      "target": "app/scripts/policy/send-progress-adr.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.states.test.ts",
+      "target": "app/src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.test.ts",
+      "target": "app/scripts/e2e/session-events-screen.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.golden.json",
+      "target": "app/scripts/e2e/session-events-screen.golden.json",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-source.test.ts",
+      "target": "app/scripts/e2e/session-events-screen-source.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.test.ts",
+      "target": "app/scripts/e2e/processor-turns.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.golden.json",
+      "target": "app/scripts/e2e/processor-turns.golden.json",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0364-processor-session-events/tests/processor-turns.testfixture.ts",
+      "target": "app/scripts/e2e/processor-turns.testfixture.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1060,
+      "summary": "vitest 25 passed (25)"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts src/renderer/src/features/chat/reducer/chatReducer.model.test.ts src/renderer/src/features/chat/reducer/chatReducer.parts.test.ts src/renderer/src/features/chat/reducer/chatReducer.runtime-resilience.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1602,
+      "summary": "vitest 60 passed (60)"
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts src/renderer/src/features/chat/store/chatStore.detached.test.ts src/renderer/src/features/chat/store/chatStore.test.ts src/renderer/src/features/chat/store/chatStore.listen.test.ts src/renderer/src/features/chat/store/chatStore.planOwner.test.ts src/renderer/src/features/chat/store/chatStore.panelTiles.test.ts src/renderer/src/features/chat/store/chatStore.concurrency.order.test.ts src/renderer/src/app/hooks/useSessionCompletion.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 6418,
+      "summary": "vitest 181 passed (181)"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts src/renderer/src/features/chat/harnesses/opencode/transcript/AssistantSegment.render.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3240,
+      "summary": "vitest 19 passed (19)"
+    },
+    {
+      "id": "VP-11",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/skills/components/customize/ExtensionChoice.render.test.ts src/renderer/src/features/skills/components/customize/ExtensionsCatalogView.interaction.test.ts src/renderer/src/features/skills/components/customize/ProviderDetail.render.test.ts src/renderer/src/features/skills/components/customize/mcpDetail.render.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2664,
+      "summary": "vitest 41 passed (41)"
+    },
+    {
+      "id": "VP-15",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/transcript src/renderer/src/features/chat/harnesses/claude/transcript src/renderer/src/features/chat/harnesses/opencode/transcript",
+      "result": "pass",
+      "code": 0,
+      "ms": 15761,
+      "summary": "vitest 440 passed (440)"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/send-progress.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4923,
+      "summary": "vitest 11 passed (11)"
+    },
+    {
+      "id": "VP-05",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/send-progress.states.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1767,
+      "summary": "vitest 38 passed (38)"
+    },
+    {
+      "id": "VP-12",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1840,
+      "summary": "vitest 9 passed (9)"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-01\"",
+      "result": "pass",
+      "code": 0,
+      "ms": 3791,
+      "summary": "vitest 12 passed | 4 skipped (16)"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-02\"",
+      "result": "pass",
+      "code": 0,
+      "ms": 3636,
+      "summary": "vitest 4 passed | 12 skipped (16)"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.stateText.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2626,
+      "summary": "vitest 15 passed (15)"
+    },
+    {
+      "id": "VP-04",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/send-progress-adr.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 777,
+      "summary": "vitest 4 passed (4)"
+    },
+    {
+      "id": "VP-13",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/session-events-screen.test.ts scripts/e2e/session-events-screen-source.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2964,
+      "summary": "vitest 15 passed (15)"
+    },
+    {
+      "id": "VP-14",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/processor-turns.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4300,
+      "summary": "vitest 49 passed (49)"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "A1",
+      "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+      "lines": "69-71",
+      "cite": "D-003 \"running 을 못 본 보내기는 거절·오류·회수·실패 영수증으로도 끝난다\"",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "A2",
+      "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+      "lines": "78-80",
+      "cite": "AC3 \"에이전트가 받은 뒤 일을 모두 놓으면 꺼진다\"",
+      "terms": 8,
+      "inRound": 8
+    },
+    {
+      "id": "A3",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1064-1065",
+      "cite": "AC1 \"보낸 순간 스피너와 상태 표시가 보인다\"",
+      "terms": 2,
+      "inRound": 1
+    },
+    {
+      "id": "A4",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1673-1678",
+      "cite": "AC3 \"에이전트가 받은 뒤 일을 모두 놓으면 꺼진다\"",
+      "terms": 6,
+      "inRound": 5
+    },
+    {
+      "id": "A5",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1780",
+      "cite": "AC2 \"이 창이 보내지 않은 응답은 running 에서 켜진다\"",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "A6",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1789-1791",
+      "cite": "AC2 \"시작 시각과 전송 앵커는 보낸 순간 한 번 선다\"",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "A7",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1799-1801",
+      "cite": "AC4 \"앞 응답의 늦은 끝이 새 진행을 끄지 않는다\"",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "A8",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1827-1829",
+      "cite": "AC3 \"답변을 시작하지 못하면 오류와 함께 꺼진다\"",
+      "terms": 7,
+      "inRound": 7
+    },
+    {
+      "id": "A9",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1836-1838",
+      "cite": "AC3 \"답변을 시작하지 못하면 오류와 함께 꺼진다\"",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "A10",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1847",
+      "cite": "AC3 \"에이전트가 받은 뒤 일을 모두 놓으면 꺼진다\"",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "A11",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1851-1857",
+      "cite": "AC3 \"보낸 메시지가 거절되거나 회수되면 꺼진다\"",
+      "terms": 14,
+      "inRound": 14
+    },
+    {
+      "id": "A12",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "1965",
+      "cite": "AC4 \"멈춘 뒤 늦은 running 이 켠 표시는 빈 점유에 꺼진다\"",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "A13",
+      "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+      "lines": "2233",
+      "cite": "AC3 \"에이전트가 받은 뒤 일을 모두 놓으면 꺼진다\" — 불러온 대화",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "B1",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "920-922",
+      "cite": "AC3 \"기다리던 다음 새 대화가 나간다\"",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "B2",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "933",
+      "cite": "AC3 \"끝난 보내기의 남은 답변 글이 다음 답변에 붙지 않는다\"",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "B3",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "1052-1054",
+      "cite": "D-003 \"대기열에 오르면 받은 것이다\"",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "B4",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "1168-1171",
+      "cite": "AC3 \"점유가 풀리면 꺼지고 다음 새 대화가 나간다\"",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "B5",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "1360",
+      "cite": "AC5 \"진행 중에는 새 대화를 두 번 보내지 않는다\"",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "B6",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "2028",
+      "cite": "AC3 \"점유가 풀리면 꺼진다\" — 분리 시작",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "B7",
+      "file": "src/renderer/src/features/chat/store/chatStore.ts",
+      "lines": "2086-2087",
+      "cite": "AC1 \"보낸 순간 스피너와 상태 표시가 보인다\" — 이어가기 초안",
+      "terms": 2,
+      "inRound": 1
+    },
+    {
+      "id": "E1",
+      "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+      "lines": "1359-1360",
+      "cite": "AC6 \"빈 자리는 진행 표시 아래에 남는다\"",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "E2",
+      "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+      "lines": "102-105",
+      "cite": "AC6 \"진행 표시는 답변 바로 아래에 선다\"",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "E3",
+      "file": "src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.tsx",
+      "lines": "9-14",
+      "cite": "AC1 \"다시 시도 중이면 몇 번째인지와 사유가 상태 표시 위에 보인다\"",
+      "terms": 3,
+      "inRound": 3
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts",
+      "result": "pass",
+      "ms": 1844,
+      "summary": "vitest 38 passed (38)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.detached.test.ts",
+      "result": "pass",
+      "ms": 1938,
+      "summary": "vitest 9 passed (9)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+      "result": "pass",
+      "ms": 1946,
+      "summary": "vitest 8 passed (8)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+      "result": "pass",
+      "ms": 1170,
+      "summary": "vitest 21 passed (21)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-02\"",
+      "result": "pass",
+      "ms": 3590,
+      "summary": "vitest 4 passed | 12 skipped (16)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-01\"",
+      "result": "pass",
+      "ms": 3819,
+      "summary": "vitest 12 passed | 4 skipped (16)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+      "result": "pass",
+      "ms": 2462,
+      "summary": "vitest 9 passed (9)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.stateText.test.ts",
+      "result": "pass",
+      "ms": 2688,
+      "summary": "vitest 6 passed (6)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+      "result": "pass",
+      "ms": 873,
+      "summary": "vitest 25 passed (25)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+      "result": "pass",
+      "ms": 1818,
+      "summary": "vitest 46 passed (46)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts",
+      "result": "pass",
+      "ms": 2463,
+      "summary": "vitest 2 passed (2)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts",
+      "result": "pass",
+      "ms": 3992,
+      "summary": "vitest 16 passed (16)"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts",
+      "result": "pass",
+      "ms": 2223,
+      "summary": "vitest 3 passed (3)"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2228,
+      "summary": "vitest 1 failed (38)",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "old": "    dispatchActive({ type: 'BEGIN_TURN' })\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts",
+        "reason": "AC1 — 저장된 대화의 보내기가 진행을 켜지 않는다"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2337,
+      "summary": "vitest 1 failed | 35 passed (38)",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "old": "session: chatReducer(chatReducer(entry.session, { type: 'BEGIN_TURN' }), {",
+        "new": "session: chatReducer(entry.session, {",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts",
+        "reason": "AC1 — 새 대화의 첫 메시지가 진행을 켜지 않는다"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1965,
+      "summary": "vitest 1 failed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "old": "session: chatReducer(chatReducer({ ...base.session, ...settings }, { type: 'BEGIN_TURN' }), {",
+        "new": "session: chatReducer({ ...base.session, ...settings }, {",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.detached.test.ts",
+        "reason": "AC1 — 분리 시작한 대화가 진행을 켜지 않는다"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1925,
+      "summary": "vitest 1 failed | 5 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "old": "        settleEndedSend(key, false)\n",
+        "new": "        releaseNewChatGate(key)\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "reason": "AC4 — 앞 응답의 끝이 준비 중인 새 대화의 차례를 넘긴다"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1388,
+      "summary": "vitest 1 failed | 3 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "old": "  sendStage: null,\n  turnInputKeys: [],",
+        "new": "  turnInputKeys: [],",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "reason": "D-003 — 꺼진 뒤 단계가 남아 다음 응답의 끝을 무시한다"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1503,
+      "summary": "vitest 1 failed | 20 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "old": "              sendStage: state.sendStage,\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "reason": "D-003 — 이력을 다시 불러올 때 단계를 잃어 표시가 남는다"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1282,
+      "summary": "vitest 1 failed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "old": "        sendStage: 'sent',",
+        "new": "        sendStage: 'taken',",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "reason": "형제 값 — 보낸 직후 온 앞 응답의 빈 점유가 새 진행을 끈다"
+      }
+    },
+    {
+      "id": "M8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1287,
+      "summary": "vitest 1 failed | 2 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "M8",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "old": "{ ...state, sendStage: 'taken' }",
+        "new": "{ ...state, sendStage: 'sent' }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "reason": "형제 값 — 대기열에 오른 입력이 빈 점유에도 켜진 채 남는다"
+      }
+    },
+    {
+      "id": "M9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1197,
+      "summary": "vitest 1 failed | 16 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "M9",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "old": "        sendStage: 'stopped',",
+        "new": "        sendStage: 'taken',",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "reason": "형제 값 — 멈춘 뒤 늦은 running 이 켠 표시가 남는다"
+      }
+    },
+    {
+      "id": "M10",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3516,
+      "summary": "vitest 1 failed | 2 passed | 12 skipped (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "M10",
+        "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+        "old": "      {inflight && (\n        <div className=\"flex flex-col gap-2.5 pt-[16px]\">\n          <RetryStatus />\n          <PendingAssistantStatus />\n        </div>\n      )}\n      {hasPending && (\n        <div className=\"pt-[24px]\">\n          <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />\n        </div>\n      )}\n",
+        "new": "      {hasPending && (\n        <div className=\"pt-[24px]\">\n          <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />\n        </div>\n      )}\n      {inflight && (\n        <div className=\"flex flex-col gap-2.5 pt-[16px]\">\n          <RetryStatus />\n          <PendingAssistantStatus />\n        </div>\n      )}\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-02\"",
+        "reason": "AC6 — 다음 차례를 기다리는 메시지가 진행 표시 위로 올라간다"
+      }
+    },
+    {
+      "id": "M11",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3767,
+      "summary": "vitest 1 failed | 2 passed | 12 skipped (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "M11",
+        "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+        "old": "      {hasPending && (\n        <div className=\"pt-[24px]\">\n          <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />\n        </div>\n      )}\n      {error && (\n        <div className=\"pt-[16px]\">\n          <TurnErrorBanner error={error} />\n        </div>\n      )}\n",
+        "new": "      {error && (\n        <div className=\"pt-[16px]\">\n          <TurnErrorBanner error={error} />\n        </div>\n      )}\n      {hasPending && (\n        <div className=\"pt-[24px]\">\n          <PendingSteerTurn items={pendingSteer!} onRestoreDraft={onRestoreSteerDraft} />\n        </div>\n      )}\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-02\"",
+        "reason": "AC6 — 오류가 기다리는 메시지 위로 올라간다"
+      }
+    },
+    {
+      "id": "M12",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 4733,
+      "summary": "vitest 1 failed | 2 passed | 4 skipped (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "M12",
+        "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+        "old": "          <RetryStatus />\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-01\"",
+        "reason": "AC1 — Claude 화면에서 재시도 안내가 사라진다(0326 이 잃은 것)"
+      }
+    },
+    {
+      "id": "M13",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3905,
+      "summary": "vitest 1 failed | 10 passed | 4 skipped (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "M13",
+        "file": "src/renderer/src/features/chat/harnesses/opencode/transcript/Timeline.tsx",
+        "old": "          <RetryStatus />\n",
+        "new": "",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-01\"",
+        "reason": "AC1 — OpenCode 화면에서 재시도 안내가 사라진다"
+      }
+    },
+    {
+      "id": "M14",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3641,
+      "summary": "vitest 1 failed | 12 skipped (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "M14",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "old": "          <div\n            ref={footerRef}\n            data-reserve-spacer={reserveSpacerPx > 0 ? '' : undefined}\n            style={reserveSpacerPx > 0 ? { minHeight: reserveSpacerPx } : undefined}\n          >\n",
+        "new": "          {reserveSpacerPx > 0 && (\n            <div data-reserve-spacer=\"\" style={{ minHeight: reserveSpacerPx }} />\n          )}\n          <div ref={footerRef}>\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-02\"",
+        "reason": "AC6 — 여백이 진행 표시 위에 선다(지금 코드의 형태)"
+      }
+    },
+    {
+      "id": "M15",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3561,
+      "summary": "vitest 1 failed | 1 passed | 4 skipped (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "M15",
+        "file": "src/renderer/src/features/chat/harnesses/common/transcript/UserMessage.tsx",
+        "old": "        </UserBubbleText>\n      )}\n",
+        "new": "        </UserBubbleText>\n      )}\n      {message.pending && <span>보내는 중</span>}\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts -t \"0367 AT-01\"",
+        "reason": "AC1 — 버블 아래에 전송 상태 글이 다시 선다"
+      }
+    },
+    {
+      "id": "M16",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2089,
+      "summary": "vitest 1 failed | 1 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "M16",
+        "file": "src/renderer/src/features/skills/components/customize/ExtensionChoice.tsx",
+        "old": "        onToggle={() => onToggle?.(backend, resource)}\n      />\n",
+        "new": "        onToggle={() => onToggle?.(backend, resource)}\n      />\n      {resource.status === 'failed' && <span>연결 실패</span>}\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+        "reason": "AC7 — 토글 옆에 상태 글이 다시 선다"
+      }
+    },
+    {
+      "id": "M17",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1986,
+      "summary": "vitest 1 failed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "M17",
+        "file": "src/renderer/src/features/skills/components/customize/NativeResourceDetail.tsx",
+        "old": "      {resource.description && <p>{resource.description}</p>}\n",
+        "new": "      <p>{tr(`chat.nativeResources.${state.status}`)}</p>\n      {resource.description && <p>{resource.description}</p>}\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+        "reason": "AC7 — 하네스 MCP 본문이 상태를 다시 말한다"
+      }
+    },
+    {
+      "id": "M18",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2065,
+      "summary": "vitest 1 failed | 3 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "M18",
+        "file": "src/renderer/src/features/skills/components/customize/McpDetail.tsx",
+        "old": "      <p className=\"mt-p7 text-body leading-relaxed text-ink2\">\n",
+        "new": "      {connection && <p>{tr(`chat.nativeResources.${connection.status}`)}</p>}\n      <p className=\"mt-p7 text-body leading-relaxed text-ink2\">\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+        "reason": "AC7 — 사용자 MCP 본문이 상태를 다시 말한다"
+      }
+    },
+    {
+      "id": "M19",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2328,
+      "summary": "vitest 1 failed | 6 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "M19",
+        "file": "src/renderer/src/features/skills/components/customize/ProviderDetail.tsx",
+        "old": "      {presentation.body && (\n",
+        "new": "      <p>{tr(meta.statusKey)}</p>\n      {presentation.body && (\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/skills/components/customize/ExtensionDetail.stateText.test.ts",
+        "reason": "AC7 — 내장 서비스 본문이 상태를 다시 말한다"
+      }
+    },
+    {
+      "id": "M20",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2553,
+      "summary": "vitest 1 failed | 1 passed (6)",
+      "equivalent": false,
+      "spec": {
+        "id": "M20",
+        "file": "src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.tsx",
+        "old": "      {view.loading && <p role=\"status\">{tr('background.loading')}</p>}\n",
+        "new": "      {state.connection !== 'connected' && <p role=\"status\">{state.connection}</p>}\n      {view.loading && <p role=\"status\">{tr('background.loading')}</p>}\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.stateText.test.ts",
+        "reason": "AC8 — 백그라운드 작업 패널이 연결 상태를 다시 설명한다"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:70-or1",
+      "origin": "term",
+      "site": "A1",
+      "result": "red",
+      "code": 1,
+      "ms": 843,
+      "summary": "vitest 1 failed | 7 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:70-or1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 70,
+        "old": "  return stage === 'sent' || stage === 'taken'",
+        "new": "  return stage === 'taken'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:70-or2",
+      "origin": "term",
+      "site": "A1",
+      "result": "red",
+      "code": 1,
+      "ms": 850,
+      "summary": "vitest 1 failed | 8 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:70-or2",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 70,
+        "old": "  return stage === 'sent' || stage === 'taken'",
+        "new": "  return stage === 'sent'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:78-if1",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 753,
+      "summary": "vitest 1 failed | 11 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:78-if1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 78,
+        "old": "  if (stage === 'sent') return activity.foreground === 'preparing' ? 'taken' : 'sent'",
+        "new": "  if (false) return activity.foreground === 'preparing' ? 'taken' : 'sent'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:78-ternary2",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 778,
+      "summary": "vitest 1 failed | 12 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:78-ternary2",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 78,
+        "old": "  if (stage === 'sent') return activity.foreground === 'preparing' ? 'taken' : 'sent'",
+        "new": "  if (stage === 'sent') return 'taken'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:78-ternary3",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 830,
+      "summary": "vitest 1 failed | 11 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:78-ternary3",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 78,
+        "old": "  if (stage === 'sent') return activity.foreground === 'preparing' ? 'taken' : 'sent'",
+        "new": "  if (stage === 'sent') return 'sent'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:79-if1",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 819,
+      "summary": "vitest 1 failed | 23 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:79-if1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 79,
+        "old": "  if (stage === null) return null",
+        "new": "  if (false) return null",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:80-ternary1",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 844,
+      "summary": "vitest 1 failed | 16 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:80-ternary1",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 80,
+        "old": "  return activity.foreground === 'idle' && activity.transport === 'idle' ? 'released' : stage",
+        "new": "  return 'released'",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:80-ternary2",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 822,
+      "summary": "vitest 1 failed | 15 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:80-ternary2",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 80,
+        "old": "  return activity.foreground === 'idle' && activity.transport === 'idle' ? 'released' : stage",
+        "new": "  return stage",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:80-and3",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 841,
+      "summary": "vitest 1 failed | 16 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:80-and3",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 80,
+        "old": "  return activity.foreground === 'idle' && activity.transport === 'idle' ? 'released' : stage",
+        "new": "  return activity.transport === 'idle' ? 'released' : stage",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-sessionEventState.ts:80-and4",
+      "origin": "term",
+      "site": "A2",
+      "result": "red",
+      "code": 1,
+      "ms": 843,
+      "summary": "vitest 1 failed | 18 passed (25)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-sessionEventState.ts:80-and4",
+        "file": "src/renderer/src/features/chat/lib/sessionEventState.ts",
+        "line": 80,
+        "old": "  return activity.foreground === 'idle' && activity.transport === 'idle' ? 'released' : stage",
+        "new": "  return activity.foreground === 'idle' ? 'released' : stage",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/lib/sessionEventState.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1065-candidate1",
+      "origin": "term",
+      "site": "A3",
+      "result": "red",
+      "code": 1,
+      "ms": 1300,
+      "summary": "vitest 1 failed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1065-candidate1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1065,
+        "old": "        sendStage: 'sent',\n        // 0119: 이 턴이 쓰는 provider 고정 — 이후 SET_MODEL 이 providerKey 를 바꿔도\n        // steer 게이트가 진행 턴의 provider 를 기억한다.\n        turnProviderKey: state.providerKey,",
+        "new": "        turnProviderKey: state.providerKey,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1676-spread1",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1360,
+      "summary": "vitest 1 failed | 2 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1676-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1676,
+        "old": "            ...(stage === 'released'\n              ? { ...TURN_END_RESET, ...childApprovalState(state) }\n              : { sendStage: stage }),\n            activity: activityOf(act),",
+        "new": "            activity: activityOf(act),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1676-ternary2",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1279,
+      "summary": "vitest 1 failed | 2 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1676-ternary2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1676,
+        "old": "            ...(stage === 'released'\n              ? { ...TURN_END_RESET, ...childApprovalState(state) }\n              : { sendStage: stage }),",
+        "new": "            ...({ ...TURN_END_RESET, ...childApprovalState(state) }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1676-ternary3",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1297,
+      "summary": "vitest 1 failed | 3 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1676-ternary3",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1676,
+        "old": "            ...(stage === 'released'\n              ? { ...TURN_END_RESET, ...childApprovalState(state) }\n              : { sendStage: stage }),",
+        "new": "            ...({ sendStage: stage }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1677-spread1",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1314,
+      "summary": "vitest 1 failed | 3 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1677-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1677,
+        "old": "              ? { ...TURN_END_RESET, ...childApprovalState(state) }",
+        "new": "              ? { ...childApprovalState(state) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1677-spread2",
+      "origin": "term",
+      "site": "A4",
+      "result": "red",
+      "code": 1,
+      "ms": 1295,
+      "summary": "vitest 1 failed | 3 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1677-spread2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1677,
+        "old": "              ? { ...TURN_END_RESET, ...childApprovalState(state) }",
+        "new": "              ? { ...TURN_END_RESET }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1780-candidate1",
+      "origin": "term",
+      "site": "A5",
+      "result": "red",
+      "code": 1,
+      "ms": 1248,
+      "summary": "vitest 1 failed | 7 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1780-candidate1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1780,
+        "old": "                  sendCount: next.sendCount + 1,\n                  openCodeTodoTurnStartIndex: first < 0 ? next.messages.length : first,",
+        "new": "                  openCodeTodoTurnStartIndex: first < 0 ? next.messages.length : first,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1789-if1",
+      "origin": "term",
+      "site": "A6",
+      "result": "red",
+      "code": 1,
+      "ms": 1226,
+      "summary": "vitest 1 failed | 5 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1789-if1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1789,
+        "old": "              } else if (awaitsRunning(next.sendStage)) {",
+        "new": "              } else if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1791-spread1",
+      "origin": "term",
+      "site": "A6",
+      "result": "red",
+      "code": 1,
+      "ms": 1191,
+      "summary": "vitest 1 failed | 5 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1791-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1791,
+        "old": "                next = { ...next, sendStage: null, worktreePrepareStep: null, retry: undefined }",
+        "new": "                next = { sendStage: null, worktreePrepareStep: null, retry: undefined }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1791-candidate2",
+      "origin": "term",
+      "site": "A6",
+      "result": "red",
+      "code": 1,
+      "ms": 1137,
+      "summary": "vitest 1 failed | 5 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1791-candidate2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1791,
+        "old": "                next = { ...next, sendStage: null, worktreePrepareStep: null, retry: undefined }",
+        "new": "                next = { ...next, worktreePrepareStep: null, retry: undefined }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1791-candidate3",
+      "origin": "term",
+      "site": "A6",
+      "result": "red",
+      "code": 1,
+      "ms": 1213,
+      "summary": "vitest 1 failed | 5 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1791-candidate3",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1791,
+        "old": "                next = { ...next, sendStage: null, worktreePrepareStep: null, retry: undefined }",
+        "new": "                next = { ...next, sendStage: null, retry: undefined }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1791-candidate4",
+      "origin": "term",
+      "site": "A6",
+      "result": "red",
+      "code": 1,
+      "ms": 1174,
+      "summary": "vitest 1 failed | 5 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1791-candidate4",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1791,
+        "old": "                next = { ...next, sendStage: null, worktreePrepareStep: null, retry: undefined }",
+        "new": "                next = { ...next, sendStage: null, worktreePrepareStep: null }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1799-spread1",
+      "origin": "term",
+      "site": "A7",
+      "result": "red",
+      "code": 1,
+      "ms": 1228,
+      "summary": "vitest 1 failed | 11 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1799-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1799,
+        "old": "                ...(awaitsRunning(next.sendStage)\n                  ? {}\n                  : { ...TURN_END_RESET, ...childApprovalState(next) }),\n                turnEndTick: next.turnEndTick + (aborted ? 0 : 1)",
+        "new": "                turnEndTick: next.turnEndTick + (aborted ? 0 : 1)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1799-ternary2",
+      "origin": "term",
+      "site": "A7",
+      "result": "red",
+      "code": 1,
+      "ms": 1219,
+      "summary": "vitest 1 failed | 11 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1799-ternary2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1799,
+        "old": "                ...(awaitsRunning(next.sendStage)\n                  ? {}\n                  : { ...TURN_END_RESET, ...childApprovalState(next) }),",
+        "new": "                ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1799-ternary3",
+      "origin": "term",
+      "site": "A7",
+      "result": "red",
+      "code": 1,
+      "ms": 1221,
+      "summary": "vitest 1 failed | 9 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1799-ternary3",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1799,
+        "old": "                ...(awaitsRunning(next.sendStage)\n                  ? {}\n                  : { ...TURN_END_RESET, ...childApprovalState(next) }),",
+        "new": "                ...({ ...TURN_END_RESET, ...childApprovalState(next) }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1801-spread1",
+      "origin": "term",
+      "site": "A7",
+      "result": "red",
+      "code": 1,
+      "ms": 1282,
+      "summary": "vitest 1 failed | 11 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1801-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1801,
+        "old": "                  : { ...TURN_END_RESET, ...childApprovalState(next) }),",
+        "new": "                  : { ...childApprovalState(next) }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1801-spread2",
+      "origin": "term",
+      "site": "A7",
+      "result": "red",
+      "code": 1,
+      "ms": 1336,
+      "summary": "vitest 1 failed | 11 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1801-spread2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1801,
+        "old": "                  : { ...TURN_END_RESET, ...childApprovalState(next) }),",
+        "new": "                  : { ...TURN_END_RESET }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1827-spread1",
+      "origin": "term",
+      "site": "A8",
+      "result": "red",
+      "code": 1,
+      "ms": 1256,
+      "summary": "vitest 1 failed | 14 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1827-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1827,
+        "old": "              ...(awaitsRunning(state.sendStage) && receiptEndsTurn(state, ev)\n                ? { ...TURN_END_RESET, ...childApprovalState(state) }\n                : {}),\n              acknowledgedFailures",
+        "new": "              acknowledgedFailures",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1827-ternary2",
+      "origin": "term",
+      "site": "A8",
+      "result": "red",
+      "code": 1,
+      "ms": 1260,
+      "summary": "vitest 1 failed | 14 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1827-ternary2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1827,
+        "old": "              ...(awaitsRunning(state.sendStage) && receiptEndsTurn(state, ev)\n                ? { ...TURN_END_RESET, ...childApprovalState(state) }\n                : {}),",
+        "new": "              ...({ ...TURN_END_RESET, ...childApprovalState(state) }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1827-ternary3",
+      "origin": "term",
+      "site": "A8",
+      "result": "red",
+      "code": 1,
+      "ms": 1276,
+      "summary": "vitest 1 failed | 14 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1827-ternary3",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1827,
+        "old": "              ...(awaitsRunning(state.sendStage) && receiptEndsTurn(state, ev)\n                ? { ...TURN_END_RESET, ...childApprovalState(state) }\n                : {}),",
+        "new": "              ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1827-and4",
+      "origin": "term",
+      "site": "A8",
+      "result": "red",
+      "code": 1,
+      "ms": 1216,
+      "summary": "vitest 1 failed | 14 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1827-and4",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1827,
+        "old": "              ...(awaitsRunning(state.sendStage) && receiptEndsTurn(state, ev)",
+        "new": "              ...(receiptEndsTurn(state, ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1827-and5",
+      "origin": "term",
+      "site": "A8",
+      "result": "red",
+      "code": 1,
+      "ms": 1171,
+      "summary": "vitest 1 failed | 14 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1827-and5",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1827,
+        "old": "              ...(awaitsRunning(state.sendStage) && receiptEndsTurn(state, ev)",
+        "new": "              ...(awaitsRunning(state.sendStage)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1828-spread1",
+      "origin": "term",
+      "site": "A8",
+      "result": "red",
+      "code": 1,
+      "ms": 1225,
+      "summary": "vitest 1 failed | 14 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1828-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1828,
+        "old": "                ? { ...TURN_END_RESET, ...childApprovalState(state) }",
+        "new": "                ? { ...childApprovalState(state) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1828-spread2",
+      "origin": "term",
+      "site": "A8",
+      "result": "red",
+      "code": 1,
+      "ms": 1198,
+      "summary": "vitest 1 failed | 14 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1828-spread2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1828,
+        "old": "                ? { ...TURN_END_RESET, ...childApprovalState(state) }",
+        "new": "                ? { ...TURN_END_RESET }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1836-spread1",
+      "origin": "term",
+      "site": "A9",
+      "result": "red",
+      "code": 1,
+      "ms": 1197,
+      "summary": "vitest 1 failed | 13 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1836-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1836,
+        "old": "              ...(awaitsRunning(state.sendStage)\n                ? { ...TURN_END_RESET, ...childApprovalState(state) }\n                : {}),\n              error: ev.oo.error",
+        "new": "              error: ev.oo.error",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1836-ternary2",
+      "origin": "term",
+      "site": "A9",
+      "result": "red",
+      "code": 1,
+      "ms": 1186,
+      "summary": "vitest 1 failed | 13 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1836-ternary2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1836,
+        "old": "              ...(awaitsRunning(state.sendStage)\n                ? { ...TURN_END_RESET, ...childApprovalState(state) }\n                : {}),",
+        "new": "              ...({ ...TURN_END_RESET, ...childApprovalState(state) }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1836-ternary3",
+      "origin": "term",
+      "site": "A9",
+      "result": "red",
+      "code": 1,
+      "ms": 1202,
+      "summary": "vitest 1 failed | 13 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1836-ternary3",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1836,
+        "old": "              ...(awaitsRunning(state.sendStage)\n                ? { ...TURN_END_RESET, ...childApprovalState(state) }\n                : {}),",
+        "new": "              ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1837-spread1",
+      "origin": "term",
+      "site": "A9",
+      "result": "red",
+      "code": 1,
+      "ms": 1241,
+      "summary": "vitest 1 failed | 13 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1837-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1837,
+        "old": "                ? { ...TURN_END_RESET, ...childApprovalState(state) }",
+        "new": "                ? { ...childApprovalState(state) }",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1837-spread2",
+      "origin": "term",
+      "site": "A9",
+      "result": "red",
+      "code": 1,
+      "ms": 1567,
+      "summary": "vitest 1 failed | 13 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1837-spread2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1837,
+        "old": "                ? { ...TURN_END_RESET, ...childApprovalState(state) }",
+        "new": "                ? { ...TURN_END_RESET }",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1847-ternary1",
+      "origin": "term",
+      "site": "A10",
+      "result": "red",
+      "code": 1,
+      "ms": 1617,
+      "summary": "vitest 1 failed | 2 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1847-ternary1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1847,
+        "old": "          return state.inflight ? { ...state, sendStage: 'taken' } : state",
+        "new": "          return { ...state, sendStage: 'taken' }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1847-ternary2",
+      "origin": "term",
+      "site": "A10",
+      "result": "red",
+      "code": 1,
+      "ms": 1429,
+      "summary": "vitest 1 failed | 2 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1847-ternary2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1847,
+        "old": "          return state.inflight ? { ...state, sendStage: 'taken' } : state",
+        "new": "          return state",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1847-spread3",
+      "origin": "term",
+      "site": "A10",
+      "result": "red",
+      "code": 1,
+      "ms": 1352,
+      "summary": "vitest 1 failed | 2 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1847-spread3",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1847,
+        "old": "          return state.inflight ? { ...state, sendStage: 'taken' } : state",
+        "new": "          return state.inflight ? { sendStage: 'taken' } : state",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1847-candidate4",
+      "origin": "term",
+      "site": "A10",
+      "result": "red",
+      "code": 1,
+      "ms": 1333,
+      "summary": "vitest 1 failed | 2 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1847-candidate4",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1847,
+        "old": "          return state.inflight ? { ...state, sendStage: 'taken' } : state",
+        "new": "          return state.inflight ? { ...state } : state",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1851-and1",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1242,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1851-and1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1851,
+        "old": "          const recalled = awaitsRunning(state.sendStage) && state.turnInputKeys.length === 0",
+        "new": "          const recalled = state.turnInputKeys.length === 0",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1851-and2",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1142,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1851-and2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1851,
+        "old": "          const recalled = awaitsRunning(state.sendStage) && state.turnInputKeys.length === 0",
+        "new": "          const recalled = awaitsRunning(state.sendStage)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1853-if1",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1157,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1853-if1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1853,
+        "old": "          if (!recalled && !error) return state",
+        "new": "          if (false) return state",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1853-and2",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1240,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1853-and2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1853,
+        "old": "          if (!recalled && !error) return state",
+        "new": "          if (!error) return state",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1853-and3",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1142,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1853-and3",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1853,
+        "old": "          if (!recalled && !error) return state",
+        "new": "          if (!recalled) return state",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1855-spread1",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1154,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1855-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1855,
+        "old": "            ...state,\n            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),",
+        "new": "            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1856-spread1",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1131,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1856-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1856,
+        "old": "            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),\n            ...(error ? { error } : {})",
+        "new": "            ...(error ? { error } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1857-spread1",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1178,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1857-spread1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1857,
+        "old": "            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),\n            ...(error ? { error } : {})",
+        "new": "            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1856-ternary2",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1136,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1856-ternary2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1856,
+        "old": "            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),",
+        "new": "            ...({ ...TURN_END_RESET, ...childApprovalState(state) }),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1856-ternary3",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1214,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1856-ternary3",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1856,
+        "old": "            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),",
+        "new": "            ...({}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1856-spread4",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1738,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1856-spread4",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1856,
+        "old": "            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),",
+        "new": "            ...(recalled ? { ...childApprovalState(state) } : {}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1856-spread5",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1321,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1856-spread5",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1856,
+        "old": "            ...(recalled ? { ...TURN_END_RESET, ...childApprovalState(state) } : {}),",
+        "new": "            ...(recalled ? { ...TURN_END_RESET } : {}),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1857-ternary2",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1445,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1857-ternary2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1857,
+        "old": "            ...(error ? { error } : {})",
+        "new": "            ...({ error })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1857-ternary3",
+      "origin": "term",
+      "site": "A11",
+      "result": "red",
+      "code": 1,
+      "ms": 1418,
+      "summary": "vitest 1 failed | 15 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1857-ternary3",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1857,
+        "old": "            ...(error ? { error } : {})",
+        "new": "            ...({})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:1965-candidate1",
+      "origin": "term",
+      "site": "A12",
+      "result": "red",
+      "code": 1,
+      "ms": 1538,
+      "summary": "vitest 1 failed | 16 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:1965-candidate1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 1965,
+        "old": "        sendStage: 'stopped',\n        error: undefined,",
+        "new": "        error: undefined,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:2233-ternary1",
+      "origin": "term",
+      "site": "A13",
+      "result": "red",
+      "code": 1,
+      "ms": 1647,
+      "summary": "vitest 1 failed | 18 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:2233-ternary1",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 2233,
+        "old": "                sendStage: activity.foreground === 'preparing' ? 'taken' : null,",
+        "new": "                sendStage: 'taken',",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatReducer.ts:2233-ternary2",
+      "origin": "term",
+      "site": "A13",
+      "result": "red",
+      "code": 1,
+      "ms": 1510,
+      "summary": "vitest 1 failed | 17 passed (21)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatReducer.ts:2233-ternary2",
+        "file": "src/renderer/src/features/chat/reducer/chatReducer.ts",
+        "line": 2233,
+        "old": "                sendStage: activity.foreground === 'preparing' ? 'taken' : null,",
+        "new": "                sendStage: null,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/reducer/chatReducer.sendStage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:920-if1",
+      "origin": "term",
+      "site": "B1",
+      "result": "red",
+      "code": 1,
+      "ms": 2395,
+      "summary": "vitest 1 failed | 4 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:920-if1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 920,
+        "old": "  if (getState().sessions[key]?.session.inflight !== false) return",
+        "new": "  if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:921-if1",
+      "origin": "term",
+      "site": "B1",
+      "result": "red",
+      "code": 1,
+      "ms": 2388,
+      "summary": "vitest 1 failed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:921-if1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 921,
+        "old": "  if (wasInflight) resetLive(key)",
+        "new": "  if (false) resetLive(key)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:933-ternary1",
+      "origin": "term",
+      "site": "B2",
+      "result": "red",
+      "code": 1,
+      "ms": 1846,
+      "summary": "vitest 1 failed | 3 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:933-ternary1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 933,
+        "old": "        const live = session.inflight ? entry.live : EMPTY_LIVE",
+        "new": "        const live = entry.live",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:933-ternary2",
+      "origin": "term",
+      "site": "B2",
+      "result": "red",
+      "code": 1,
+      "ms": 1876,
+      "summary": "vitest 1 failed | 4 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:933-ternary2",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 933,
+        "old": "        const live = session.inflight ? entry.live : EMPTY_LIVE",
+        "new": "        const live = EMPTY_LIVE",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:1052-if1",
+      "origin": "term",
+      "site": "B3",
+      "result": "red",
+      "code": 1,
+      "ms": 1854,
+      "summary": "vitest 1 failed | 6 passed (38)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:1052-if1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 1052,
+        "old": "      if (hasCommittedClientId(key, oo.id)) {",
+        "new": "      if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:1168-if1",
+      "origin": "term",
+      "site": "B4",
+      "result": "red",
+      "code": 1,
+      "ms": 1724,
+      "summary": "vitest 1 failed | 45 passed (46)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:1168-if1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 1168,
+        "old": "      if (pendingFallback) return",
+        "new": "      if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:1171-if1",
+      "origin": "term",
+      "site": "B4",
+      "result": "red",
+      "code": 1,
+      "ms": 1773,
+      "summary": "vitest 1 failed | 2 passed (46)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:1171-if1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 1171,
+        "old": "      if (activity?.foreground === 'idle' && activity.transport === 'idle')",
+        "new": "      if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:1171-and2",
+      "origin": "term",
+      "site": "B4",
+      "result": "red",
+      "code": 1,
+      "ms": 1722,
+      "summary": "vitest 1 failed | 45 passed (46)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:1171-and2",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 1171,
+        "old": "      if (activity?.foreground === 'idle' && activity.transport === 'idle')",
+        "new": "      if (activity.transport === 'idle')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:1171-and3",
+      "origin": "term",
+      "site": "B4",
+      "result": "red",
+      "code": 1,
+      "ms": 2048,
+      "summary": "vitest 1 failed | 45 passed (46)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:1171-and3",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 1171,
+        "old": "      if (activity?.foreground === 'idle' && activity.transport === 'idle')",
+        "new": "      if (activity?.foreground === 'idle')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/send-progress.states.test.ts src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:1360-if1",
+      "origin": "term",
+      "site": "B5",
+      "result": "red",
+      "code": 1,
+      "ms": 1858,
+      "summary": "vitest 1 failed | 6 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:1360-if1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 1360,
+        "old": "    if (cur.inflight) return false",
+        "new": "    if (false) return false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:2028-if1",
+      "origin": "term",
+      "site": "B6",
+      "result": "red",
+      "code": 1,
+      "ms": 1907,
+      "summary": "vitest 1 failed | 7 passed (9)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:2028-if1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 2028,
+        "old": "        if (draft.session.inflight) return",
+        "new": "        if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.detached.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-chatStore.ts:2087-candidate1",
+      "origin": "term",
+      "site": "B7",
+      "result": "red",
+      "code": 1,
+      "ms": 1917,
+      "summary": "vitest 1 failed | 5 passed (8)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-chatStore.ts:2087-candidate1",
+        "file": "src/renderer/src/features/chat/store/chatStore.ts",
+        "line": 2087,
+        "old": "      sendStage: 'sent',\n      turnStartedAt: Date.now(),",
+        "new": "      turnStartedAt: Date.now(),",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/chatStore.sendEnd.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-TranscriptViewport.tsx:1359-ternary1",
+      "origin": "term",
+      "site": "E1",
+      "result": "red",
+      "code": 1,
+      "ms": 2218,
+      "summary": "vitest 1 failed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-TranscriptViewport.tsx:1359-ternary1",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "line": 1359,
+        "old": "            data-reserve-spacer={reserveSpacerPx > 0 ? '' : undefined}",
+        "new": "            data-reserve-spacer={''}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-TranscriptViewport.tsx:1359-ternary2",
+      "origin": "term",
+      "site": "E1",
+      "result": "red",
+      "code": 1,
+      "ms": 2157,
+      "summary": "vitest 1 failed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-TranscriptViewport.tsx:1359-ternary2",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "line": 1359,
+        "old": "            data-reserve-spacer={reserveSpacerPx > 0 ? '' : undefined}",
+        "new": "            data-reserve-spacer={undefined}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-TranscriptViewport.tsx:1360-ternary1",
+      "origin": "term",
+      "site": "E1",
+      "result": "red",
+      "code": 1,
+      "ms": 2278,
+      "summary": "vitest 1 failed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-TranscriptViewport.tsx:1360-ternary1",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "line": 1360,
+        "old": "            style={reserveSpacerPx > 0 ? { minHeight: reserveSpacerPx } : undefined}",
+        "new": "            style={{ minHeight: reserveSpacerPx }}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-TranscriptViewport.tsx:1360-ternary2",
+      "origin": "term",
+      "site": "E1",
+      "result": "red",
+      "code": 1,
+      "ms": 2142,
+      "summary": "vitest 1 failed (2)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-TranscriptViewport.tsx:1360-ternary2",
+        "file": "src/renderer/src/features/chat/components/transcript/TranscriptViewport.tsx",
+        "line": 1360,
+        "old": "            style={reserveSpacerPx > 0 ? { minHeight: reserveSpacerPx } : undefined}",
+        "new": "            style={undefined}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/components/transcript/TranscriptViewport.transition.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-Timeline.tsx:102-and1",
+      "origin": "term",
+      "site": "E2",
+      "result": "red",
+      "code": 1,
+      "ms": 3668,
+      "summary": "vitest 1 failed | 12 passed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-Timeline.tsx:102-and1",
+        "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+        "line": 102,
+        "old": "      {inflight && (\n        <div className=\"flex flex-col gap-2.5 pt-[16px]\">\n          <RetryStatus />\n          <PendingAssistantStatus />\n        </div>\n      )}",
+        "new": "      {(\n        <div className=\"flex flex-col gap-2.5 pt-[16px]\">\n          <RetryStatus />\n          <PendingAssistantStatus />\n        </div>\n      )}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-Timeline.tsx:102-and2",
+      "origin": "term",
+      "site": "E2",
+      "result": "red",
+      "code": 1,
+      "ms": 3494,
+      "summary": "vitest 1 failed (16)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-Timeline.tsx:102-and2",
+        "file": "src/renderer/src/features/chat/harnesses/claude/transcript/Timeline.tsx",
+        "line": 102,
+        "old": "      {inflight && (\n        <div className=\"flex flex-col gap-2.5 pt-[16px]\">\n          <RetryStatus />\n          <PendingAssistantStatus />\n        </div>\n      )}",
+        "new": "      {inflight}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 5000 src/renderer/src/features/chat/components/ChatTile.sendProgress.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-RetryStatus.tsx:9-if1",
+      "origin": "term",
+      "site": "E3",
+      "result": "red",
+      "code": 1,
+      "ms": 2010,
+      "summary": "vitest 1 failed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-RetryStatus.tsx:9-if1",
+        "file": "src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.tsx",
+        "line": 9,
+        "old": "  if (!retry) return null",
+        "new": "  if (false) return null",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-RetryStatus.tsx:14-ternary1",
+      "origin": "term",
+      "site": "E3",
+      "result": "red",
+      "code": 1,
+      "ms": 2057,
+      "summary": "vitest 1 failed | 2 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-RetryStatus.tsx:14-ternary1",
+        "file": "src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.tsx",
+        "line": 14,
+        "old": "      {categoryKey ? tr(categoryKey) : retry.category}",
+        "new": "      {tr(categoryKey)}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-RetryStatus.tsx:14-ternary2",
+      "origin": "term",
+      "site": "E3",
+      "result": "red",
+      "code": 1,
+      "ms": 2043,
+      "summary": "vitest 1 failed | 1 passed (3)",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-RetryStatus.tsx:14-ternary2",
+        "file": "src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.tsx",
+        "line": 14,
+        "old": "      {categoryKey ? tr(categoryKey) : retry.category}",
+        "new": "      {retry.category}",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/harnesses/common/transcript/RetryStatus.render.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

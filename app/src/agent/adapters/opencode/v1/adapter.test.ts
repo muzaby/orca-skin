@@ -1,14 +1,15 @@
 import { SettingsSchema } from '../../../../node/shared/protocol'
 vi.mock('electron-store', () => ({ default: class {} }))
+import { providerValueClient } from '../../common/acp-background-facts.testfixture'
 import type { Event } from '@opencode-ai/sdk/v2'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedEvent } from '../../../../shared/ipc'
+import type { AcpSessionUpdate } from '../../../../shared/acp/v2'
+import { acpChildSession } from '../../../../shared/acp-child-session'
 import { setRootLogger } from '../../../../node/infra/log/registry'
 import type { TurnRequest } from '../../common/turn'
-import type { ProviderMessageBatch } from '../../../../node/adapters/common/types'
 import { OpenCodeAdapter } from './adapter'
 import {
   assistantMessage,
@@ -21,6 +22,8 @@ import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discove
 import { managedMcpAlias } from './managed-mcp'
 import { retentionTransport } from './opencode-retention.testfixture'
 import { OpenCodeServerPool } from './server'
+import { acpApprovalClient } from '../../common/acp-requests.testfixture'
+import { connectAcp, type AcpTestClient } from '../../common/acp-connection.testfixture'
 
 function request(overrides: Partial<TurnRequest> = {}): TurnRequest {
   return {
@@ -28,7 +31,7 @@ function request(overrides: Partial<TurnRequest> = {}): TurnRequest {
     cwd: 'C:/work',
     text: 'inspect',
     promptUuid: 'orcinus-orca-prompt',
-    extensions: { skills: [], hooks: { normalized: {} } },
+    extensions: { skills: [] },
     ...overrides
   }
 }
@@ -150,19 +153,15 @@ it('projects disabled global MCP overrides and connects them through the directo
       cwd: aPath,
       env,
       text: `use @${bad}`,
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: snapshot }
+      extensions: { skills: [], managedMcp: snapshot }
     })
-    const iterator = live.eventBatches[Symbol.asyncIterator]()
-    const pump = (async () => {
-      for (;;) if ((await iterator.next()).done) return
-    })().catch(() => undefined)
+    const pump = live.run().catch(() => undefined)
     try {
       await vi.waitFor(() =>
         expect(f.requests.filter((entry) => entry.path.endsWith('/prompt_async'))).toHaveLength(1)
       )
     } finally {
       live.close()
-      await iterator.return?.()
       await pump
     }
     expect(await readFile(file, 'utf8')).toBe(original)
@@ -456,9 +455,22 @@ it('applies SDK MCP choices before the first prompt, rejects unsafe project cont
   const f = fixture({
     global: () => ({ 'mcp:docs': false })
   })
-  const live = f.adapter.sendMessage(request({ sessionId: null, env: { XDG_CONFIG_HOME: root } }))
-  const iterator = live.eventBatches[Symbol.asyncIterator]()
-  await iterator.next()
+  const idle1 = Promise.withResolvers<void>()
+  const live = connectAcp(
+    f.adapter.sendMessage(
+      request({
+        sessionId: null,
+        env: { XDG_CONFIG_HOME: root }
+      })
+    ),
+    {
+      update: (n) => {
+        if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') idle1.resolve()
+      },
+      extension: () => undefined
+    }
+  )
+  const pump = live.run().catch(() => undefined)
   await vi.waitFor(() =>
     expect(f.requests.some((req) => new URL(req.url).pathname.endsWith('/prompt_async'))).toBe(true)
   )
@@ -478,10 +490,7 @@ it('applies SDK MCP choices before the first prompt, rejects unsafe project cont
   expect(await live.reconcileNativeResources!(revision, () => true)).toBe('pending')
   const prompt = await f.requests.find((r) => r.url.includes('/prompt_async'))!.json()
   finish(f, prompt.messageID)
-  for (;;) {
-    const batch = await iterator.next()
-    if (batch.done || batch.value.events.some((entry) => entry.type === 'turn.ended')) break
-  }
+  await idle1.promise
   expect(await live.reconcileNativeResources!(revision, () => true)).toBe('applied')
   expect((await live.nativeResources!()).items[0].enabled).toBe(false)
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -492,7 +501,7 @@ it('applies SDK MCP choices before the first prompt, rejects unsafe project cont
     items: [{ id: 'docs', enabled: false, canToggle: false }]
   })
   live.close()
-  await iterator.return?.()
+  await pump
   expect(await live.nativeResources!()).toEqual({ state: 'disconnected', items: [] })
   expect(f.release).not.toHaveBeenCalled()
   f.adapter.close()
@@ -511,12 +520,15 @@ it('shares prepared and live inventory slots until freshness expiry and retries 
     )
   )
   f.onPrompt = (body) => finish(f, String(body.messageID))
-  const live = f.adapter.sendMessage(request())
-  const iterator = live.eventBatches[Symbol.asyncIterator]()
-  for (;;) {
-    const batch = await iterator.next()
-    if (batch.done || batch.value.events.some((event) => event.type === 'turn.ended')) break
-  }
+  const idle2 = Promise.withResolvers<void>()
+  const live = connectAcp(f.adapter.sendMessage(request({})), {
+    update: (n) => {
+      if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') idle2.resolve()
+    },
+    extension: () => undefined
+  })
+  const pump = live.run().catch(() => undefined)
+  await idle2.promise
   const count = (path: string): number =>
     f.requests.filter((request) => new URL(request.url).pathname === path).length
   try {
@@ -543,19 +555,100 @@ it('shares prepared and live inventory slots until freshness expiry and retries 
   } finally {
     vi.useRealTimers()
     live.close()
-    await iterator.return?.()
+    await pump
     await prepared.release()
     f.adapter.close()
   }
 })
-async function collect(adapter: OpenCodeAdapter, req: TurnRequest): Promise<NormalizedEvent[]> {
-  const events: NormalizedEvent[] = []
-  for await (const batch of adapter.sendMessage(req).eventBatches) {
-    events.push(...batch.events)
-    if (batch.events.some((value) => ['turn.ended', 'turn.aborted', 'error'].includes(value.type)))
-      break
+type ObservedEvent = Record<string, unknown> & { type: string }
+const META_PREFIX = 'com.orcinus-orca/'
+function acpToObserved(updates: AcpSessionUpdate[], unbound: readonly unknown[]): ObservedEvent[] {
+  const out: ObservedEvent[] = []
+  for (const u of updates) {
+    const meta = (u as { _meta?: Record<string, unknown> })._meta ?? {}
+    if (u.sessionUpdate === 'user_message') {
+      const text = (u.content ?? []).map((c) => ('text' in c ? c.text : '')).join('')
+      out.push({
+        type: 'input.echo',
+        sessionId: 's1',
+        text,
+        uuid: u.messageId,
+        nativeMessageId: meta[META_PREFIX + 'nativeMessageId'] ?? u.messageId
+      })
+    } else if (u.sessionUpdate === 'agent_message') {
+      const content = u.content ?? []
+      const text = Array.isArray(content)
+        ? content.map((c) => ('text' in c ? c.text : '')).join('')
+        : ''
+      out.push({
+        type: 'message.completed',
+        sessionId: 's1',
+        ...(meta[META_PREFIX + 'parentToolRunId']
+          ? { parentToolRunId: meta[META_PREFIX + 'parentToolRunId'] }
+          : {}),
+        message: { text },
+        nativeMessageId: meta[META_PREFIX + 'nativeMessageId']
+      })
+    } else if (u.sessionUpdate === 'tool_call_update') {
+      if (u.status === 'in_progress' || u.status === 'pending') {
+        out.push({ type: 'tool.call.started', toolRunId: u.toolCallId, args: u.rawInput })
+      } else if (u.status === 'completed' || u.status === 'failed') {
+        out.push({ type: 'tool.call.completed', toolRunId: u.toolCallId })
+      }
+    } else if (u.sessionUpdate === 'state_update' && u.state === 'idle') {
+      const err = meta[META_PREFIX + 'error']
+      const failure = meta[META_PREFIX + 'failure'] as
+        { nativeMessageId?: string; responseInputIds?: string[] } | undefined
+      if (err) {
+        out.push({
+          type: 'error',
+          error: err,
+          ...(failure?.nativeMessageId ? { nativeMessageId: failure.nativeMessageId } : {}),
+          ...(failure?.responseInputIds ? { responseInputIds: failure.responseInputIds } : {})
+        })
+      } else if (u.stopReason === 'cancelled') {
+        out.push({ type: 'turn.aborted' })
+      } else {
+        out.push({ type: 'turn.ended' })
+      }
+    }
   }
-  return events
+  for (const item of unbound) {
+    if (item && typeof item === 'object') {
+      const rec = item as {
+        category?: unknown
+        message?: unknown
+        error?: unknown
+        nativeMessageId?: string
+      }
+      if (rec.category && rec.message) out.push({ type: 'error', error: rec })
+      else if (rec.error)
+        out.push({ type: 'error', error: rec.error, nativeMessageId: rec.nativeMessageId })
+    }
+  }
+  return out
+}
+async function collect(adapter: OpenCodeAdapter, req: TurnRequest): Promise<ObservedEvent[]> {
+  const updates: AcpSessionUpdate[] = []
+  const done = Promise.withResolvers<void>()
+  const { requestApproval, ...spawn } = req
+  const recorder: AcpTestClient = {
+    update: (note) => {
+      updates.push(note.update)
+      if (note.update.sessionUpdate === 'state_update' && note.update.state === 'idle')
+        done.resolve()
+    }
+  }
+  const live = connectAcp(
+    adapter.sendMessage(spawn),
+    requestApproval ? acpApprovalClient(requestApproval, recorder) : recorder
+  )
+  const run = live.run().then(
+    (r) => r.unbound,
+    () => []
+  )
+  const unbound = await Promise.race([run, done.promise.then(() => [] as readonly unknown[])])
+  return acpToObserved(updates, unbound)
 }
 function finish(f: ReturnType<typeof fixture>, promptId: string): void {
   f.emit(event('message.updated', { sessionID: 's1', info: assistantMessage('s1', promptId) }))
@@ -696,7 +789,6 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
         extraDirs: ['C:/references'],
         extensions: {
           skills: [],
-          hooks: { normalized: {} },
           systemPromptAppend: 'Project instructions'
         }
       })
@@ -754,19 +846,37 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       f.emit(event('session.idle', { sessionID: 'child' }))
       finish(f, promptId)
     }
-    const batches: ProviderMessageBatch[] = []
-    for await (const batch of f.adapter.sendMessage(request()).eventBatches) {
-      batches.push(batch)
-      if (batch.events.some((value) => value.type === 'turn.ended')) break
-    }
-    expect(batches.flatMap((batch) => batch.events)).toContainEqual(
+    const notifications: Array<{ sessionId: string; update: AcpSessionUpdate }> = []
+    const { client, values } = providerValueClient()
+    const live = connectAcp(f.adapter.sendMessage(request({})), {
+      ...client,
+      update: (n) => {
+        notifications.push({ sessionId: n.sessionId, update: n.update })
+        client.update(n)
+        if (n.update.sessionUpdate === 'state_update' && n.update.state === 'idle') live.close()
+      }
+    })
+    const result = await live.run().catch(() => ({ unbound: [] }))
+    const observed = acpToObserved(
+      notifications.map((n) => n.update),
+      result.unbound
+    )
+    expect(
+      notifications.some(
+        (n) =>
+          n.sessionId === acpChildSession('task') &&
+          n.update.sessionUpdate === 'agent_message' &&
+          Array.isArray(n.update.content) &&
+          n.update.content.some((c) => 'text' in c && c.text === 'Child response')
+      )
+    ).toBe(true)
+    expect(observed).toContainEqual(
       expect.objectContaining({
         type: 'message.completed',
-        parentToolRunId: 'task',
         message: { text: 'Child response' }
       })
     )
-    expect(batches.flatMap((batch) => batch.providerEvents ?? [])).toContainEqual(
+    expect(values).toContainEqual(
       expect.objectContaining({
         type: 'background.call',
         toolName: 'Bash',
@@ -774,9 +884,7 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
         parentToolUseId: 'task'
       })
     )
-    expect(
-      batches.flatMap((batch) => batch.events).filter((value) => value.type === 'turn.ended')
-    ).toHaveLength(1)
+    expect(observed.filter((value) => value.type === 'turn.ended')).toHaveLength(1)
   })
   const denied = {
     name: 'APIError' as const,
@@ -793,7 +901,9 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
     'recovers a session.error parent from the native failed message on a resumed session (current=%s)',
     async (current) => {
       const f = fixture()
+      let parent = ''
       f.onPrompt = (body) => {
+        parent = String(body.messageID)
         f.history = [
           {
             info: {
@@ -811,7 +921,6 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       }
       try {
         const events = await collect(f.adapter, request())
-        const parent = events.find((ev) => ev.type === 'input.echo')?.nativeMessageId
         const terminal = events.find((ev) => ev.type === 'error')!
         expect(parent).toBeTruthy()
         expect(terminal.responseInputIds).toEqual(current ? [parent] : undefined)
@@ -831,20 +940,30 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
           info: { ...assistantMessage('s1', String(body.messageID)), error: denied }
         })
       )
-    const live = f.adapter.sendMessage(request())
+    const failed = Promise.withResolvers<void>()
+    const live = connectAcp(f.adapter.sendMessage(request({})), {
+      update: (n) => {
+        const meta = (n.update as { _meta?: Record<string, unknown> })._meta
+        if (
+          n.update.sessionUpdate === 'state_update' &&
+          n.update.state === 'idle' &&
+          meta?.['com.orcinus-orca/error']
+        )
+          failed.resolve()
+      },
+      extension: () => undefined
+    })
+    const pump = live.run().catch(() => undefined)
     try {
-      for await (const batch of live.eventBatches) {
-        if (!batch.events.some((ev) => ev.type === 'error')) continue
-        expect(await live.pushTurn!({ text: 'next', promptUuid: 'second' })).toEqual({
-          kind: 'restartBeforeAccept'
-        })
-        expect(
-          f.requests.filter((r) => new URL(r.url).pathname.endsWith('/prompt_async'))
-        ).toHaveLength(1)
-        return
-      }
-      throw new Error('Missing root failure')
+      await failed.promise
+      expect(await live.pushTurn!({ text: 'next', promptUuid: 'second' })).toEqual({
+        kind: 'restartBeforeAccept'
+      })
+      expect(
+        f.requests.filter((r) => new URL(r.url).pathname.endsWith('/prompt_async'))
+      ).toHaveLength(1)
     } finally {
+      void pump
       live.close()
       f.adapter.close()
     }
@@ -854,15 +973,17 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
     'explains provider free-tier rejection from %s without secrets, retry or false success',
     async (ingress) => {
       const f = fixture()
+      let promptId = ''
       if (ingress === 'http') f.promptError = { status: 403, body: denied }
       else
         f.onPrompt = (body) => {
+          promptId = String(body.messageID)
           f.emit(
             ingress === 'session.error'
               ? event('session.error', { sessionID: 's1', error: denied })
               : event('message.updated', {
                   sessionID: 's1',
-                  info: { ...assistantMessage('s1', String(body.messageID)), error: denied }
+                  info: { ...assistantMessage('s1', promptId), error: denied }
                 })
           )
         }
@@ -880,8 +1001,7 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       ])
       const error = events.find((entry) => entry.type === 'error')!
       if (ingress === 'message.updated') {
-        const prompt = events.find((entry) => entry.type === 'input.echo')!
-        expect(error.responseInputIds).toEqual([prompt.nativeMessageId])
+        expect(error.responseInputIds).toEqual([promptId])
         expect(error.nativeMessageId).toBe('a1')
       } else {
         // A resumed session-wide notice and a failed HTTP submit do not prove a response parent.
@@ -1087,15 +1207,6 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       { type: 'file', filename: 'a.txt' },
       { type: 'file', url: 'data:image/png;base64,AAAA' }
     ])
-    expect(events.filter((e) => e.type === 'input.echo')).toEqual([
-      {
-        type: 'input.echo',
-        sessionId: 's1',
-        text: 'inspect',
-        uuid: 'orcinus-orca-prompt',
-        nativeMessageId: expect.any(String)
-      }
-    ])
     expect(events.filter((e) => e.type === 'message.completed')).toEqual([
       {
         type: 'message.completed',
@@ -1169,7 +1280,7 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
       if (action.kind === 'tool_approval')
         return action.toolName === 'Edit' ? { behavior: 'allow' } : { behavior: 'deny' }
       if (action.kind === 'ask_question')
-        return action.request.requestId === 'question-1'
+        return action.request.questions[0]?.question === 'question-1'
           ? { behavior: 'allow', updatedInput: { answers: { 'question-1': 'One' } } }
           : { behavior: 'deny' }
       return { behavior: 'deny' }
@@ -1214,28 +1325,40 @@ describe('OpenCode adapter with the real installed SDK and injected HTTP/SSE tra
     const entered = new Promise<void>((resolve) => {
       approvalEntered = resolve
     })
-    const turn = f.adapter.sendMessage(
-      request({
-        requestApproval: async (_action, signal) => {
+    const updates: AcpSessionUpdate[] = []
+    const aborted = Promise.withResolvers<void>()
+    const turnWithClient = connectAcp(
+      f.adapter.sendMessage(request({})),
+      acpApprovalClient(
+        async (_action, signal) => {
           approvalSignal = signal
           approvalEntered()
           return new Promise((resolve) =>
             signal!.addEventListener('abort', () => resolve({ behavior: 'deny' }), { once: true })
           )
+        },
+        {
+          update: (n) => {
+            updates.push(n.update)
+            if (
+              n.update.sessionUpdate === 'state_update' &&
+              n.update.state === 'idle' &&
+              n.update.stopReason === 'cancelled'
+            )
+              aborted.resolve()
+          },
+          extension: () => undefined
         }
-      })
+      )
     )
-    const events: NormalizedEvent[] = []
-    const reading = (async () => {
-      for await (const batch of turn.eventBatches) {
-        events.push(...batch.events)
-        if (batch.events.some((value) => value.type === 'turn.aborted')) break
-      }
-    })()
+    const pump = turnWithClient.run().catch(() => undefined)
     await entered
-    expect(await turn.interrupt?.()).toEqual({ stillQueued: [] })
+    expect(await turnWithClient.interrupt?.()).toEqual({ stillQueued: [] })
     f.emit(event('session.idle', { sessionID: 's1' }))
-    await reading
+    await aborted.promise
+    turnWithClient.close()
+    await pump
+    const events = acpToObserved(updates, [])
     expect(approvalSignal?.aborted).toBe(true)
     expect(events.at(-1)?.type).toBe('turn.aborted')
     expect(f.requests.filter((req) => req.url.includes('/abort'))).toHaveLength(1)

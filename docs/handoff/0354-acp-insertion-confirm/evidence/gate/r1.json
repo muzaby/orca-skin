@@ -1,0 +1,977 @@
+{
+  "version": 1,
+  "handoff": "0354",
+  "label": "r1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "0e815e00a74167d0a7bdca714da54fa361f92f50",
+  "dirty": true,
+  "roundBase": "855d326b3",
+  "previous": null,
+  "startedAt": "2026-12-14T15:35:30.639Z",
+  "finishedAt": "2026-12-14T15:37:43.140Z",
+  "elapsedSeconds": 133,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/session-runtime.acp-insertion.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.acp-insertion.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/turn-coordinator.insertion.test.ts",
+      "target": "app/src/agent/features/chat/turn-coordinator.insertion.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/claude-insertion-confirm.test.ts",
+      "target": "app/src/agent/app/chat-turn/claude-insertion-confirm.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/opencode-insertion-confirm.test.ts",
+      "target": "app/src/agent/app/chat-turn/opencode-insertion-confirm.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0354-acp-insertion-confirm/tests/acp-insertion-adr.test.ts",
+      "target": "app/scripts/policy/acp-insertion-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.insertion.test.ts src/agent/features/sessions/acp-session-state.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2556,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m31 passed\u001b[39m\u001b[22m\u001b[90m (31)\u001b[39m"
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/opencode-runtime.test.ts src/agent/app/chat-turn/opencode-continuation.test.ts src/agent/app/chat-turn/adapter-input.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 7578,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m20 passed\u001b[39m\u001b[22m\u001b[90m (20)\u001b[39m"
+    },
+    {
+      "id": "VP-04",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/features/sessions/session-runtime.test.ts src/agent/features/sessions/session-runtime.acp-port.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-scope.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 5028,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m138 passed\u001b[39m\u001b[22m\u001b[90m (138)\u001b[39m"
+    },
+    {
+      "id": "VP-05",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.test.ts src/agent/features/chat/turn-coordinator.message-identity.test.ts src/agent/features/chat/turn-coordinator.response-boundary.test.ts src/agent/features/chat/turn-coordinator.turn-failure.test.ts src/agent/features/chat/pending-message-queue.test.ts src/agent/app/chat-turn/post-turn.port-hold.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 5357,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m183 passed\u001b[39m\u001b[22m\u001b[90m (183)\u001b[39m"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/claude-insertion-confirm.test.ts src/agent/app/chat-turn/opencode-insertion-confirm.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4924,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/chat-turn/claude-acp-prompt.test.ts src/agent/app/chat-turn/opencode-acp-prompt.test.ts scripts/e2e/claude-acp-port.cli.integration.test.ts scripts/e2e/claude-live-channel.cli.integration.test.ts scripts/e2e/claude-acp-config.cli.integration.test.ts scripts/e2e/claude-acp-content.cli.integration.test.ts scripts/e2e/opencode-acp-port.cli.integration.test.ts scripts/e2e/opencode-acp-content.cli.integration.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 20663,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m5 skipped\u001b[39m\u001b[90m (19)\u001b[39m"
+    },
+    {
+      "id": "VP-02",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/acp-insertion-adr.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1473,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "161-226",
+      "cite": "SD-01 · D-002·D-003 — 삽입이 응답보다 먼저면 그 messageId 의 응답을 기다리고, 응답이 먼저면 바로 · 확정 신호는 input.echo(uuid = 배치 키 · nativeMessageId = 삽입 messageId) · 처리기 prompt 가 모두 끝났는데 짝이 없거나 채널이 내려가면 아무것도 내지 않는다 · 처리기 prompt 가 없을 때의 삽입은 표지가 없다",
+      "terms": 11,
+      "inRound": 11
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "296-304",
+      "cite": "SD-01 · D-002 — 표지 뒤 이벤트는 표지가 풀릴 때까지 기다린다(확정 신호가 그 삽입의 출력보다 앞) · 짝이 없는 표지는 아무것도 내지 않는다",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "805-818",
+      "cite": "SD-01 · D-002 — 처리기가 보낸 prompt 마다 응답 messageId 를 그 prompt(배치 키)와 잇고, 끝나면(응답·거부) 기다리던 표지를 정리한다",
+      "terms": 10,
+      "inRound": 0
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "866-876",
+      "cite": "SD-01 · D-002 — 삽입 자리에 표지(프레임 · 없으면 적체) · 취소 잔여 버림 중의 삽입은 버린다",
+      "terms": 5,
+      "inRound": 5
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "975-979",
+      "cite": "SD-01 · D-002 — 적체의 표지는 수신 프레임에 같은 차례로 넘어간다",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1026-1028",
+      "cite": "SD-01 · D-003 — 포트 어댑터가 스스로 낸 echo 는 버리고, 표지 없는 어댑터의 echo 는 그대로",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/features/sessions/acp-session-state.ts",
+      "lines": "73-78",
+      "cite": "SD-01 · D-002·D-006 — 채널 세션의 user_message 중 출처 _meta 없는 것만 삽입 관찰(하위 세션 · 하네스 입력 제외)",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "466-471",
+      "cite": "SD-02 · D-005 — 삽입 확정 런타임에서 세션 확정 전에 온 확정 신호는 세션 확정 뒤에 적용한다",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "526-533",
+      "cite": "SD-02 · D-004 — 삽입 확정 런타임은 첫 모델 출력으로 확정하지 않는다 · 지금 길 런타임은 그대로 확정한다",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/features/chat/turn-coordinator.ts",
+      "lines": "612-615",
+      "cite": "SD-02 · D-005 — 세션 확정 자리에서 미룬 확정 신호를 적용해 다음 이벤트 앞에서 커밋",
+      "terms": 0,
+      "inRound": 0
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+      "result": "pass",
+      "ms": 2077,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (9)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "result": "pass",
+      "ms": 2210,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/acp-session-state.test.ts",
+      "result": "pass",
+      "ms": 2138,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m25 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1627,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "old": "                if (!byInsertion)\n                  this.deps.pendingMessages?.confirm(turn.dbSessionId, {",
+        "new": "                if (byInsertion)\n                  this.deps.pendingMessages?.confirm(turn.dbSessionId, {",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+        "reason": "SD-02 · D-004 — 첫 모델 출력 확정은 지금 길 런타임만(두 런타임의 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1672,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "old": "        update._meta?.[ACP_ORIGIN_META] === undefined",
+        "new": "        update._meta?.[ACP_ORIGIN_META] !== undefined",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "reason": "SD-01 · D-006 — 삽입 표지는 처리기 prompt 의 삽입(출처 없음)만 — 하네스 입력과의 맞바꿈"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1744,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "    nativeMessageId: messageId,\n    ...(prompt.key !== undefined ? { uuid: prompt.key } : {})",
+        "new": "    nativeMessageId: prompt.key,\n    ...(prompt.key !== undefined ? { uuid: messageId } : {})",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "reason": "SD-01 · D-003 — uuid 는 배치 키, nativeMessageId 는 삽입 messageId(두 칸의 맞바꿈)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1755,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "    const batch = this.adapter.acpPrompt\n",
+        "new": "    const batch = !this.adapter.acpPrompt\n",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "reason": "SD-01 · D-003 — 어댑터 echo 를 버리는 것은 포트 어댑터만(지금 길 어댑터와의 맞바꿈)"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1731,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "old": "                for (const early of earlyInsertions.splice(0)) this.markSteerConsumed(turn, early)",
+        "new": "                earlyInsertions.splice(0)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+        "reason": "SD-02 · D-005 — 세션 확정 뒤 미룬 확정 신호를 적용한다(지우면 새 세션 첫 입력이 확정되지 않는다)"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1837,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "            (response) => insertions.respond(response.messageId, prompt),",
+        "new": "            () => undefined,",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "reason": "SD-01 · D-002 — prompt 응답의 messageId 가 표지를 배치에 잇는 유일한 대조다(ACP 표준 — 0353 D-002)"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:175-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1670,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:175-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 175,
+        "old": "    if (!waiting) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:185-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 4789,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:185-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 185,
+        "old": "    if (this.outstanding === 0) this.release()",
+        "new": "    if (false) this.release()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:191-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1883,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:191-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 191,
+        "old": "    if (prompt) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:195-if1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 2246,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:195-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 195,
+        "old": "    if (this.outstanding === 0) return undefined",
+        "new": "    if (false) return undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:219-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1736,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:219-candidate1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 219,
+        "old": "    type: 'input.echo',\n    sessionId,",
+        "new": "    sessionId,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:220-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1752,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:220-candidate1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 220,
+        "old": "    sessionId,\n    text: prompt.input.text,",
+        "new": "    text: prompt.input.text,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:221-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1728,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:221-candidate1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 221,
+        "old": "    text: prompt.input.text,\n    nativeMessageId: messageId,",
+        "new": "    nativeMessageId: messageId,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:222-candidate1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1683,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:222-candidate1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 222,
+        "old": "    nativeMessageId: messageId,\n    ...(prompt.key !== undefined ? { uuid: prompt.key } : {})",
+        "new": "    ...(prompt.key !== undefined ? { uuid: prompt.key } : {})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:223-spread1",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1742,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:223-spread1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 223,
+        "old": "    nativeMessageId: messageId,\n    ...(prompt.key !== undefined ? { uuid: prompt.key } : {})",
+        "new": "    nativeMessageId: messageId",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:223-ternary2",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1795,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:223-ternary2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 223,
+        "old": "    ...(prompt.key !== undefined ? { uuid: prompt.key } : {})",
+        "new": "    ...({ uuid: prompt.key })",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:223-ternary3",
+      "origin": "term",
+      "site": "C1",
+      "result": "red",
+      "code": 1,
+      "ms": 1704,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:223-ternary3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 223,
+        "old": "    ...(prompt.key !== undefined ? { uuid: prompt.key } : {})",
+        "new": "    ...({})",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:298-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1685,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:298-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 298,
+        "old": "        if ('pending' in entry) {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:300-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 1726,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:300-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 300,
+        "old": "          if (ev) yield ev",
+        "new": "          if (false) yield ev",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:870-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1802,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:870-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 870,
+        "old": "    if (!pending || this.draining) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:870-or2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1716,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:870-or2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 870,
+        "old": "    if (!pending || this.draining) return",
+        "new": "    if (this.draining) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:870-or3",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1721,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:870-or3",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 870,
+        "old": "    if (!pending || this.draining) return",
+        "new": "    if (!pending) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:871-if1",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 1752,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:871-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 871,
+        "old": "    if (this.frame) this.frame.pushPending(pending)",
+        "new": "    if (false) this.frame.pushPending(pending)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:871-if2",
+      "origin": "term",
+      "site": "C4",
+      "result": "red",
+      "code": 1,
+      "ms": 2338,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:871-if2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 871,
+        "old": "    if (this.frame) this.frame.pushPending(pending)",
+        "new": "    if (true) this.frame.pushPending(pending)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:978-nullish1",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1785,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:978-nullish1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 978,
+        "old": "        for (const marker of pending ?? []) frame.pushPending(marker)",
+        "new": "        for (const marker of []) frame.pushPending(marker)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:978-nullish2",
+      "origin": "term",
+      "site": "C5",
+      "result": "red",
+      "code": 1,
+      "ms": 1900,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:978-nullish2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 978,
+        "old": "        for (const marker of pending ?? []) frame.pushPending(marker)",
+        "new": "        for (const marker of pending) frame.pushPending(marker)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1026-ternary1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1724,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1026-ternary1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1026,
+        "old": "    const batch = this.adapter.acpPrompt\n      ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }\n      : routed",
+        "new": "    const batch = { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1026-ternary2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1767,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1026-ternary2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1026,
+        "old": "    const batch = this.adapter.acpPrompt\n      ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }\n      : routed",
+        "new": "    const batch = routed",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1027-spread1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 2227,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1027-spread1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1027,
+        "old": "      ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }",
+        "new": "      ? { events: routed.events.filter((event) => event.type !== 'input.echo') }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1027-candidate2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1712,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1027-candidate2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1027,
+        "old": "      ? { ...routed, events: routed.events.filter((event) => event.type !== 'input.echo') }",
+        "new": "      ? { ...routed }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:74-if1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1720,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:74-if1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 74,
+        "old": "        update.sessionUpdate === 'user_message' &&\n        !children.has(notification.sessionId) &&\n        update._meta?.[ACP_ORIGIN_META] === undefined",
+        "new": "        false",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:74-and2",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 2158,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m22 passed\u001b[39m\u001b[22m\u001b[90m (25)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:74-and2",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 74,
+        "old": "        update.sessionUpdate === 'user_message' &&\n        !children.has(notification.sessionId) &&\n        update._meta?.[ACP_ORIGIN_META] === undefined",
+        "new": "        !children.has(notification.sessionId) && update._meta?.[ACP_ORIGIN_META] === undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:75-and1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1409,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (18)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:75-and1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 75,
+        "old": "        update.sessionUpdate === 'user_message' &&\n        !children.has(notification.sessionId) &&\n        update._meta?.[ACP_ORIGIN_META] === undefined",
+        "new": "        update.sessionUpdate === 'user_message' && update._meta?.[ACP_ORIGIN_META] === undefined",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-session-state.ts:76-and1",
+      "origin": "term",
+      "site": "C7",
+      "result": "red",
+      "code": 1,
+      "ms": 1414,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (18)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-session-state.ts:76-and1",
+        "file": "src/agent/features/sessions/acp-session-state.ts",
+        "line": 76,
+        "old": "        update.sessionUpdate === 'user_message' &&\n        !children.has(notification.sessionId) &&\n        update._meta?.[ACP_ORIGIN_META] === undefined",
+        "new": "        update.sessionUpdate === 'user_message' && !children.has(notification.sessionId)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/sessions/acp-session-state.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:469-if1",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1674,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:469-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 469,
+        "old": "                if (byInsertion && !turn.dbSessionId) earlyInsertions.push(ev)",
+        "new": "                if (false) earlyInsertions.push(ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:469-if2",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1669,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:469-if2",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 469,
+        "old": "                if (byInsertion && !turn.dbSessionId) earlyInsertions.push(ev)",
+        "new": "                if (true) earlyInsertions.push(ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:469-and3",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 2054,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (9)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:469-and3",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 469,
+        "old": "                if (byInsertion && !turn.dbSessionId) earlyInsertions.push(ev)",
+        "new": "                if (!turn.dbSessionId) earlyInsertions.push(ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:469-and4",
+      "origin": "term",
+      "site": "C8",
+      "result": "red",
+      "code": 1,
+      "ms": 1770,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:469-and4",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 469,
+        "old": "                if (byInsertion && !turn.dbSessionId) earlyInsertions.push(ev)",
+        "new": "                if (byInsertion) earlyInsertions.push(ev)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-turn-coordinator.ts:528-if1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 2013,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (9)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-turn-coordinator.ts:528-if1",
+        "file": "src/agent/features/chat/turn-coordinator.ts",
+        "line": 528,
+        "old": "                if (!byInsertion)",
+        "new": "                if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/features/chat/turn-coordinator.confirm.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

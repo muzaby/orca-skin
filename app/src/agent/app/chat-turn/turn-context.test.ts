@@ -55,9 +55,8 @@ describe('buildTurnContext', () => {
     const previous = buildTurnContext<string>(base())
     previous.planToolInputs!.set('same-id', { input: { plan: 'previous plan' } })
     previous.pendingPlanToolCalls!.push({
-      type: 'tool.call.started',
       sessionId: '',
-      toolRunId: 'same-id',
+      toolCallId: 'same-id',
       toolName: 'ExitPlanMode',
       args: { plan: 'previous plan' }
     })

@@ -6,10 +6,10 @@
 //   ~/.config/orcinus-orca/
 //   ├── orcinus-orca.json               # 앱 전역 설정(env 만 — agents 는 handoff 0014 에서 제거).
 //   ├── sources/                        # 사람이 편집하는 단일 원천 (instructions/AGENTS.md · skills ·
-//   │   ├── mcp/mcp.json                #   agents · commands · mcp/mcp.json · hooks/<engine> ·
+//   │   ├── mcp/mcp.json                #   agents · commands · mcp/mcp.json ·
 //   │   └── settings/<adapter>/         #   settings/<adapter>/<provider>/settings.json)
 //   ├── dist/<engine>/                  # deployer 산출 (읽기 전용)
-//   │   └── plugins/orcinus-orca/       #   Claude Code plugin(.claude-plugin, skills, agents, hooks, .mcp.json)
+//   │   └── plugins/orcinus-orca/       #   Claude Code plugin(.claude-plugin, skills, agents, .mcp.json)
 //   │   └── plugins/claude/             #   사용자 ~/.claude/skills 래퍼 plugin(.claude-plugin + skills 정션/심링크, 0117)
 //   └── projects/                       # 세션 작업 디렉토리(cwd) 루트 — 확장 파일을 복사하지 않는다.
 //       ├── default/                    #   비-프로젝트 / cwd 미지정 세션 공용 cwd

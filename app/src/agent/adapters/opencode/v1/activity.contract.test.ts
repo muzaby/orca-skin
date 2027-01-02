@@ -16,13 +16,13 @@ it('OpenCode 이벤트 흐름의 매퍼 출력은 계약 표본과 같다', () =
     // 매퍼가 받는 이벤트 모양은 표본의 raw 그대로다.
     const batch = mapper.map(step.raw as Parameters<OpenCodeActivityMapper['map']>[0])
     expect(batch.events).toEqual(step.events)
-    expect(batch.providerEvents).toEqual(step.providerEvents)
+    expect(batch.facts).toEqual(step.facts)
   }
 })
 
 it('자식 세션의 도구 진행은 부모 task 호출에 이어지는 백그라운드 이벤트다', () => {
   const [, task, , , shell] = OPENCODE_ACTIVITY_SAMPLE.steps
-  expect(task.providerEvents).toHaveLength(1)
-  expect(task.providerEvents[0]).toMatchObject({ type: 'background.call', toolUseId: 'task' })
-  expect(shell.providerEvents).toHaveLength(1)
+  expect(task.facts).toHaveLength(1)
+  expect(task.facts[0]).toMatchObject({ type: 'background.call', toolUseId: 'task' })
+  expect(shell.facts).toHaveLength(1)
 })

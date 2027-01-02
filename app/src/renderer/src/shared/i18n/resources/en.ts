@@ -9,6 +9,7 @@ export const en: typeof ko = {
   harnessUnavailable: {
     missing: 'OpenCode is not installed',
     unsupported: 'This OpenCode version is unsupported',
+    incomplete: 'The OpenCode installation did not finish. Allow install scripts and reinstall it',
     failed: 'Could not verify the OpenCode installation',
     recheck: 'Check again'
   },
@@ -33,9 +34,7 @@ export const en: typeof ko = {
     pending: 'Pending',
     unknown: 'State unknown',
     sync: 'Synchronizing live membership',
-    disconnected: 'Disconnected · current state unknown',
     terminated: 'Process ended · historical execution',
-    resynchronizing: 'Resynchronizing task list',
     conflict: 'Conflicting termination evidence',
     requested: 'Requesting stop',
     acknowledged: 'Awaiting termination',
@@ -251,7 +250,6 @@ export const en: typeof ko = {
       origin: 'Address',
       id: 'Identifier',
       tools: 'Exposed tools',
-      toolsInactive: 'Exposed to the model once connected.',
       source: 'Source',
       version: 'Version',
       license: 'License'
@@ -713,10 +711,6 @@ export const en: typeof ko = {
       more: 'Show more'
     },
     nativeResources: {
-      nextInput: 'Applies on the next input ({{count}} sessions)',
-      saveFailed: 'Could not save this choice',
-      readOnlyReason: 'This harness cannot change this item',
-      retry: 'Retry',
       useMcp: 'Use the {{name}} MCP tools to ',
       configured: 'Configured · runtime unconfirmed',
       installed: 'Installed',

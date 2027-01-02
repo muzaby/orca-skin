@@ -341,3 +341,26 @@ it('enumerates both active and idle live sessions for shared project control', (
   idle.close()
   expect(supervisor.runtimeEntries()).toEqual([{ sessionId: 'active-A', runtime: active }])
 })
+
+it('0366 내준 런타임의 채널이 내려갈 때마다 기다리고, 내려가는 채널이 없으면 바로 풀린다', async () => {
+  const supervisor = new RuntimeSupervisor<object>()
+  const runtime = supervisor.acquireRuntime('s1', () => fakeManaged())
+  await supervisor.retired()
+
+  runtime.onRetiring?.(Promise.resolve())
+  await supervisor.retired()
+
+  // 풀에서 다시 꺼낸 런타임 — 새로 띄운 채널이 또 내려간다.
+  supervisor.releaseRuntime('s1', runtime)
+  expect(supervisor.acquireRuntime('s1', () => fakeManaged())).toBe(runtime)
+  const settled = Promise.withResolvers<void>()
+  runtime.onRetiring?.(settled.promise)
+  let done = false
+  const retired = supervisor.retired().then(() => {
+    done = true
+  })
+  await new Promise((resolve) => setImmediate(resolve))
+  expect(done).toBe(false)
+  settled.resolve()
+  await retired
+})

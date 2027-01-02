@@ -33,7 +33,8 @@ export function hostSites(files: Record<string, string>): Record<string, string[
     const hosts = text.match(HOST_OPEN)?.length ?? 0
     if (!hosts) continue
     found[file] = [...text.matchAll(PANE_WIDTH_PROP)].map((m) => m[1].trim())
-    if (found[file].length !== hosts) found[file].push(`<SidePaneHost ${hosts} · paneWidth ${found[file].length}>`)
+    if (found[file].length !== hosts)
+      found[file].push(`<SidePaneHost ${hosts} · paneWidth ${found[file].length}>`)
   }
   return found
 }
@@ -49,7 +50,9 @@ export function violations(files: Record<string, string>): string[] {
       continue
     }
     if (actual.length !== 1 || actual[0] !== expected.expression) {
-      problems.push(`${file}: paneWidth ${JSON.stringify(actual)} (기대 ["${expected.expression}"])`)
+      problems.push(
+        `${file}: paneWidth ${JSON.stringify(actual)} (기대 ["${expected.expression}"])`
+      )
       continue
     }
     const boxes = [...(files[file] ?? '').matchAll(BOX_WIDTH_PROP)].map((m) => m[1].trim())

@@ -3,10 +3,11 @@ import {
   applyBackgroundEvent,
   backgroundKey,
   emptyBackgroundState,
-  type BackgroundEvent,
+  type BackgroundFact,
   type BackgroundEventSource,
   type BackgroundSessionState
 } from '../../../../../shared/background-task'
+import { backgroundFactEvent } from '../../../../../shared/background-fact-event'
 import { chatApi } from '../../../shared/api/ipc'
 import { projectBackgroundPanel } from '../lib/canonicalBackground'
 import {
@@ -32,7 +33,7 @@ const source = (sequence: number, generation = 'g'): BackgroundEventSource => ({
 function doneCall(
   sessionId = 's',
   generation = 'g'
-): Extract<BackgroundEvent, { type: 'background.call' }> {
+): Extract<BackgroundFact, { type: 'background.call' }> {
   return {
     type: 'background.call',
     sessionId,
@@ -58,6 +59,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// 창 통지는 사실을 실은 세션 이벤트다(0363).
+const ingest = (fact: BackgroundFact): void => ingestBackgroundEvent(backgroundFactEvent(fact))
+
 describe('session background panel visibility', () => {
   it.each(['running', 'paused'])(
     'excludes a failed launch from dismissal and shows later background %s execution',
@@ -67,7 +71,7 @@ describe('session background panel visibility', () => {
         BACKGROUND_FLOWS[status === 'running' ? 'workflowRunning' : 'workflowPaused'].steps
       let next = 0
       const emit = (): void => {
-        for (const event of steps[next++].events as BackgroundEvent[]) ingestBackgroundEvent(event)
+        for (const event of steps[next++].events as BackgroundFact[]) ingest(event)
       }
       seed(emptyBackgroundState())
       emit() // 워크플로 호출
@@ -102,7 +106,7 @@ describe('session background panel visibility', () => {
     selectBackgroundItem('s', { kind: 'call', key: backgroundKey('g', 'call') })
     dismissCompletedBackgroundItems('s')
     expect(useBackgroundStore.getState().sessions.s.selection).toBeUndefined()
-    const event: BackgroundEvent = {
+    const event: BackgroundFact = {
       type: 'background.task',
       sessionId: 's',
       taskId: 'late',
@@ -111,7 +115,7 @@ describe('session background panel visibility', () => {
       source: source(2),
       patch: { status: 'completed' }
     }
-    ingestBackgroundEvent(event)
+    ingest(event)
     const original = useBackgroundStore.getState().sessions.s.state
     expect(visible().tasks).toHaveLength(0)
     expect(visible().calls).toHaveLength(0)
@@ -132,7 +136,7 @@ describe('session background panel visibility', () => {
     })
     seed(state)
     dismissCompletedBackgroundItems('s')
-    ingestBackgroundEvent({
+    ingest({
       ...doneCall(),
       source: source(2),
       patch: { status: 'failed', taskId: 'task' }
@@ -162,8 +166,8 @@ describe('session background panel visibility', () => {
     ).toEqual(['paused', 'running', 'unknown'])
     expect(visible('other').calls).toHaveLength(1)
     expect(useBackgroundStore.getState().panels.other).toBeUndefined()
-    ingestBackgroundEvent({ ...doneCall(), toolUseId: 'new', source: source(5) })
-    ingestBackgroundEvent(doneCall('s', 'next'))
+    ingest({ ...doneCall(), toolUseId: 'new', source: source(5) })
+    ingest(doneCall('s', 'next'))
     expect(visible().calls.map((call) => [call.generation, call.toolUseId])).toEqual([
       ['g', 'new'],
       ['next', 'call']

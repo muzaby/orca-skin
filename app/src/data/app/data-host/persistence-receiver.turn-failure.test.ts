@@ -39,12 +39,14 @@ it.each<Source>(['work', 'claude', 'opencode', 'throw', 'unaccepted', 'stale', '
           (frame) =>
             (
               frame.payload as {
-                ev: {
-                  error: { message: string; category: string }
-                  failure: Record<string, string>
+                event: {
+                  oo: {
+                    error: { message: string; category: string }
+                    failure: Record<string, string>
+                  }
                 }
               }
-            ).ev
+            ).event.oo
         )
       const rows = raw
         .prepare(

@@ -1,0 +1,1276 @@
+diff --git a/app/package-lock.json b/app/package-lock.json
+index 2c79141f6..d084a3b81 100644
+--- a/app/package-lock.json
++++ b/app/package-lock.json
+@@ -42,7 +42,7 @@
+         "@electron-toolkit/eslint-config-prettier": "^3.0.0",
+         "@electron-toolkit/eslint-config-ts": "^3.1.0",
+         "@electron-toolkit/tsconfig": "^2.0.0",
+-        "@opencode/client": "2.6.7",
++        "@opencode/client": "2.7.0",
+         "@tailwindcss/vite": "^4.1.16",
+         "@types/better-sqlite3": "^7.6.13",
+         "@types/diff": "^7.0.2",
+@@ -2039,14 +2039,14 @@
+       }
+     },
+     "node_modules/@opencode/client": {
+-      "version": "2.6.7",
+-      "resolved": "https://registry.npmjs.org/@opencode/client/-/client-2.6.7.tgz",
+-      "integrity": "sha512-fNna0WhAGtfW6PTRwFM469bhlXDzK5JbXWQTCTVa5lJBYIEWr/fbSdeS9a2AVfXbUdD0KeD5e+0TQY5iVNhjmA==",
++      "version": "2.7.0",
++      "resolved": "https://registry.npmjs.org/@opencode/client/-/client-2.7.0.tgz",
++      "integrity": "sha512-o2KF++i1Td+06a1rtfZa02IVeuHXmXoAWB53iVLmrQDsPep/ChjZ0axxVEmHzJNLntnDO2t/w2nzSIOf1ykDjA==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@opencode/protocol": "2.6.7",
+-        "@opencode/schema": "2.6.7"
++        "@opencode/protocol": "2.7.0",
++        "@opencode/schema": "2.7.0"
+       },
+       "peerDependencies": {
+         "effect": "4.1.0",
+@@ -2062,20 +2062,20 @@
+       }
+     },
+     "node_modules/@opencode/protocol": {
+-      "version": "2.6.7",
+-      "resolved": "https://registry.npmjs.org/@opencode/protocol/-/protocol-2.6.7.tgz",
+-      "integrity": "sha512-RG/QTyeAax5sHiHyJpkhboiSHOxcrFGbMgHUGAWpLwkfcFZkBLIm2d0/sefzDb1BMyEnkltj7AOXeE4oOUBc8Q==",
++      "version": "2.7.0",
++      "resolved": "https://registry.npmjs.org/@opencode/protocol/-/protocol-2.7.0.tgz",
++      "integrity": "sha512-CX7BXs/YyvHhIRjtkrxaxT+R0dTGF3ZhjrZPrtV9EnPV5gWTTgw/0+d6nWI7RRgkL38KUfU8ySVWwZK7triwtw==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+-        "@opencode/schema": "2.6.7",
++        "@opencode/schema": "2.7.0",
+         "effect": "4.1.0"
+       }
+     },
+     "node_modules/@opencode/schema": {
+-      "version": "2.6.7",
+-      "resolved": "https://registry.npmjs.org/@opencode/schema/-/schema-2.6.7.tgz",
+-      "integrity": "sha512-kxcds3f+0CW9Xq1muuxgroPVezREYdsEpi8mixQTXaoebEwO/1/6zDIkRq3O7DPokyYGkVkFyTz1FMbtbrDXUQ==",
++      "version": "2.7.0",
++      "resolved": "https://registry.npmjs.org/@opencode/schema/-/schema-2.7.0.tgz",
++      "integrity": "sha512-GOUYZgMkuWpzKYnL0gBIysU15+BESSFr17ATZWtgJKX+LVavOpPK/f9fBoViccJlobP91tb9BQbfShv1dZROZQ==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+diff --git a/app/package.json b/app/package.json
+index 51cc09f0e..2ac9a0145 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -65,7 +65,7 @@
+     "@electron-toolkit/eslint-config-prettier": "^3.0.0",
+     "@electron-toolkit/eslint-config-ts": "^3.1.0",
+     "@electron-toolkit/tsconfig": "^2.0.0",
+-    "@opencode/client": "2.6.7",
++    "@opencode/client": "2.7.0",
+     "@tailwindcss/vite": "^4.1.16",
+     "@types/better-sqlite3": "^7.6.13",
+     "@types/diff": "^7.0.2",
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index ecca4a1ac..dd302be95 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -1259,6 +1259,23 @@ export const ALLOWED = {
+         file: 'scripts/e2e/opencode-v2-fake-app.testfixture.ts',
+         reason: '실측한 규칙을 흉내 내는 서버로 여는 앱(0374)'
+       },
++      {
++        file: 'scripts/e2e/opencode-v2-code.cli.integration.test.ts',
++        reason:
++          '실제 OpenCode 2.x CLI 통합 — 코드 실행으로 웹 페이지 읽기·하나씩 승인·막힌 길 실측(0375 AT-01·AT-02)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-code-screen.cli.integration.test.ts',
++        reason: '실제 OpenCode 2.x CLI 통합 — 코드가 부른 것이 카드와 소스에 보임(0375 AT-03)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-code-stop.cli.integration.test.ts',
++        reason: '실제 OpenCode 2.x CLI 통합 — 거부하거나 멈춘 코드의 접속 0건 실측(0375 ST-01)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-code.testfixture.ts',
++        reason: '위 세 시험이 함께 쓰는 웹 사이트와 코드 실행의 설정(0375)'
++      },
+       {
+         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
+         reason:
+diff --git a/app/src/agent/adapters/opencode/v2/approval.test.ts b/app/src/agent/adapters/opencode/v2/approval.test.ts
+index 5045ccf59..3fc807ec8 100644
+--- a/app/src/agent/adapters/opencode/v2/approval.test.ts
++++ b/app/src/agent/adapters/opencode/v2/approval.test.ts
+@@ -36,6 +36,7 @@ const question = (extra: object = {}): OpenCodeForm =>
+   }) as unknown as OpenCodeForm
+ 
+ const reply = vi.fn()
++const interrupt = vi.fn()
+ const answer = vi.fn()
+ const cancel = vi.fn()
+ const failed = vi.fn()
+@@ -49,18 +50,22 @@ const ask =
+   >()
+ let autoApprove = false
+ let excluded = false
++let code: string | undefined
+ let stop: AbortController
+ let approvals: OpenCodeApprovals
+ beforeEach(() => {
+   vi.resetAllMocks()
+   autoApprove = excluded = false
++  code = undefined
+   stop = new AbortController()
+   approvals = new OpenCodeApprovals({
+-    client: { permission: { reply }, session: { form: { reply: answer, cancel } } },
++    client: { permission: { reply }, session: { interrupt, form: { reply: answer, cancel } } },
+     ask,
+     signals: () => [stop.signal],
+     autoApprove: () => autoApprove,
+     excluded: () => excluded,
++    mcpTool: (action) => action.startsWith('docs_'),
++    codeOf: () => code,
+     failed
+   })
+ })
+@@ -219,6 +224,60 @@ describe('권한', () => {
+   })
+ })
+ 
++describe('코드 실행이 부른 도구', () => {
++  beforeEach(() => void (code = 'return 1'))
++
++  it.each([
++    ['webfetch', 'WebFetch'],
++    ['docs_search', 'docs_search']
++  ])('웹 요청과 MCP는 바로 부른 것처럼 묻고 코드를 함께 보인다 — %s', async (action, toolName) => {
++    ask.mockResolvedValue(allow)
++    const metadata = { method: 'POST', url: 'https://example.com' }
++    approvals.permission(permission({ action, resources: [metadata.url], metadata }))
++    await settle()
++    expect(ask).toHaveBeenCalledExactlyOnceWith(
++      { kind: 'tool_approval', toolName, input: { patterns: [metadata.url], ...metadata, code } },
++      { sessionID: 's1', callID: 'c1' },
++      expect.any(AbortSignal)
++    )
++    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ decision: 'once' }), cuttable)
++    expect(interrupt).not.toHaveBeenCalled()
++  })
++
++  it.each(['shell', 'edit', 'subagent', 'plugin_tool'])(
++    '그 밖의 도구는 자동 수락이어도 이유를 붙여 거절한다 — %s',
++    async (action) => {
++      autoApprove = true
++      approvals.permission(permission({ action }))
++      await settle()
++      expect(ask).not.toHaveBeenCalled()
++      expect(reply).toHaveBeenCalledExactlyOnceWith(
++        expect.objectContaining({
++          decision: 'reject',
++          message: expect.stringContaining('directly')
++        }),
++        cuttable
++      )
++    }
++  )
++
++  it('거부하면 답하지 않고 답변을 멈춘다. 답하면 코드가 이어서 돈다', async () => {
++    ask.mockResolvedValue(deny)
++    approvals.permission(permission({ action: 'webfetch' }))
++    await settle()
++    expect(interrupt).toHaveBeenCalledExactlyOnceWith({ sessionID: 's1' }, cuttable)
++    expect(reply).not.toHaveBeenCalled()
++  })
++})
++
++it('서버 자신의 API는 어느 도구가 불렀는지 몰라도 거절한다', async () => {
++  autoApprove = true
++  approvals.permission(permission({ action: 'opencode_api', source: undefined }))
++  await settle()
++  expect(ask).not.toHaveBeenCalled()
++  expect(reply).toHaveBeenCalledWith(expect.objectContaining({ decision: 'reject' }), cuttable)
++})
++
+ describe('질문', () => {
+   it('질문마다 고를 것을 보이고, 답한 것만 넘긴다', async () => {
+     ask.mockResolvedValue({
+diff --git a/app/src/agent/adapters/opencode/v2/approval.ts b/app/src/agent/adapters/opencode/v2/approval.ts
+index 2503a00ee..79a41cacc 100644
+--- a/app/src/agent/adapters/opencode/v2/approval.ts
++++ b/app/src/agent/adapters/opencode/v2/approval.ts
+@@ -17,6 +17,10 @@ const SETTLED: ReadonlySet<string | undefined> = new Set([
+ ])
+ const EXCLUDED =
+   'This MCP server was not ready for this message, so its tools are unavailable. Continue without it.'
++const NOT_IN_CODE =
++  'Inside `execute`, only web requests and MCP tools are allowed. Call any other tool directly.'
++/** 서버 자신의 API. 열어 두면 코드가 다른 대화에 글을 보내거나 그 대화를 지울 수 있다. */
++const SERVER_API = 'opencode_api'
+ const UNSUPPORTED = 'This client cannot show this form. Continue without the answer.'
+ 
+ /**
+@@ -31,7 +35,9 @@ export class OpenCodeApprovals {
+     private readonly deps: {
+       client: {
+         permission: Pick<OpenCodeClient['permission'], 'reply'>
+-        session: { form: Pick<OpenCodeClient['session']['form'], 'reply' | 'cancel'> }
++        session: Pick<OpenCodeClient['session'], 'interrupt'> & {
++          form: Pick<OpenCodeClient['session']['form'], 'reply' | 'cancel'>
++        }
+       }
+       /** 묻는다. `callID`는 그 요청을 낸 도구 호출이다. */
+       ask(
+@@ -44,32 +50,42 @@ export class OpenCodeApprovals {
+       autoApprove(): boolean
+       /** 이번 질문에서 뺀 MCP 서버의 도구. 자동 수락이어도 허용하지 않는다. */
+       excluded(action: string): boolean
++      /** 앱이 등록한 MCP의 도구인지 */
++      mcpTool(action: string): boolean
++      /** 코드 실행이 부른 도구의 요청이면 그 코드 */
++      codeOf(request: OpenCodePermission): string | undefined
+       /** 답을 서버에 넘기지 못했다. */
+       failed(error: unknown): void
+     }
+   ) {}
+ 
+-  permission({ id, sessionID, action, resources, metadata, source }: OpenCodePermission): void {
++  permission(request: OpenCodePermission): void {
++    const { id, sessionID, action, resources, metadata, source } = request
++    const { client, excluded, mcpTool } = this.deps
++    const code = this.deps.codeOf(request)
+     void this.open(id, sessionID, async (signal) => {
+       const reply = (decision: 'once' | 'reject', message?: string): Promise<unknown> =>
+-        this.deps.client.permission.reply(
+-          { sessionID, requestID: id, decision, message },
+-          { signal }
+-        )
+-      if (this.deps.excluded(action)) return reply('reject', EXCLUDED)
++        client.permission.reply({ sessionID, requestID: id, decision, message }, { signal })
++      if (excluded(action)) return reply('reject', EXCLUDED)
++      // 코드가 부른 셸이나 편집은 화면에 카드로 나오지 않는다. 모델이 바로 부르게 한다.
++      const allowed = code === undefined || action === 'webfetch' || mcpTool(action)
++      if (action === SERVER_API || !allowed) return reply('reject', NOT_IN_CODE)
+       if (this.deps.autoApprove()) return reply('once')
+       const { behavior } = await this.deps.ask(
+         {
+           kind: 'tool_approval',
+           toolName: openCodeToolName(action),
+-          input: { patterns: resources, ...metadata }
++          // 코드가 보내는 내용과 `fetch`의 옵션은 요청에 오지 않는다. 옵션으로는 다른 곳에 보낼 수 있다.
++          input: { patterns: resources, ...metadata, code }
+         },
+         { sessionID, callID: source?.id ?? id },
+         signal
+       )
+       signal.throwIfAborted()
+-      // 이유를 붙이면 모델이 멈추지 않고 이어 간다
+-      return reply(behavior === 'allow' ? 'once' : 'reject')
++      if (behavior === 'allow') return reply('once')
++      // 거부하면 답변이 멈춘다. 코드는 거부당해도 이어서 돌므로 답 대신 멈춘다.
++      if (code === undefined) return reply('reject')
++      return client.session.interrupt({ sessionID }, { signal })
+     })
+   }
+ 
+diff --git a/app/src/agent/adapters/opencode/v2/channel.test.ts b/app/src/agent/adapters/opencode/v2/channel.test.ts
+index 91e5d89dd..b3d54a3e2 100644
+--- a/app/src/agent/adapters/opencode/v2/channel.test.ts
++++ b/app/src/agent/adapters/opencode/v2/channel.test.ts
+@@ -296,6 +296,31 @@ it('언급한 MCP를 기다리고, 연결되지 않은 서버는 이번 질문
+   })
+ })
+ 
++it('코드에서는 앱이 등록한 MCP의 도구만 부를 수 있다', async () => {
++  const c = open({}, { mcp: fakeMcp({ knownServers: () => ['docs'] }), autoApprove: true })
++  const decisions: string[] = []
++  server.reply = async (run) => {
++    const { id } = run.tool('execute', { code: '' })
++    for (const action of ['docs_search', 'other_search', 'webfetch'])
++      decisions.push(await run.ask(action, id))
++  }
++  await c.send('질문')
++  await c.idles(1)
++  expect(decisions).toEqual(['once', 'reject', 'once'])
++})
++
++it('MCP를 쓰지 않는 대화의 코드에서는 웹 요청만 부를 수 있다', async () => {
++  const c = open({}, { autoApprove: true })
++  const decisions: string[] = []
++  server.reply = async (run) => {
++    const { id } = run.tool('execute', { code: '' })
++    for (const action of ['docs_search', 'webfetch']) decisions.push(await run.ask(action, id))
++  }
++  await c.send('질문')
++  await c.idles(1)
++  expect(decisions).toEqual(['reject', 'once'])
++})
++
+ describe('답변이 시작한 작업', () => {
+   /** 도구 호출이 만든 작업의 번호를 알린다. */
+   const progress = (sessionID: string, id: string, metadata: object): void => {
+diff --git a/app/src/agent/adapters/opencode/v2/channel.ts b/app/src/agent/adapters/opencode/v2/channel.ts
+index 93417acac..3cbc5e411 100644
+--- a/app/src/agent/adapters/opencode/v2/channel.ts
++++ b/app/src/agent/adapters/opencode/v2/channel.ts
+@@ -32,7 +32,7 @@ import { openCodeChanges, openCodeContextWindow, type OpenCodeChoice } from './c
+ import type { OpenCodeClient } from './client'
+ import { classifyOpenCodeError } from './errors'
+ import type { OpenCodeEventHub } from './event-hub'
+-import { isExcludedOpenCodeTool } from './mcp-exclusion'
++import { isExcludedOpenCodeTool, openCodeMcpServerOf } from './mcp-exclusion'
+ import { openCodePolicyGuard, type OpenCodePolicySource } from './policy'
+ import { OpenCodeSession, type OpenCodeInput } from './session'
+ import { OpenCodeWaitPhase } from './wait-phase'
+@@ -257,6 +257,7 @@ export function openCodeChannel(
+         }))(action, signal, toolCallId),
+       autoApprove: deps.autoApprove,
+       excluded: (action) => isExcludedOpenCodeTool(action, excluded, mcp?.knownServers() ?? []),
++      mcpTool: (action) => !!openCodeMcpServerOf(action, mcp?.knownServers() ?? []),
+       approvalSignal: () => req.getMainApprovalSignal?.(),
+       policy: openCodePolicyGuard(client, directory, policy, signal),
+       contextWindow: (model) => openCodeContextWindow(settings, model),
+diff --git a/app/src/agent/adapters/opencode/v2/cli.ts b/app/src/agent/adapters/opencode/v2/cli.ts
+index f481a1748..d68d784ef 100644
+--- a/app/src/agent/adapters/opencode/v2/cli.ts
++++ b/app/src/agent/adapters/opencode/v2/cli.ts
+@@ -6,6 +6,9 @@ import type { HarnessUnavailableReason } from '../../../../shared/ipc'
+ /** 지원하는 가장 낮은 버전 — 0369 D-012. */
+ export const MINIMUM_OPENCODE_VERSION = '2.4.6'
+ 
++/** 웹 페이지를 읽는 도구가 따로 있는지. 2.7.0부터는 코드 실행이 대신한다(0369 D-014). */
++export const hasOpenCodeWebfetch = (version: string): boolean => Number(version.split('.')[1]) < 7
++
+ export type OpenCodeCli =
+   | { usable: true; path: string; version: string; reason?: undefined }
+   | {
+diff --git a/app/src/agent/adapters/opencode/v2/events.ts b/app/src/agent/adapters/opencode/v2/events.ts
+index 2d9314da7..90a4a1f5a 100644
+--- a/app/src/agent/adapters/opencode/v2/events.ts
++++ b/app/src/agent/adapters/opencode/v2/events.ts
+@@ -98,6 +98,11 @@ export class OpenCodeAnswer {
+     return last && { messageID: last[0], finish: last[1].finish }
+   }
+ 
++  /** 승인 요청을 낸 도구 호출 */
++  toolOf(source: { messageID: string; id: string } | undefined): OpenCodeToolCall | undefined {
++    return source && this.tools.get(`${source.messageID}/${source.id}`)
++  }
++
+   apply(event: OpenCodeEvent): void {
+     if (this.feed.apply(event)) return
+     const { type, data } = event
+diff --git a/app/src/agent/adapters/opencode/v2/mcp.test.ts b/app/src/agent/adapters/opencode/v2/mcp.test.ts
+index c712cc240..d981504fb 100644
+--- a/app/src/agent/adapters/opencode/v2/mcp.test.ts
++++ b/app/src/agent/adapters/opencode/v2/mcp.test.ts
+@@ -136,6 +136,16 @@ describe('켜고 끈 값', () => {
+   })
+ })
+ 
++it('적지 않으면 모델이 바로 부르는 도구로 등록하고, 적은 값은 그대로 둔다', async () => {
++  const server = new FakeMcpServer()
++  server.global = { plain: local('plain'), code: local('code', { codemode: true }) }
++  const mcp = server.open()
++  await mcp.submit(new AbortController().signal, async () => undefined, [])
++  const configs = [...server.servers].map(([name, { config }]) => [name, config.codemode])
++  expect(Object.fromEntries(configs)).toEqual({ plain: false, code: true })
++  mcp.close()
++})
++
+ it.each<[FakeStatus, string]>([
+   ['connected', 'connected'],
+   ['failed', 'failed'],
+diff --git a/app/src/agent/adapters/opencode/v2/mcp.ts b/app/src/agent/adapters/opencode/v2/mcp.ts
+index 4f3dfb05f..abea957d9 100644
+--- a/app/src/agent/adapters/opencode/v2/mcp.ts
++++ b/app/src/agent/adapters/opencode/v2/mcp.ts
+@@ -120,7 +120,12 @@ const LIMIT_MS = 10_000
+ const LOOK_MS = 1_000
+ const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+ 
+-const off = (config: OpenCodeMcpConfig): OpenCodeMcpConfig => ({ ...config, disabled: true })
++/** 따로 적지 않으면 코드에서만 부르는 도구가 된다. 모델이 바로 부르게 둔다. */
++const off = (config: OpenCodeMcpConfig): OpenCodeMcpConfig => ({
++  codemode: false,
++  ...config,
++  disabled: true
++})
+ 
+ /**
+  * 폴더 하나의 MCP. 설정에 적힌 것과 앱이 관리하는 것을 모두 꺼진 채로 등록하고, 켠 것만 연결한다.
+diff --git a/app/src/agent/adapters/opencode/v2/server-profile.test.ts b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
+index 7f2fb4a37..d20832e35 100644
+--- a/app/src/agent/adapters/opencode/v2/server-profile.test.ts
++++ b/app/src/agent/adapters/opencode/v2/server-profile.test.ts
+@@ -83,6 +83,30 @@ describe('주입 설정', () => {
+     expect(content(made)).not.toHaveProperty('plugin')
+   })
+ 
++  it('웹 페이지를 읽는 도구가 없는 CLI에서는 코드 실행을 켜고, 그것으로 읽으라고 적는다', () => {
++    const shared = '모든 대화의 지시문'
++    const code = profile({ code: true, instructions: shared })
++    expect(content(code).permissions).toEqual([])
++    expect(content(code).instructions).toEqual([code.instructions!.path])
++    const [first, ...rest] = code.instructions!.content.split('\n\n')
++    expect(first).toBe(shared)
++    expect(rest.join('\n\n')).toMatch(/^Read web pages with `fetch` inside the `execute` tool/)
++    // 앱의 지시문이 없어도 적는다
++    expect(profile({ code: true }).instructions!.content).toBe(rest.join('\n\n'))
++    const rule = { action: 'execute', resource: '*', effect: 'deny' }
++    const refused = profile({ code: true, config: { permissions: [rule] } })
++    expect(content(refused).permissions).toEqual([rule])
++  })
++
++  it('지시문의 보기는 HTML에서 글만 남긴다', () => {
++    const example = /```js\n([\s\S]*?)\n```/.exec(profile({ code: true }).instructions!.content)![1]
++    const [, strip] = /return html(.*)$/.exec(example)!
++    const html =
++      '<head><style>a{}</style><title>제목</title></head>\n<p>본문 <b>굵게</b></p><script>1</script>'
++    const run = new Function('html', `return html${strip}`) as (html: string) => string
++    expect(run(html).trim()).toBe('제목 본문 굵게')
++  })
++
+   const DENY_EXECUTE = { action: 'execute', resource: '*', effect: 'deny' }
+   it('모델에는 켠 내장 도구만 보인다', () => {
+     const { plugins, permissions, instructions } = content(profile())
+@@ -149,6 +173,18 @@ describe('공통 지시문', () => {
+ })
+ 
+ describe('환경 변수', () => {
++  it.each([
++    [undefined, '-full_codemode'],
++    ['', '-full_codemode'],
++    ['all', 'all,-full_codemode']
++  ])('셸과 편집을 코드 안으로 옮기는 실험 기능을 끈다 — %s', (flags, expected) => {
++    vi.stubEnv('OPENCODE_FLAGS', flags)
++    expect(profile().environment.OPENCODE_FLAGS).toBe(expected)
++    expect(profile({ env: { OPENCODE_FLAGS: 'x' } }).environment.OPENCODE_FLAGS).toBe(
++      'x,-full_codemode'
++    )
++  })
++
+   it('사용자의 서버 계정은 넘기지 않는다', () => {
+     const names = ['OPENCODE_PASSWORD', 'OPENCODE_SERVER_PASSWORD', 'OPENCODE_SERVER_USERNAME']
+     vi.stubEnv(names[0], 'x')
+diff --git a/app/src/agent/adapters/opencode/v2/server-profile.ts b/app/src/agent/adapters/opencode/v2/server-profile.ts
+index ce902c273..e2c9ab95c 100644
+--- a/app/src/agent/adapters/opencode/v2/server-profile.ts
++++ b/app/src/agent/adapters/opencode/v2/server-profile.ts
+@@ -36,6 +36,18 @@ const PLUGINS = [
+ ]
+ /** 설정에 적힌 MCP를 서버가 스스로 등록하지 않게 한다. 폴더를 열기만 해도 모두 연결하기 때문이다. */
+ const OWN_MCP = '-opencode.config.mcp'
++/** 다른 도구를 코드로 부르는 도구. 켤 목록으로는 꺼지지 않는다. */
++const NO_CODE = { action: 'execute', resource: '*', effect: 'deny' }
++/** 셸과 편집 도구를 코드 안으로 옮기는 실험 기능을 끈다. 뒤에 적은 것이 이긴다. */
++const FLAGS = '-full_codemode'
++/** 서버는 코드에서 부를 MCP가 없으면 모델에 `execute`를 쓰지 말라고 적는다. 이 글은 그 뒤에 놓인다. */
++const READ_WEB = `Read web pages with \`fetch\` inside the \`execute\` tool, even when no Code Mode tools are available. \
++HTML comes back as is, so remove the markup and return only what you need, for example:
++\`\`\`js
++const html = await (await fetch('https://example.com')).text()
++return html.replace(/<(script|style)[\\s\\S]*?<\\/\\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ')
++\`\`\`
++Call every other tool directly, not from inside \`execute\`.`
+ 
+ /** 앱이 만들어 서버에 경로로 넘기는 파일 */
+ export interface OpenCodeFile {
+@@ -75,7 +87,7 @@ export function openCodePathKey(path: string, platform = process.platform): stri
+ function serverConfig(
+   config: Record<string, unknown> | undefined,
+   instructions: OpenCodeFile | undefined,
+-  ownMcp: boolean
++  { ownMcp, code }: { ownMcp?: boolean; code?: boolean }
+ ): string {
+   /** 엔진 설정에 적힌 목록. 앱이 정한 것을 그 뒤에 둔다. 뒤에 적은 것이 이긴다. */
+   const own = (name: string): unknown[] => {
+@@ -91,8 +103,7 @@ function serverConfig(
+     automations: false,
+     experimental: { todo: true, subagent_depth: 1, location_idle_timeout: false },
+     policies: OPENCODE_POLICIES,
+-    // 다른 도구를 코드로 부르는 도구. 목록으로는 꺼지지 않는다.
+-    permissions: [...own('permissions'), { action: 'execute', resource: '*', effect: 'deny' }],
++    permissions: [...own('permissions'), ...(code ? [] : [NO_CODE])],
+     plugins: [...own('plugins'), ...PLUGINS, ...(ownMcp ? [OWN_MCP] : [])],
+     instructions: [...own('instructions'), ...(instructions ? [instructions.path] : [])]
+   })
+@@ -115,6 +126,8 @@ export function openCodeServerProfile(options: {
+   instructions?: string
+   /** MCP를 앱이 등록한다. */
+   ownMcp?: boolean
++  /** 웹 페이지를 읽는 도구가 따로 없는 CLI다. 코드 실행을 켜고 그것으로 읽게 한다. */
++  code?: boolean
+ }): OpenCodeServerProfile {
+   const { dataDirectory } = options
+   const environment: NodeJS.ProcessEnv = { ...process.env, ...options.env }
+@@ -138,13 +151,13 @@ export function openCodeServerProfile(options: {
+     ? undefined
+     : appFile(dataDirectory, 'policy', 'json', `${JSON.stringify(first, null, 2)}\n`)
+   if (policy) environment.OPENCODE_CONFIG = policy.path
+-  const instructions = options.instructions
+-    ? appFile(dataDirectory, 'instructions', 'md', options.instructions)
+-    : undefined
++  environment.OPENCODE_FLAGS = [environment.OPENCODE_FLAGS, FLAGS].filter(Boolean).join()
++  const shared = [options.instructions, options.code && READ_WEB].filter(Boolean).join('\n\n')
++  const instructions = shared ? appFile(dataDirectory, 'instructions', 'md', shared) : undefined
+   environment.OPENCODE_CONFIG_CONTENT = serverConfig(
+     policy ? options.config : { ...options.config, ...options.providers },
+     instructions,
+-    options.ownMcp === true
++    options
+   )
+   const cwd = relativeXdg ? source : homedir()
+   return {
+diff --git a/app/src/agent/adapters/opencode/v2/server.engine.test.ts b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
+index eeefdedb7..9896aeec9 100644
+--- a/app/src/agent/adapters/opencode/v2/server.engine.test.ts
++++ b/app/src/agent/adapters/opencode/v2/server.engine.test.ts
+@@ -1,6 +1,6 @@
+ import type { ChildProcess, spawn } from 'node:child_process'
+ import { EventEmitter } from 'node:events'
+-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
++import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+ import { tmpdir } from 'node:os'
+ import { join } from 'node:path'
+ import { PassThrough } from 'node:stream'
+@@ -11,7 +11,12 @@ import { openCodeDatabasePath, OpenCodeServers } from './server'
+ 
+ interface Fake {
+   child: ChildProcess
+-  config: { provider?: { p: { models: Record<string, object> } }; plugins: string[] }
++  config: {
++    provider?: { p: { models: Record<string, object> } }
++    plugins: string[]
++    permissions: object[]
++    instructions: string[]
++  }
+   say(): void
+   fail(): void
+   emit(type: string): void
+@@ -67,11 +72,13 @@ vi.mock('./client', () => ({
+ let root = ''
+ let servers: OpenCodeServers
+ let quick = true
++let version = '2.6.7'
+ const readDatabase = vi.fn<(executable: string, profile: object) => Promise<string>>()
+ beforeEach(() => {
+   root = mkdtempSync(join(tmpdir(), 'oo-engine-'))
+   Object.assign(state, { fakes: [], released: [], models: undefined })
+   quick = true
++  version = '2.6.7'
+   readDatabase.mockReset().mockResolvedValue('/data/opencode.db')
+   const cli = join(root, process.platform === 'win32' ? 'opencode.exe' : 'opencode')
+   writeFileSync(cli, process.platform === 'win32' ? 'MZ' : '#!/bin/sh\n')
+@@ -79,7 +86,7 @@ beforeEach(() => {
+     dataDirectory: join(root, 'data'),
+     executablePath: () => cli,
+     fetchImpl: fetch,
+-    readVersion: async () => 'opencode v2.6.7',
++    readVersion: async () => `opencode v${version}`,
+     readDatabase,
+     mcp: {},
+     spawnProcess: ((_file: string, _args: string[], { env }: { env: NodeJS.ProcessEnv }) => {
+@@ -125,6 +132,20 @@ const limits = ({ config }: Fake): object =>
+     Object.entries(config.provider!.p.models).map(([id, model]) => [id, 'limit' in model])
+   )
+ 
++it.each([
++  ['2.4.6', false],
++  ['2.6.7', false],
++  ['2.7.0', true],
++  ['2.10.1', true]
++])('웹 페이지를 읽는 도구가 없는 버전에서만 코드 실행을 켠다 — %s', async (value, code) => {
++  version = value
++  await servers.acquire(engine({}))
++  const [{ config }] = state.fakes
++  expect(config.permissions).toHaveLength(code ? 0 : 1)
++  expect(config.instructions).toHaveLength(code ? 1 : 0)
++  if (code) expect(readFileSync(config.instructions[0], 'utf8')).toContain('`fetch`')
++})
++
+ describe('적지 않은 값을 채운 엔진 설정으로 띄운다', () => {
+   it('모르는 모델이면 그 서버를 그대로 쓴다', async () => {
+     const [one, two] = await Promise.all([
+diff --git a/app/src/agent/adapters/opencode/v2/server.ts b/app/src/agent/adapters/opencode/v2/server.ts
+index 4bb8fc346..1adf735d7 100644
+--- a/app/src/agent/adapters/opencode/v2/server.ts
++++ b/app/src/agent/adapters/opencode/v2/server.ts
+@@ -7,6 +7,7 @@ import type { HarnessUnavailableReason } from '../../../../shared/ipc'
+ import { getLogger } from '../../../../node/infra/log/registry'
+ import {
+   findOpenCodeCli,
++  hasOpenCodeWebfetch,
+   judgeOpenCodeCli,
+   openCodeExecutableIdentity,
+   type OpenCodeCli
+@@ -186,7 +187,8 @@ export class OpenCodeServers {
+       env: request.env,
+       cwd: request.cwd,
+       instructions: request.instructions,
+-      ownMcp: !!this.deps.mcp
++      ownMcp: !!this.deps.mcp,
++      code: !hasOpenCodeWebfetch(cli.version)
+     })
+     const entry = this.entries.get(profile.key) ?? this.start(cli.path, profile)
+     entry.owners++
+diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
+index 068d01c02..18fd3dedc 100644
+--- a/app/src/agent/adapters/opencode/v2/session.test.ts
++++ b/app/src/agent/adapters/opencode/v2/session.test.ts
+@@ -59,6 +59,7 @@ const open = async (
+     ask,
+     autoApprove: () => false,
+     excluded: () => false,
++    mcpTool: (action) => action.startsWith('docs_'),
+     approvalSignal: () => outer?.signal,
+     policy: {
+       get released() {
+@@ -359,6 +360,31 @@ describe('승인', () => {
+     expect(closed()).toEqual([true, true, true])
+   })
+ 
++  it('코드 실행이 낸 요청이면 그 코드와 함께 묻는다 — 하위 작업도 같다', async () => {
++    spawn()
++    const request = (sessionID: string, name: string, action: string): void => {
++      const id = `${name}-${action}`
++      const source = { type: 'tool', messageID: M.assistantMessageID, id }
++      emit('session.tool.input.started', { ...M, sessionID, id, name })
++      emit('session.tool.called', { ...M, sessionID, id, input: { code: id } })
++      emit('permission.asked', { id: sessionID + id, sessionID, action, resources: [], source })
++    }
++    request(S, 'execute', 'shell')
++    request('child', 'execute', 'edit')
++    request(S, 'execute', 'docs_search')
++    request(S, 'shell', 'shell')
++    // 어느 도구가 냈는지 서버가 적지 않았다
++    emit('permission.asked', { id: 'p', sessionID: S, action: 'edit', resources: [] })
++    await until(() => called('permission.reply').length === 2)
++    expect(called('permission.reply')).toEqual(Array(2).fill('permission.reply reject'))
++    const asked = ask.mock.calls.map(([action, { toolCallId }]) => [toolCallId, action])
++    expect(asked).toMatchObject([
++      ['execute-docs_search', { input: { patterns: [], code: 'execute-docs_search' } }],
++      ['shell-shell', { input: { patterns: [], code: undefined } }],
++      ['p', { input: { patterns: [], code: undefined } }]
++    ])
++  })
++
+   it('답변이 끝나면 답하지 않은 요청을 닫는다', () => {
+     spawn()
+     emit('permission.asked', permission('child', 'p1'))
+diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
+index a4f414030..047119468 100644
+--- a/app/src/agent/adapters/opencode/v2/session.ts
++++ b/app/src/agent/adapters/opencode/v2/session.ts
+@@ -96,6 +96,7 @@ export interface OpenCodeSessionDeps {
+   ): Promise<ApprovalResolution>
+   autoApprove(): boolean
+   excluded(action: string): boolean
++  mcpTool(action: string): boolean
+   /** 답변이 도는 동안 승인 요청을 닫는 바깥 신호 */
+   approvalSignal(): AbortSignal | undefined
+   policy: OpenCodePolicyGuard
+@@ -198,6 +199,11 @@ export class OpenCodeSession {
+       },
+       autoApprove: () => deps.autoApprove(),
+       excluded: (action) => deps.excluded(action),
++      mcpTool: (action) => deps.mcpTool(action),
++      codeOf: ({ sessionID, source }) => {
++        const tool = this.trackOf(sessionID)?.answer.toolOf(source)
++        return tool?.name === 'execute' ? String(tool.input.code) : undefined
++      },
+       failed: (error) => this.fail(error)
+     })
+     const folder = openCodePathKey(directory)
+@@ -382,6 +388,10 @@ export class OpenCodeSession {
+     return [this.root, ...this.children.values()]
+   }
+ 
++  private trackOf(sessionID: string | undefined): Track | undefined {
++    return sessionID === this.root.sessionID ? this.root : this.children.get(sessionID!)
++  }
++
+   private track(sessionID: string, since: number, runId?: string): Track {
+     this.own.add(sessionID)
+     const track = { sessionID, since, runId, running: false } as Track
+@@ -475,8 +485,7 @@ export class OpenCodeSession {
+   private handle(event: OpenCodeEvent): void {
+     if (event.type === 'config.updated')
+       return void this.deps.policy.check().then(() => this.guard())
+-    const id = sessionOf(event)
+-    const track = id === this.root.sessionID ? this.root : this.children.get(id!)
++    const track = this.trackOf(sessionOf(event))
+     // 다른 대화의 것이다
+     if (!track) return
+     if ('created' in event && event.created <= track.since && this.stale(event)) return
+diff --git a/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts b/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts
+index 80ef61a3b..9eaaa6c7e 100644
+--- a/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts
++++ b/app/src/renderer/src/features/chat/components/ApprovalCard.harness.test.ts
+@@ -1,3 +1,4 @@
++import { load } from 'cheerio'
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+ import { createElement } from 'react'
+ import { renderToStaticMarkup } from 'react-dom/server'
+@@ -42,6 +43,20 @@ describe('tool approval harness identity', () => {
+   )
+ })
+ 
++it('코드 실행이 낸 요청은 보낼 곳과 코드를 줄을 살려 보인다', () => {
++  const request = { patterns: ['https://example.com'], method: 'POST' }
++  const code = "const body = 'x'\nreturn fetch('https://example.com', { method: 'POST', body })"
++  const shown = (input: unknown): string =>
++    load(
++      renderToStaticMarkup(
++        createElement(OpenCodeApproval, { approvalId: 'a', toolName: 'WebFetch', input })
++      )
++    )('pre').text()
++  expect(shown({ ...request, code })).toBe(`${JSON.stringify(request)}\n\n${code}`)
++  expect(shown(request)).toBe(JSON.stringify(request))
++  expect(shown(null)).toBe('null')
++})
++
+ // Stateless dock callbacks are exercised through the concrete production body.
+ import {
+   installFakeDom,
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx b/app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx
+index 03e8cf2d2..c2f33f83f 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx
+@@ -1,7 +1,16 @@
++import { isRecord } from '../../../../../../../shared/obj'
+ import { chatActions } from '../../../store/chatStore'
+ import { summarizeToolInput, toolDescription } from '../../common/composer/toolApproval'
+ import { OpenCodePermissionDock } from './PermissionDock'
+ import type { ToolApprovalBodyProps } from '../../contracts'
++
++/** 코드 실행이 낸 요청에는 그 코드가 함께 온다. 무엇을 보내는지는 코드에만 있어 줄을 살려 보인다. */
++function summarize(input: unknown): string {
++  if (!isRecord(input) || typeof input.code !== 'string') return summarizeToolInput(input)
++  const { code, ...request } = input
++  return `${summarizeToolInput(request)}\n\n${code}`
++}
++
+ export function ToolApprovalBody({
+   approvalId,
+   toolName,
+@@ -10,7 +19,7 @@ export function ToolApprovalBody({
+   return (
+     <OpenCodePermissionDock
+       toolName={toolName}
+-      summary={summarizeToolInput(input)}
++      summary={summarize(input)}
+       description={toolDescription(input)}
+       onAllow={() => chatActions.approveTool(approvalId)}
+       onAllowSession={() => chatActions.approveToolForSession(approvalId, toolName)}
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts
+index b766c634e..71be5b621 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts
+@@ -50,6 +50,7 @@ describe('OpenCode tool presentation decoder', () => {
+     ['list', 'list'],
+     ['Bash', 'shell'],
+     ['PowerShell', 'shell'],
++    ['execute', 'code'],
+     ['edit', 'edit'],
+     ['MultiEdit', 'edit'],
+     ['patch', 'edit'],
+@@ -153,6 +154,46 @@ describe('OpenCode tool presentation decoder', () => {
+     expect([started, other].map(isOpenCodeStartNotice)).toEqual([true, false])
+     expect(isOpenCodeStartNotice(call('Bash', {}))).toBe(false)
+   })
++  describe('코드 실행', () => {
++    const page = { method: 'GET', url: 'https://example.com/a' }
++    const toolCalls = [
++      { tool: 'fetch', status: 'completed', input: page },
++      { tool: 'docs.search', status: 'error', input: { query: '찾을 말', limit: 3 } },
++      { tool: 'fetch', status: 'interrupted', input: { method: 'GET', url: 'file:///etc' } },
++      { tool: 'skill', status: 'completed' },
++      null
++    ]
++
++    it('코드와 그것이 부른 도구를 보인다', () => {
++      const view = describeTool(call('execute', { code: 'return 1' }, { toolCalls }))
++      expect(view).toMatchObject({ code: 'return 1', output: 'done', outcome: 'completed' })
++      expect(view.calls).toEqual([
++        { name: 'fetch', detail: 'GET', url: page.url, outcome: 'completed' },
++        { name: 'docs.search', detail: '찾을 말', outcome: 'failed' },
++        { name: 'fetch', detail: 'GET file:///etc', outcome: 'aborted' },
++        { name: 'skill', detail: '', outcome: 'completed' }
++      ])
++      // 한 줄로 접힌 카드에는 앞의 셋만 보인다
++      expect(view.subtitle).toBe(
++        'fetch GET https://example.com/a, docs.search 찾을 말, fetch GET file:///etc'
++      )
++    })
++
++    it('도는 동안에는 코드만 보인다', () => {
++      const view = describeTool(call('execute', { code: 'return 1' }))
++      expect(view).toMatchObject({ code: 'return 1', calls: [], subtitle: '', outcome: 'running' })
++    })
++
++    it('코드가 던진 오류는 실패로 보인다', () => {
++      const thrown = call('execute', { code: 'x' }, { toolCalls: [], error: true })
++      expect(describeTool(thrown).outcome).toBe('failed')
++      expect(describeTool(call('execute', {}, { toolCalls: [] })).outcome).toBe('completed')
++      // 다른 도구의 결과에 같은 이름의 칸이 있어도 실패가 아니다
++      const other = describeTool(call('mcp_widget', { code: 'x' }, { error: true, toolCalls }))
++      expect(other).toMatchObject({ outcome: 'completed', subtitle: '' })
++      expect(other).not.toHaveProperty('calls')
++    })
++  })
+   it('uses metadata todos when returned, falling back to pending input', () => {
+     const input = { todos: [{ content: 'pending', status: 'pending' }] }
+     expect(describeTool(call('todowrite', input)).todos).toEqual([
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts
+index c40bcb6c1..a2a208d9b 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts
+@@ -1,10 +1,15 @@
+ // 저장된 1.x 대화와 2.x 대화가 섞이므로 두 모양을 함께 읽는다. 화면은 여기서 만든 view만 본다.
+ import { stringify } from '../../format'
+-import { toolRunOutcome } from '../../lib/parts'
++import { codeToolCalls, toolRunOutcome, type ToolRunOutcome } from '../../lib/parts'
+ import { parseAsk, type ParsedAsk } from '../../lib/ask'
+ import type { ToolCall } from '../../reducer/chatReducer'
+ import type { OpenCodeActivity } from './activity'
+-import type { OpenCodeFileView, OpenCodeTodo, OpenCodeToolView } from './toolPresentation.types'
++import type {
++  OpenCodeCodeCall,
++  OpenCodeFileView,
++  OpenCodeTodo,
++  OpenCodeToolView
++} from './toolPresentation.types'
+ export type { OpenCodeFileView, OpenCodeTodo, OpenCodeToolView } from './toolPresentation.types'
+ 
+ const record = (value: unknown): Record<string, unknown> =>
+@@ -14,6 +19,8 @@ const record = (value: unknown): Record<string, unknown> =>
+ const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+ const output = (value: unknown): string =>
+   value == null ? '' : typeof value === 'string' ? value : stringify(value)
++const link = (value: unknown): string | undefined =>
++  /^https?:\/\//i.test(text(value)) ? text(value) : undefined
+ const kinds: Record<string, OpenCodeToolView['kind']> = {
+   read: 'read',
+   glob: 'search',
+@@ -22,6 +29,7 @@ const kinds: Record<string, OpenCodeToolView['kind']> = {
+   bash: 'shell',
+   powershell: 'shell',
+   shell: 'shell',
++  execute: 'code',
+   edit: 'edit',
+   multiedit: 'edit',
+   patch: 'edit',
+@@ -103,6 +111,22 @@ export function readSuccessfulTodos(call: ToolCall): OpenCodeTodo[] | undefined
+ export const isOpenCodeStartNotice = (call: ToolCall): boolean =>
+   record(call.result?.structuredOutput).status === 'running'
+ 
++const codeOutcomes: Record<string, ToolRunOutcome> = {
++  completed: 'completed',
++  interrupted: 'aborted'
++}
++const codeCalls = (call: ToolCall): OpenCodeCodeCall[] =>
++  codeToolCalls(call).map(({ name, input, status }) => {
++    const url = link(input.url)
++    const values = Object.values(url ? { ...input, url: undefined } : input)
++    return {
++      name,
++      detail: values.filter((value) => typeof value === 'string').join(' '),
++      url,
++      outcome: codeOutcomes[status] ?? 'failed'
++    }
++  })
++
+ export function describeTool(call: ToolCall, activity?: OpenCodeActivity): OpenCodeToolView {
+   const input = { ...record(call.input), ...record(call.providerTool?.input) }
+   const metadata = record(call.result?.structuredOutput)
+@@ -125,6 +149,9 @@ export function describeTool(call: ToolCall, activity?: OpenCodeActivity): OpenC
+   }
+   const command = text(input.command),
+     url = text(input.url)
++  const calls = kind === 'code' ? codeCalls(call) : []
++  // 코드가 던진 오류는 실패가 아니라 글과 표시로 온다
++  const threw = kind === 'code' && metadata.error === true
+   const shown = isOpenCodeStartNotice(call) ? activity?.output : call.result?.output
+   const todos = Array.isArray(metadata.todos)
+     ? metadata.todos
+@@ -141,7 +168,11 @@ export function describeTool(call: ToolCall, activity?: OpenCodeActivity): OpenC
+       (kind === 'search' ? '' : text(input.pattern)) ||
+       url ||
+       text(input.query) ||
+-      (name.toLowerCase() === 'skill' ? text(input.name) || text(input.id) : ''),
++      (name.toLowerCase() === 'skill' ? text(input.name) || text(input.id) : '') ||
++      calls
++        .slice(0, 3)
++        .map(({ name, detail, url }) => [name, detail, url].filter(Boolean).join(' '))
++        .join(', '),
+     arguments: [
+       kind === 'search' && input.pattern ? `pattern=${text(input.pattern)}` : '',
+       input.offset != null ? `offset=${input.offset}` : '',
+@@ -150,13 +181,14 @@ export function describeTool(call: ToolCall, activity?: OpenCodeActivity): OpenC
+     ]
+       .filter(Boolean)
+       .join(' '),
+-    outcome: activity?.outcome ?? toolRunOutcome(call.result),
++    outcome: threw ? 'failed' : (activity?.outcome ?? toolRunOutcome(call.result)),
+     inputText: kind === 'generic' ? output(call.input) : '',
+     // ANSI CSI를 제거하기 위한 ESC 매칭이다. 제어 문자를 실행하지 않는다.
+     // eslint-disable-next-line no-control-regex
+     output: output(shown).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, ''),
+     command: command || undefined,
+-    url: /^https?:\/\//i.test(url) ? url : undefined,
++    ...(kind === 'code' ? { code: text(input.code), calls } : {}),
++    url: link(url),
+     path: path || undefined,
+     agent: text(input.subagent_type) || undefined,
+     files,
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.types.ts b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.types.ts
+index fd951bc89..060ba6dd2 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.types.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.types.ts
+@@ -8,9 +8,27 @@ export interface OpenCodeFileView {
+   patch?: string
+ }
+ 
++/** 코드가 부른 도구 하나 */
++export interface OpenCodeCodeCall {
++  name: string
++  detail: string
++  url?: string
++  outcome: ToolRunOutcome
++}
++
+ export interface OpenCodeToolView {
+   kind:
+-    'read' | 'search' | 'list' | 'shell' | 'edit' | 'write' | 'web' | 'task' | 'todo' | 'generic'
++    | 'read'
++    | 'search'
++    | 'list'
++    | 'shell'
++    | 'code'
++    | 'edit'
++    | 'write'
++    | 'web'
++    | 'task'
++    | 'todo'
++    | 'generic'
+   name: string
+   subtitle: string
+   arguments: string
+@@ -18,6 +36,8 @@ export interface OpenCodeToolView {
+   output: string
+   inputText: string
+   command?: string
++  code?: string
++  calls?: OpenCodeCodeCall[]
+   url?: string
+   path?: string
+   agent?: string
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx
+index b065077c3..521ccd213 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolBody.tsx
+@@ -185,6 +185,18 @@ function FilePanel({
+     </details>
+   )
+ }
++function WebLink({ url }: { url: string }): React.JSX.Element {
++  return (
++    <a
++      href={url}
++      target="_blank"
++      rel="noreferrer"
++      className="break-all text-oc-accent hover:underline"
++    >
++      {url}
++    </a>
++  )
++}
+ export function ToolBody({
+   view,
+   disclosureKey = view.name
+@@ -227,16 +239,28 @@ export function ToolBody({
+           ))}
+         </ul>
+       )}
+-      {view.url && (
+-        <a
+-          href={view.url}
+-          target="_blank"
+-          rel="noreferrer"
+-          className="break-all text-oc-accent hover:underline"
++      {!!view.calls?.length && (
++        <ul
++          data-component="opencode-code-calls"
++          tabIndex={0}
++          data-scrollable=""
++          className="max-h-[240px] space-y-1 overflow-auto scroll-surface px-[12px] py-[8px] outline-none ring-focus"
+         >
+-          {view.url}
+-        </a>
++          {view.calls.map(({ name, detail, url, outcome }, index) => (
++            <li key={index} className="flex gap-[8px]">
++              <span aria-hidden className={outcome === 'completed' ? '' : 'text-oc-bad'}>
++                {outcome === 'completed' ? '✓' : '✗'}
++              </span>
++              <span className="min-w-0 break-words font-mono">
++                {[name, detail].filter(Boolean).join(' ')} {url && <WebLink url={url} />}
++              </span>
++              <span className="sr-only">{tr(`chat.opencode.panel.processStatus.${outcome}`)}</span>
++            </li>
++          ))}
++        </ul>
+       )}
++      {view.code && <OutputPanel text={view.code} label={tr('chat.opencode.tool.code')} />}
++      {view.url && <WebLink url={view.url} />}
+       {(content || view.kind === 'shell') && (
+         <OutputPanel
+           text={content}
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts
+index 4c63ab925..dc67a9c63 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts
+@@ -95,6 +95,34 @@ describe('OpenCode tool interaction', () => {
+     expect(dom.body.querySelector('[data-collapsible="closed"]')).not.toBeNull()
+     expect(nodes(dom.body).filter((node) => node.tag === 'pre')).toHaveLength(0)
+   })
++  it('lists what the code called with its links, then the code and its output', () => {
++    const url = 'https://example.com/a'
++    const toolCalls = [
++      { tool: 'fetch', status: 'completed', input: { method: 'GET', url } },
++      { tool: 'docs.search', status: 'error', input: { query: 'words' } }
++    ]
++    const result = { output: 'answer', isError: false, structuredOutput: { toolCalls } }
++    const execute = { ...tool('execute'), input: { code: 'return 1' } }
++    const list = (): FakeNode | null =>
++      dom.body.querySelector('[data-component="opencode-code-calls"]')
++    dom.render(createElement(OpenCodeToolCard, { call: execute }))
++    dom.click(dom.body.querySelector('[data-slot="collapsible-trigger"]')!)
++    expect(list()).toBeNull()
++    expect(dom.body.textContent).toContain('return 1')
++    dom.render(createElement(OpenCodeToolCard, { call: { ...execute, result } }))
++    const status = 'chat.opencode.panel.processStatus.'
++    expect(list()!.children.map((item) => item.textContent)).toEqual([
++      `✓fetch GET ${url}${status}completed`,
++      `✗docs.search words ${status}failed`
++    ])
++    expect(
++      nodes(list()!)
++        .find((node) => node.tag === 'a')!
++        .getAttribute('href')
++    ).toBe(url)
++    const shown = dom.body.querySelectorAll('[data-slot="tool-output"]')
++    expect(shown.map((panel) => panel.textContent)).toEqual(['return 1', 'answer'])
++  })
+   it('groups contiguous searches without moving tools and does not call a failed group complete', () => {
+     const calls = [
+       tool('Read', 'r'),
+diff --git a/app/src/renderer/src/shared/i18n/resources/en.ts b/app/src/renderer/src/shared/i18n/resources/en.ts
+index c986d4d67..a053f1c49 100644
+--- a/app/src/renderer/src/shared/i18n/resources/en.ts
++++ b/app/src/renderer/src/shared/i18n/resources/en.ts
+@@ -758,6 +758,7 @@ export const en: typeof ko = {
+         search: 'Search',
+         list: 'List',
+         shell: 'Shell',
++        code: 'Code',
+         edit: 'Edit',
+         write: 'Write',
+         web: 'Web fetch',
+diff --git a/app/src/renderer/src/shared/i18n/resources/ko.ts b/app/src/renderer/src/shared/i18n/resources/ko.ts
+index b33dfc9c9..620d1d13c 100644
+--- a/app/src/renderer/src/shared/i18n/resources/ko.ts
++++ b/app/src/renderer/src/shared/i18n/resources/ko.ts
+@@ -762,6 +762,7 @@ export const ko = {
+         search: '검색',
+         list: '목록',
+         shell: '셸',
++        code: '코드 실행',
+         edit: '편집',
+         write: '작성',
+         web: '웹 가져오기',
+diff --git a/app/src/shared/history-panels/projection.code.test.ts b/app/src/shared/history-panels/projection.code.test.ts
+new file mode 100644
+index 000000000..f3bc476b0
+--- /dev/null
++++ b/app/src/shared/history-panels/projection.code.test.ts
+@@ -0,0 +1,70 @@
++import { expect, it } from 'vitest'
++import type { AppMessagePart } from '../ipc'
++import { TranscriptPanelProjection } from './projection'
++import type { TaskContextSource } from './types'
++
++const sources = (parts: AppMessagePart[]): readonly TaskContextSource[] => {
++  const projection = new TranscriptPanelProjection()
++  projection.reset([{ id: 'm', role: 'assistant', createdAt: 1, parts }])
++  return projection.taskContextSources()
++}
++const fetched = (url: string, status = 'completed', tool = 'fetch'): object => ({
++  tool,
++  status,
++  input: { method: 'GET', url }
++})
++let count = 0
++/** 코드 실행 하나와 그것이 부른 도구 */
++const ran = (toolCalls: unknown, isError = false): AppMessagePart[] => {
++  const toolRunId = `call-${count++}`
++  return [
++    { type: 'tool_call', toolRunId, toolName: 'execute', args: { code: '' } },
++    { type: 'tool_result', toolRunId, result: 'ok', isError, structuredOutput: { toolCalls } }
++  ]
++}
++const page = (path: string): TaskContextSource => ({
++  kind: 'web',
++  url: `https://example.com${path}`,
++  title: `example.com${path === '/' ? '' : path}`
++})
++
++it('코드가 읽은 웹 페이지는 바로 읽은 것과 같은 소스다', () => {
++  const direct = { type: 'tool_call', toolRunId: 'w', toolName: 'WebFetch' } as const
++  const parts: AppMessagePart[] = [
++    ...ran([fetched('https://example.com/a#top'), fetched('https://example.com/')]),
++    { ...direct, args: { url: 'https://example.com/a' } },
++    { type: 'tool_result', toolRunId: 'w', result: 'ok', isError: false },
++    ...ran([fetched('https://example.com/b')])
++  ]
++  expect(sources(parts)).toEqual([page('/a'), page('/'), page('/b')])
++})
++
++it('검색에서 온 제목과 파일은 그대로 둔다', () => {
++  const [searched, read] = ['WebSearch', 'Read'].map((toolName) => ({
++    toolRunId: toolName,
++    toolName
++  }))
++  const link = { title: '찾은 제목', url: 'https://example.com/a' }
++  const parts: AppMessagePart[] = [
++    { type: 'tool_call', ...searched, args: {} },
++    { type: 'tool_result', ...searched, result: { results: [link] }, isError: false },
++    ...ran([fetched(link.url)]),
++    { type: 'tool_call', ...read, args: { file_path: '/work/a.txt' } },
++    { type: 'tool_result', ...read, result: 'ok', isError: false }
++  ]
++  expect(sources(parts)).toEqual([
++    { kind: 'web', ...link },
++    { kind: 'file', path: '/work/a.txt' }
++  ])
++})
++
++it.each([
++  ['읽지 못했다', ran([fetched('https://example.com', 'error')])],
++  ['다른 도구가 받은 주소다', ran([fetched('https://example.com', 'completed', 'docs.open')])],
++  ['코드가 멈췄다', ran([fetched('https://example.com')], true)],
++  ['주소가 없다', ran([{ tool: 'fetch', status: 'completed' }, null])],
++  ['부른 도구가 없다', ran(undefined)],
++  ['아직 돈다', ran([]).slice(0, 1)]
++])('%s — 소스가 아니다', (_name, parts) => {
++  expect(sources(parts)).toEqual([])
++})
+diff --git a/app/src/shared/history-panels/projection.ts b/app/src/shared/history-panels/projection.ts
+index 3938ba6ad..e4bbea159 100644
+--- a/app/src/shared/history-panels/projection.ts
++++ b/app/src/shared/history-panels/projection.ts
+@@ -16,6 +16,7 @@ import type { LoadedMessage as Message } from '../ipc'
+ import type { ToolCall } from './types'
+ import {
+   agentModelFromCall,
++  codeToolCalls,
+   deriveSubagentTaskStatus,
+   isAgentTaskName,
+   isAsyncLaunchedResult,
+@@ -53,7 +54,14 @@ export type TranscriptIndexDomain =
+   | 'persistedBackgroundModels'
+   | 'openCodeProcesses'
+ 
+-const CONTEXT_TOOL_NAMES = new Set(['WebFetch', 'WebSearch', 'Read', 'ReadFile', 'read_file'])
++const CONTEXT_TOOL_NAMES = new Set([
++  'WebFetch',
++  'WebSearch',
++  'Read',
++  'ReadFile',
++  'read_file',
++  'execute'
++])
+ 
+ interface ToolCallContribution {
+   partIndex: number
+@@ -671,6 +679,12 @@ export class TranscriptPanelProjection implements TranscriptIndex {
+     resultByRun: TranscriptResults
+   ): readonly TaskContextSource[] {
+     const sources = new Map<string, TaskContextSource>()
++    const addPage = (address: unknown): void => {
++      const url = webUrl(address)
++      if (!url || sources.has(`web:${url.href}`)) return
++      const title = url.hostname + (url.pathname === '/' ? '' : url.pathname)
++      sources.set(`web:${url.href}`, { kind: 'web', url: url.href, title })
++    }
+     const seenCalls = new Set<string>()
+     for (const c of ordered) {
+       for (const att of c.userAttachments) {
+@@ -704,14 +718,10 @@ export class TranscriptPanelProjection implements TranscriptIndex {
+             }
+           }
+         } else if (call.name === 'WebFetch') {
+-          const url = webUrl(isRecord(call.input) ? call.input.url : undefined)
+-          if (url && !sources.has(`web:${url.href}`)) {
+-            sources.set(`web:${url.href}`, {
+-              kind: 'web',
+-              url: url.href,
+-              title: url.hostname + (url.pathname === '/' ? '' : url.pathname)
+-            })
+-          }
++          addPage(isRecord(call.input) ? call.input.url : undefined)
++        } else if (call.name === 'execute') {
++          for (const { name, status, input } of codeToolCalls(call))
++            if (name === 'fetch' && status === 'completed') addPage(input.url)
+         } else if (isRecord(call.input)) {
+           const path = call.input.file_path ?? call.input.path
+           if (typeof path !== 'string' || !isAbsolutePath(path) || isFilesystemRoot(path)) continue
+diff --git a/app/src/shared/history-panels/tool.ts b/app/src/shared/history-panels/tool.ts
+index 4a07b2163..64579f0a2 100644
+--- a/app/src/shared/history-panels/tool.ts
++++ b/app/src/shared/history-panels/tool.ts
+@@ -1,4 +1,5 @@
+ import type { AppMessagePart } from '../ipc'
++import { isRecord } from '../obj'
+ import { isAsyncLaunchedPayload } from '../subagent'
+ import { nonExecutionOutcome, parseNonExecution, type NonExecutionOutcome } from '../tool-outcome'
+ import type { ToolCall } from './types'
+@@ -165,6 +166,23 @@ export function toolResultFromPart(
+   }
+ }
+ 
++/** OpenCode의 `execute`가 코드로 부른 도구. 도구의 결과와 함께 온다. */
++export interface CodeToolCall {
++  name: string
++  input: Record<string, unknown>
++  status: string
++}
++
++export function codeToolCalls({ result }: ToolCall): CodeToolCall[] {
++  const calls = isRecord(result?.structuredOutput) ? result.structuredOutput.toolCalls : undefined
++  if (!Array.isArray(calls)) return []
++  return calls.filter(isRecord).map(({ tool, input, status }) => ({
++    name: String(tool),
++    input: isRecord(input) ? input : {},
++    status: String(status)
++  }))
++}
++
+ export function isAgentTaskName(name: string): boolean {
+   return name === 'Task' || name === 'Agent'
+ }
+diff --git a/docs/TRD.md b/docs/TRD.md
+index e65a9cad0..1208d5c44 100644
+--- a/docs/TRD.md
++++ b/docs/TRD.md
+@@ -109,7 +109,7 @@ electron-vite 환경 기준. 표 밖 의존성 추가 시 **사용자 승인 필
+ | 마크다운 렌더링 | react-markdown + remark-gfm + shiki, 워커의 unified·remark-parse·remark-rehype, 화면의 hast-util-to-jsx-runtime | `^9` / `^4` / `^1`, 워커 파서 `^11`, JSX 변환 `^2` | 확정 (Phase A `feat-pretty-ui` 도입) | GFM (표·체크박스) + 코드 블록 syntax highlighting. shiki 번들은 11개 언어 (ts/js/tsx/jsx/python/bash/json/yaml/html/css/markdown) 로 제한 |
+ | LLM 백엔드 SDK (Claude) | `@anthropic-ai/claude-agent-sdk` | **exact pin** (`app/package.json` — 모델 세대 추가 시 갱신) | 확정 (Phase 3 채택, 2026-05-18) | TypeScript SDK. 진입점 `query({ prompt, options })` — 대화는 세션당 장수명 채널(§7.1). 플랫폼별 native binary 는 `optionalDependencies` 자동 처리. 최소 요구 Node.js 18.14+. API 명세 SSOT 는 `docs/spec/claude/agent-sdk/typescript.md` |
+ | HTTP (opencode) | `@opencode-ai/sdk` | 1.18.27 (exact) | 확정 | Orcinus orca가 소유한 CLI 서버의 SDK client; [기준/제약](opencode-sdk-spec.md) |
+-| HTTP (opencode 2.x) | `@opencode/client` | 2.6.7 (exact) · devDependency | 사용자 승인 (2026-12-29) | OpenCode 2.x 서버의 클라이언트. 번들에 들어가므로 설치본에는 패키지를 따로 넣지 않는다. `adapters/opencode/v2/`만 import하며 아직 앱에 이어지지 않았다 |
++| HTTP (opencode 2.x) | `@opencode/client` | 2.7.0 (exact) · devDependency | 사용자 승인 (2026-12-29) | OpenCode 2.x 서버의 클라이언트. 번들에 들어가므로 설치본에는 패키지를 따로 넣지 않는다. `adapters/opencode/v2/`만 import하며 아직 앱에 이어지지 않았다 |
+ | ACP(에이전트 포트) | `@agentclientprotocol/sdk` | 2.15.0 (exact) — `/experimental/v2` 진입점 | 사용자 승인 (2026-12-15) | 타입·메서드 상수·오류·앱 연결. 프록시(타입 `app/src/shared/acp/sdk.ts` · 값 `app/src/agent/adapters/common/acp-sdk.ts`)로만 import 한다 — [ADR-026](decisions/026-acp-sdk-adoption.md) · [ADR-030](decisions/030-acp-sdk-connect.md) |
+ | 표준 MCP bridge | `@modelcontextprotocol/sdk` | 1.29.0 (exact) | 사용자 승인 | main 소유 loopback 서버에서 application 도구를 노출한다. [보안 경계](arch/backend/security.md) 참조 |
+ | IPC | Electron 기본 ipcRenderer/ipcMain | — | 확정 | 별도 RPC 라이브러리 금지. main→renderer 는 Electron 가 ordered + lossless 보장 — 별도 메시지큐 미도입 (멀티 세션도 1채널 + `sessionId` 라우팅, [arch/frontend/state.md](arch/frontend/state.md) §2) |

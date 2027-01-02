@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { ClientRef } from '../../../node/contracts/client'
-import type { ApprovalResolution, NormalizedEvent, PermissionAction } from '../../../shared/ipc'
+import type { ApprovalResolution, PermissionAction } from '../../../shared/ipc'
+import type { AcpSessionUpdate } from '../../../shared/acp/v2'
+import { askingAgent } from '../../adapters/common/acp-requests.testfixture'
+import type { ProcessorEvent } from '../../contracts/session-facts'
 import type { TurnContext } from '../../../node/contracts/turn'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { LiveTurn, ProviderMessageBatch } from '../../../node/adapters/common/types'
+import type { LiveTurn } from '../../../node/adapters/common/types'
 import type { RuntimeSessionAdapter } from '../../../node/contracts/ports'
 import type { TurnPersistSink } from '../../features/chat/turn-sinks'
 import { makeCanUseTool } from '../../adapters/claude/adapter'
-import { claudeToNormalized } from '../../adapters/claude/map'
 import { SessionRuntime } from '../../features/sessions/session-runtime'
 import { ApprovalCoordinator } from '../../features/approvals/coordinator'
 import { PermissionModeController } from '../../features/approvals/permission-mode-controller'
@@ -19,6 +20,12 @@ const sendChatEvent = vi.hoisted(() => vi.fn())
 vi.mock('../../../node/infra/ipc/send', () => ({ sendChatEvent }))
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+const runningState: AcpSessionUpdate = { sessionUpdate: 'state_update', state: 'running' }
+const idleState: AcpSessionUpdate = {
+  sessionUpdate: 'state_update',
+  state: 'idle',
+  stopReason: 'end_turn'
+}
 
 function owner(sessionId: string | null): {
   turn: TurnContext<ClientRef>
@@ -40,6 +47,12 @@ function owner(sessionId: string | null): {
   const persist = vi.fn()
   const request = createApprovalRequester({
     wc: {} as ClientRef,
+    // 발행기 흉내 — 중계 경로는 창 직접 전송(옛 sendChatEvent 스파이)으로 간다.
+    publisher: {
+      publish: (input) => {
+        if (input.route !== 'background') void sendChatEvent({} as ClientRef, input.event)
+      }
+    },
     approvals,
     permissionModes: modes,
     persistence: { persist, flushAskAnswers: vi.fn() } as unknown as TurnPersistSink<ClientRef>,
@@ -50,64 +63,55 @@ function owner(sessionId: string | null): {
 
 function persistentChannel(): {
   live: LiveTurn
+  /** 어댑터 쪽 승인 요청기 — 이 채널의 연결로 묻는다. */
+  ask: ReturnType<typeof askingAgent>['ask']
   close: ReturnType<typeof vi.fn>
   pushTurn: ReturnType<typeof vi.fn>
-  interrupt: ReturnType<typeof vi.fn>
-  emit: (events: NormalizedEvent[]) => void
+  cancel: ReturnType<typeof vi.fn>
+  emit: (updates: AcpSessionUpdate[]) => void
   result: () => void
 } {
-  const queue: ProviderMessageBatch[] = []
-  let closed = false
-  let wake: (() => void) | undefined
-  let sequence = 0
+  const cancel = vi.fn(async () => undefined)
+  const { agent, update: send, ask } = askingAgent(cancel)
+  const ended = Promise.withResolvers<void>()
   const pushTurn = vi.fn(async () => ({ kind: 'accepted' as const }))
-  const interrupt = vi.fn(async () => undefined)
-  const close = vi.fn(() => {
-    closed = true
-    wake?.()
-  })
+  const close = vi.fn(() => ended.resolve())
   const live: LiveTurn = {
-    eventBatches: (async function* () {
-      while (!closed) {
-        while (queue.length) yield queue.shift()!
-        if (closed) return
-        await new Promise<void>((resolve) => {
-          wake = resolve
-        })
-      }
-    })(),
+    agent,
+    run: async () => {
+      await ended.promise
+      return { unbound: [] }
+    },
     close,
     pushTurn,
-    interrupt,
     setPermissionMode: async () => {},
     setModel: async () => {},
     stopTask: async () => {},
     backgroundTask: async () => false
   }
-  const emit = (events: NormalizedEvent[]): void => {
-    queue.push({ sequence: sequence++, events })
-    wake?.()
+  const emit = (updates: AcpSessionUpdate[]): void => {
+    for (const update of updates) send({ sessionId: 'old', update })
   }
   const result = (): void => {
-    // Use the production SDK result mapper, not a local terminal reimplementation.
-    // The CLI result and its ordering relative to control_cancel_request remain injected.
-    const events = claudeToNormalized(
+    emit([
       {
-        type: 'result',
-        subtype: 'error_during_execution',
-        is_error: true,
-        errors: ['Interrupted by user'],
-        uuid: `interrupt-result-${sequence}`
-      } as SDKMessage,
-      { sessionId: 'old', cwd: '/workspace' }
-    )
-    expect(events.map((event) => event.type)).toEqual(['telemetry', 'error'])
-    emit(events)
+        sessionUpdate: 'state_update',
+        state: 'idle',
+        stopReason: 'error',
+        _meta: {
+          'com.orcinus-orca/error': {
+            category: 'stream_error',
+            message: 'Interrupted by user',
+            retryable: false
+          }
+        }
+      }
+    ])
   }
-  return { live, close, pushTurn, interrupt, emit, result }
+  return { live, ask, close, pushTurn, cancel, emit, result }
 }
 
-const collect = async (events: AsyncIterable<NormalizedEvent>): Promise<void> => {
+const collect = async (events: AsyncIterable<ProcessorEvent>): Promise<void> => {
   for await (const ignored of events) void ignored
 }
 
@@ -116,7 +120,7 @@ const req = (turn: ReturnType<typeof owner>, delegate = turn.request): TurnReque
   text: 'interrupt owner probe',
   cwd: '/workspace',
   signal: turn.turn.controller.signal,
-  extensions: { skills: [], hooks: { normalized: {} } },
+  extensions: { skills: [] },
   requestApproval: delegate
 })
 
@@ -152,7 +156,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       })
       const getPlanFiles = vi.fn(async () => files)
       const sdk = new AbortController()
-      const canUse = makeCanUseTool(captured[0].requestApproval, {
+      const canUse = makeCanUseTool(channel.ask, {
         providerGeneration: 'same-live-provider',
         getPlanFiles,
         getMainApprovalSignal: captured[0].getMainApprovalSignal
@@ -170,7 +174,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
         old.turn.controller.abort()
         await runtime.interrupt()
         await first
-        expect(channel.interrupt).toHaveBeenCalledOnce()
+        expect(channel.cancel).toHaveBeenCalledOnce()
         channel.result()
         await vi.waitFor(() => expect(runtime.channelBusy).toBe(false))
         next = collect(runtime.send(req(current, currentDelegate)))
@@ -235,7 +239,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       release = resolve
     })
     const sdk = new AbortController()
-    const canUse = makeCanUseTool(captured.requestApproval, {
+    const canUse = makeCanUseTool(channel.ask, {
       getPlanFiles: async () => files,
       getMainApprovalSignal: captured.getMainApprovalSignal
     })
@@ -290,7 +294,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
     await tick()
     runtime.confirmRuntimeToolSession('old')
     const sdk = new AbortController()
-    const canUse = makeCanUseTool(captured.requestApproval, {
+    const canUse = makeCanUseTool(channel.ask, {
       getMainApprovalSignal: captured.getMainApprovalSignal
     })
     let settled = false
@@ -305,9 +309,8 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
     })
     let next: Promise<void> | undefined
     try {
-      await tick()
-      expect(old.register).toHaveBeenCalledOnce()
-      expect(old.register.mock.calls[0][2]).toBe(sdk.signal)
+      await vi.waitFor(() => expect(old.register).toHaveBeenCalledOnce())
+      const asked = old.register.mock.calls[0][2]
       old.turn.controller.abort()
       await runtime.interrupt()
       await first
@@ -317,11 +320,13 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       await vi.waitFor(() => expect(channel.pushTurn).toHaveBeenCalledOnce())
       expect(settled).toBe(false)
       expect(sdk.signal.aborted).toBe(false)
+      expect(asked.aborted).toBe(false)
       expect(delegate).not.toHaveBeenCalled()
       expect(sendChatEvent).toHaveBeenCalledOnce()
       sdk.abort()
       expect((await pending)?.behavior).toBe('deny')
-      expect(sendChatEvent).toHaveBeenCalledTimes(2)
+      await vi.waitFor(() => expect(sendChatEvent).toHaveBeenCalledTimes(2))
+      expect(asked.aborted).toBe(true)
       expect(old.setMode).not.toHaveBeenCalled()
       expect(current.setMode).not.toHaveBeenCalled()
     } finally {
@@ -357,13 +362,18 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       let frame = first
       let activeChannel = channels[0]
       if (entry !== 'initial' && entry !== 'pre-init') {
-        channels[0].emit([{ type: 'telemetry', sessionId: 'old' }])
+        channels[0].emit([runningState, idleState])
         await first
         firstOwner.turn.controller.abort()
         // 새 send의 adoption 뒤 runAttempt 내부 teardown -> spawn을 실제로 밟는다.
         if (entry === 'respawn') {
           channels[0].emit([
-            { type: 'message.delta', sessionId: 'old', delta: { text: 'unframed' } }
+            runningState,
+            {
+              sessionUpdate: 'agent_message_chunk',
+              messageId: 'm1',
+              content: { type: 'text', text: 'unframed' }
+            }
           ])
           await vi.waitFor(() => expect(runtime.hasUnframedBacklog).toBe(true))
         }
@@ -399,7 +409,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       expect(wrapped.getMainApprovalSignal!()).toBe(active.turn.controller.signal)
       expect(wrapped.signal).not.toBe(active.turn.controller.signal)
       const sdk = new AbortController()
-      const canUse = makeCanUseTool(wrapped.requestApproval, {
+      const canUse = makeCanUseTool(activeChannel.ask, {
         getMainApprovalSignal: wrapped.getMainApprovalSignal,
         getPlanFiles: async () => ({})
       })
@@ -409,8 +419,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
         toolUseID: entry
       } as Parameters<typeof canUse>[2])
       try {
-        await tick()
-        expect(active.register).toHaveBeenCalledOnce()
+        await vi.waitFor(() => expect(active.register).toHaveBeenCalledOnce())
         expect(active.persist).toHaveBeenCalledOnce()
         expect(sendChatEvent).toHaveBeenCalledOnce()
         const effective = active.register.mock.calls[0][2]
@@ -422,7 +431,7 @@ describe('0249 ΔV3.4 — main approval signal capture before await', () => {
       } finally {
         sdk.abort()
         await pending
-        activeChannel.emit([{ type: 'telemetry', sessionId: 'old' }])
+        activeChannel.emit([runningState, idleState])
         await frame
         runtime.close()
       }

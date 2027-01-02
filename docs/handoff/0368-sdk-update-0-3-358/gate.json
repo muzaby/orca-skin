@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "52085701c198246f30ab88f69abf7bd720a1232a",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0368-sdk-update-0-3-358/tests/claude-opus-sonnet-5-6.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-opus-sonnet-5-6.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-sdk-version.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-sdk-version.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-model-defaults.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-model-defaults.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-context-window.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-context-window.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0342-sdk-update-0-3-337/tests/claude-live-channel.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-live-channel.cli.integration.test.ts"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/claude-acp-content.cli.integration.test.ts",
+      "target": "app/scripts/e2e/claude-acp-content.cli.integration.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-02",
+      "level": "UT",
+      "tests": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-05",
+      "level": "ST",
+      "tests": ["scripts/e2e/claude-live-channel.cli.integration.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "tests": ["scripts/e2e/claude-opus-sonnet-5-6.cli.integration.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-03",
+      "level": "AT",
+      "tests": [
+        "scripts/e2e/claude-sdk-version.cli.integration.test.ts",
+        "scripts/e2e/claude-model-defaults.cli.integration.test.ts"
+      ],
+      "task": "T1"
+    },
+    {
+      "id": "VP-04",
+      "level": "AT",
+      "tests": ["scripts/e2e/claude-context-window.cli.integration.test.ts"],
+      "task": "T1"
+    },
+    {
+      "id": "VP-06",
+      "level": "AT",
+      "tests": ["scripts/e2e/claude-acp-content.cli.integration.test.ts"],
+      "task": "T1"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "lines": "1-62",
+      "cite": "AC2·AC3 · D-002·D-003 — Claude 모델의 기본 effort 표와 별칭 버전은 번들 CLI 2.1.358 기본값과 같다: Opus 5.6 · Sonnet 5.6 = medium, 별칭 opus = Opus 5.6, 별칭 sonnet = Sonnet 5.6",
+      "oracle": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "old": "{ family: 'opus', major: 5, minor: 6, effort: 'medium' }",
+      "new": "{ family: 'opus', major: 5, minor: 6, effort: 'high' }",
+      "oracle": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "reason": "D-002 · AC2 — Opus 5.6 행을 표에 없는 모델의 폴백 값(high)으로 바꾸면 번들 CLI 기본값(medium)과 달라진다",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "old": "{ family: 'sonnet', major: 5, minor: 6, effort: 'medium' }",
+      "new": "{ family: 'sonnet', major: 5, minor: 6, effort: 'high' }",
+      "oracle": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "reason": "D-002 · AC2 — Sonnet 5.6 행을 표에 없는 모델의 폴백 값(high)으로 바꾸면 번들 CLI 기본값(medium)과 달라진다",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "old": "opus: { major: 5, minor: 6 }",
+      "new": "opus: { major: 5, minor: 5 }",
+      "oracle": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "reason": "D-003 · AC3 — 별칭 opus를 이전 판(5.5)으로 되돌린다. 5.5와 5.6의 effort가 둘 다 medium이라 effort만 보는 시험은 이 고장을 놓친다",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/renderer/src/shared/harnesses/claude/model-effort.ts",
+      "old": "sonnet: { major: 5, minor: 6 }",
+      "new": "sonnet: { major: 5, minor: 5 }",
+      "oracle": ["src/renderer/src/shared/harnesses/claude/model-effort.test.ts"],
+      "reason": "D-003 · AC3 — 별칭 sonnet을 이전 판(5.5)으로 되돌린다. M3과 같은 이유로 버전을 직접 보는 단언이 필요하다",
+      "task": "T1"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "SDK 0.3.358 고정(잠금 파일·플랫폼 바이너리) · effort 표 Opus 5.6·Sonnet 5.6 행과 별칭 opus·sonnet · 보호 시험 사본·ALLOWED.n 등록 · UT",
+      "budgetSeconds": 600
+    }
+  ]
+}

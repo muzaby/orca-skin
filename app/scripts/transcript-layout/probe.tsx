@@ -6,6 +6,7 @@ import { chatActions, ingestChatEvent, useChatStore } from '@renderer/features/c
 import { HarnessScrollController } from '@renderer/features/chat/components/transcript/HarnessScrollController'
 import { TranscriptView } from '@renderer/features/chat/components/transcript/TranscriptView'
 import { chatReducer } from '@renderer/features/chat/reducer/chatReducer'
+import { legacyToSessionEvent } from '@renderer/features/chat/legacySessionEvent.testfixture'
 import { capture, measureAccepted, scrollToPosition } from './failure-cards'
 import { failFirstRecoveryWorkers, recoveryMessages } from './worker-recovery'
 import appCss from '@renderer/styles/app.css?inline'
@@ -316,7 +317,7 @@ Object.assign(window, {
             })
             return { sessions: { ...s.sessions, [id]: { ...entry, session } } }
           })
-          ingestChatEvent({ type: 'error', sessionId: id, error })
+          ingestChatEvent({ type: 'session.state', sessionId: id, oo: { error } })
         })
         await frame()
         const errors = all('[data-transcript-error]')
@@ -354,7 +355,7 @@ Object.assign(window, {
       }
       const initial = measure()
       for (const event of capture.steps.at(-1)!.events) {
-        if ('sessionId' in event) ingestChatEvent({ ...event, sessionId: id })
+        if ('sessionId' in event) ingestChatEvent(legacyToSessionEvent({ ...event, sessionId: id }))
       }
       await scrollToPosition('middle')
       const next = measure()

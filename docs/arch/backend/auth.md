@@ -410,7 +410,7 @@ browser-session 에도 그대로 걸린다 — 빠지면 교환이 만든 token 
   `host`는 Bootstrap이 `createHostHarnessPort(registry)`로 만들며, 설치 판정은 하네스 서버 시작이 쓰는
   같은 `isInstalled()`다. 주입이 없으면 연결은 실패로 끝난다(fail-closed).
 - 동시 호출은 진행 중 실행을 공유한다. 전체 상한은 `LOGIN_FREE_CONNECT_TIMEOUT_MS`이고, 상한에 닿으면
-  signal을 abort하고 결과를 기다리지 않는다. 실패 메시지는 화면에 나가므로 길이를 자른다.
+  signal을 abort하고 결과를 기다리지 않는다. 실패 메시지는 로그에 남기며 길이를 자른다.
 - 마지막 성공 결과는 `AuthRuntime.connectionValue(id)`로만 읽고 connected가 아니면 `undefined`다.
   배포 augmenter가 이것을 runtime 모델로 바꾼다(§6.2).
 - `connect()`는 connect 선언 대상에만 성립한다 — 무선언·자격증명·미등록 id는 던진다. 연결 해제는 없다.

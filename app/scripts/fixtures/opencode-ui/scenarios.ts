@@ -1,4 +1,4 @@
-import type { NormalizedEvent } from '../../../src/shared/ipc'
+import type { SessionEvent } from '../../../src/shared/session-events'
 import {
   chatReducer,
   initialChatState,
@@ -152,35 +152,39 @@ export function startTurn(): void {
 export function requestQueue(permissionFirst = false): void {
   const sessionId = useChatStore.getState().activeKey
   const suffix = ++serial
-  const question = (index: number): NormalizedEvent => ({
-    type: 'permission.requested',
+  const question = (index: number): SessionEvent => ({
+    type: 'session.permission',
     sessionId,
-    approvalId: `q-${suffix}-${index}`,
-    origin: 'agent',
-    action: {
-      kind: 'ask_question',
-      request: {
-        requestId: `q-${suffix}-${index}`,
-        questions: [
-          {
-            header: `질문 ${index}`,
-            question: `대기열 질문 ${index}`,
-            multiSelect: false,
-            options: [
-              { label: '진행', description: '검증용 선택' },
-              { label: '보류', description: '검증용 선택' }
-            ]
-          }
-        ]
+    oo: {
+      approvalId: `q-${suffix}-${index}`,
+      origin: 'agent',
+      action: {
+        kind: 'ask_question',
+        request: {
+          requestId: `q-${suffix}-${index}`,
+          questions: [
+            {
+              header: `질문 ${index}`,
+              question: `대기열 질문 ${index}`,
+              multiSelect: false,
+              options: [
+                { label: '진행', description: '검증용 선택' },
+                { label: '보류', description: '검증용 선택' }
+              ]
+            }
+          ]
+        }
       }
     }
   })
-  const permission: NormalizedEvent = {
-    type: 'permission.requested',
+  const permission: SessionEvent = {
+    type: 'session.permission',
     sessionId,
-    approvalId: `p-${suffix}`,
-    origin: 'agent',
-    action: { kind: 'tool_approval', toolName: 'Read', input: { file_path: 'sample.md' } }
+    oo: {
+      approvalId: `p-${suffix}`,
+      origin: 'agent',
+      action: { kind: 'tool_approval', toolName: 'Read', input: { file_path: 'sample.md' } }
+    }
   }
   const events = permissionFirst
     ? [permission, question(1), question(2)]
@@ -197,20 +201,26 @@ export function updateTodos(complete: boolean): void {
     priority: 'medium'
   }))
   ingestChatEvent({
-    type: 'tool.call.started',
+    type: 'session.tool',
     sessionId,
-    toolRunId,
-    toolName: 'TodoWrite',
-    args: { todos },
-    providerTool: { name: 'todowrite', input: { todos } }
+    acp: {
+      sessionUpdate: 'tool_call_update',
+      toolCallId: toolRunId,
+      status: 'in_progress',
+      name: 'TodoWrite',
+      rawInput: { todos }
+    }
   })
   ingestChatEvent({
-    type: 'tool.call.completed',
+    type: 'session.tool',
     sessionId,
-    toolRunId,
-    result: 'Todo updated',
-    isError: false,
-    structuredOutput: { todos }
+    acp: {
+      sessionUpdate: 'tool_call_update',
+      toolCallId: toolRunId,
+      status: 'completed',
+      rawOutput: 'Todo updated',
+      _meta: { 'com.orcinus-orca/structuredOutput': { todos } }
+    }
   })
 }
 
@@ -224,5 +234,13 @@ export function swapSession(): void {
 export function appendInactiveDelta(): void {
   const activeKey = useChatStore.getState().activeKey
   const sessionId = scenarioSessions.find((key) => key !== activeKey)!
-  ingestChatEvent({ type: 'message.delta', sessionId, delta: { text: '\n비활성 세션 출력\n' } })
+  ingestChatEvent({
+    type: 'session.message',
+    sessionId,
+    acp: {
+      sessionUpdate: 'agent_message_chunk',
+      messageId: 'm-inactive',
+      content: { type: 'text', text: '\n비활성 세션 출력\n' }
+    }
+  })
 }

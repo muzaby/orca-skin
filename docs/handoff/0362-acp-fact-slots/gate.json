@@ -1,0 +1,339 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "520ae9a37793793975f1b7706479f1d761a9446d",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/acp-oo-meta.contract.test.ts",
+      "target": "app/src/agent/adapters/common/acp-oo-meta.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/acp-fact-slots.test.ts",
+      "target": "app/src/agent/adapters/common/acp-fact-slots.test.ts"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/acp-fact-carrier.testfixture.ts",
+      "target": "app/src/agent/adapters/common/acp-fact-carrier.testfixture.ts"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/acp-lifecycle.failure.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.failure.test.ts"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/claude-acp-fact-carrier.test.ts",
+      "target": "app/src/agent/adapters/claude/acp-fact-carrier.test.ts"
+    },
+    {
+      "source": "docs/handoff/0362-acp-fact-slots/tests/opencode-acp-fact-carrier.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/acp-content.recorded.test.ts",
+      "target": "app/src/agent/adapters/common/acp-content.recorded.test.ts"
+    },
+    {
+      "source": "docs/handoff/0351-acp-content-updates/tests/opencode-channel.acp-content.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.acp-content.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-01",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/common/acp-oo-meta.contract.test.ts"
+      ]
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/common/acp-fact-slots.test.ts"
+      ]
+    },
+    {
+      "id": "VP-05",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/common/acp-content.recorded.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-content.test.ts"
+      ]
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "task": "T1",
+      "tests": [
+        "src/agent/adapters/common/acp-content.test.ts"
+      ]
+    },
+    {
+      "id": "VP-10",
+      "level": "IT",
+      "task": "T1",
+      "command": "git diff --quiet 520ae9a37793793975f1b7706479f1d761a9446d -- src/shared/contract-history-parts.testfixture.ts src/data/app/data-host/settlement.contract.test.ts src/data/app/data-host/persistence-receiver.contract.test.ts src/data/app/data-host/persistence-receiver.test.ts src/data/app/data-host/persistence-receiver.message-identity.test.ts src/data/app/data-host/persistence-receiver.response-boundary.test.ts src/data/app/data-host/persistence-receiver.turn-failure.test.ts src/data/app/data-host/persistence-replay.testfixture.ts src/renderer/src/features/chat/lib/settlement.integration.test.ts src/renderer/src/features/chat/components/transcript/planMode.render.test.ts src/data/features/history/planMode.contract.test.ts && node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/settlement.contract.test.ts src/agent/app/agent-host/persistence-sender.contract.test.ts src/agent/app/agent-host/persistence-sender.scenarios.test.ts src/agent/app/agent-host/persistence-sender.test.ts src/agent/app/chat-turn/planMode.contract.test.ts src/agent/app/chat-turn/background.integration.test.ts src/renderer/src/features/chat/lib/settlement.integration.test.ts src/renderer/src/features/chat/components/transcript/planMode.render.test.ts src/data/features/history/planMode.contract.test.ts"
+    },
+    {
+      "id": "VP-03",
+      "level": "ST",
+      "task": "T2",
+      "tests": [
+        "src/agent/adapters/common/acp-lifecycle.failure.test.ts"
+      ]
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "task": "T2",
+      "tests": [
+        "src/agent/adapters/claude/acp-fact-carrier.test.ts",
+        "src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+        "src/agent/adapters/common/acp-fact-carrier.testfixture.ts"
+      ]
+    },
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "task": "T2",
+      "tests": [
+        "src/agent/adapters/common/acp-lifecycle.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-port.test.ts"
+      ]
+    },
+    {
+      "id": "VP-06",
+      "level": "IT",
+      "task": "T2",
+      "tests": [
+        "src/agent/adapters/claude/acp-signals.recorded.test.ts",
+        "src/agent/adapters/claude/adapter.acp-background.test.ts",
+        "src/agent/adapters/claude/adapter.acp-cancel.test.ts",
+        "src/agent/adapters/claude/adapter.acp-requests.test.ts",
+        "src/agent/adapters/claude/adapter.sdk-hooks.test.ts",
+        "src/agent/adapters/common/acp-config.contract.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.background.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+        "src/agent/adapters/common/acp-lifecycle.stages.test.ts",
+        "src/agent/adapters/common/acp-port.sdk.test.ts",
+        "src/agent/adapters/common/acp-prompt.contract.test.ts",
+        "src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-background.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-config.test.ts",
+        "src/agent/adapters/opencode/v1/channel.acp-requests.test.ts",
+        "src/agent/app/chat-turn/acp-user-requests.test.ts",
+        "src/agent/app/chat-turn/claude-acp-prompt.test.ts",
+        "src/agent/app/chat-turn/opencode-acp-prompt.test.ts",
+        "src/agent/features/chat/turn-coordinator.insertion.test.ts",
+        "src/agent/features/sessions/acp-session-state.background.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-cancel.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-config.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-insertion.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-port.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-prompt.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-requests.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-scope.test.ts",
+        "src/agent/features/sessions/session-runtime.acp-state.test.ts",
+        "src/agent/features/sessions/session-runtime.port-state.test.ts"
+      ]
+    },
+    {
+      "id": "VP-07",
+      "level": "AT",
+      "task": "T2",
+      "tests": [
+        "scripts/e2e/session-events-storage.test.ts",
+        "scripts/e2e/session-events-source.test.ts",
+        "scripts/e2e/session-events-screen.test.ts",
+        "scripts/e2e/session-events-screen-source.test.ts",
+        "src/renderer/src/features/chat/store/session-events-screen.states.test.ts"
+      ]
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-oo-meta.ts",
+      "lines": "11-86",
+      "cite": "AR-01 · D-005 · D-013 · D-021 · D-026 · D-030 — 키 다섯과 쓰기·읽기 규칙(분류는 cause 없이 · provider 는 있을 때만 · 빈 실패 소유는 없음 · 모양이 다르면 읽지 않음 · 철회는 true 만 · 오류 여부는 불리언만)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "445-482",
+      "cite": "MD-01 · D-013 · D-030 — 실행 안 됨(cancelled)은 isError 를, 철회는 retracted 를 _meta 에 싣는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts src/agent/adapters/common/acp-content.recorded.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "lines": "545-561",
+      "cite": "MD-01 · D-026 · D-029 — 오류는 실패 신호(분류 · 비어 있지 않은 응답 입력 id · 있는 native id)로, 세션 확정은 session_info_update 의 _meta session 으로",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "lines": "81-183",
+      "cite": "SD-01 · D-026 · D-027 · D-028 — 첫 실패는 구간을 닫는 idle 이, 나머지·idle 중 실패는 끝 사유 없는 idle 이 받은 차례대로 싣는다 · 묶기 전엔 모아 둔다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1276-1286",
+      "cite": "AR-03 · D-031 — 하네스가 던진 실패는 보낸 입력 id 를 단 뒤 끝(ended)보다 먼저 실패 신호로 주고 다른 갱신의 차례는 그대로",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/acp-fact-carrier.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "423-431",
+      "cite": "AR-03 · D-029 · D-032 — OpenCode 세션 확정이 ACP(session_info_update)를 지난다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "797-816",
+      "cite": "AR-03 · D-032 — 세션 오류의 소유 증명(분류 · native id · 새 세션 입력 id)을 ACP 대응보다 먼저 채운다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+      "task": "T2"
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "875-893",
+      "cite": "AR-03 · D-026 · D-032 — 스트림 실패는 연결 오류 분류로 ACP 를 지나고, 취소로 끝난 실행은 실패를 싣지 않는다",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/channel.acp-port.test.ts",
+      "task": "T2"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/adapters/common/acp-oo-meta.ts",
+      "old": "  return metaWith(update, OO_FAILURE_META, failure)",
+      "new": "  return metaWith(update, OO_ERROR_META, failure)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+      "reason": "D-026 — 실패 소유는 failure 자리에(failure ↔ error 형제 자리 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/adapters/common/acp-oo-meta.ts",
+      "old": "  return meta?.[OO_RETRACTED_META] === true",
+      "new": "  return meta?.[OO_IS_ERROR_META] === true",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-oo-meta.contract.test.ts",
+      "reason": "D-013 — 철회는 retracted 자리만 읽는다(retracted ↔ isError 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "withMeta(status === 'cancelled' ? withIsErrorMeta(settled, event.isError) : settled, {",
+      "new": "withMeta(status === 'failed' ? withIsErrorMeta(settled, event.isError) : settled, {",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-content.recorded.test.ts src/agent/adapters/common/acp-fact-slots.test.ts",
+      "reason": "D-030 — 오류 여부는 실행 안 됨(cancelled)에만 — failed 는 상태가 이미 말한다(cancelled ↔ failed 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/agent/adapters/common/acp-content.ts",
+      "old": "emit(withSessionMeta({ sessionUpdate: 'session_info_update' as const }, event.patch))",
+      "new": "emit(withSessionMeta({ sessionUpdate: 'config_option_update' as const }, event.patch))",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-fact-slots.test.ts src/agent/adapters/common/acp-content.recorded.test.ts",
+      "reason": "D-029 — 세션 확정은 session_info_update(session_info ↔ config_option 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M5",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "old": "    const failure = failures.shift()",
+      "new": "    const failure = failures.pop()",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+      "reason": "D-027 — 실패는 받은 차례대로 싣는다(앞 ↔ 뒤 맞바꿈)",
+      "task": "T2"
+    },
+    {
+      "id": "M6",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "old": "withFailure({ sessionUpdate: 'state_update' as const, state: 'idle' as const })",
+      "new": "withFailure({ sessionUpdate: 'state_update' as const, state: 'idle' as const, stopReason: 'error' as const })",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/claude/acp-fact-carrier.test.ts",
+      "reason": "D-027 — 다시 알리는 idle 은 끝 사유가 없다(없음 ↔ error — 화면이 턴 끝으로 센다)",
+      "task": "T2"
+    },
+    {
+      "id": "M7",
+      "file": "src/agent/adapters/common/acp-lifecycle.ts",
+      "old": "    send(withBackground(withSegment(withFailure(update))))",
+      "new": "    send(withBackground(withSegment(update)))",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-lifecycle.failure.test.ts",
+      "reason": "D-026 — 첫 실패는 구간을 닫는 idle 이 싣는다(닫는 idle ↔ 다시 알리는 idle)",
+      "task": "T2"
+    },
+    {
+      "id": "M8",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "old": "          for (const signal of acpContent.map([event])) lifecycle.apply(signal)\n          lifecycle.apply({\n            kind: 'ended',\n            stopReason: 'error',\n            error: { code: ACP_INTERNAL_ERROR, message: classified.message }\n          })\n",
+      "new": "          lifecycle.apply({\n            kind: 'ended',\n            stopReason: 'error',\n            error: { code: ACP_INTERNAL_ERROR, message: classified.message }\n          })\n          for (const signal of acpContent.map([event])) lifecycle.apply(signal)\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/acp-fact-carrier.test.ts",
+      "reason": "D-031 — 실패 신호가 끝보다 먼저(실패 ↔ 끝 차례 맞바꿈)",
+      "task": "T2"
+    },
+    {
+      "id": "M9",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "        const rootFailure = mapped.events.find((value) => value.type === 'error')\n        if (\n          event.type === 'session.error' &&\n          rootFailure &&\n          responseOpen &&\n          submittedNativeId &&\n          sessionId\n        ) {\n          const proof = await readFailedResponse(\n            client,\n            sessionId,\n            req.cwd,\n            submittedNativeId,\n            signal\n          )\n          if (proof) Object.assign(rootFailure, proof)\n          else if (!req.sessionId && submissionEpoch === 1 && submittedPrompt)\n            rootFailure.responseInputIds = [submittedPrompt]\n        }\n        if (acpSignals) {\n          const received = mapped.events.flatMap((value) =>\n            value.type === 'input.received' && value.uuid\n              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]\n              : []\n          )\n          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [\n            ...acpContent.background(mapped.providerEvents),\n            ...acpContent.map(mapped.events)\n          ]))\n            lifecycle.apply(acpSignal)\n        }\n",
+      "new": "        if (acpSignals) {\n          const received = mapped.events.flatMap((value) =>\n            value.type === 'input.received' && value.uuid\n              ? [{ uuid: value.uuid, text: value.text, origin: value.origin }]\n              : []\n          )\n          for (const acpSignal of withAcpContent(acpSignals.map(event, received), [\n            ...acpContent.background(mapped.providerEvents),\n            ...acpContent.map(mapped.events)\n          ]))\n            lifecycle.apply(acpSignal)\n        }\n        const rootFailure = mapped.events.find((value) => value.type === 'error')\n        if (\n          event.type === 'session.error' &&\n          rootFailure &&\n          responseOpen &&\n          submittedNativeId &&\n          sessionId\n        ) {\n          const proof = await readFailedResponse(\n            client,\n            sessionId,\n            req.cwd,\n            submittedNativeId,\n            signal\n          )\n          if (proof) Object.assign(rootFailure, proof)\n          else if (!req.sessionId && submissionEpoch === 1 && submittedPrompt)\n            rootFailure.responseInputIds = [submittedPrompt]\n        }\n",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+      "reason": "D-032 — 소유 증명을 ACP 대응보다 먼저 채운다(채움 ↔ 대응 차례 맞바꿈)",
+      "task": "T2"
+    },
+    {
+      "id": "M10",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "old": "      for (const signal of acpContent.map(confirmed)) lifecycle.apply(signal)\n",
+      "new": "",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+      "reason": "D-029 — OpenCode 세션 확정도 ACP 를 지난다(대응 ↔ 옛 묶음만)",
+      "task": "T2"
+    }
+  ],
+  "equivalents": [
+    {
+      "mutant": "TM-channel.ts:879-ternary2",
+      "reason": "세션 id 가 없을 때 옛 오류에 sessionId: undefined 키가 생길 뿐이다 — 실패 신호는 sessionId 를 읽지 않고, 옛 오류를 읽는 자리(송신기 toScreenEvent 는 dbSessionId · carriedFacts 는 ev.sessionId)는 없음과 같게 읽는다(확인 실행: IT-04 8/8 green)"
+    },
+    {
+      "mutant": "TM-channel.ts:882-and3",
+      "reason": "닫힌 뒤의 실패 신호는 수명 기계가 버린다 — 채널의 closed = true 바로 뒤에 lifecycle.close() 가 오고(channel.ts:307-308) apply 는 닫힌 뒤 바로 돌아간다(acp-lifecycle.ts:153)(확인 실행: IT-04 8/8 green)"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "ACP _meta 사실 자리 — 키 모듈 · 내용 대응 · 공유 표본",
+      "budgetSeconds": 300
+    },
+    {
+      "id": "T2",
+      "title": "실패 운반 — 수명 기계 · Claude · OpenCode 배선",
+      "budgetSeconds": 300
+    }
+  ]
+}

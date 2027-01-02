@@ -1,0 +1,80 @@
+diff --git a/app/src/renderer/src/features/chat/reducer/chatReducer.ts b/app/src/renderer/src/features/chat/reducer/chatReducer.ts
+index 991ac2299..559e78a63 100644
+--- a/app/src/renderer/src/features/chat/reducer/chatReducer.ts
++++ b/app/src/renderer/src/features/chat/reducer/chatReducer.ts
+@@ -971,6 +971,22 @@ function todoStartAfterFailureReplay(before: Message[], start: number, after: Me
+   return first ? after.findIndex((message) => message.id === first.id) : after.length
+ }
+ 
++// ΔV3 시제품: id 의 시작 조각이 있고 끝 조각이 없으면 그 뒤 마지막 어시스턴트 메시지 id.
++function openBoundaryTail(messages: readonly Message[], id: string): string | undefined {
++  let begin = -1
++  for (let i = 0; i < messages.length; i += 1) {
++    for (const part of messages[i].parts) {
++      if (part.type !== 'response_boundary' || part.boundary.id !== id) continue
++      if (part.boundary.phase === 'end') return undefined
++      begin = i
++    }
++  }
++  if (begin < 0) return undefined
++  for (let i = messages.length - 1; i >= begin; i -= 1)
++    if (messages[i].role === 'assistant') return messages[i].id
++  return undefined
++}
++
+ export function fromLoadedMessage(message: LoadedMessage): Message {
+   const result: Message = {
+     ...(message.deferredBody ? { deferredBody: message.deferredBody } : {}),
+@@ -1730,6 +1746,22 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+                     ),
+                     openSegment: undefined
+                   }
++                } else if (!next.openSegment) {
++                  // ΔV3(R2): 불러온 대화에 시작 조각만 있는 구간도 같은 id 의 끝으로 닫는다.
++                  const tail = openBoundaryTail(next.messages, edge.id)
++                  if (tail !== undefined)
++                    next = {
++                      ...next,
++                      ...appendAssistantPart(
++                        next,
++                        responseBoundaryPart({
++                          phase: 'end',
++                          id: edge.id,
++                          outcome: edge.outcome
++                        }),
++                        tail
++                      )
++                    }
+                 }
+               }
+             }
+diff --git a/app/src/renderer/src/features/chat/store/chatStore.ts b/app/src/renderer/src/features/chat/store/chatStore.ts
+index 508ff531f..e0046aabf 100644
+--- a/app/src/renderer/src/features/chat/store/chatStore.ts
++++ b/app/src/renderer/src/features/chat/store/chatStore.ts
+@@ -1183,7 +1183,12 @@ function receive(ev: SessionEvent): void {
+             ? entry
+             : { ...entry, session, live }
+         })
+-        if (ev.sessionId && key === ev.sessionId && entrySession?.sessionId === ev.sessionId) {
++        if (
++          commitLive &&
++          ev.sessionId &&
++          key === ev.sessionId &&
++          entrySession?.sessionId === ev.sessionId
++        ) {
+           for (const listener of turnEndListeners) listener(ev.sessionId)
+         }
+         if (!evSessionId || pendingFallback || getState().sessions[key]?.session.sessionId == null)
+@@ -3460,7 +3465,10 @@ export function failedNewChatDraftKey(
+   const e = s.sessions[s.activeKey]
+   if (!s.activeKey.startsWith('draft:') || !e || isContinuityDraft(e)) return null
+   const session = e.session
+-  return session.sessionId == null && !session.inflight && session.sendCount > 0
++  return session.sessionId == null &&
++    !session.inflight &&
++    session.sendCount > 0 &&
++    !session.messages.some((message) => message.pending === true)
+     ? s.activeKey
+     : null
+ }

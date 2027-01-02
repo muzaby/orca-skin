@@ -1,0 +1,453 @@
+{
+  "version": 1,
+  "handoff": "0360",
+  "label": "r1-t3",
+  "kind": "impl",
+  "task": "T3",
+  "dryRun": false,
+  "head": "1001b00787669ce7c3f623070346fd807fe1b867",
+  "dirty": true,
+  "roundBase": "b8e535f33",
+  "previous": null,
+  "startedAt": "2026-12-16T08:52:17.640Z",
+  "finishedAt": "2026-12-16T08:53:30.592Z",
+  "elapsedSeconds": 73,
+  "budgetSeconds": 170,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.test.ts",
+      "target": "app/scripts/e2e/session-events-screen.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.golden.json",
+      "target": "app/scripts/e2e/session-events-screen.golden.json",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-source.test.ts",
+      "target": "app/scripts/e2e/session-events-screen-source.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events.screen.contract.test.ts",
+      "target": "app/src/shared/session-events.screen.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen.states.test.ts",
+      "target": "app/src/renderer/src/features/chat/store/session-events-screen.states.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/acp-lifecycle.segment.test.ts",
+      "target": "app/src/agent/adapters/common/acp-lifecycle.segment.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events-screen-adr.test.ts",
+      "target": "app/scripts/policy/session-events-screen-adr.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-09",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/data/features/history/writer.session-events.test.ts src/agent/adapters/common/acp-lifecycle.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 3109,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m32 passed\u001b[39m\u001b[22m\u001b[90m (32)\u001b[39m"
+    },
+    {
+      "id": "VP-08",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/session-events-storage.test.ts scripts/e2e/session-events-storage.testfixture.ts scripts/e2e/session-events-storage.golden.json scripts/e2e/session-events-source.test.ts",
+      "result": "fail",
+      "code": 1,
+      "ms": 3703,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m7 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C2",
+      "file": "src/data/features/history/writer.ts",
+      "lines": "356-385",
+      "cite": "MD-03 · D-006 — 채널 세션 running 의 구간 id 로 Work 구간을 정하고 같은 id 의 idle 끝 사유로 닫은 뒤 마감",
+      "terms": 15,
+      "inRound": 15
+    },
+    {
+      "id": "C3",
+      "file": "src/data/features/history/writer.ts",
+      "lines": "591-598",
+      "cite": "MD-03 · D-006 — 구간 시작 조각은 구간의 첫 표시 내용 앞에",
+      "terms": 1,
+      "inRound": 1
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts",
+      "result": "pass",
+      "ms": 1514,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+      "result": "pass",
+      "ms": 3830,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m15 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1510,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/data/features/history/writer.ts",
+        "old": "          if (work && open && open.id === segment) {",
+        "new": "          if (work && open) {",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts",
+        "reason": "MD-03 — 구간은 같은 id 의 idle 로만 닫힌다(같은 구간 ↔ 다른 구간 맞바꿈)"
+      }
+    },
+    {
+      "id": "TM-writer.ts:360-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3745,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:360-if1",
+        "file": "src/data/features/history/writer.ts",
+        "line": 360,
+        "old": "        if (acp?.sessionUpdate !== 'state_update' || event.sessionId !== turn.dbSessionId) break",
+        "new": "        if (false) break",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:360-or2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3662,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:360-or2",
+        "file": "src/data/features/history/writer.ts",
+        "line": 360,
+        "old": "        if (acp?.sessionUpdate !== 'state_update' || event.sessionId !== turn.dbSessionId) break",
+        "new": "        if (event.sessionId !== turn.dbSessionId) break",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:360-or3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3660,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:360-or3",
+        "file": "src/data/features/history/writer.ts",
+        "line": 360,
+        "old": "        if (acp?.sessionUpdate !== 'state_update' || event.sessionId !== turn.dbSessionId) break",
+        "new": "        if (acp?.sessionUpdate !== 'state_update') break",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:363-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3723,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:363-if1",
+        "file": "src/data/features/history/writer.ts",
+        "line": 363,
+        "old": "        if (acp.state === 'running' && work && segment !== undefined && !turn.responseBoundary)",
+        "new": "        if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:363-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3532,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:363-and2",
+        "file": "src/data/features/history/writer.ts",
+        "line": 363,
+        "old": "        if (acp.state === 'running' && work && segment !== undefined && !turn.responseBoundary)",
+        "new": "        if (work && segment !== undefined && !turn.responseBoundary)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:363-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3683,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:363-and3",
+        "file": "src/data/features/history/writer.ts",
+        "line": 363,
+        "old": "        if (acp.state === 'running' && work && segment !== undefined && !turn.responseBoundary)",
+        "new": "        if (acp.state === 'running' && segment !== undefined && !turn.responseBoundary)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:363-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3619,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:363-and4",
+        "file": "src/data/features/history/writer.ts",
+        "line": 363,
+        "old": "        if (acp.state === 'running' && work && segment !== undefined && !turn.responseBoundary)",
+        "new": "        if (acp.state === 'running' && work && !turn.responseBoundary)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:363-and5",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3597,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:363-and5",
+        "file": "src/data/features/history/writer.ts",
+        "line": 363,
+        "old": "        if (acp.state === 'running' && work && segment !== undefined && !turn.responseBoundary)",
+        "new": "        if (acp.state === 'running' && work && segment !== undefined)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:365-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3609,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:365-if1",
+        "file": "src/data/features/history/writer.ts",
+        "line": 365,
+        "old": "        if (acp.state === 'idle' && acp.stopReason != null) {",
+        "new": "        if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:365-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3504,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:365-and2",
+        "file": "src/data/features/history/writer.ts",
+        "line": 365,
+        "old": "        if (acp.state === 'idle' && acp.stopReason != null) {",
+        "new": "        if (acp.stopReason != null) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:365-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3633,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:365-and3",
+        "file": "src/data/features/history/writer.ts",
+        "line": 365,
+        "old": "        if (acp.state === 'idle' && acp.stopReason != null) {",
+        "new": "        if (acp.state === 'idle') {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:368-if1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3750,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:368-if1",
+        "file": "src/data/features/history/writer.ts",
+        "line": 368,
+        "old": "          if (work && open && open.id === segment) {",
+        "new": "          if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:368-and2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3775,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:368-and2",
+        "file": "src/data/features/history/writer.ts",
+        "line": 368,
+        "old": "          if (work && open && open.id === segment) {",
+        "new": "          if (open && open.id === segment) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:368-and3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3627,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:368-and3",
+        "file": "src/data/features/history/writer.ts",
+        "line": 368,
+        "old": "          if (work && open && open.id === segment) {",
+        "new": "          if (work && open.id === segment) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:368-and4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 3604,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:368-and4",
+        "file": "src/data/features/history/writer.ts",
+        "line": 368,
+        "old": "          if (work && open && open.id === segment) {",
+        "new": "          if (work && open) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-writer.ts:593-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 3489,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-writer.ts:593-if1",
+        "file": "src/data/features/history/writer.ts",
+        "line": 593,
+        "old": "    if (id === undefined) return",
+        "new": "    if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/features/history/writer.session-events.test.ts scripts/e2e/session-events-storage.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "type": "pair 실패",
+      "id": "VP-08",
+      "detail": "IT · vitest \u001b[22m \u001b[1m\u001b[31m7 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (15)\u001b[39m"
+    }
+  ],
+  "verdict": "FAIL"
+}

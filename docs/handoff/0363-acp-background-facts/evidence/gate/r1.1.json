@@ -1,0 +1,1816 @@
+{
+  "version": 1,
+  "handoff": "0363",
+  "label": "r1.1",
+  "kind": "impl",
+  "task": null,
+  "dryRun": false,
+  "head": "ad5382f071fc92d210512d65e1822e466c3bdd68",
+  "dirty": false,
+  "roundBase": "e266741498908677865cc5031536d99aae0887c5",
+  "previous": null,
+  "startedAt": "2026-12-22T01:27:41.969Z",
+  "finishedAt": "2026-12-22T01:32:53.850Z",
+  "elapsedSeconds": 312,
+  "budgetSeconds": 600,
+  "overBudget": false,
+  "protected": [
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts.test.ts",
+      "target": "app/scripts/e2e/background-facts.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts.testfixture.ts",
+      "target": "app/scripts/e2e/background-facts.testfixture.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts.golden.json",
+      "target": "app/scripts/e2e/background-facts.golden.json",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts-retired.test.ts",
+      "target": "app/scripts/policy/background-facts-retired.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/background-facts-types.test.ts",
+      "target": "app/scripts/policy/background-facts-types.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/session-runtime.background-facts.test.ts",
+      "target": "app/src/agent/features/sessions/session-runtime.background-facts.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/claude-adapter.background-facts.test.ts",
+      "target": "app/src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/opencode-channel.background-facts.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0363-acp-background-facts/tests/opencode-adapter.background-facts.test.ts",
+      "target": "app/src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0345-acp-session-contracts/tests/session-events-contract.test.ts",
+      "target": "app/src/shared/session-events.contract.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0346-session-publisher/tests/session-publisher.test.ts",
+      "target": "app/src/agent/features/sessions/session-publisher.stages.test.ts",
+      "state": "same"
+    },
+    {
+      "source": "docs/handoff/0360-session-events-screen/tests/session-events.screen.contract.test.ts",
+      "target": "app/src/shared/session-events.screen.contract.test.ts",
+      "state": "same"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-05",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/claude/adapter.background.test.ts src/agent/adapters/claude/adapter.eventbatches.test.ts src/agent/adapters/claude/adapter.fork.test.ts src/agent/adapters/claude/background.contract.test.ts src/agent/adapters/claude/background.promotion.test.ts src/agent/adapters/common/acp-content.background.test.ts src/agent/adapters/common/acp-content.cancel.test.ts src/agent/adapters/opencode/v1/activity.contract.test.ts src/agent/adapters/opencode/v1/activity.test.ts src/agent/adapters/opencode/v1/adapter.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 7374,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m103 passed\u001b[39m\u001b[22m\u001b[90m (103)\u001b[39m"
+    },
+    {
+      "id": "VP-07",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.test.ts src/agent/features/sessions/session-runtime.insertion.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2291,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m106 passed\u001b[39m\u001b[22m\u001b[90m (106)\u001b[39m"
+    },
+    {
+      "id": "VP-08",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/shared/background-fact-event.test.ts src/data/app/data-host/persistence-receiver.provider-event.test.ts src/shared/background-task.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1574,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m30 passed\u001b[39m\u001b[22m\u001b[90m (30)\u001b[39m"
+    },
+    {
+      "id": "VP-10",
+      "level": "UT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/harnesses/claude/rightpanel/CanonicalBackgroundContent.spark.test.ts src/renderer/src/features/chat/harnesses/common/composer/Composer.native-menu.test.ts src/renderer/src/features/chat/harnesses/opencode/rightpanel/activity.integration.test.ts src/renderer/src/features/chat/hooks/useNativeResources.test.ts src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4344,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m53 passed\u001b[39m\u001b[22m\u001b[90m (53)\u001b[39m"
+    },
+    {
+      "id": "VP-01",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/background-facts-types.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 4091,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2458,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "id": "VP-03",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 2009,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "id": "VP-04",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1719,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m"
+    },
+    {
+      "id": "VP-09",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/app/agent-host/background-records.test.ts src/agent/app/agent-host/persistence-sender.test.ts src/agent/app/chat-turn.runtime-tools.test.ts src/agent/app/chat-turn/background.integration.test.ts src/agent/app/chat-turn/background.monitor.test.ts src/agent/app/chat-turn/background.persist.test.ts src/agent/app/chat-turn/background.skill.test.ts src/agent/app/chat-turn/background.workflow-remote.test.ts src/agent/app/chat-turn/concurrency-identity.test.ts src/agent/app/chat-turn/opencode-continuation.test.ts src/agent/app/chat-turn/post-turn.schedules.test.ts src/agent/app/work-profile.runtime.test.ts src/agent/features/chat/background-controller.promotion.test.ts src/agent/features/chat/background-controller.session-delete.test.ts src/agent/features/chat/background-controller.test.ts src/agent/features/chat/background-tasks.contract.test.ts src/agent/features/chat/background-tasks.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 7557,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m221 passed\u001b[39m\u001b[22m\u001b[90m (221)\u001b[39m"
+    },
+    {
+      "id": "VP-13",
+      "level": "IT",
+      "command": "node node_modules/vitest/vitest.mjs run src/renderer/src/features/chat/components/rightpanel/RightPanelFrame.attach.test.ts src/renderer/src/shared/ui/SidePaneHost.attach.test.ts src/renderer/src/shared/ui/PaneLoading.render.test.ts src/renderer/src/shared/ui/sidePaneHost.paneWidth.guard.test.ts src/renderer/src/shared/api/transport/session-load.bounded.test.ts src/data/app/data-host/session-load.refresh.test.ts src/data/features/history/native-sync.legacy-raw.test.ts src/renderer/src/shared/compute/worker/handler.removed-kinds.test.ts src/renderer/src/features/chat/harnesses/common/transcript/BoundarySegment.render.test.ts src/agent/adapters/claude/adapter.sdk-hooks.test.ts src/agent/features/extensions/claude/deployer.plugin-layout.test.ts scripts/policy/legacy-hook-contract.test.ts src/shared/acp/v2.contract.test.ts src/shared/session-events.contract.test.ts scripts/policy/session-protocol-docs.test.ts src/agent/features/sessions/session-publisher.stages.test.ts src/agent/app/agent-host/session-order.test.ts scripts/policy/session-event-exits.test.ts scripts/policy/session-publisher-adr.test.ts src/agent/adapters/common/acp-lifecycle.stages.test.ts src/agent/adapters/claude/acp-signals.recorded.test.ts src/agent/features/sessions/session-runtime.acp-port.test.ts scripts/policy/acp-agent-port-adr.test.ts src/agent/adapters/opencode/v1/acp-signals.recorded.test.ts scripts/policy/opencode-acp-port-docs.test.ts src/agent/app/chat-turn/post-turn.port-hold.test.ts scripts/policy/acp-session-processor-adr.test.ts src/agent/features/sessions/session-runtime.port-state.test.ts src/agent/features/sessions/session-runtime.acp-state.test.ts src/agent/adapters/common/acp-content.recorded.test.ts src/agent/features/sessions/session-runtime.acp-scope.test.ts scripts/policy/acp-content-adr.test.ts src/agent/adapters/opencode/v1/channel.acp-content.test.ts src/agent/adapters/common/acp-config.contract.test.ts src/agent/features/sessions/session-runtime.acp-config.test.ts src/agent/adapters/opencode/v1/channel.acp-config.test.ts src/agent/app/chat-turn/respawn-inputs.same-provider-model.test.ts scripts/policy/acp-config-adr.test.ts src/agent/features/sessions/session-runtime.acp-config-defaults.test.ts src/agent/adapters/opencode/v1/channel.acp-config-defaults.test.ts src/agent/adapters/common/acp-prompt.contract.test.ts src/agent/features/sessions/session-runtime.acp-prompt.test.ts src/agent/app/chat-turn/claude-acp-prompt.test.ts src/agent/app/chat-turn/opencode-acp-prompt.test.ts scripts/policy/acp-prompt-adr.test.ts src/agent/features/sessions/session-runtime.acp-insertion.test.ts src/agent/features/chat/turn-coordinator.insertion.test.ts src/agent/app/chat-turn/claude-insertion-confirm.test.ts src/agent/app/chat-turn/opencode-insertion-confirm.test.ts scripts/policy/acp-insertion-adr.test.ts src/agent/features/sessions/session-runtime.acp-requests.test.ts src/shared/acp/elicitation.contract.test.ts src/agent/adapters/claude/adapter.acp-requests.test.ts src/agent/adapters/opencode/v1/channel.acp-requests.test.ts src/agent/app/chat-turn/acp-user-requests.test.ts scripts/policy/acp-user-requests-adr.test.ts src/agent/adapters/common/acp-lifecycle.background.test.ts src/agent/features/sessions/acp-session-state.background.test.ts src/agent/adapters/claude/adapter.acp-background.test.ts src/agent/adapters/opencode/v1/channel.acp-background.test.ts scripts/policy/acp-background-adr.test.ts src/agent/features/sessions/session-runtime.acp-cancel.test.ts src/agent/adapters/claude/adapter.acp-cancel.test.ts src/agent/adapters/opencode/v1/channel.acp-cancel.test.ts src/shared/acp/cancel.contract.test.ts scripts/policy/acp-control-adr.test.ts scripts/policy/acp-sdk-proxy.test.ts scripts/policy/acp-sdk-adr.test.ts src/shared/acp/sdk.contract.test.ts src/agent/adapters/common/acp-port.sdk.test.ts scripts/e2e/session-events-storage.test.ts scripts/e2e/session-events-source.test.ts src/shared/session-events.storage.contract.test.ts scripts/policy/session-events-storage-adr.test.ts scripts/e2e/session-events-screen.test.ts scripts/e2e/session-events-screen-source.test.ts src/shared/session-events.screen.contract.test.ts src/renderer/src/features/chat/store/session-events-screen.states.test.ts src/agent/adapters/common/acp-lifecycle.segment.test.ts scripts/policy/session-events-screen-adr.test.ts src/shared/host-protocol.lifecycle.contract.test.ts src/agent/app/agent-host/lifecycle-emitter.names.test.ts src/main/app/shell/lifecycle-state.names.test.ts scripts/policy/shell-lifecycle-adr.test.ts src/agent/adapters/common/acp-oo-meta.contract.test.ts src/agent/adapters/common/acp-fact-slots.test.ts src/agent/adapters/common/acp-lifecycle.failure.test.ts src/agent/adapters/claude/acp-fact-carrier.test.ts src/agent/adapters/opencode/v1/acp-fact-carrier.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 41279,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m408 passed\u001b[39m\u001b[22m\u001b[90m (408)\u001b[39m"
+    },
+    {
+      "id": "VP-14",
+      "level": "IT",
+      "command": "node --test --test-concurrency=1 scripts/execution-layout.test.mjs scripts/execution-boundary.test.mjs scripts/execution-lint.test.mjs scripts/test-boundary-runtime.test.mjs scripts/test-boundary.test.mjs scripts/test-boundary-wiring.test.mjs",
+      "result": "pass",
+      "code": 0,
+      "ms": 29692,
+      "summary": "node --test fail 0"
+    },
+    {
+      "id": "VP-06",
+      "level": "ST",
+      "command": "node node_modules/vitest/vitest.mjs run src/agent/features/sessions/session-runtime.background-facts.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1890,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    },
+    {
+      "id": "VP-11",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/e2e/background-facts.test.ts scripts/e2e/background-facts.testfixture.ts scripts/e2e/background-facts.golden.json",
+      "result": "pass",
+      "code": 0,
+      "ms": 3449,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    },
+    {
+      "id": "VP-12",
+      "level": "AT",
+      "command": "node node_modules/vitest/vitest.mjs run scripts/policy/background-facts-retired.test.ts",
+      "result": "pass",
+      "code": 0,
+      "ms": 1403,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/adapters/common/acp-extensions.ts",
+      "lines": "25-42",
+      "cite": "AR-01 · D-037 — 확장 갱신 이름 둘(`_com.orcinus-orca/background_fact` 몸통 fact · `provider_message` 몸통 record)",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C2",
+      "file": "src/agent/adapters/common/acp-background-facts.ts",
+      "lines": "19-39",
+      "cite": "AR-02 · AR-03 · D-037 — 값마다 확장 알림 하나 · 원본 기록은 provider_message · 사실은 background_fact · 알림 세션 = 값의 세션",
+      "terms": 6,
+      "inRound": 6
+    },
+    {
+      "id": "C3",
+      "file": "src/agent/adapters/common/acp-background-facts.ts",
+      "lines": "45-64",
+      "cite": "AR-04 · D-042 — 복구 라우팅은 알림 세션과 같은 값의 세션도 옮긴다",
+      "terms": 22,
+      "inRound": 22
+    },
+    {
+      "id": "C4",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1141-1142",
+      "cite": "AR-02 · D-038 — 재생 · 지난 응답의 원본 기록도 그 묶음보다 먼저 확장으로 낸다",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C5",
+      "file": "src/agent/adapters/claude/adapter.ts",
+      "lines": "1252-1253",
+      "cite": "AR-02 · D-038 — 메시지의 원본 기록 · 사실은 그 메시지의 묶음보다 먼저",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C6",
+      "file": "src/agent/adapters/opencode/v1/adapter.ts",
+      "lines": "344-350",
+      "cite": "AR-04 · D-042 — OpenCode 복구 감싸개는 네이티브 id 의 확장 알림을 Orcinus orca 세션으로 옮긴다",
+      "terms": 2,
+      "inRound": 2
+    },
+    {
+      "id": "C7",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "258-271",
+      "cite": "AR-03 · D-038 — 사실은 그 묶음과 함께 큐에 들어간다(제출 중이면 함께 미룬다)",
+      "terms": 2,
+      "inRound": 0
+    },
+    {
+      "id": "C8",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "599",
+      "cite": "AR-03 · D-038 — 제출 중 미룬 묶음의 사실은 입력 묶음 뒤에 그 묶음과 함께 낸다",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C9",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "840-843",
+      "cite": "AR-03 · D-038 — 이벤트나 사실이 있으면 묶음을 낸다",
+      "terms": 3,
+      "inRound": 3
+    },
+    {
+      "id": "C10",
+      "file": "src/agent/adapters/opencode/v1/channel.ts",
+      "lines": "911-913",
+      "cite": "AR-03 · D-038 — 묶음을 넘기기 직전에 그 사실을 확장으로 낸다",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C11",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1362-1373",
+      "cite": "SD-01 · D-040 — 현재 채널의 확장 알림만 관찰하고, 내린 채널의 알림은 그림자로만 넘긴다",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C12",
+      "file": "src/agent/features/sessions/session-runtime.ts",
+      "lines": "1133-1150",
+      "cite": "SD-01 · D-040 · D-041 — 비재생 값이 원천을 옮기고, 관찰 실패는 채널을 내리고 원문 없이 알린다",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C13",
+      "file": "src/shared/background-fact-event.ts",
+      "lines": "11-42",
+      "cite": "AR-05 · D-043 — 작업 · 호출 · 제어는 session.task, 목록 · 연결은 session.state 의 oo.backgroundFact · 원본 기록은 그대로",
+      "terms": 4,
+      "inRound": 4
+    },
+    {
+      "id": "C14",
+      "file": "src/agent/app/chat-turn/background.ts",
+      "lines": "17-18",
+      "cite": "AR-05 · D-043 — 창 통지는 사실 세션 이벤트",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C15",
+      "file": "src/agent/app/agent-host/persistence-sender.ts",
+      "lines": "793-799",
+      "cite": "AR-05 · D-043 — 기록 요청 페이로드는 사실 세션 이벤트 또는 원본 기록",
+      "terms": 0,
+      "inRound": 0
+    },
+    {
+      "id": "C16",
+      "file": "src/data/app/data-host/persistence-receiver.ts",
+      "lines": "164-172",
+      "cite": "AR-05 · D-043 — 수신기는 페이로드의 기록 값을 그대로 기록하고, 값이 없으면 기록하지 않고 던진다",
+      "terms": 1,
+      "inRound": 1
+    },
+    {
+      "id": "C17",
+      "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+      "lines": "118-135",
+      "cite": "MD-04 · D-043 — 창은 통지의 oo.backgroundFact 를 접고, 사실 없는 통지는 무시한다",
+      "terms": 9,
+      "inRound": 8
+    },
+    {
+      "id": "C18",
+      "file": "src/renderer/src/features/chat/lib/nativeResourceState.ts",
+      "lines": "235-243",
+      "cite": "MD-04 · D-043 — 연결 사실(terminated · connected)만 네이티브 자원 상태를 은퇴 · 재연결한다",
+      "terms": 5,
+      "inRound": 5
+    }
+  ],
+  "oracles": [
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "result": "pass",
+      "ms": 2415,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+      "result": "pass",
+      "ms": 2017,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+      "result": "pass",
+      "ms": 1771,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/e2e/background-facts.test.ts",
+      "result": "pass",
+      "ms": 3517,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts",
+      "result": "pass",
+      "ms": 2021,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.test.ts",
+      "result": "pass",
+      "ms": 2123,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m98 passed\u001b[39m\u001b[22m\u001b[90m (98)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/policy/background-facts-types.test.ts",
+      "result": "pass",
+      "ms": 4085,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts",
+      "result": "pass",
+      "ms": 2376,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m8 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+      "result": "pass",
+      "ms": 1716,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts src/agent/adapters/opencode/v1/adapter.test.ts",
+      "result": "pass",
+      "ms": 3133,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m34 passed\u001b[39m\u001b[22m\u001b[90m (34)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts src/agent/features/sessions/session-runtime.test.ts",
+      "result": "pass",
+      "ms": 2245,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m101 passed\u001b[39m\u001b[22m\u001b[90m (101)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/background-fact-event.test.ts scripts/e2e/background-facts.test.ts",
+      "result": "pass",
+      "ms": 3394,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/app/data-host/persistence-receiver.provider-event.test.ts scripts/e2e/background-facts.test.ts",
+      "result": "pass",
+      "ms": 3530,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+      "result": "pass",
+      "ms": 1457,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m17 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m"
+    },
+    {
+      "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/hooks/useNativeResources.test.ts",
+      "result": "pass",
+      "ms": 1538,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (14)\u001b[39m"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2421,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "old": "            ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: routed }\n            : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: routed }",
+        "new": "            ? { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, record: routed }\n            : { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, fact: routed }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "reason": "D-037 — 원본 기록은 provider_message, 사실은 background_fact(두 이름 맞바꿈)"
+      }
+    },
+    {
+      "id": "M2",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2544,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M2",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "old": "          sendProviderValues(req.acpClient, provider.events, routeSessionId)\n          yield { sequence: sequence++, events }",
+        "new": "          yield { sequence: sequence++, events }\n          sendProviderValues(req.acpClient, provider.events, routeSessionId)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "reason": "D-038 — 메시지의 값은 그 묶음보다 먼저(확장 ↔ 묶음 차례 맞바꿈)"
+      }
+    },
+    {
+      "id": "M3",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2549,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M3",
+        "file": "src/agent/adapters/claude/adapter.ts",
+        "old": "            sendProviderValues(req.acpClient, provider.events, routeSessionId)\n            yield { sequence: sequence++, events: [] }",
+        "new": "            yield { sequence: sequence++, events: [] }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "reason": "D-038 — 재생 · 지난 응답의 원본 기록도 확장으로 건넌다(재생 길 ↔ 본 길)"
+      }
+    },
+    {
+      "id": "M4",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 5095,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M4",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "old": "          sendProviderValues(req.acpClient, facts)\n          yield batch",
+        "new": "          yield batch\n          sendProviderValues(req.acpClient, facts)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+        "reason": "D-038 — 사실은 그 묶음보다 먼저(확장 ↔ 묶음 차례 맞바꿈)"
+      }
+    },
+    {
+      "id": "M5",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 5175,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M5",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "old": "for (const { batch, facts } of pending) publish(batch.events, facts)",
+        "new": "for (const { batch } of pending) publish(batch.events)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts",
+        "reason": "D-038 — 제출 중 미룬 묶음의 사실도 함께 낸다(미룬 길 ↔ 곧바른 길)"
+      }
+    },
+    {
+      "id": "M6",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1886,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M6",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "old": "      update: { ...update, fact: { ...update.fact, sessionId } }",
+        "new": "      update",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "reason": "D-042 — 복구 라우팅은 값의 세션도 옮긴다(알림 세션만 ↔ 둘 다)"
+      }
+    },
+    {
+      "id": "M7",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3384,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M7",
+        "file": "src/shared/background-fact-event.ts",
+        "old": "      return { type: 'session.task', sessionId: fact.sessionId, oo: { backgroundFact: fact } }\n    case 'background.snapshot':\n    case 'background.connection':\n      return { type: 'session.state', sessionId: fact.sessionId, oo: { backgroundFact: fact } }",
+        "new": "      return { type: 'session.state', sessionId: fact.sessionId, oo: { backgroundFact: fact } }\n    case 'background.snapshot':\n    case 'background.connection':\n      return { type: 'session.task', sessionId: fact.sessionId, oo: { backgroundFact: fact } }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/e2e/background-facts.test.ts",
+        "reason": "D-043 — 작업 · 호출 · 제어는 session.task, 목록 · 연결은 session.state(두 종류 맞바꿈)"
+      }
+    },
+    {
+      "id": "M8",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3385,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m2 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M8",
+        "file": "src/agent/app/agent-host/persistence-sender.ts",
+        "old": "deps.link.request('provider.event', providerRecordPayload(event))",
+        "new": "deps.link.request('provider.event', event)",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/e2e/background-facts.test.ts",
+        "reason": "D-043 — 기록 요청 페이로드는 사실 세션 이벤트(세션 이벤트 ↔ 원시 사실)"
+      }
+    },
+    {
+      "id": "M9",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 1860,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M9",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "          if (channelSignal.aborted) {\n            this.acpClient.extension?.(notification)\n            return\n          }",
+        "new": "          if (channelSignal.aborted) {\n            this.acpClient.extension?.(notification)\n          }",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts",
+        "reason": "D-040 — 내린 채널의 알림은 그림자로만(그림자 ↔ 관찰)"
+      }
+    },
+    {
+      "id": "M10",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 2254,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m89 passed\u001b[39m\u001b[22m\u001b[90m (98)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M10",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "old": "          this.providerFailure = null\n          throw failure",
+        "new": "          this.providerFailure = null",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.test.ts",
+        "reason": "D-041 — 턴-스코프 소비도 관찰 실패로 끝난다(던짐 ↔ 삼킴)"
+      }
+    },
+    {
+      "id": "M11",
+      "origin": "registered",
+      "result": "red",
+      "code": 1,
+      "ms": 3366,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (2)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "M11",
+        "file": "src/agent/adapters/common/acp-extensions.ts",
+        "old": "export const OO_BACKGROUND_FACT_UPDATE = '_com.orcinus-orca/background_fact'",
+        "new": "export const OO_BACKGROUND_FACT_UPDATE = '_com.orcinus-orca/background_facts'",
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 scripts/policy/background-facts-types.test.ts",
+        "reason": "D-037 — 확장 이름은 문자 그대로 계약이다"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:26-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 2395,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:26-ternary1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 26,
+        "old": "    const routed = sessionId === value.sessionId ? value : { ...value, sessionId }",
+        "new": "    const routed = value",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:26-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 2329,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:26-ternary2",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 26,
+        "old": "    const routed = sessionId === value.sessionId ? value : { ...value, sessionId }",
+        "new": "    const routed = { ...value, sessionId }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:26-spread3",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 2323,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:26-spread3",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 26,
+        "old": "    const routed = sessionId === value.sessionId ? value : { ...value, sessionId }",
+        "new": "    const routed = sessionId === value.sessionId ? value : { sessionId }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:26-candidate4",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 2337,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:26-candidate4",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 26,
+        "old": "    const routed = sessionId === value.sessionId ? value : { ...value, sessionId }",
+        "new": "    const routed = sessionId === value.sessionId ? value : { ...value }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:31-ternary1",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 2292,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:31-ternary1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 31,
+        "old": "          routed.type === 'provider.message'\n            ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: routed }\n            : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: routed }",
+        "new": "          { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: routed }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:31-ternary2",
+      "origin": "term",
+      "site": "C2",
+      "result": "red",
+      "code": 1,
+      "ms": 2319,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (8)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:31-ternary2",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 31,
+        "old": "          routed.type === 'provider.message'\n            ? { sessionUpdate: OO_PROVIDER_MESSAGE_UPDATE, record: routed }\n            : { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: routed }",
+        "new": "          { sessionUpdate: OO_BACKGROUND_FACT_UPDATE, fact: routed }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/claude/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:51-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1793,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:51-if1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 51,
+        "old": "  if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE && update.fact.sessionId === from)",
+        "new": "  if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:51-and2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1794,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:51-and2",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 51,
+        "old": "  if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE && update.fact.sessionId === from)",
+        "new": "  if (update.fact.sessionId === from)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:51-and3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1678,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:51-and3",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 51,
+        "old": "  if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE && update.fact.sessionId === from)",
+        "new": "  if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:53-spread1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1714,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:53-spread1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 53,
+        "old": "      ...notification,\n      sessionId,",
+        "new": "      sessionId,",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:54-candidate1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1724,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:54-candidate1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 54,
+        "old": "      sessionId,\n      update: { ...update, fact: { ...update.fact, sessionId } }",
+        "new": "      update: { ...update, fact: { ...update.fact, sessionId } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:55-candidate1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1729,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:55-candidate1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 55,
+        "old": "      sessionId,\n      update: { ...update, fact: { ...update.fact, sessionId } }",
+        "new": "      sessionId",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:55-spread2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1685,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:55-spread2",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 55,
+        "old": "      update: { ...update, fact: { ...update.fact, sessionId } }",
+        "new": "      update: { fact: { ...update.fact, sessionId } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:55-candidate3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1809,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:55-candidate3",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 55,
+        "old": "      update: { ...update, fact: { ...update.fact, sessionId } }",
+        "new": "      update: { ...update }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:55-spread4",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1817,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:55-spread4",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 55,
+        "old": "      update: { ...update, fact: { ...update.fact, sessionId } }",
+        "new": "      update: { ...update, fact: { sessionId } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:55-candidate5",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1757,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:55-candidate5",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 55,
+        "old": "      update: { ...update, fact: { ...update.fact, sessionId } }",
+        "new": "      update: { ...update, fact: { ...update.fact } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:57-if1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1790,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:57-if1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 57,
+        "old": "  if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE && update.record.sessionId === from)",
+        "new": "  if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:57-and2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1713,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:57-and2",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 57,
+        "old": "  if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE && update.record.sessionId === from)",
+        "new": "  if (update.record.sessionId === from)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:57-and3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1799,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:57-and3",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 57,
+        "old": "  if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE && update.record.sessionId === from)",
+        "new": "  if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:59-spread1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1671,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:59-spread1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 59,
+        "old": "      ...notification,\n      sessionId,",
+        "new": "      sessionId,",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:60-candidate1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1788,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:60-candidate1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 60,
+        "old": "      sessionId,\n      update: { ...update, record: { ...update.record, sessionId } }",
+        "new": "      update: { ...update, record: { ...update.record, sessionId } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:61-candidate1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1737,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:61-candidate1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 61,
+        "old": "      sessionId,\n      update: { ...update, record: { ...update.record, sessionId } }",
+        "new": "      sessionId",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:61-spread2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1792,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:61-spread2",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 61,
+        "old": "      update: { ...update, record: { ...update.record, sessionId } }",
+        "new": "      update: { record: { ...update.record, sessionId } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:61-candidate3",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 2003,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:61-candidate3",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 61,
+        "old": "      update: { ...update, record: { ...update.record, sessionId } }",
+        "new": "      update: { ...update }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:61-spread4",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1954,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:61-spread4",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 61,
+        "old": "      update: { ...update, record: { ...update.record, sessionId } }",
+        "new": "      update: { ...update, record: { sessionId } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:61-candidate5",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1776,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:61-candidate5",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 61,
+        "old": "      update: { ...update, record: { ...update.record, sessionId } }",
+        "new": "      update: { ...update, record: { ...update.record } }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:63-spread1",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1847,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:63-spread1",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 63,
+        "old": "  return { ...notification, sessionId }",
+        "new": "  return { sessionId }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-acp-background-facts.ts:63-candidate2",
+      "origin": "term",
+      "site": "C3",
+      "result": "red",
+      "code": 1,
+      "ms": 1919,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (7)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-acp-background-facts.ts:63-candidate2",
+        "file": "src/agent/adapters/common/acp-background-facts.ts",
+        "line": 63,
+        "old": "  return { ...notification, sessionId }",
+        "new": "  return { ...notification }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/common/acp-background-facts.test.ts src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:346-ternary1",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1907,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:346-ternary1",
+        "file": "src/agent/adapters/opencode/v1/adapter.ts",
+        "line": 346,
+        "old": "                notification.sessionId === nativeId\n                  ? routedExtension(notification, req.sessionId!)\n                  : notification",
+        "new": "                routedExtension(notification, req.sessionId!)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-adapter.ts:346-ternary2",
+      "origin": "term",
+      "site": "C6",
+      "result": "red",
+      "code": 1,
+      "ms": 1767,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (1)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-adapter.ts:346-ternary2",
+        "file": "src/agent/adapters/opencode/v1/adapter.ts",
+        "line": 346,
+        "old": "                notification.sessionId === nativeId\n                  ? routedExtension(notification, req.sessionId!)\n                  : notification",
+        "new": "                notification",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/adapter.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:843-if1",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 3090,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m2 skipped\u001b[39m\u001b[90m (34)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:843-if1",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 843,
+        "old": "        if (mapped.events.length || mapped.facts.length) publish(mapped.events, mapped.facts)",
+        "new": "        if (false) publish(mapped.events, mapped.facts)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts src/agent/adapters/opencode/v1/adapter.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:843-or2",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 3097,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (34)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:843-or2",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 843,
+        "old": "        if (mapped.events.length || mapped.facts.length) publish(mapped.events, mapped.facts)",
+        "new": "        if (mapped.facts.length) publish(mapped.events, mapped.facts)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts src/agent/adapters/opencode/v1/adapter.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-channel.ts:843-or3",
+      "origin": "term",
+      "site": "C9",
+      "result": "red",
+      "code": 1,
+      "ms": 5379,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m32 passed\u001b[39m\u001b[22m\u001b[90m (34)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-channel.ts:843-or3",
+        "file": "src/agent/adapters/opencode/v1/channel.ts",
+        "line": 843,
+        "old": "        if (mapped.events.length || mapped.facts.length) publish(mapped.events, mapped.facts)",
+        "new": "        if (mapped.events.length) publish(mapped.events, mapped.facts)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/adapters/opencode/v1/channel.background-facts.test.ts src/agent/adapters/opencode/v1/adapter.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1363-if1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 1916,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1363-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1363,
+        "old": "          if (channelSignal.aborted) {",
+        "new": "          if (false) {",
+        "occ": 1,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1368-if1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 1912,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1368-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1368,
+        "old": "          if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE)",
+        "new": "          if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1368-if2",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 1862,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1368-if2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1368,
+        "old": "          if (update.sessionUpdate === OO_BACKGROUND_FACT_UPDATE)",
+        "new": "          if (true)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1370-if1",
+      "origin": "term",
+      "site": "C11",
+      "result": "red",
+      "code": 1,
+      "ms": 1781,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1370-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1370,
+        "old": "          else if (update.sessionUpdate === OO_PROVIDER_MESSAGE_UPDATE)",
+        "new": "          else if (false)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1136-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 2037,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m82 skipped\u001b[39m\u001b[90m (101)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1136-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1136,
+        "old": "    if (!value.source.replay) {",
+        "new": "    if (false) {",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts src/agent/features/sessions/session-runtime.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1138-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 2378,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m90 passed\u001b[39m\u001b[22m\u001b[90m (101)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1138-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1138,
+        "old": "      if (value.sessionId) this.providerSessionId = value.sessionId",
+        "new": "      if (false) this.providerSessionId = value.sessionId",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts src/agent/features/sessions/session-runtime.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1146-if1",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 2165,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m22 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m78 skipped\u001b[39m\u001b[90m (101)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1146-if1",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1146,
+        "old": "      if (this.pumpRunning) this.finishPump(failure)",
+        "new": "      if (false) this.finishPump(failure)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts src/agent/features/sessions/session-runtime.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-session-runtime.ts:1146-if2",
+      "origin": "term",
+      "site": "C12",
+      "result": "red",
+      "code": 1,
+      "ms": 2326,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m92 passed\u001b[39m\u001b[22m\u001b[90m (101)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-session-runtime.ts:1146-if2",
+        "file": "src/agent/features/sessions/session-runtime.ts",
+        "line": 1146,
+        "old": "      if (this.pumpRunning) this.finishPump(failure)",
+        "new": "      if (true) this.finishPump(failure)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/features/sessions/session-runtime.background-facts.test.ts src/agent/features/sessions/session-runtime.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-background-fact-event.ts:34-ternary1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 3417,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-background-fact-event.ts:34-ternary1",
+        "file": "src/shared/background-fact-event.ts",
+        "line": 34,
+        "old": "  return value.type === 'provider.message' ? value : backgroundFactEvent(value)",
+        "new": "  return value",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/background-fact-event.test.ts scripts/e2e/background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-background-fact-event.ts:34-ternary2",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 3273,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-background-fact-event.ts:34-ternary2",
+        "file": "src/shared/background-fact-event.ts",
+        "line": 34,
+        "old": "  return value.type === 'provider.message' ? value : backgroundFactEvent(value)",
+        "new": "  return backgroundFactEvent(value)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/background-fact-event.test.ts scripts/e2e/background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-background-fact-event.ts:41-ternary1",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 3422,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-background-fact-event.ts:41-ternary1",
+        "file": "src/shared/background-fact-event.ts",
+        "line": 41,
+        "old": "  return payload.type === 'provider.message' ? payload : backgroundFactOf(payload)",
+        "new": "  return payload",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/background-fact-event.test.ts scripts/e2e/background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-background-fact-event.ts:41-ternary2",
+      "origin": "term",
+      "site": "C13",
+      "result": "red",
+      "code": 1,
+      "ms": 3497,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m6 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-background-fact-event.ts:41-ternary2",
+        "file": "src/shared/background-fact-event.ts",
+        "line": 41,
+        "old": "  return payload.type === 'provider.message' ? payload : backgroundFactOf(payload)",
+        "new": "  return backgroundFactOf(payload)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/background-fact-event.test.ts scripts/e2e/background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-persistence-receiver.ts:167-if1",
+      "origin": "term",
+      "site": "C16",
+      "result": "red",
+      "code": 1,
+      "ms": 3330,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m1 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-persistence-receiver.ts:167-if1",
+        "file": "src/data/app/data-host/persistence-receiver.ts",
+        "line": 167,
+        "old": "          if (!event) throw new Error('provider.event 에 기록할 값이 없다')",
+        "new": "          if (false) throw new Error('provider.event 에 기록할 값이 없다')",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/data/app/data-host/persistence-receiver.provider-event.test.ts scripts/e2e/background-facts.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-backgroundStore.ts:121-if1",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1409,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-backgroundStore.ts:121-if1",
+        "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+        "line": 121,
+        "old": "  if (!fact || removed.has(fact.sessionId)) return",
+        "new": "  if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-backgroundStore.ts:121-or2",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1440,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-backgroundStore.ts:121-or2",
+        "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+        "line": 121,
+        "old": "  if (!fact || removed.has(fact.sessionId)) return",
+        "new": "  if (removed.has(fact.sessionId)) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-backgroundStore.ts:121-or3",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1428,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-backgroundStore.ts:121-or3",
+        "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+        "line": 121,
+        "old": "  if (!fact || removed.has(fact.sessionId)) return",
+        "new": "  if (!fact) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-backgroundStore.ts:124-nullish1",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1452,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-backgroundStore.ts:124-nullish1",
+        "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+        "line": 124,
+        "old": "    const view = store.sessions[fact.sessionId] ?? {\n      state: emptyBackgroundState(),\n      loading: false\n    }",
+        "new": "    const view = {\n      state: emptyBackgroundState(),\n      loading: false\n    }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-backgroundStore.ts:124-nullish2",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1415,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-backgroundStore.ts:124-nullish2",
+        "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+        "line": 124,
+        "old": "    const view = store.sessions[fact.sessionId] ?? {\n      state: emptyBackgroundState(),\n      loading: false\n    }",
+        "new": "    const view = store.sessions[fact.sessionId]",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-backgroundStore.ts:131-candidate1",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1513,
+      "summary": "\u001b[2m   Duration \u001b[22m 676ms\u001b[2m (transform 626ms, setup 312ms, import 529ms, tests 0ms, environment 0ms)\u001b[22m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-backgroundStore.ts:131-candidate1",
+        "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+        "line": 131,
+        "old": "        ...store.sessions,\n        [fact.sessionId]: { ...view, state: applyBackgroundEvent(view.state, fact) }",
+        "new": "        ...store.sessions",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-backgroundStore.ts:131-spread2",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1480,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m14 passed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-backgroundStore.ts:131-spread2",
+        "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+        "line": 131,
+        "old": "        [fact.sessionId]: { ...view, state: applyBackgroundEvent(view.state, fact) }",
+        "new": "        [fact.sessionId]: { state: applyBackgroundEvent(view.state, fact) }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-backgroundStore.ts:131-candidate3",
+      "origin": "term",
+      "site": "C17",
+      "result": "red",
+      "code": 1,
+      "ms": 1418,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[90m (17)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-backgroundStore.ts:131-candidate3",
+        "file": "src/renderer/src/features/chat/store/backgroundStore.ts",
+        "line": 131,
+        "old": "        [fact.sessionId]: { ...view, state: applyBackgroundEvent(view.state, fact) }",
+        "new": "        [fact.sessionId]: { ...view }",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/store/backgroundStore.contract.test.ts src/renderer/src/features/chat/store/backgroundStore.panel.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-nativeResourceState.ts:237-if1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1539,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (14)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-nativeResourceState.ts:237-if1",
+        "file": "src/renderer/src/features/chat/lib/nativeResourceState.ts",
+        "line": 237,
+        "old": "      if (fact?.type !== 'background.connection') return",
+        "new": "      if (false) return",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/hooks/useNativeResources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-nativeResourceState.ts:239-if1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1650,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m7 passed\u001b[39m\u001b[22m\u001b[90m (14)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-nativeResourceState.ts:239-if1",
+        "file": "src/renderer/src/features/chat/lib/nativeResourceState.ts",
+        "line": 239,
+        "old": "        if (state.request !== fact.sessionId) continue",
+        "new": "        if (false) continue",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/hooks/useNativeResources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-nativeResourceState.ts:240-if1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1613,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (14)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-nativeResourceState.ts:240-if1",
+        "file": "src/renderer/src/features/chat/lib/nativeResourceState.ts",
+        "line": 240,
+        "old": "        if (fact.state === 'terminated') state.retire(fact.source.generation)",
+        "new": "        if (false) state.retire(fact.source.generation)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/hooks/useNativeResources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-nativeResourceState.ts:240-if2",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1571,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (14)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-nativeResourceState.ts:240-if2",
+        "file": "src/renderer/src/features/chat/lib/nativeResourceState.ts",
+        "line": 240,
+        "old": "        if (fact.state === 'terminated') state.retire(fact.source.generation)",
+        "new": "        if (true) state.retire(fact.source.generation)",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/hooks/useNativeResources.test.ts",
+        "expect": "red"
+      }
+    },
+    {
+      "id": "TM-nativeResourceState.ts:241-if1",
+      "origin": "term",
+      "site": "C18",
+      "result": "red",
+      "code": 1,
+      "ms": 1558,
+      "summary": "vitest \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (14)\u001b[39m",
+      "equivalent": false,
+      "spec": {
+        "id": "TM-nativeResourceState.ts:241-if1",
+        "file": "src/renderer/src/features/chat/lib/nativeResourceState.ts",
+        "line": 241,
+        "old": "        else if (fact.state === 'connected') state.reconnect()",
+        "new": "        else if (false) state.reconnect()",
+        "occ": 0,
+        "oracle": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/renderer/src/features/chat/hooks/useNativeResources.test.ts",
+        "expect": "red"
+      }
+    }
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

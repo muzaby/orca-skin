@@ -146,11 +146,13 @@ describe('installTrayResidency — 닫기 판정 (EP-01)', () => {
     expect(w.hide).not.toHaveBeenCalled()
   })
 
-  it('AC5 — OS 세션 종료 통지 뒤의 닫기는 숨기지 않는다', () => {
+  it('AC5 — OS 세션 종료 통지 뒤의 닫기는 숨기지 않고, 앱의 종료를 시작한다', () => {
     const h = setup()
     const w = h.win()
     h.install().attach(w.port)
+    expect(h.app.quit).not.toHaveBeenCalled()
     w.emit('session-end')
+    expect(h.app.quit).toHaveBeenCalledOnce()
     expect(w.close()).not.toHaveBeenCalled()
     expect(w.hide).not.toHaveBeenCalled()
   })

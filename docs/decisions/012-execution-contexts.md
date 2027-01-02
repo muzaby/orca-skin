@@ -4,6 +4,8 @@
 - 설계 기록: [handoff 0324](../handoff/0324-execution-contexts-ui-responsiveness/plan.md)
 - 현재 구조: [`arch/execution-model.md`](../arch/execution-model.md)
 
+> 결정 5 는 [ADR-015](015-acp-v2-session-protocol.md) 에서도 그대로다 — ACP v2 세션 모델에도 턴 id 가 없고, 호스트 간 순서·수명 보장은 Orcinus orca 호스트 규약이 갖는다.
+
 ## 맥락
 
 모든 일이 Electron main 한 프로세스에서 돌았다. 동기 DB 호출·세션 본문 조회·하네스 준비가 main 의 이벤트

@@ -6,21 +6,120 @@ import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { ClientRef } from '../../../node/contracts/client'
 import type { TurnContext } from '../../../node/contracts/turn'
 import { makeClassifiedError } from '../../../node/infra/errors'
-import type { NormalizedEvent } from '../../../shared/ipc'
+import type { LegacySessionEvent } from '../../../shared/message-identity.testfixture'
 import {
   SETTLEMENT_FLOWS,
   SETTLEMENT_SCENARIOS
 } from '../../../shared/contract-turn-events.testfixture'
 import { claudeToNormalized, type MapContext } from '../../adapters/claude/map'
 import type { TurnRequest } from '../../adapters/common/turn'
-import type { OoBusEvents } from '../../contracts/bus-events'
+import { createSessionPublisher } from '../../features/sessions/session-publisher'
 import { BackgroundTaskTracker } from '../../features/chat/background-tasks'
 import { TurnCoordinator, type CoordinatorRuntime } from '../../features/chat/turn-coordinator'
-import { TypedBus } from '../../infra/bus'
+import type { SessionEvent } from '../../../shared/session-events'
+import { createAcpContent } from '../../adapters/common/acp-content'
+import { sessionEventOfAcp } from '../../contracts/session-facts'
 import { replayLink } from './persistence-link.testfixture'
 import { createPersistenceSender } from './persistence-sender'
 
 afterEach(() => vi.restoreAllMocks())
+
+interface FixtureEvent {
+  type: string
+  sessionId?: string
+  acp?: Record<string, unknown>
+  oo?: Record<string, unknown>
+}
+
+function adaptExpected(
+  flow: (typeof SETTLEMENT_FLOWS)[keyof typeof SETTLEMENT_FLOWS],
+  screen: boolean
+): unknown[] {
+  const legacy = flow.events as Array<{ type: string; messageKeySource?: string }>
+  const owned = legacy
+    .filter((ev) => ev.type === 'tool.call.started' || ev.type === 'tool.call.completed')
+    .map((ev) => ev.messageKeySource === 'owner')
+  let index = 0
+  let deferredOrphan: unknown | undefined
+  const out: unknown[] = []
+  for (const raw of flow.sessionEvents as FixtureEvent[]) {
+    if (raw.type !== 'session.tool') {
+      out.push(raw)
+      continue
+    }
+    const owner = owned[index++]
+    const meta = raw.acp?._meta as Record<string, unknown> | undefined
+    const nonExecution = meta?.['com.orcinus-orca/nonExecution'] as
+      { source?: string; kind?: string } | undefined
+    const oo = {
+      messageKey: raw.oo?.messageKey,
+      ...(screen && owner ? { messageKeySource: 'owner' } : {})
+    }
+    if (nonExecution?.source === 'host') {
+      const settled = {
+        toolCallId: raw.acp?.toolCallId,
+        result: raw.acp?.rawOutput,
+        isError: true,
+        parentToolRunId: undefined,
+        nonExecution
+      }
+      if (nonExecution.kind === 'no_result') {
+        deferredOrphan = {
+          type: 'session.tool',
+          sessionId: raw.sessionId,
+          oo: { ...oo, settled }
+        }
+        continue
+      }
+      out.push({
+        type: 'session.tool',
+        sessionId: raw.sessionId,
+        acp: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: raw.acp?.toolCallId,
+          status: 'cancelled',
+          _meta: { 'com.orcinus-orca/retracted': true }
+        },
+        oo: { ...oo, settled }
+      })
+      continue
+    }
+    out.push({ ...raw, oo: { ...raw.oo, ...oo } })
+  }
+  if (deferredOrphan) out.push(deferredOrphan)
+  return out
+}
+
+function toSessionEvents(events: readonly LegacySessionEvent[]): SessionEvent[] {
+  const content = createAcpContent(() => 'acp-id')
+  const out: SessionEvent[] = []
+  for (const ev of events) {
+    const sessionId = 'sessionId' in ev ? (ev.sessionId ?? '') : ''
+    for (const signal of content.map([ev as never])) {
+      if (
+        signal.kind === 'update' &&
+        !signal.update.sessionUpdate.startsWith('_com.orcinus-orca/')
+      ) {
+        out.push(
+          sessionEventOfAcp(
+            signal.session ?? sessionId,
+            signal.update as Parameters<typeof sessionEventOfAcp>[1]
+          )
+        )
+      }
+    }
+    if (ev.type === 'telemetry') {
+      out.push(
+        sessionEventOfAcp(sessionId, {
+          sessionUpdate: 'state_update',
+          state: 'idle',
+          stopReason: 'end_turn'
+        })
+      )
+    }
+  }
+  return out
+}
 
 describe('턴 이벤트 계약 — 생산(에이전트)', () => {
   it.each(SETTLEMENT_SCENARIOS)(
@@ -29,7 +128,9 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       vi.spyOn(Date, 'now').mockReturnValue(1000)
       const flow = SETTLEMENT_FLOWS[scenario]
       const context: MapContext = { sessionId: 's1', cwd: '/w' }
-      const mapped = flow.sdk.flatMap((raw) => claudeToNormalized(raw as SDKMessage, context))
+      const mapped = toSessionEvents(
+        flow.sdk.flatMap((raw) => claudeToNormalized(raw as SDKMessage, context))
+      )
       const owner = {} as ClientRef
       const turn = {
         agentKind: 'code',
@@ -55,31 +156,29 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
         },
         cancelled: false
       } as unknown as CoordinatorRuntime
-      const delivered: NormalizedEvent[] = []
-      const forward = (_owner: ClientRef, event: NormalizedEvent): void =>
-        void delivered.push(event)
+      const delivered: SessionEvent[] = []
+      const forward = (_owner: ClientRef, event: SessionEvent): void => void delivered.push(event)
       const failures: string[] = []
       let issued = 0
       const link = replayLink([])
       const sender = createPersistenceSender({
         newId: () => String(++issued),
         link: link.link,
-        send: forward,
+        sendEvent: forward,
         failTurn: (_turn, message) => void failures.push(message)
       })
-      const bus = new TypedBus<OoBusEvents<ClientRef>>()
-      bus.on('turn.event', ({ turn, ev }) => sender.onTurnEvent(turn, ev), { critical: true })
-      bus.on('turn.event', ({ turn, ev }) => sender.relay(turn, ev))
+      const publisher = createSessionPublisher<ClientRef>({
+        persist: (turn, ev) => sender.onTurnEvent(turn, ev),
+        title: () => {},
+        relay: (turn, ev) => sender.relay(turn, ev),
+        sendChat: forward,
+        broadcastBackground: () => {},
+        reportStageError: () => {}
+      })
       await new TurnCoordinator<ClientRef>({
         runtime,
-        bus,
+        publisher,
         persist: sender,
-        forward: {
-          relay: () => {
-            throw new Error('Unexpected user commit')
-          },
-          forward
-        },
         registry: { promote: () => {} },
         activeTurns: { begin: () => {}, confirm: () => {}, end: () => {} },
         backgroundTasks: new BackgroundTaskTracker(),
@@ -90,12 +189,12 @@ describe('턴 이벤트 계약 — 생산(에이전트)', () => {
       })
       await new Promise<void>((resolve) => setImmediate(resolve))
       expect(failures).toEqual([])
-      expect(delivered).toEqual(flow.events)
-      // 저장 쪽으로 건너간 이벤트 열도 화면에 간 열과 같다 — 둘이 갈라지면 실시간과 복원이 달라진다.
+      expect(delivered).toEqual(adaptExpected(flow, true))
+      // 저장 쪽으로 건너간 세션 이벤트 열이 계약 표본과 같다.
       const persisted = link.frames
         .filter((frame) => frame.kind === 'notify' && frame.method === 'turn.event')
-        .map((frame) => (frame.payload as { ev: NormalizedEvent }).ev)
-      expect(persisted).toEqual(flow.events)
+        .map((frame) => (frame.payload as { event: SessionEvent }).event)
+      expect(persisted).toEqual(adaptExpected(flow, false))
     }
   )
 })

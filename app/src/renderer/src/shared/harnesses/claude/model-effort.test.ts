@@ -33,7 +33,17 @@ describe('0246 AC4 — model default effort', () => {
     'fable-5.2',
     'fable',
     'FABLE',
-    'fable[1m]'
+    'fable[1m]',
+    // 0368 AC2 — Opus 5.6 · Sonnet 5.6 행(정식 ID·표기 변형)
+    'claude-opus-5-6',
+    'claude-opus-5-6[1m]',
+    'opus-5.6',
+    'Opus 5.6',
+    'us.anthropic.claude-opus-5-6-v1:0',
+    'claude-sonnet-5-6',
+    'claude-sonnet-5-6[1m]',
+    'sonnet-5.6',
+    'us.anthropic.claude-sonnet-5-6-v1:0'
   ])('%s defaults to medium', (model) => {
     expect(defaultEffortForModel(model)).toBe('medium')
   })
@@ -70,5 +80,14 @@ describe('0246 AC4 — model default effort', () => {
     )
     expect(new Set(identities).size).toBe(identities.length)
     expect(Object.keys(CLAUDE_ALIAS_VERSION).sort()).toEqual([...CLAUDE_MODEL_FAMILIES].sort())
+  })
+
+  it('0368 AC3 — resolves bare aliases to the bundled CLI versions', () => {
+    expect(CLAUDE_ALIAS_VERSION).toEqual({
+      opus: { major: 5, minor: 6 },
+      sonnet: { major: 5, minor: 6 },
+      fable: { major: 5, minor: 2 },
+      haiku: { major: 5, minor: 5 }
+    })
   })
 })

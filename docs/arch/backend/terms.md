@@ -25,9 +25,9 @@
 | **Backend** | LLM 실행 백엔드 식별자. 지금은 `'claude'` 하나, 나중에 `'opencode'` 등. ("LLM Provider" 라 부르지 않음.) | [GLOSSARY §1](../../GLOSSARY.md#1-도메인-용어) |
 | **SessionAdapter** | 모든 백엔드가 따르는 공통 인터페이스 (`isInstalled`·`install`·`describe`·`complete`·`sendMessage`·`classifyError`·`agentSpawnEnv`). LLM 직접 호출이 아니라 외부 CLI/SDK 래퍼. | [GLOSSARY §1](../../GLOSSARY.md#1-도메인-용어) |
 | **AdapterRegistry** | 등록된 어댑터들의 설치 상태를 추적하고 활성 백엔드를 고른다. | [GLOSSARY §1](../../GLOSSARY.md#1-도메인-용어) |
-| **claude 어댑터** | claude-code SDK 의 `query()` 를 직접 부르고, 그 메시지를 `NormalizedEvent` 로 정규화하는 구현체(`adapters/claude/adapter.ts`). | [adapters.md §1](./adapters.md) |
+| **claude 어댑터** | claude-code SDK 의 `query()` 를 직접 부르고, 그 메시지를 내부 `HarnessEvent` 로 해석한 뒤 ACP v2 로 내는 구현체(`adapters/claude/adapter.ts`). | [adapters.md §1](./adapters.md) |
 | **ExtensionBuilder / TurnExtensions** | DB 지침·settings·Skills·plugin 경로·runtime tool snapshot을 모아 턴의 확장 입력을 만든다. 파일 기반 MCP 구성은 배포 경로가 소유한다. | [adapters.md §1](./adapters.md) |
-| **NormalizedHookSet** | before-tool·after-tool·on-prompt 같은 *시점별 콜백* 모음. 어댑터별 hook 을 정규화(`adapters/common/hooks.ts`). | [adapters.md §3](./adapters.md) |
+| **SDK hook** | Claude Agent SDK 가 `query()` 옵션 `hooks` 로 받는 콜백 조각. 어댑터 내부 정책(작업 폴더 가드·MCP 제외·계획 파일·출력 파일·입력 수신·턴 종료·압축 요약)만 쓰며 허가하지 않는다(ADR-014). | [adapters.md §3.2](./adapters.md) |
 
 ## 3. 영속성 (데이터를 저장하는 곳)
 
@@ -56,11 +56,11 @@
 
 ## 6. 범용 정규화 계층
 
-> **주의**: 이 절의 이름들은 OpenCode + Claude 를 함께 지원하기 위한 타입 어휘다. **이름마다 구현 여부가 다르다** — `NormalizedEvent`·`PermissionBridge`·`PermissionModeController`·`ErrorClassifier`·`Telemetry` 는 구현돼 있고, `RevertManager`·`DirectBackendAPI`·`WorkspaceManager`·`ConfigManager` 는 목표 계약이다. 절별 판정과 정본 타입 정의는 [provider-runtime.md](./provider-runtime.md) 가 소유한다.
+> **주의**: 이 절의 이름들은 OpenCode + Claude 를 함께 지원하기 위한 타입 어휘다. **이름마다 구현 여부가 다르다** — `SessionEvent`·`PermissionBridge`·`PermissionModeController`·`ErrorClassifier`·`Telemetry` 는 구현돼 있고, `RevertManager`·`DirectBackendAPI`·`WorkspaceManager`·`ConfigManager` 는 목표 계약이다. 절별 판정과 정본 타입 정의는 [provider-runtime.md](./provider-runtime.md) 가 소유한다.
 
 | 이름 | 쉬운 설명 | 정본 |
 |---|---|---|
-| **NormalizedEvent** | 서로 다른 SDK 의 이벤트를 *하나의 공통 이벤트* 로 통일한 것. 모든 이벤트가 `sessionId` 를 갖고(`provider` 필드는 없다 — 백엔드 중립 코어), tool 이벤트는 `toolRunId` 를 갖는다. | [provider-runtime.md §2](./provider-runtime.md) |
+| **SessionEvent** | 서로 다른 SDK 의 이벤트를 어댑터 내부 `HarnessEvent` 와 ACP v2 를 거쳐 창·호스트 간 *하나의 공통 이벤트* 로 통일한 것. 모든 이벤트가 `sessionId` 를 갖고, 도구 호출은 `toolCallId` 를 갖는다. | [provider-runtime.md §2](./provider-runtime.md) |
 | **PermissionBridge** | 에이전트가 도구를 쓰려 할 때의 *승인 요청* 을 한 경로로 모아 처리하는 다리. 모듈을 가리키는 설계 이름 — 코드 진입점은 `features/approvals/permission-bridge.ts` 의 `agentPermissionRequest()`/`classifyAppCommand()` 다. | [provider-runtime.md §3](./provider-runtime.md) |
 | **ApprovalResolution** | 승인 결과. 허용(allow, 입력 수정 가능) / 거부(deny, 중단 가능) **2갈래**. | [provider-runtime.md §3](./provider-runtime.md) |
 | **AppCommandPolicy** | 앱이 *직접* 부르는 명령의 정책. read-only / 권한우회 / 상태변경 **3갈래**. | [provider-runtime.md §3](./provider-runtime.md) |

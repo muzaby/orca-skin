@@ -16,6 +16,7 @@ import {
   type ChatState,
   type Message
 } from '../../reducer/chatReducer'
+import { channelStateEvent, legacyToSessionEvent } from '../../legacySessionEvent.testfixture'
 
 // SSR은 Zustand 초기 스냅샷을 읽으므로 구독 훅만 실제 활성 세션의 현재 스냅샷에 연결한다.
 vi.mock('../../store/chatStore', async (original) => {
@@ -281,11 +282,21 @@ describe('OpenCode transcript presentation', () => {
         )
         expect($('[aria-live="polite"] .text-spinner')).toHaveLength(backend === 'claude' ? 1 : 0)
         if (backend === 'opencode') expect($('[aria-live="polite"]').text()).toContain('생각 중')
+        // 사용량(telemetry)은 턴을 닫지 않는다(H10) — 끝은 채널 세션 idle 과 중단이다(D-003).
+        expect(
+          chatReducer(running, {
+            type: 'RECV_EVENT',
+            event: legacyToSessionEvent({ type: 'telemetry', sessionId: 's' })
+          }).inflight
+        ).toBe(true)
         for (const event of [
-          { type: 'telemetry', sessionId: 's' },
-          { type: 'turn.aborted', sessionId: 's', reason: 'interrupted' }
-        ] as const) {
-          const settled = chatReducer(running, { type: 'RECV_EVENT', event })
+          channelStateEvent('s', 'idle', 'end_turn'),
+          legacyToSessionEvent({ type: 'turn.aborted', sessionId: 's', reason: 'interrupted' })
+        ]) {
+          const settled = chatReducer(running, {
+            type: 'RECV_EVENT',
+            event
+          })
           expect(settled.inflight).toBe(false)
           expect(render({ ...running, ...settled })('[aria-live="polite"] svg')).toHaveLength(0)
         }

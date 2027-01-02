@@ -22,6 +22,7 @@ import {
   transcriptResultsByToolUseId
 } from './transcriptIndex.legacy.testfixture'
 import type { AppMessagePart } from '../../../../../shared/ipc'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 function makeState(messages: Message[], prev?: ChatState, change?: TranscriptChange): ChatState {
   if (!prev) {
@@ -1459,7 +1460,7 @@ describe('transcriptIndex (EP-13 x1~x14)', () => {
   it('x14: live blocks and the panel pair the same result as the persisted history', () => {
     let state: ChatState = { ...makeState([]), sessionId: 's1' }
     for (const event of duplicateToolResultEvents())
-      state = chatReducer(state, { type: 'RECV_EVENT', event })
+      state = chatReducer(state, { type: 'RECV_EVENT', event: legacyToSessionEvent(event) })
     const blocks = createClaudeBlockModel({ mode: 'code', sessionKey: 's1' }).advance(state)
     const calls = snapshotToArray(blocks).flatMap((block) =>
       block.kind === 'segment' && block.segment.kind === 'tools' ? block.segment.calls : []

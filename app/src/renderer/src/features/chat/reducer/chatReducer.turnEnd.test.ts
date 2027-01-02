@@ -7,56 +7,69 @@
 
 import { describe, expect, it } from 'vitest'
 import { chatReducer, initialChatState, type ChatState } from './chatReducer'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
+
+// 턴 끝은 채널 세션(state.sessionId)의 idle 상태 갱신이다(0360 D-003 · D-007: `turn.ended` 는 창으로 가지 않는다).
+const channel: ChatState = { ...initialChatState, sessionId: 's1' }
 
 const recv = (state: ChatState, type: 'turn.ended' | 'turn.aborted'): ChatState =>
   chatReducer(state, {
     type: 'RECV_EVENT',
-    event:
+    event: legacyToSessionEvent(
       type === 'turn.ended'
         ? { type, sessionId: 's1' }
         : { type, sessionId: 's1', reason: 'user_cancelled' }
+    )
   })
 
 describe('턴 종료 tick (AT-71 · §10 EP-46 ④)', () => {
   it('0243 AC8 — 비사용자 중단도 오류 없이 입력 대기 상태로 돌아간다', () => {
     const after = chatReducer(
-      { ...initialChatState, inflight: true, turnStartedAt: 100 },
+      { ...channel, inflight: true, turnStartedAt: 100 },
       {
         type: 'RECV_EVENT',
-        event: { type: 'turn.aborted', sessionId: 's1', reason: 'interrupted' }
+        event: legacyToSessionEvent({
+          type: 'turn.aborted',
+          sessionId: 's1',
+          reason: 'interrupted'
+        })
       }
     )
     expect(after.inflight).toBe(false)
     expect(after.turnStartedAt).toBeNull()
     expect(after.error).toBeUndefined()
   })
-  it('`turn.ended` 마다 1 오른다 — 다른 터미널 이벤트는 올리지 않는다', () => {
-    const one = recv(initialChatState, 'turn.ended')
+  it('끝 사유 있는 idle 마다 1 오른다 — 중단과 다른 이벤트는 올리지 않는다', () => {
+    const one = recv(channel, 'turn.ended')
     const two = recv(one, 'turn.ended')
 
-    expect(initialChatState.turnEndTick).toBe(0)
+    expect(channel.turnEndTick).toBe(0)
     expect(one.turnEndTick).toBe(1)
     expect(two.turnEndTick).toBe(2)
-    // 중단은 작업 결과물을 만들지 않았다 — 계기가 아니다.
+    // 중단은 작업 결과물을 만들지 않았다 — 계기가 아니다(0211 D-114).
     expect(recv(two, 'turn.aborted').turnEndTick).toBe(2)
   })
 
-  it('`turn.ended` 는 terminal 이 아니다 — 진행 상태를 건드리지 않는다', () => {
+  it('모델 출력·사용량은 진행도 턴 종료 계기도 건드리지 않는다 (H10)', () => {
     const busy = {
-      ...initialChatState,
+      ...channel,
       inflight: true,
-      activity: { ...initialChatState.activity, transport: 'ready' as const }
+      activity: { ...channel.activity, transport: 'ready' as const }
     }
-    const after = recv(busy, 'turn.ended')
+    const after = chatReducer(busy, {
+      type: 'RECV_EVENT',
+      event: legacyToSessionEvent({ type: 'telemetry', sessionId: 's1' })
+    })
 
     expect(after.inflight).toBe(true)
     expect(after.activity.transport).toBe('ready')
+    expect(after.turnEndTick).toBe(0)
   })
 })
 
 describe('컴포저 행 닫기 (AT-70 · §10 EP-48 ②)', () => {
   it('닫으면 현재 tick 을 적고, 다음 `turn.ended` 가 그 값을 넘긴다', () => {
-    const afterTurn = recv(initialChatState, 'turn.ended')
+    const afterTurn = recv(channel, 'turn.ended')
     const closed = chatReducer(afterTurn, { type: 'CLOSE_GIT_ROW' })
 
     expect(closed.gitRowClosedAtTick).toBe(1)
@@ -69,7 +82,7 @@ describe('컴포저 행 닫기 (AT-70 · §10 EP-48 ②)', () => {
   })
 
   it('다시 닫으면 새 tick 을 적는다 — 매 턴 닫을 수 있다', () => {
-    let state = recv(initialChatState, 'turn.ended')
+    let state = recv(channel, 'turn.ended')
     state = chatReducer(state, { type: 'CLOSE_GIT_ROW' })
     state = recv(state, 'turn.ended')
     state = chatReducer(state, { type: 'CLOSE_GIT_ROW' })

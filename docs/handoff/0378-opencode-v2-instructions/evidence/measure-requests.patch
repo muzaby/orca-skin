@@ -1,0 +1,217 @@
+diff --git a/.github/workflows/opencode-2x-reference.yml b/.github/workflows/opencode-2x-reference.yml
+index 67356931d..94b5a88db 100644
+--- a/.github/workflows/opencode-2x-reference.yml
++++ b/.github/workflows/opencode-2x-reference.yml
+@@ -51,15 +51,16 @@ jobs:
+ 
+   reference:
+     needs: changed
+-    if: needs.changed.outputs.handoffs != '[]'
+-    name: ${{ matrix.handoff }} reference ${{ matrix.part }}
++    # 임시(0378) — 되풀이만 돌린다. 마지막 단계와 함께 되돌린다
++    name: ${{ matrix.handoff }} reference ${{ matrix.part }} ${{ matrix.copy }}
+     runs-on: windows-latest
+     timeout-minutes: 40
+     strategy:
+       fail-fast: false
+       matrix:
+-        handoff: ${{ fromJSON(needs.changed.outputs.handoffs) }}
+-        part: [tests, gate]
++        handoff: ['0377']
++        part: [repeat]
++        copy: [1, 2, 3, all]
+     steps:
+       - uses: actions/checkout@v4
+         with:
+@@ -178,3 +179,191 @@ jobs:
+         if: always() && matrix.part == 'gate'
+         shell: bash
+         run: cat docs/handoff/${{ matrix.handoff }}-*/evidence/gate/windows.md
++
++      # 임시(0378) — 시험은 통과했는데 vitest의 작업 프로세스가 갑자기 끝나는 까닭을 본다.
++      # 스스로 무너졌는지 남이 끝냈는지를 종료 코드와 Windows의 감사 기록으로 가른다
++      - name: Record every process start and end
++        if: matrix.part == 'repeat'
++        shell: cmd
++        run: |
++          auditpol /set /subcategory:"Process Creation" /success:enable
++          auditpol /set /subcategory:"Process Termination" /success:enable
++          wevtutil sl Security /ms:2147483648
++          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit" /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f
++
++      - name: Time every request to the real CLI
++        if: matrix.part == 'repeat'
++        working-directory: app
++        shell: bash
++        env:
++          NO_COLOR: '1'
++          SECONDS_EACH: '1200'
++          COPY: ${{ matrix.copy }}
++        run: |
++          mkdir -p runs
++          cat > instrument.cjs <<'JS'
++          const fs = require('node:fs')
++          const change = (file, pairs) => {
++            let text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
++            for (const [from, to] of pairs) {
++              if (text.split(from).length !== 2) throw new Error(`${file}: ${from}`)
++              text = text.replace(from, () => to)
++            }
++            fs.writeFileSync(file, text)
++          }
++          change('src/agent/adapters/opencode/v2/client.ts', [
++            ["import { isRecord } from", "import { appendFileSync } from 'node:fs'\nimport { isRecord } from"],
++            ['return HANDING.has(name) ? value : answering(value.bind(target))', 'return HANDING.has(name) ? value : answering(value.bind(target), name)'],
++            ['  (request: (...args: unknown[]) => Promise<unknown>): typeof request =>\n  async (...args) => {\n',
++             '  (request: (...args: unknown[]) => Promise<unknown>, name: string): typeof request =>\n  async (...args) => {\n    const began = Date.now()\n    let how = "ok"\n'],
++            ["      silent.reject(new OpenCodeChannelError('OpenCode가 대답하지 않습니다.'))\n", "      how = 'silent'\n      silent.reject(new OpenCodeChannelError('OpenCode가 대답하지 않습니다.'))\n      const late = Date.now()\n      void sent?.then(() => note(`${name} late ${Date.now() - late}`), (error) => note(`${name} late-error ${Date.now() - late} ${String(error).slice(0, 80)}`))\n"],
++            ['      limit.abort()\n    }, ANSWER_MS)', "      if (process.env['EVENTS']) setTimeout(() => limit.abort(), 60_000).unref()\n      else limit.abort()\n    }, ANSWER_MS)"],
++            ['    try {\n      const sent = request(', '    let sent: Promise<unknown> | undefined\n    try {\n      sent = request('],
++            ['    } finally {\n      clearTimeout(timer)\n', '    } catch (error) {\n      if (how === "ok") how = "error"\n      throw error\n    } finally {\n      note(`${name} ${how} ${Date.now() - began}`)\n      clearTimeout(timer)\n']
++          ])
++          fs.appendFileSync('src/agent/adapters/opencode/v2/client.ts', `
++          const note = (line: string): void => {
++            const test = (globalThis as any).__vitest_worker__?.current?.name ?? '-'
++            if (process.env['ANSWERS']) appendFileSync(process.env['ANSWERS'], \`\${new Date().toISOString()} \${line} \${process.pid} \${test}\\n\`)
++          }
++          ;(globalThis as any).mark = note
++          let beat = Date.now()
++          setInterval(() => {
++            const now = Date.now()
++            if (now - beat > 300) note(\`host-stall stall \${now - beat - 50}\`)
++            beat = now
++          }, 50).unref()
++          `)
++          // 시험이 요청을 붙든 시작과 끝
++          change('scripts/e2e/opencode-v2-instructions.cli.integration.test.ts', [
++            ['    reached.resolve()\n', "    reached.resolve()\n    ;(globalThis as any).mark?.('test-hold begin config.get')\n"],
++            ['      released.resolve()\n', "      ;(globalThis as any).mark?.('test-hold end config.get')\n      released.resolve()\n"]
++          ])
++          change('scripts/e2e/opencode-v2-waiting.cli.integration.test.ts', [
++            ['            reached.resolve()\n            await passed.promise\n', "            reached.resolve()\n            const held = { GET: 'experimental.job.list', DELETE: 'experimental.session.instructions.entry.remove', PUT: 'experimental.session.instructions.entry.put' }[method] ?? method\n            ;(globalThis as any).mark?.(`test-hold begin ${held}`)\n            await passed.promise\n            ;(globalThis as any).mark?.(`test-hold end ${held}`)\n"]
++          ])
++          change('scripts/smoke-host-pair.mjs', [
++            ["import { once } from 'node:events'", "import { once } from 'node:events'\nimport { appendFileSync } from 'node:fs'\nconst record = (value) => process.env.EVENTS && appendFileSync(process.env.EVENTS, `${new Date().toISOString()} ${JSON.stringify(value).slice(0, 900)}\\n`)"],
++            ['        received.push(message.payload)', '        received.push(message.payload), record(message.payload)'],
++            ['  let id = 0\n', "  let id = 0\n  record('boot')\n"]
++          ])
++          const chunks = 'node_modules/vitest/dist/chunks/'
++          const pool = fs.readdirSync(chunks).find((name) => /^cli-api\..*\.js$/.test(name))
++          change(chunks + pool, [
++            ['emitUnexpectedExit = () => {', 'emitUnexpectedExit = (code, signal) => {'],
++            ['new Error("Worker exited unexpectedly")', 'new Error(`Worker exited unexpectedly code=${code} signal=${signal} pid=${this.worker._fork?.pid} at=${new Date().toISOString()}`)']
++          ])
++          JS
++          cat > report.cjs <<'JS'
++          // 요청마다 걸린 시간의 분포와, 실패한 회차에 앱이 받은 것을 적는다
++          const fs = require('node:fs')
++          const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean) : [])
++          const names = fs.readdirSync('runs')
++          const times = {}, how = {}, stalls = [], odd = [], sent = [], holds = {}
++          for (const line of names.filter((n) => n.endsWith('.answers')).flatMap((n) => read(`runs/${n}`))) {
++            const [at, name, result, ms, pid, ...test] = line.split(' ')
++            const end = Date.parse(at), entry = { at, name, result, ms: Number(ms), pid, test: test.join(' '), from: end - (Number(ms) || 0), to: end }
++            if (name === 'host-stall') { stalls.push(Number(ms)); sent.push(entry); continue }
++            if (name === 'test-hold') { (holds[`${pid} ${ms}`] ??= []).push({ ...entry, held: ms }); continue }
++            if (!result.startsWith('late')) sent.push(entry)
++            if (result !== 'ok' && result !== 'error') odd.push(line)
++            if (result.startsWith('late')) continue
++            how[result] = (how[result] ?? 0) + 1
++            ;(times[name] ??= []).push(Number(ms))
++          }
++          const row = (list) => {
++            list.sort((a, b) => a - b)
++            const at = (part) => list[Math.min(list.length - 1, Math.floor(list.length * part))]
++            return `n=${list.length} p50=${at(0.5)} p99=${at(0.99)} p99.9=${at(0.999)} max=${list.at(-1)} over1s=${list.filter((ms) => ms > 1000).length} over3s=${list.filter((ms) => ms > 3000).length} over5s=${list.filter((ms) => ms >= 5000).length}`
++          }
++          console.log('ALL', row(Object.values(times).flat()), JSON.stringify(how))
++          for (const [name, list] of Object.entries(times).sort(([, a], [, b]) => Math.max(...b) - Math.max(...a))) console.log(' ', name, row(list))
++          console.log('host stalls over 300ms:', stalls.length, 'longest', Math.max(0, ...stalls), 'over 2s', stalls.filter((ms) => ms > 2000).length)
++          console.log(odd.slice(0, 60).join('\n'))
++          // 0.3초를 넘긴 요청: 시험이 붙든 시간(held)과 나머지(rest), 그동안 그 프로세스가 멈춘 시간(stalled)
++          const windows = Object.values(holds).flatMap((list) => list.flatMap((entry, i) => (entry.result === 'begin' ? [{ pid: entry.pid, name: entry.held, from: entry.to, to: list[i + 1]?.result === 'end' ? list[i + 1].to : Infinity }] : [])))
++          const overlap = (a, b) => Math.max(0, Math.min(a.to, b.to) - Math.max(a.from, b.from))
++          const requests = sent.filter(({ name }) => name !== 'host-stall')
++          for (const one of requests) {
++            // 붙든 창은 그 요청이 시작한 뒤에 열린다
++            one.held = Math.max(0, ...windows.filter((hold) => hold.pid === one.pid && hold.name === one.name && hold.from >= one.from - 20 && hold.from <= one.to).map((hold) => overlap(one, hold)))
++            one.rest = one.ms - one.held
++            one.stalled = sent.filter((stall) => stall.name === 'host-stall' && stall.pid === one.pid).reduce((sum, stall) => sum + overlap(one, stall), 0)
++          }
++          const show = (one) => `${one.at} ${one.name} ${one.result} ${one.ms} held=${one.held} rest=${one.rest} stalled=${one.stalled} pid=${one.pid} ${one.test}`
++          console.log(`test holds: ${windows.length}`)
++          console.log('--- over 300ms')
++          console.log(requests.filter(({ ms }) => ms >= 300).sort((a, b) => b.ms - a.ms).slice(0, 60).map(show).join('\n'))
++          console.log('--- slowest without the time a test held it')
++          console.log(requests.filter(({ result }) => result !== 'silent').sort((a, b) => b.rest - a.rest).slice(0, 12).map(show).join('\n'))
++          console.log('--- host stalls')
++          console.log(sent.filter(({ name }) => name === 'host-stall').sort((a, b) => b.ms - a.ms).slice(0, 30).map(({ at, ms, pid, test }) => `${at} ${ms} pid=${pid} ${test}`).join('\n'))
++          for (const name of names.filter((n) => n.endsWith('.failed')).slice(0, 8)) {
++            const run = name.slice(0, -7)
++            console.log(`=== ${run}`)
++            console.log(read(`runs/${name}`).join('\n').slice(0, 5000))
++            console.log(`--- events ${run}`)
++            let last = ''
++            const lines = []
++            for (const line of read(`runs/${run}.events`)) {
++              const activity = /"foreground":"(\w+)","transport":"(\w+)","queuedCount":(\d+),"deliveryPendingCount":(\d+),"residualCount":(\d+),"backgroundTaskCount":(\d+)(?:,"waitPhase":\{"kind":"(\w+)")?/.exec(line)
++              const text = activity ? activity.slice(1).join(' ') : line.slice(25, 480)
++              if (activity && text === last) continue
++              if (activity) last = text
++              lines.push(`${line.slice(14, 23)} ${text}`)
++            }
++            console.log(lines.slice(-130).join('\n'))
++            console.log(`--- slow answers ${run}`)
++            console.log(read(`runs/${run}.answers`).filter((line) => !/ ok \d{1,3}$/.test(line)).slice(-60).join('\n'))
++          }
++          JS
++          node instrument.cjs
++          if [ "$COPY" = all ]; then
++            # 평소의 부하: 실제 CLI 시험을 모두 한 번씩, 게이트처럼 돈다
++            code=0
++            ANSWERS="$PWD/runs/all.answers" node scripts/opencode-cli.mjs scripts/e2e/opencode-v2 > runs/all.log 2>&1 || code=$?
++            echo "exit $code"; tail -12 runs/all.log; grep -E '^ FAIL |^Error: |^AssertionError' runs/all.log | head -20 || true
++          else
++            end=$((SECONDS + SECONDS_EACH))
++            for copy in 1 2 3 4 5 6; do
++              (
++                i=0
++                while [ "$SECONDS" -lt "$end" ]; do
++                  i=$((i + 1)); code=0; run="runs/$copy-$i"
++                  ANSWERS="$PWD/$run.answers" EVENTS="$PWD/$run.events" node scripts/opencode-cli.mjs \
++                    scripts/e2e/opencode-v2-hosts-lifecycle.cli.integration.test.ts \
++                    -t '백그라운드 명령은 계속 돌고' > "$run.txt" 2>&1 || code=$?
++                  echo "exit $code"
++                  if [ "$code" = 0 ]; then rm -f "$run.txt" "$run.events"; else mv "$run.txt" "$run.failed"; cp "$run.failed" "$run.txt"; fi
++                done > "runs/$copy.log"
++              ) &
++            done
++            wait
++            cat runs/?.log | sort | uniq -c
++          fi
++          node report.cjs
++
++      - name: Explain every unexpected end
++        if: always() && matrix.part == 'repeat'
++        shell: pwsh
++        run: |
++          $ErrorActionPreference = 'Continue'
++          function cut([string]$text) { if ($text.Length -gt 240) { $text.Substring(0, 240) } else { $text } }
++          $hits = Select-String -Path app\runs\*.txt, app\runs\all.log -Pattern 'code=(\S+) signal=(\S+) pid=(\d+) at=(\S+)' -ErrorAction SilentlyContinue
++          foreach ($hit in $hits | Select-Object -First 8) {
++            $groups = $hit.Matches[0].Groups
++            $id = [int64]$groups[3].Value
++            $at = [datetimeoffset]::Parse($groups[4].Value).LocalDateTime
++            "=== $($hit.Filename) $($hit.Matches[0].Value)"
++            $filter = @{ LogName = 'Security'; Id = 4688, 4689; StartTime = $at.AddSeconds(-3); EndTime = $at.AddSeconds(1) }
++            Get-WinEvent -FilterHashtable $filter -ErrorAction SilentlyContinue | Sort-Object RecordId | ForEach-Object {
++              $p = $_.Properties
++              $when = $_.TimeCreated.ToUniversalTime().ToString('HH:mm:ss.fff')
++              if ($_.Id -eq 4688) { cut "$when start $($p[4].Value) by $($p[7].Value) $(Split-Path $p[5].Value -Leaf) | $($p[8].Value)" }
++              else { "$when end $($p[5].Value) $(Split-Path $p[6].Value -Leaf) status $('0x{0:x8}' -f $p[4].Value)" }
++            }
++          }
++          '=== Application Error'
++          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error' } -ErrorAction SilentlyContinue |
++            Select-Object -First 8 | ForEach-Object { $_.TimeCreated.ToUniversalTime().ToString('o'); $_.Message }
++          exit 0

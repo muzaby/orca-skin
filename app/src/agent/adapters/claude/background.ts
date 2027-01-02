@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type {
   BackgroundCallPatch,
-  BackgroundEvent,
+  BackgroundFact,
   BackgroundEventSource,
   BackgroundOutputRef,
   BackgroundTaskPatch,
-  ProviderMessageEvent
+  ProviderMessageRecord
 } from '../../../shared/background-task'
 import { asString, ifPresent, isRecord, canonicalJson } from '../../../shared/obj'
 
@@ -31,7 +31,7 @@ export class ClaudeBackgroundMapper {
     raw: unknown,
     fallbackSessionId: string
   ):
-    | { source: BackgroundEventSource; events: (BackgroundEvent | ProviderMessageEvent)[] }
+    | { source: BackgroundEventSource; events: (BackgroundFact | ProviderMessageRecord)[] }
     | undefined {
     const msg = isRecord(raw) ? raw : {}
     const uuid = asString(msg.uuid)
@@ -49,13 +49,13 @@ export class ClaudeBackgroundMapper {
     }
     const sessionId = asString(msg.session_id) ?? fallbackSessionId
     const errors: string[] = []
-    let events: BackgroundEvent[] = []
+    let events: BackgroundFact[] = []
     try {
       events = this.interpret(msg, sessionId, source, errors)
     } catch {
       errors.push('message interpretation failed')
     }
-    const journal: ProviderMessageEvent = {
+    const journal: ProviderMessageRecord = {
       type: 'provider.message',
       sessionId,
       source,
@@ -119,7 +119,7 @@ export class ClaudeBackgroundMapper {
     sessionId: string,
     source: BackgroundEventSource,
     errors: string[]
-  ): BackgroundEvent[] {
+  ): BackgroundFact[] {
     const common = { sessionId, source }
     if (msg.type === 'system') {
       if (msg.subtype === 'init')
@@ -271,7 +271,7 @@ export class ClaudeBackgroundMapper {
     const resultCount = message.content.filter(
       (p) => isRecord(p) && p.type === 'tool_result'
     ).length
-    const out: BackgroundEvent[] = []
+    const out: BackgroundFact[] = []
     const model = asString(message.model)
     if (msg.type === 'assistant' && parentToolUseId && model) {
       out.push({

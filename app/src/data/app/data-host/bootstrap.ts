@@ -12,7 +12,7 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { HostToShell } from '../../../shared/host-protocol'
-import type { HarnessAvailability, NormalizedEvent, SkillInfo } from '../../../shared/ipc'
+import type { HarnessAvailability, SkillInfo } from '../../../shared/ipc'
 import { PRODUCT_DISPLAY_NAME, PRODUCT_SLUG } from '../../../shared/product'
 import type { AuthRuntime, AuthSecretReader } from '../../contracts/auth'
 import { ArtifactCatalog } from '../../features/artifacts/catalog'
@@ -686,7 +686,7 @@ export class DataBootstrap implements HostAssembly {
   }
 
   // 산출물 게시 통지는 채팅 통지 채널(에이전트 호스트 몫)로 간다 — 피어로 중계한다.
-  private relayChatEvent(event: NormalizedEvent): void {
+  private relayChatEvent(event: import('../../../shared/session-events').SessionEvent): void {
     this.agentLink?.link.notify('chat.relay', event)
   }
 
@@ -713,7 +713,7 @@ export class DataBootstrap implements HostAssembly {
     }))
     this.runtimeTools.add(
       createArtifactToolServer(artifacts, (sessionId, artifact) =>
-        this.relayChatEvent({ type: 'artifact.published', sessionId, artifact } as NormalizedEvent)
+        this.relayChatEvent({ type: 'artifact.published', sessionId, oo: { artifact } })
       )
     )
     registerArtifactHandlers(artifacts, (event) => event.trusted, new ArtifactCatalog(db.artifacts))

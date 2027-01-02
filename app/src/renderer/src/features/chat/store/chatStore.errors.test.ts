@@ -5,6 +5,7 @@ import { chatActions, ingestChatEvent, useChatStore } from './chatStore'
 import { installChatStoreHarness } from './chatStore.testHarness'
 import { errorToastStore } from '../../../shared/errors/errorToastStore'
 import { ErrorToastHost } from '../../../shared/ui/ErrorToastHost'
+import { legacyToSessionEvent } from '../legacySessionEvent.testfixture'
 
 let harness: ReturnType<typeof installChatStoreHarness>
 const log = vi.fn()
@@ -58,11 +59,13 @@ describe('chat failures reach the toast host', () => {
     expect(log).toHaveBeenCalledTimes(1)
   })
   it('leaves transcript-consumed failures out of the toast stack', () => {
-    ingestChatEvent({
-      type: 'error',
-      sessionId: 's',
-      error: { category: 'stream_error', message: 'transcript failure', retryable: false }
-    })
+    ingestChatEvent(
+      legacyToSessionEvent({
+        type: 'error',
+        sessionId: 's',
+        error: { category: 'stream_error', message: 'transcript failure', retryable: false }
+      })
+    )
     expect(errorToastStore.getState().toasts).toEqual([])
   })
 })

@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
   reveal: vi.fn(),
   open: vi.fn()
 }))
-vi.mock('../../../node/infra/log', () => ({ logDirectory: mocks.directory, flushLogSync: mocks.flush }))
+vi.mock('../../../node/infra/log', () => ({
+  logDirectory: mocks.directory,
+  flushLogSync: mocks.flush
+}))
 const directory = join('test-config', 'logs')
 
 beforeEach(() => {

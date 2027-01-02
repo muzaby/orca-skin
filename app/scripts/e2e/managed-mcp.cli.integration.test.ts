@@ -9,8 +9,11 @@ import { pathToFileURL } from 'node:url'
 import { expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { OoMcpConfig } from '../../src/node/adapters/common/mcp-config'
-import type { ProviderMessageBatch } from '../../src/node/adapters/common/types'
 import type { TurnRequest } from '../../src/agent/adapters/common/turn'
+import {
+  connectAcp,
+  type ConnectedTurn
+} from '../../src/agent/adapters/common/acp-connection.testfixture'
 import { managedMcpAlias } from '../../src/agent/adapters/opencode/v1/managed-mcp'
 import { OpenCodeAdapter } from '../../src/agent/adapters/opencode/v1/adapter'
 import {
@@ -26,9 +29,71 @@ import { createManagedMcp } from '../../src/data/app/managed-mcp'
 import { sharedMcpResponses } from '../../src/agent/app/managed-mcp-concurrency.testfixture'
 import { scaleMs, scaledBudget } from '../test-time.mjs'
 
+// 0355(S-12): 포트 어댑터는 사용자 응답 요청을 처리기 client 로 낸다(ADR-023 — `requestPermission`·`createElicitation`).
+// 이 시험이 주는 승인 결정을 그 길로도 답한다 — 도구 승인은 같은 종류의 선택지, 질문은 form 속성 `q<i>` 다.
+function userAnswers(approve: TurnRequest['requestApproval']): Record<string, unknown> {
+  if (!approve) return {}
+  const decide = (signal?: AbortSignal): ReturnType<NonNullable<TurnRequest['requestApproval']>> =>
+    approve({ kind: 'tool_approval', toolName: '', input: undefined }, signal)
+  return {
+    requestPermission: async (request: unknown, signal?: AbortSignal) => {
+      const resolution = await decide(signal)
+      const kind = resolution.behavior === 'allow' ? 'allow_once' : 'reject_once'
+      const options = (request as { options: { optionId: string; kind: string }[] }).options
+      const optionId = options.find((item) => item.kind === kind)?.optionId ?? kind
+      return { outcome: { outcome: 'selected' as const, optionId } }
+    },
+    createElicitation: async (_request: unknown, signal?: AbortSignal) => {
+      const resolution = await decide(signal)
+      if (resolution.behavior !== 'allow') return { action: 'decline' as const }
+      const input = resolution.updatedInput as { answers?: Record<string, unknown> } | undefined
+      const answers = Object.values(input?.answers ?? {})
+      return {
+        action: 'accept' as const,
+        content: Object.fromEntries(answers.map((value, index) => [`q${index}`, value]))
+      }
+    }
+  }
+}
+
+/** 채널과 그 채널이 낸 응답의 끝(0365 S-12) — 끝은 끝 사유를 실은 idle, 실패는 idle 이 싣는 오류 분류다. */
+type RecordedTurn = ConnectedTurn & {
+  /** `count` 번째 응답이 끝날 때까지 기다리고 끝 사유를 차례로 낸다. 실패가 있었으면 실패한다. */
+  ended(count: number): Promise<string[]>
+}
+function recorded(adapter: OpenCodeAdapter, request: TurnRequest): RecordedTurn {
+  const reasons: string[] = []
+  const failures: unknown[] = []
+  const live = connectAcp(adapter.sendMessage(request), {
+    update: ({ update }) => {
+      if (update.sessionUpdate !== 'state_update' || update.state !== 'idle') return
+      const failure = update._meta?.['com.orcinus-orca/error']
+      if (failure !== undefined) failures.push(failure)
+      if (update.stopReason) reasons.push(update.stopReason)
+    },
+    // 0366(S-12): 승인 결정은 SDK 연결의 client 가 답한다.
+    ...userAnswers(request.requestApproval)
+  })
+  return Object.assign(live, {
+    ended: async (count: number) => {
+      await vi.waitFor(
+        () => {
+          if (reasons.length < count && failures.length === 0)
+            throw new Error(`끝난 응답 ${reasons.length}/${count}`)
+        },
+        { timeout: 40_000, interval: 20 }
+      )
+      expect(failures).toEqual([])
+      return [...reasons]
+    }
+  })
+}
+
 vi.setConfig(scaledBudget({ testTimeout: 180_000, hookTimeout: 30_000 }))
 const fixtureData = vi.hoisted(() => ({ root: '' }))
-vi.mock('../../src/data/infra/config/user-data-path', () => ({ userDataPath: async () => fixtureData.root }))
+vi.mock('../../src/data/infra/config/user-data-path', () => ({
+  userDataPath: async () => fixtureData.root
+}))
 let executable: string | undefined
 try {
   executable = resolveOpenCodeExecutable()
@@ -327,7 +392,7 @@ await server.connect(new StdioServerTransport());`
     }
   )
   let prepared: Awaited<ReturnType<NonNullable<typeof adapter.prepareComposer>>> | undefined
-  let turn: ReturnType<typeof adapter.sendMessage> | undefined
+  let turn: RecordedTurn | undefined
   try {
     const providerSettings = { settings: config } as unknown as TurnRequest['providerSettings']
     prepared = await adapter.prepareComposer({ cwd: root, env, providerSettings })
@@ -365,7 +430,7 @@ await server.connect(new StdioServerTransport());`
       const callsBefore = called.length
       const repliesBefore = permissionReplies.length
       const before = modelRequests.length
-      turn = adapter.sendMessage({
+      turn = recorded(adapter, {
         sessionId: null,
         cwd: root,
         text,
@@ -374,27 +439,15 @@ await server.connect(new StdioServerTransport());`
         providerSettings,
         extensions: {
           skills: [],
-          hooks: { normalized: {} },
           managedMcp: managed.source.snapshot()
         },
         requestApproval: approvals
       })
-      const errors: unknown[] = []
-      const timeout = setTimeout(() => turn?.close(), scaleMs(60_000))
-      try {
-        for await (const batch of turn.eventBatches) {
-          errors.push(...batch.events.filter((event) => event.type === 'error'))
-          if (batch.events.some((event) => event.type === 'turn.ended')) {
-            const live = await turn.nativeResources?.()
-            expect(live?.items.filter((item) => item.origin === 'orcinus-orca')).toHaveLength(6)
-            expect(JSON.stringify(live)).not.toMatch(/stdio-secret|http-secret|ctl-secret|Bearer /)
-            break
-          }
-        }
-      } finally {
-        clearTimeout(timeout)
-      }
-      expect(errors).toEqual([])
+      void turn.run().catch(() => undefined)
+      await turn.ended(1)
+      const live = await turn.nativeResources?.()
+      expect(live?.items.filter((item) => item.origin === 'orcinus-orca')).toHaveLength(6)
+      expect(JSON.stringify(live)).not.toMatch(/stdio-secret|http-secret|ctl-secret|Bearer /)
       expect(modelRequests.length - before).toBeGreaterThanOrEqual(denied ? 1 : 2)
       // Native background requests may arrive after the tool continuation. Read
       // this turn's actual tool outputs, rather than whichever model request won last.
@@ -434,14 +487,14 @@ await server.connect(new StdioServerTransport());`
       turn = undefined
     }
     let approvalSignal: AbortSignal | undefined
-    turn = adapter.sendMessage({
+    turn = recorded(adapter, {
       sessionId: null,
       cwd: root,
       text: 'Cancel pending MCP approval',
       env,
       model: 'fixture/fixture-model',
       providerSettings,
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() },
+      extensions: { skills: [], managedMcp: managed.source.snapshot() },
       requestApproval: async (_action, signal) => {
         approvalSignal = signal
         return new Promise((resolve) =>
@@ -454,31 +507,18 @@ await server.connect(new StdioServerTransport());`
       }
     })
     const active = turn
-    const observed: string[] = []
-    let recordAborted!: () => void
-    const aborted = new Promise<void>((resolve) => {
-      recordAborted = resolve
-    })
-    const consuming = (async () => {
-      for await (const batch of active.eventBatches) {
-        observed.push(...batch.events.map((event) => event.type))
-        // A persistent runtime keeps consuming after the turn ends. Returning the
-        // iterator here closes the channel before the interrupt HTTP reply arrives.
-        if (batch.events.some((event) => event.type === 'turn.aborted')) recordAborted()
-      }
-    })()
+    const cancelled = active.run()
     await vi.waitFor(() => expect(approvalSignal).toBeDefined(), { timeout: 40_000 })
     await active.interrupt()
-    await aborted
+    expect(await active.ended(1)).toEqual(['cancelled'])
     expect(approvalSignal?.aborted).toBe(true)
-    expect(observed).toContain('turn.aborted')
     active.close()
-    await consuming
+    await cancelled
     turn = undefined
     await sharedResponses.verify(
       root,
       (cwd, text, onWaitPhase) =>
-        adapter.sendMessage({
+        recorded(adapter, {
           cwd,
           text,
           onWaitPhase,
@@ -488,7 +528,6 @@ await server.connect(new StdioServerTransport());`
           providerSettings,
           extensions: {
             skills: [],
-            hooks: { normalized: {} },
             managedMcp: managed.source.snapshot()
           },
           requestApproval: async () => ({ behavior: 'allow' })
@@ -515,7 +554,7 @@ await server.connect(new StdioServerTransport());`
       managedMcpAlias('user', 'http') + '_lookup',
       managedMcpAlias('builtin', 'jira') + '_jira_getIssue'
     ]
-    let stream: AsyncIterator<ProviderMessageBatch> | undefined
+    let running: Promise<unknown> | undefined
     for (const [index, enabled] of [true, false, true].entries()) {
       Object.assign(choices, {
         'mcp:docs': enabled,
@@ -534,7 +573,7 @@ await server.connect(new StdioServerTransport());`
       const callsBefore = called.length
       const beforeSdk = sdkPaths.length
       if (!turn) {
-        turn = adapter.sendMessage({
+        turn = recorded(adapter, {
           sessionId: null,
           cwd: root,
           text,
@@ -543,20 +582,13 @@ await server.connect(new StdioServerTransport());`
           providerSettings,
           extensions: {
             skills: [],
-            hooks: { normalized: {} },
             managedMcp: managed.source.snapshot()
           },
           requestApproval: async () => ({ behavior: 'allow' })
         })
-        stream = turn.eventBatches[Symbol.asyncIterator]()
+        running = turn.run()
       } else expect(await turn.pushTurn!({ text })).toEqual({ kind: 'accepted' })
-      for (;;) {
-        const batch = await stream!.next()
-        expect(batch.done).toBeFalsy()
-        const events = batch.value!.events
-        expect(events.filter((event) => event.type === 'error')).toEqual([])
-        if (events.some((event) => event.type === 'turn.ended')) break
-      }
+      expect((await turn!.ended(index + 1)).at(-1)).toBe('end_turn')
       const names = modelRequests
         .slice(before)
         .flatMap((body) =>
@@ -577,7 +609,7 @@ await server.connect(new StdioServerTransport());`
     }
     expect(promptPaths.size).toBe(1)
     turn!.close()
-    await stream?.return?.()
+    await running
     turn = undefined
     // A different native definition can have exactly the same SDK id. A global
     // OFF must not change that directory's own connection or its model results.
@@ -592,20 +624,18 @@ await server.connect(new StdioServerTransport());`
     )
     choices['mcp:docs'] = false
     const callsBeforeForeign = called.length
-    turn = adapter.sendMessage({
+    turn = recorded(adapter, {
       sessionId: null,
       cwd: foreign,
       text: '0333-probe-foreign',
       env,
       model: 'fixture/fixture-model',
       providerSettings,
-      extensions: { skills: [], hooks: { normalized: {} }, managedMcp: managed.source.snapshot() },
+      extensions: { skills: [], managedMcp: managed.source.snapshot() },
       requestApproval: async () => ({ behavior: 'allow' })
     })
-    for await (const batch of turn.eventBatches) {
-      expect(batch.events.filter((event) => event.type === 'error')).toEqual([])
-      if (batch.events.some((event) => event.type === 'turn.ended')) break
-    }
+    void turn.run().catch(() => undefined)
+    await turn.ended(1)
     expect(called.slice(callsBeforeForeign)).toContain('P')
     expect(called.slice(callsBeforeForeign)).not.toContain('G')
     expect(nativeDestinations).not.toContain(foreign)

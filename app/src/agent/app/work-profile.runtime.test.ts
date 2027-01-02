@@ -6,8 +6,8 @@ import { join, resolve } from 'node:path'
 import type { HookInput, Options } from '@anthropic-ai/claude-agent-sdk'
 import type { ArtifactRef } from '../../shared/artifacts'
 import type { DbQueries } from '../../data/infra/db'
-import type { NormalizedEvent, Settings } from '../../shared/ipc'
-import type { BackgroundEvent, ProviderMessageEvent } from '../../shared/background-task'
+import type { Settings } from '../../shared/ipc'
+import type { BackgroundFact, ProviderMessageRecord } from '../../shared/background-task'
 import type { TurnExtensions } from '../adapters/common/turn'
 
 const mock = vi.hoisted(() => ({
@@ -25,6 +25,9 @@ import { ClaudeAdapter } from '../adapters/claude/adapter'
 import { ExtensionBuilder } from '../features/extensions/common/builder'
 import { prepareAgentExtensionProfile } from './harnesses/registry'
 import { sendPrepared } from '../adapters/claude/prepared.testfixture'
+import { providerValueClient } from '../adapters/common/acp-background-facts.testfixture'
+import { acpApprovalClient } from '../adapters/common/acp-requests.testfixture'
+import { connectAcp } from '../adapters/common/acp-connection.testfixture'
 
 let nativeConfig: string
 beforeEach(async () => {
@@ -61,14 +64,16 @@ it('keeps Work questions, denied tools and cancellation on existing SDK control 
       ? { behavior: 'allow' as const, updatedInput: { answers: { Format: 'Markdown' } } }
       : { behavior: 'deny' as const, message: 'fixture denied' }
   )
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: null,
-    cwd: resolve('.'),
-    env: { CLAUDE_CONFIG_DIR: nativeConfig },
-    text: 'fixture',
-    extensions: await workExtensions(),
-    requestApproval: approve
-  })
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: 'work-runtime-session',
+      cwd: resolve('.'),
+      env: { CLAUDE_CONFIG_DIR: nativeConfig },
+      text: 'fixture',
+      extensions: await workExtensions()
+    }),
+    acpApprovalClient(approve)
+  )
   try {
     const options: Options = mock.query.mock.calls[0][0].options
     expect(options.plugins).toEqual([
@@ -191,12 +196,8 @@ it('captures checked Work output through the existing PostToolUse hook and outpu
         result: 'done',
         usage: {}
       })
-      const events: NormalizedEvent[] = []
-      for await (const batch of live.eventBatches) events.push(...batch.events)
+      await live.run()
       expect(capture).toHaveBeenCalledOnce()
-      expect(events).toContainEqual(
-        expect.objectContaining({ type: 'output.captured', artifact, toolRunId: 'write-1' })
-      )
     } finally {
       live.close()
     }
@@ -222,17 +223,20 @@ it('preserves Work background notifications as provider events without asking fo
       patch: { status: 'completed', is_backgrounded: false }
     }
   )
-  const live = await sendPrepared(new ClaudeAdapter(), {
-    sessionId: 's1',
-    cwd: resolve('.'),
-    env: { CLAUDE_CONFIG_DIR: nativeConfig },
-    text: 'fixture',
-    extensions: await workExtensions(),
-    requestApproval: approve
-  })
+  const collected = providerValueClient()
+  const live = connectAcp(
+    await sendPrepared(new ClaudeAdapter(), {
+      sessionId: 's1',
+      cwd: resolve('.'),
+      env: { CLAUDE_CONFIG_DIR: nativeConfig },
+      text: 'fixture',
+      extensions: await workExtensions()
+    }),
+    { ...acpApprovalClient(approve), extension: collected.client.extension }
+  )
   try {
-    const events: (BackgroundEvent | ProviderMessageEvent)[] = []
-    for await (const batch of live.eventBatches) events.push(...(batch.providerEvents ?? []))
+    const events: (BackgroundFact | ProviderMessageRecord)[] = collected.values
+    await live.run()
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'background.snapshot',

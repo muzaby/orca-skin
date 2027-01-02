@@ -1,7 +1,10 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { OpencodeClient } from '@opencode-ai/sdk/v2/client'
 import type { NativeResource } from '../../../../shared/native-resources'
-import { managedChoiceKey, type ExtensionControl } from '../../../../node/adapters/common/extension-control'
+import {
+  managedChoiceKey,
+  type ExtensionControl
+} from '../../../../node/adapters/common/extension-control'
 import type {
   ManagedMcpBridgeLease,
   ManagedMcpIdentity,

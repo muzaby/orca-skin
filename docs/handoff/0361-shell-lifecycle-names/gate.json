@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "budgetSeconds": 600,
+  "base": "57d39f896",
+  "cwd": "app",
+  "protectedTests": [
+    {
+      "source": "docs/handoff/0361-shell-lifecycle-names/tests/host-protocol.lifecycle.contract.test.ts",
+      "target": "app/src/shared/host-protocol.lifecycle.contract.test.ts"
+    },
+    {
+      "source": "docs/handoff/0361-shell-lifecycle-names/tests/lifecycle-emitter.names.test.ts",
+      "target": "app/src/agent/app/agent-host/lifecycle-emitter.names.test.ts"
+    },
+    {
+      "source": "docs/handoff/0361-shell-lifecycle-names/tests/lifecycle-state.names.test.ts",
+      "target": "app/src/main/app/shell/lifecycle-state.names.test.ts"
+    },
+    {
+      "source": "docs/handoff/0361-shell-lifecycle-names/tests/shell-lifecycle-adr.test.ts",
+      "target": "app/scripts/policy/shell-lifecycle-adr.test.ts"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "VP-04",
+      "level": "UT",
+      "task": "T1",
+      "tests": [
+        "src/agent/app/agent-host/lifecycle-emitter.test.ts",
+        "src/main/app/shell/lifecycle-state.test.ts"
+      ]
+    },
+    {
+      "id": "VP-02",
+      "level": "IT",
+      "task": "T1",
+      "tests": [
+        "src/shared/host-protocol.lifecycle.contract.test.ts",
+        "src/main/app/shell/host-link.test.ts"
+      ]
+    },
+    {
+      "id": "VP-03",
+      "level": "ST",
+      "task": "T1",
+      "tests": [
+        "src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+        "src/main/app/shell/lifecycle-state.names.test.ts",
+        "src/main/app/shell/lifecycle-state.contract.test.ts",
+        "scripts/policy/host-assemblies-order.test.ts"
+      ]
+    },
+    {
+      "id": "VP-01",
+      "level": "AT",
+      "task": "T2",
+      "tests": ["scripts/policy/shell-lifecycle-adr.test.ts"]
+    }
+  ],
+  "coreSites": [
+    {
+      "id": "C1",
+      "file": "src/agent/app/agent-host/lifecycle-emitter.ts",
+      "lines": "41-55",
+      "cite": "SD-01 · D-002 — lease 집합의 변화가 session.busy · session.idle(새 식별자 먼저), 진입점이 approval.pending · session.deleted · harness.exited",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/lifecycle-emitter.test.ts src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+      "task": "T1"
+    },
+    {
+      "id": "C2",
+      "file": "src/main/app/shell/lifecycle-state.ts",
+      "lines": "12-46",
+      "cite": "SD-01 · D-002 — 셸 상태 전이는 이름만 바뀐다(busy 활성 · idle 해제 · deleted 잊음 · harness.exited 실패)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/main/app/shell/lifecycle-state.test.ts src/main/app/shell/lifecycle-state.names.test.ts",
+      "task": "T1"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "file": "src/agent/app/agent-host/lifecycle-emitter.ts",
+      "old": "      for (const id of next) if (!previous.has(id)) lifecycle('session.busy', id)",
+      "new": "      for (const id of next) if (!previous.has(id)) lifecycle('session.idle', id)",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+      "reason": "D-001 · D-002 — lease 가 생기면 busy(busy ↔ idle 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M2",
+      "file": "src/agent/app/agent-host/lifecycle-emitter.ts",
+      "old": "    sessionDeleted: (sessionId) => lifecycle('session.deleted', sessionId),",
+      "new": "    sessionDeleted: (sessionId) => lifecycle('session.idle', sessionId),",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/agent/app/agent-host/lifecycle-emitter.names.test.ts",
+      "reason": "D-001 — 세션 폐기는 deleted(deleted ↔ idle 맞바꿈 — idle 은 실패 표시를 남긴다)",
+      "task": "T1"
+    },
+    {
+      "id": "M3",
+      "file": "src/main/app/shell/lifecycle-state.ts",
+      "old": "      case 'session.busy':",
+      "new": "      case 'session.idle':",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/main/app/shell/lifecycle-state.names.test.ts",
+      "reason": "D-002 — busy 갈래는 busy 이름에만(busy ↔ idle 갈래 맞바꿈)",
+      "task": "T1"
+    },
+    {
+      "id": "M4",
+      "file": "src/shared/host-protocol.ts",
+      "old": "  z.object({ type: z.literal('session.deleted'), sessionId: SessionId }),",
+      "new": "  z.object({ type: z.literal('session.ended'), sessionId: SessionId }),",
+      "oracleCommand": "node node_modules/vitest/vitest.mjs run --bail 1 --testTimeout 3000 src/shared/host-protocol.lifecycle.contract.test.ts",
+      "reason": "D-001 · D-003 — 스키마는 새 이름만 받는다(새 ↔ 옛 이름 맞바꿈)",
+      "task": "T1"
+    }
+  ],
+  "equivalents": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "수명 이벤트 스키마 · 에이전트 방출 · 셸 상태 · 시험 이름",
+      "budgetSeconds": 450
+    },
+    {
+      "id": "T2",
+      "title": "ADR-029 · 실행 모델 · 목록 · 라우팅",
+      "budgetSeconds": 150
+    }
+  ]
+}

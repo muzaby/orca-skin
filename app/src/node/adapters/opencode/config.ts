@@ -6,7 +6,9 @@
 export {
   loadOpenCodeProviderSettings,
   parseOpenCodeModels,
-  parseOpenCodeRuntimeModels
+  parseOpenCodeRuntimeModels,
+  readUserOpenCodeSettings
 } from './v1/settings'
-export { openCodeSkillDirectories } from './v1/skill-sources'
+export { openCodeSkillDirectories, openCodeSkillRoots, withinSkillRoot } from './v1/skill-sources'
+export { parseConfig as parseOpenCodeConfig } from './v1/openCodePluginConfig'
 export { configuredOpenCodePluginSkillDirectories as openCodePluginSkillDirectories } from './v1/configured-resources'

@@ -18,6 +18,8 @@ export interface HarnessRuntimeOptions {
   ) => import('../../../../shared/harness').HarnessSettings[K]
   fetchImpl: typeof fetch
   extensionControl?: import('../../../adapters/common/extension-control').ExtensionControl
+  /** 모든 대화에 같은 지시문 */
+  sharedInstructions?: (harnessId: Backend) => string | undefined
 }
 
 // 실행 없이 읽는 구성 — 데이터 호스트(상태)도 쓴다(`config-registry.ts`, 0324 EP-1 (e3)).

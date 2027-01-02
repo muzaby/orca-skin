@@ -8,7 +8,10 @@ import { globalOpenCodeResources } from '../../../../node/adapters/opencode/v1/c
 import { nativeOpenCodeEnvironment } from './native-storage'
 import { openCodeDiscovery } from '../../../../node/adapters/opencode/v1/discovery-cache'
 import { openCodeNativePlugins } from './native-resources'
-import { openCodePluginId, openCodePluginInstallation } from '../../../../node/adapters/opencode/v1/plugin-installation'
+import {
+  openCodePluginId,
+  openCodePluginInstallation
+} from '../../../../node/adapters/opencode/v1/plugin-installation'
 
 let root: string
 beforeEach(async () => {

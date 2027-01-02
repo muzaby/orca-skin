@@ -7,12 +7,7 @@ import type {
   HookCallback,
   HookCallbackMatcher,
   HookEvent,
-  HookJSONOutput,
-  Options,
-  PostToolUseHookSpecificOutput,
-  PreToolUseHookSpecificOutput,
-  SyncHookJSONOutput,
-  UserPromptSubmitHookSpecificOutput
+  Options
 } from '@anthropic-ai/claude-agent-sdk'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,14 +21,6 @@ import {
 } from '../../../shared/harnesses/claude/settings-defaults'
 import type { HarnessNativeSettings } from '../common/harness-config'
 import { CUSTOM_MODEL_CONTEXT_WINDOW, MAX_CONTEXT_TOKENS_ENV } from './context-policy'
-import {
-  resolveHookDecisions,
-  type NormalizedHookContext,
-  type NormalizedHookDecision,
-  type NormalizedHookEvent,
-  type NormalizedHookHandler,
-  type NormalizedHookSet
-} from '../common/hooks'
 
 // Claude Code plugin root 들을 SDK local plugin 옵션으로 변환한다(0117 에서 복수화 — Orcinus orca plugin +
 // 사용자 ~/.claude/skills 래퍼 plugin). 상대 경로는 cwd 기준이라 세션 cwd 변경과 얽힐 수 있으므로
@@ -186,41 +173,9 @@ function withHostTemporaryRoot<T>(
   }
 }
 
-// NormalizedHookEvent → claude HookEvent.
-const NORMALIZED_TO_CLAUDE_EVENT: Record<NormalizedHookEvent, HookEvent> = {
-  'before-tool': 'PreToolUse',
-  'after-tool': 'PostToolUse',
-  'on-prompt': 'UserPromptSubmit',
-  'on-turn-end': 'Stop',
-  'on-session-start': 'SessionStart',
-  'on-session-end': 'SessionEnd',
-  'on-subagent-end': 'SubagentStop',
-  'on-notification': 'Notification',
-  'before-compact': 'PreCompact'
-}
-
-// 정규화된 Hook 집합을 claude options.hooks 조각으로 변환한다. 핸들러가 등록된 이벤트만 매처로
-// 묶고, 비어 있으면 옵션 자체를 생략 — 이번 PR 의 빌더는 {normalized:{}} 를 공급하므로 {} 가 되어
-// options.hooks 가 런타임에 주입되지 않는다 (실 채팅 동작 0 변경).
-export function adaptHooks(
-  set: NormalizedHookSet,
-  routeSessionId?: (id: string) => string
-): object {
-  const active = (
-    Object.entries(set.normalized) as [NormalizedHookEvent, NormalizedHookHandler[] | undefined][]
-  ).filter(
-    (e): e is [NormalizedHookEvent, NormalizedHookHandler[]] =>
-      Array.isArray(e[1]) && e[1].length > 0
-  )
-  if (active.length === 0) return {}
-  const hooks: Partial<Record<HookEvent, HookCallbackMatcher[]>> = {}
-  for (const [event, handlers] of active) {
-    hooks[NORMALIZED_TO_CLAUDE_EVENT[event]] = [
-      { hooks: [makeClaudeHookCallback(event, handlers, routeSessionId)] }
-    ]
-  }
-  return { hooks }
-}
+// 어댑터 내부 SDK hook 조각 — 계획 파일·출력 파일·입력 수신·턴 종료·작업 폴더 가드·MCP 제외·압축 요약이
+// 각각 이 모양을 돌려준다(ADR-014). 정규화 hook 계약은 없다: 조각은 `query()` 옵션의 `hooks` 와 같은 타입이다.
+export type ClaudeHookFragment = Pick<Options, 'hooks'>
 
 /**
  * 턴 종료 hook 조각 (0211 ΔV6 D-115 · §10 EP-46 ①).
@@ -231,7 +186,7 @@ export function adaptHooks(
  *
  * 그래서 이 콜백은 **신호만 적재**한다. 조회는 renderer 가 이벤트를 받은 뒤에 한다.
  */
-export function makeTurnEndHook(onTurnEnd: (input: unknown) => void): object {
+export function makeTurnEndHook(onTurnEnd: (input: unknown) => void): ClaudeHookFragment {
   const callback: HookCallback = async (input) => {
     onTurnEnd(input)
     return {}
@@ -239,7 +194,7 @@ export function makeTurnEndHook(onTurnEnd: (input: unknown) => void): object {
   return { hooks: { Stop: [{ hooks: [callback] }] } }
 }
 
-export function makeInputReceiptHook(onPrompt: (input: unknown) => void): object {
+export function makeInputReceiptHook(onPrompt: (input: unknown) => void): ClaudeHookFragment {
   const callback: HookCallback = async (input) => {
     onPrompt(input)
     return {}
@@ -247,13 +202,13 @@ export function makeInputReceiptHook(onPrompt: (input: unknown) => void): object
   return { hooks: { UserPromptSubmit: [{ hooks: [callback] }] } }
 }
 
-// options.hooks 조각 병합 — adaptHooks 산출과 내부 훅처럼 `{hooks?: …}` 조각 여럿을
-// 이벤트별 매처 배열 concat 으로 합친다. 조각이 하나 이하로만 hooks 를 가지면 그대로 통과.
-export function mergeHooks(...fragments: object[]): object {
+// options.hooks 조각 병합 — 어댑터 내부 정책 조각 여럿을 이벤트별 매처 배열 concat 으로 합친다(조각 순서가
+// 매처 순서). hooks 가 없는 조각은 건너뛰고, 모두 없으면 빈 객체다.
+export function mergeHooks(...fragments: ClaudeHookFragment[]): ClaudeHookFragment {
   const merged: Partial<Record<HookEvent, HookCallbackMatcher[]>> = {}
   let any = false
   for (const fragment of fragments) {
-    const hooks = (fragment as { hooks?: Partial<Record<HookEvent, HookCallbackMatcher[]>> }).hooks
+    const hooks = fragment.hooks
     if (!hooks) continue
     any = true
     for (const [event, matchers] of Object.entries(hooks) as [HookEvent, HookCallbackMatcher[]][]) {
@@ -277,16 +232,16 @@ export function extractCompactSummary(raw: string): string {
     .trim()
 }
 
-// PostCompact 내부 hook 합성(0064 r3) — adaptHooks 결과(사용자 hooks 조각)에 어댑터 자체
+// PostCompact 내부 hook 합성(0064 r3) — 병합된 조각(mergeHooks 결과)에 어댑터 자체
 // PostCompact 콜백을 병합한다. SDK 는 압축이 만든 대화 요약을 `compact_summary` 로 전달하며
 // (hooks#postcompact), 어댑터는 이를 onSummary 로 올려 transcript 에 보이는 결과 메시지로
 // 승격한다. **manual 트리거만** — 자동 압축 요약이 일반 턴 transcript 를 오염시키지 않게.
 // onSummary 에는 extractCompactSummary 로 좁힌 표시용 본문만 넘긴다(XML 블럭 제외, r4).
 export function withPostCompactHook(
-  base: object,
+  base: ClaudeHookFragment,
   onSummary: (summary: string) => void
 ): { hooks: Partial<Record<HookEvent, HookCallbackMatcher[]>> } {
-  const baseHooks = (base as { hooks?: Partial<Record<HookEvent, HookCallbackMatcher[]>> }).hooks
+  const baseHooks = base.hooks
   const callback: HookCallback = async (input) => {
     const i = input as { trigger?: unknown; compact_summary?: unknown }
     if (i.trigger === 'manual' && typeof i.compact_summary === 'string') {
@@ -300,107 +255,5 @@ export function withPostCompactHook(
       ...(baseHooks ?? {}),
       PostCompact: [...(baseHooks?.PostCompact ?? []), { hooks: [callback] }]
     }
-  }
-}
-
-// claude snake_case Hook 입력의 좁힘 형태 (순수 매퍼 테스트가 가짜 payload 를 넘기기 쉽도록).
-interface ClaudeHookInputLike {
-  session_id?: string
-  cwd?: string
-  tool_name?: string
-  tool_input?: unknown
-  tool_response?: unknown
-  prompt?: string
-  [k: string]: unknown
-}
-
-// claude snake_case 입력 → 중립 NormalizedHookContext (순수 매퍼). raw 에 원본을 패스스루.
-export function toContext(
-  event: NormalizedHookEvent,
-  input: ClaudeHookInputLike,
-  signal: AbortSignal,
-  routeSessionId: (id: string) => string = (id) => id
-): NormalizedHookContext {
-  return {
-    event,
-    sessionId: routeSessionId(input.session_id ?? ''),
-    cwd: input.cwd ?? '',
-    ...(input.tool_name !== undefined ? { toolName: input.tool_name } : {}),
-    ...(input.tool_input !== undefined ? { toolInput: input.tool_input } : {}),
-    ...(input.tool_response !== undefined ? { toolOutput: input.tool_response } : {}),
-    ...(input.prompt !== undefined ? { prompt: input.prompt } : {}),
-    signal,
-    raw: input
-  }
-}
-
-// 병합된 중립 결정 → claude HookJSONOutput (순수 매퍼). before-tool→permissionDecision,
-// after-tool→additionalContext/updatedToolOutput, on-prompt→additionalContext, 그 외 lifecycle→
-// systemMessage. continue:false 는 최상위로.
-export function toClaudeHookOutput(
-  event: NormalizedHookEvent,
-  decision: NormalizedHookDecision
-): HookJSONOutput {
-  const out: SyncHookJSONOutput = {}
-  if (decision.continue === false) out.continue = false
-
-  if (event === 'before-tool') {
-    const spec: PreToolUseHookSpecificOutput = { hookEventName: 'PreToolUse' }
-    let touched = false
-    if (decision.decision) {
-      spec.permissionDecision = decision.decision
-      touched = true
-    }
-    if (decision.reason !== undefined) spec.permissionDecisionReason = decision.reason
-    if (decision.updatedToolInput !== undefined) {
-      spec.updatedInput = decision.updatedToolInput as Record<string, unknown>
-      touched = true
-    }
-    if (decision.injectContext !== undefined) {
-      spec.additionalContext = decision.injectContext
-      touched = true
-    }
-    // 작용할 필드가 없으면 hookSpecificOutput 자체를 생략 → 변경 없이 허용({}) 계약 유지.
-    if (touched) out.hookSpecificOutput = spec
-  } else if (event === 'after-tool') {
-    const spec: PostToolUseHookSpecificOutput = { hookEventName: 'PostToolUse' }
-    let touched = false
-    if (decision.injectContext !== undefined) {
-      spec.additionalContext = decision.injectContext
-      touched = true
-    }
-    if (decision.updatedToolOutput !== undefined) {
-      spec.updatedToolOutput = decision.updatedToolOutput
-      touched = true
-    }
-    if (touched) out.hookSpecificOutput = spec
-  } else if (event === 'on-prompt') {
-    if (decision.injectContext !== undefined) {
-      const spec: UserPromptSubmitHookSpecificOutput = {
-        hookEventName: 'UserPromptSubmit',
-        additionalContext: decision.injectContext
-      }
-      out.hookSpecificOutput = spec
-    }
-  } else if (decision.injectContext !== undefined) {
-    // lifecycle / notification: 모델·사용자 표시는 systemMessage 로.
-    out.systemMessage = decision.injectContext
-  }
-
-  return out
-}
-
-// NormalizedHookHandler[] → claude HookCallback. snake_case 입력을 toContext 로 매핑 → 핸들러 전부 실행
-// → resolveHookDecisions 로 1결정 병합 → toClaudeHookOutput 으로 다시 변환한다.
-export function makeClaudeHookCallback(
-  event: NormalizedHookEvent,
-  handlers: NormalizedHookHandler[],
-  routeSessionId?: (id: string) => string
-): HookCallback {
-  return async (input, _toolUseID, { signal }) => {
-    const ctx = toContext(event, input as unknown as ClaudeHookInputLike, signal, routeSessionId)
-    const decisions: NormalizedHookDecision[] = []
-    for (const handler of handlers) decisions.push(await handler(ctx))
-    return toClaudeHookOutput(event, resolveHookDecisions(decisions))
   }
 }

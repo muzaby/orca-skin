@@ -45,6 +45,19 @@ export function postTurnHoldsSession(step: PostTurnStep): boolean {
   return step !== 'break'
 }
 
+// 0350 — 새 체인의 첫 입력을 보류하는가(D-002). 살아 있는 채널이 응답 중이거나(포트 running·
+// requires_action · 취소한 응답의 잔여) 프레임 밖 적체가 있으면, 그 구간을 먼저 들어야 첫 입력의 답에
+// 앞 구간의 출력이 섞이지 않는다. 보류하면 채널을 내리지 않고 idle 뒤 flush 로 보낸다.
+// 세션이 아직 없는 턴(sessionId null)은 보류하지 않는다 — 첫 실행이 세션을 정하고, 턴-후 루프는 세션이 있어야 돈다.
+export function holdsInitialInput(s: {
+  sessionId: string | null
+  channelAlive: boolean
+  channelBusy: boolean
+  hasBacklog: boolean
+}): boolean {
+  return s.sessionId !== null && s.channelAlive && (s.channelBusy || s.hasBacklog)
+}
+
 export function decidePostTurnStep(s: PostTurnState): PostTurnStep {
   // 채널 사망 — 들을 것이 없다. held 는 respawn 콜드 패스(flush 분기의 takeForRespawn)로 이월.
   if (!s.channelAlive) return s.havePending ? 'flush' : 'break'

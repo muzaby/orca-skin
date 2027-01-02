@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { DanglingToolCallRow, IncompleteAssistantTextPartRow } from '../../../node/infra/db/types'
+import type {
+  DanglingToolCallRow,
+  IncompleteAssistantTextPartRow
+} from '../../../node/infra/db/types'
 import {
   ABORTED_TOOL_RESULT_PAYLOAD,
   rebuildIncompleteMessageContent,

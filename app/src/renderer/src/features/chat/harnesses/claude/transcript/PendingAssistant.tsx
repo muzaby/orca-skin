@@ -1,8 +1,5 @@
 import { StreamingMarkdown } from '../../../components/markdown/StreamingMarkdown'
-import { PendingAssistantStatus } from '../../../components/transcript/PendingAssistantStatus'
-import { useLiveText, useLiveReasoning, useChatSession } from '../../../store/chatStore'
-import { useI18n } from '../../../../../shared/i18n'
-import { errorCategoryKey } from '../../../lib/errorLabels'
+import { useLiveText, useLiveReasoning } from '../../../store/chatStore'
 import { ReasoningBlock } from './ReasoningBlock'
 import { surfaces } from '../surfaces'
 
@@ -17,32 +14,14 @@ function LiveReasoning(): React.JSX.Element | null {
   return text === '' ? null : <ReasoningBlock items={[{ text }]} defaultOpen streaming />
 }
 
-function RetryStatus(): React.JSX.Element | null {
-  const { tr } = useI18n()
-  const retry = useChatSession((s) => s.retry)
-  if (!retry) return null
-  const categoryKey = errorCategoryKey(retry.category)
-  return (
-    <div className="text-caption font-medium text-bad">
-      {tr('errors.retrying', { attempt: retry.attempt, max: retry.max })} ·{' '}
-      {categoryKey ? tr(categoryKey) : retry.category}
-    </div>
-  )
-}
-
-export function PendingAssistant({
-  showStatus = true
-}: {
-  showStatus?: boolean
-}): React.JSX.Element {
+/** 아직 확정되지 않은 답변 글과 생각 — 상태 줄과 재시도 안내는 하단 묶음이 그린다. */
+export function PendingAssistant(): React.JSX.Element {
   return (
     <div
       className={`flex flex-col gap-2.5 text-[calc(14px*var(--transcript-text-scale,1))] ${surfaces.message}`}
     >
       <LiveReasoning />
       <LiveText />
-      <RetryStatus />
-      {showStatus && <PendingAssistantStatus />}
     </div>
   )
 }

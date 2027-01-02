@@ -1,0 +1,2489 @@
+diff --git a/app/scripts/ui-thread-rules.mjs b/app/scripts/ui-thread-rules.mjs
+index a5a83a1..20da6fe 100644
+--- a/app/scripts/ui-thread-rules.mjs
++++ b/app/scripts/ui-thread-rules.mjs
+@@ -1202,6 +1202,53 @@ export const ALLOWED = {
+         file: 'scripts/e2e/opencode-1x.testfixture.ts',
+         reason: '1.x가 남긴 저장소와 그때 앱이 보관한 대화를 되살린다(0373)'
+       },
++      {
++        file: 'scripts/e2e/opencode-v2-screen.cli.integration.test.ts',
++        reason:
++          '실제 OpenCode 2.x CLI 통합 — 1.x 대화와 2.x 대화가 화면에 그려진 모습의 대조(0374 AT-01·AT-02)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-plugins.cli.integration.test.ts',
++        reason: '실제 OpenCode 2.x CLI 통합 — 1.x 플러그인이 목록에 보이는 상태(0374 AT-03)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-panel.cli.integration.test.ts',
++        reason:
++          '실제 OpenCode 2.x CLI 통합 — 도는 하위 작업을 패널에서 보고 하나씩 멈추기(0374 AT-04)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-panel-lifecycle.cli.integration.test.ts',
++        reason:
++          '실제 OpenCode 2.x CLI 통합 — 다시 켠 앱·실패한 하위 작업·백그라운드 명령의 화면(0374 ST-01)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-cards.integration.test.ts',
++        reason: '어댑터가 옮긴 2.x 도구를 화면의 카드가 읽는지 대조(0374 IT-01)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-activity.integration.test.ts',
++        reason: '어댑터가 알린 백그라운드 사실이 패널과 카드의 상태가 되는지 대조(0374 IT-02)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-plugins.integration.test.ts',
++        reason: '설정의 플러그인과 서버의 플러그인이 목록의 한 줄로 이어지는지 대조(0374 IT-03)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-window.testfixture.ts',
++        reason: '위 시험이 함께 쓰는 창의 대화·백그라운드 저장소(0374)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-panel.testfixture.ts',
++        reason: '가짜 DOM으로 그린 오른쪽 패널과 카드(0374)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-screen.testfixture.ts',
++        reason: '글로 그린 대화·할 일·오른쪽 패널(0374)'
++      },
++      {
++        file: 'scripts/e2e/opencode-v2-fake-app.testfixture.ts',
++        reason: '실측한 규칙을 흉내 내는 서버로 여는 앱(0374)'
++      },
+       {
+         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',
+         reason:
+diff --git a/app/src/agent/adapters/opencode/v2/approval.ts b/app/src/agent/adapters/opencode/v2/approval.ts
+index de54666..dc03206 100644
+--- a/app/src/agent/adapters/opencode/v2/approval.ts
++++ b/app/src/agent/adapters/opencode/v2/approval.ts
+@@ -3,7 +3,7 @@ import { isRecord } from '../../../../shared/obj'
+ import type { OpenCodeClient } from './client'
+ import { openCodeErrorTag } from './errors'
+ import type { OpenCodeEventOf } from './events'
+-import { normalizeOpenCodeTool } from './tools'
++import { openCodeToolName } from './tools'
+ 
+ export type OpenCodePermission = OpenCodeEventOf<'permission.asked'>['data']
+ export type OpenCodeForm = OpenCodeEventOf<'form.created'>['data']['form']
+@@ -58,7 +58,7 @@ export class OpenCodeApprovals {
+       const { behavior } = await this.deps.ask(
+         {
+           kind: 'tool_approval',
+-          toolName: normalizeOpenCodeTool(action, {}).name,
++          toolName: openCodeToolName(action),
+           input: { patterns: resources, ...metadata }
+         },
+         { sessionID, callID: source?.id ?? id },
+diff --git a/app/src/agent/adapters/opencode/v2/background.test.ts b/app/src/agent/adapters/opencode/v2/background.test.ts
+index 20caea4..fdbc71d 100644
+--- a/app/src/agent/adapters/opencode/v2/background.test.ts
++++ b/app/src/agent/adapters/opencode/v2/background.test.ts
+@@ -121,10 +121,12 @@ describe('백그라운드로 넘어간 작업', () => {
+     })
+     expect(background.job(shell())).toEqual([])
+     expect(background.active).toBe(true)
++    // 이 결과는 모델에게 시작했다고 알리는 글이라 출력이 아니다
+     const [returned] = background.tool(ended(at, '넘어갔습니다'))
+     const { taskId } = started as { taskId: string }
+     expect(returned).toMatchObject({
+       phase: 'returned',
++      result: '',
+       patch: { status: 'completed', mode: 'background', taskId }
+     })
+     const [finished] = background.end('sh1', 'completed')
+@@ -149,6 +151,19 @@ describe('백그라운드로 넘어간 작업', () => {
+     })
+   })
+ 
++  it('하위 작업이 고른 모델을 바뀔 때만 알린다', () => {
++    const at = task()
++    background.tool(at)
++    background.job(child())
++    background.tool(ended(at))
++    expect(background.model('ses1', 'gpt')).toMatchObject([
++      { type: 'background.call', toolUseId: 'c1', phase: 'progress', patch: { model: 'gpt' } }
++    ])
++    expect(background.model('ses1', 'gpt')).toEqual([])
++    expect(background.model('ses1', 'glm')).toMatchObject([{ patch: { model: 'glm' } }])
++    expect(background.model('ses2', 'gpt')).toEqual([])
++  })
++
+   it.each([
+     ['completed', 'completed'],
+     ['error', 'failed'],
+@@ -207,15 +222,13 @@ describe('도는 명령의 출력', () => {
+     truncated: false
+   })
+ 
+-  it('0.5초마다 이어서 읽고, 늘었을 때만 알리고, 끝난 뒤 한 번 더 읽는다', async () => {
++  it('0.5초마다 이어서 읽고, 늘었을 때만 알리고, 끝나면 그만 읽는다', async () => {
+     output
+       .mockResolvedValueOnce(read('가', 3))
+       .mockResolvedValueOnce(read('', 3))
+       .mockRejectedValueOnce(new Error('잠깐 끊겼다'))
+       .mockResolvedValueOnce(read('나', 6))
+       .mockResolvedValueOnce(read('', 6))
+-      .mockResolvedValueOnce(read('다', 9))
+-      .mockRejectedValue(new Error('더 읽었다'))
+     const at = call()
+     background.tool(at)
+     background.tool(at)
+@@ -229,11 +242,48 @@ describe('도는 명령의 출력', () => {
+       { phase: 'progress', result: '가' },
+       { phase: 'progress', result: '가나' }
+     ])
++    const reads = output.mock.calls.length
+     background.end('sh1', 'completed')
+     await vi.advanceTimersByTimeAsync(5_000)
+-    expect(emit).toHaveBeenCalledTimes(3)
+-    expect(emit.mock.calls[2][0]).toMatchObject([{ result: '가나다' }])
+-    expect(output).toHaveBeenCalledTimes(6)
++    expect(emit).toHaveBeenCalledTimes(2)
++    expect(output).toHaveBeenCalledTimes(reads)
++  })
++
++  it.each([
++    ['npm test', 'npm test', '>\nLAST\n\n\nExit code: 3'],
++    ['echo "a">\nb', 'echo "a">\nb', 'LAST\n'],
++    ['다른 글', '서버가 고쳐 적은 명령', 'LAST']
++  ])('끝난 명령(%j)의 마지막 출력은 서버가 대화에 넣은 결과다', async (command, noted, last) => {
++    output.mockResolvedValueOnce(read('중간', 6))
++    background.tool(call({ input: { command } }))
++    background.job(shell())
++    await vi.advanceTimersByTimeAsync(500)
++    const tag = `<background-result kind="shell" command="${noted}">`
++    const text = `${tag}\n${last}\n</background-result>`
++    expect(brief(background.result('sh1', text))).toMatchObject([
++      { call: 'c1', phase: 'progress', mode: 'background', result: last }
++    ])
++    expect(background.result('sh1', text)).toEqual([])
++    expect(brief(background.end('sh1', 'completed'))).toEqual([
++      { task: 'c1', phase: 'notification', status: 'completed' }
++    ])
++    expect(background.result('sh1', text)).toEqual([])
++  })
++
++  it.each(['끝', '<시작>\n끝', '끝\n</background-result>'])(
++    '모르는 모양의 결과(%j)는 그대로 보인다',
++    (text) => {
++      background.tool(call())
++      background.job(shell())
++      expect(brief(background.result('sh1', text))).toMatchObject([{ result: text }])
++    }
++  )
++
++  it('하위 작업의 결과는 출력이 아니다', () => {
++    background.tool(task())
++    background.job(child())
++    const text = '<background-result kind="subagent">\n답\n</background-result>'
++    expect(background.result('ses1', text)).toEqual([])
+   })
+ 
+   it('앞에서 도는 명령의 결과는 읽던 출력이 아니라 서버가 적은 것이다', async () => {
+@@ -286,8 +336,8 @@ it('닫으면 더 알리지 않는다', async () => {
+   background.tool(call())
+   background.job(shell())
+   background.close()
+-  expect(background.end('sh1', 'completed')).toEqual([])
+   await vi.advanceTimersByTimeAsync(5_000)
++  expect(background.end('sh1', 'completed')).toEqual([])
+   expect(output).not.toHaveBeenCalled()
+   expect(emit).not.toHaveBeenCalled()
+ })
+diff --git a/app/src/agent/adapters/opencode/v2/background.ts b/app/src/agent/adapters/opencode/v2/background.ts
+index 81656c9..9c8bfcd 100644
+--- a/app/src/agent/adapters/opencode/v2/background.ts
++++ b/app/src/agent/adapters/opencode/v2/background.ts
+@@ -15,9 +15,12 @@ interface Run {
+   parent?: string
+   /** 백그라운드로 넘어간 뒤의 작업 번호 */
+   taskId?: string
++  model?: string
+   about?: Partial<BackgroundTaskPatch>
+   /** 실행 중에 읽은 출력 */
+   output: string
++  /** 끝난 뒤 서버가 대화에 넣은 출력 */
++  result?: string
+   cursor: number
+   followed?: boolean
+   sent?: string
+@@ -83,6 +86,14 @@ export class OpenCodeBackground {
+     return this.task(run, 'started', 'running')
+   }
+ 
++  /** 끝난 명령의 출력이 대화에 들어왔다. 서버는 끝난 명령을 바로 지우므로 마지막 출력은 여기에만 있다. */
++  result(id: string, text: string): BackgroundFact[] {
++    const run = this.runs.get(id)
++    if (run?.call.name !== 'shell') return []
++    run.result = resultText(text, String(run.call.input.command))
++    return this.report(run, 'progress')
++  }
++
+   /** 작업이 끝났다. 서버가 대화에 넣는 결과로도 안다. */
+   end(id: string, status: unknown): BackgroundFact[] {
+     const run = this.runs.get(id)
+@@ -91,6 +102,14 @@ export class OpenCodeBackground {
+     return this.task(run, 'notification', STATUS[String(status)] ?? 'completed')
+   }
+ 
++  /** 하위 작업이 답할 모델을 골랐다. */
++  model(sessionID: string, model: string): BackgroundFact[] {
++    const run = this.runs.get(sessionID)
++    if (!run) return []
++    run.model = model
++    return this.report(run, 'progress')
++  }
++
+   /** 이벤트를 놓친 사이에 끝난 작업을 정리한다. 서버가 모르는 작업도 끝난 것이다. */
+   sync(jobs: readonly OpenCodeJob[]): BackgroundFact[] {
+     const running = new Set(jobs.map((job) => job.id))
+@@ -106,11 +125,9 @@ export class OpenCodeBackground {
+   private async follow(run: Run, id: string): Promise<void> {
+     if (run.followed) return
+     run.followed = true
+-    for (let live = true; live;) {
+-      // 끝난 뒤에도 한 번 읽어 마지막 출력까지 보인다
+-      live = this.runs.get(id) === run
++    for (;;) {
+       await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+-      if (this.closed || (run.call.status !== 'running' && !run.taskId)) return
++      if (this.closed || this.runs.get(id) !== run) return
+       if (await this.read(run, id).catch(() => false)) this.deps.emit(this.report(run, 'progress'))
+     }
+   }
+@@ -138,8 +155,9 @@ export class OpenCodeBackground {
+   }
+ 
+   private report(run: Run, phase: 'progress' | 'returned'): BackgroundFact[] {
+-    const { call, taskId, parent, about } = run
+-    const text = (call.status === 'running' || taskId ? run.output : '') || call.result
++    const { call, taskId, parent, about, model } = run
++    // 백그라운드로 넘긴 호출의 결과는 시작했다는 알림이다
++    const text = run.result ?? (call.status === 'running' || taskId ? run.output : call.result)
+     const content: Content<BackgroundFact> = {
+       type: 'background.call',
+       toolUseId: call.runId,
+@@ -153,7 +171,8 @@ export class OpenCodeBackground {
+         status: call.status,
+         mode: taskId ? 'background' : 'foreground',
+         ...(taskId ? { taskId } : {}),
+-        ...(about?.agentId ? { agentId: about.agentId } : {})
++        ...(about?.agentId ? { agentId: about.agentId } : {}),
++        ...(model ? { model } : {})
+       }
+     }
+     const sent = JSON.stringify(content)
+@@ -177,6 +196,13 @@ export class OpenCodeBackground {
+ 
+ const STATUS: Record<string, string> = { error: 'failed', cancelled: 'stopped' }
+ 
++/** 태그 안의 글. 태그에 적히는 명령에도 `>`와 줄바꿈이 있을 수 있다. 태그가 아니면 그대로다. */
++function resultText(text: string, command: string): string {
++  const end = text.lastIndexOf('\n</background-result>')
++  const open = [`"${command}">\n`, '>\n'].find((part) => text.includes(part))
++  return open && end >= 0 ? text.slice(text.indexOf(open) + open.length, end) : text
++}
++
+ const newRun = (call: OpenCodeToolCall, parent?: string): Run => ({
+   call,
+   parent,
+diff --git a/app/src/agent/adapters/opencode/v2/catalog.test.ts b/app/src/agent/adapters/opencode/v2/catalog.test.ts
+index 2b43f6b..6f46e9b 100644
+--- a/app/src/agent/adapters/opencode/v2/catalog.test.ts
++++ b/app/src/agent/adapters/opencode/v2/catalog.test.ts
+@@ -59,17 +59,26 @@ it('플러그인은 사용자의 것만, 경로와 주소를 뺀 이름으로 
+     { source: { type: 'package', target: '@corp/tool@1.0.0' }, state: active },
+     { source: { type: 'package', target: 'git+https://u:secret@host/repo.git#v1' }, state: active },
+     {
+-      source: { type: 'local', path: 'C:\\Users\\me\\old.js' },
++      source: { type: 'local', path: 'C:\\Users\\me\\broken.js' },
+       state: { status: 'failed', error: 'secret' }
++    },
++    // 1.x 형식이면 서버가 이렇게 답한다
++    {
++      source: { type: 'package', target: 'old' },
++      state: {
++        status: 'failed',
++        error: 'Plugin must export a default definition with an id and an effect or setup function.'
++      }
+     }
+   ]
+   const items = await lists({ plugin }).plugins()
+   expect(items.map(({ name, status, enabled }) => [name, status, enabled])).toEqual([
+     ['@corp/tool@1.0.0', 'enabled', true],
+     ['repo.git', 'enabled', true],
+-    ['old.js', 'failed', false]
++    ['broken.js', 'failed', false],
++    ['old', 'needs-migration', false]
+   ])
+-  expect(new Set(items.map(({ id }) => id)).size).toBe(3)
++  expect(new Set(items.map(({ id }) => id)).size).toBe(4)
+   expect(JSON.stringify(items)).not.toContain('secret')
+ })
+ 
+diff --git a/app/src/agent/adapters/opencode/v2/catalog.ts b/app/src/agent/adapters/opencode/v2/catalog.ts
+index 950114c..788d3f2 100644
+--- a/app/src/agent/adapters/opencode/v2/catalog.ts
++++ b/app/src/agent/adapters/opencode/v2/catalog.ts
+@@ -17,6 +17,9 @@ import type { OpenCodeClient } from './client'
+ import { openCodePlugin } from './configured-resources'
+ import { isOpenCodeVariantOff } from './engine'
+ 
++/** 1.x 형식의 플러그인을 읽었을 때 서버가 적는 까닭 */
++const OLD_PLUGIN = /must export a default definition/
++
+ /** 폴더 하나에서 읽는 목록. 화면이 보기만 할 때도 읽으므로 무엇도 시작하지 않는다. */
+ export class OpenCodeLists {
+   private readonly location: { location: { directory: string } }
+@@ -60,7 +63,8 @@ export class OpenCodeLists {
+     return data.flatMap(({ source, state }): NativeResource[] => {
+       if (source.type !== 'package' && source.type !== 'local') return []
+       const spec = source.type === 'local' ? source.path : source.target
+-      return [openCodePlugin(spec, state.status === 'active' ? 'enabled' : 'failed')]
++      if (state.status === 'active') return [openCodePlugin(spec, 'enabled')]
++      return [openCodePlugin(spec, OLD_PLUGIN.test(state.error) ? 'needs-migration' : 'failed')]
+     })
+   }
+ 
+diff --git a/app/src/agent/adapters/opencode/v2/configured-resources.test.ts b/app/src/agent/adapters/opencode/v2/configured-resources.test.ts
+index f09be17..ad11e3d 100644
+--- a/app/src/agent/adapters/opencode/v2/configured-resources.test.ts
++++ b/app/src/agent/adapters/opencode/v2/configured-resources.test.ts
+@@ -1,6 +1,7 @@
+-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
++import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import { dirname, join } from 'node:path'
++import { pathToFileURL } from 'node:url'
+ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+ import {
+   configuredOpenCodeResources,
+@@ -110,6 +111,35 @@ describe('대화가 없는 폴더에 보일 것', () => {
+     expect(await shown()).toEqual(['one configured', 'two configured', 'three configured'])
+   })
+ 
++  it('플러그인의 경로는 서버와 같게 풀고, 파일이면 이전이 필요하다고 알린다', async () => {
++    const file = await write('p/mine.js', '')
++    const folder = join(root, 'p', 'q', 'tool')
++    await write('p/q/tool/index.js', '')
++    const specs = [file, pathToFileURL(file).href, '../mine.js', './tool', folder, './none.js']
++    for (const [spec, path, status] of [
++      [file, file, 'needs-migration'],
++      [pathToFileURL(file).href, file, 'needs-migration'],
++      ['../mine.js', file, 'needs-migration'],
++      ['./tool', folder, 'configured'],
++      [folder, folder, 'configured'],
++      ['./none.js', join(root, 'p', 'q', 'none.js'), 'configured'],
++      // npm의 이름이다. 앱을 띄운 폴더에 같은 이름의 파일이 있어도 그렇다
++      ['package.json', 'package.json', 'configured'],
++      ['file://%', 'file://%', 'configured']
++    ] as const) {
++      await write('p/q/opencode.json', { plugins: [spec] })
++      const [item] = await configuredOpenCodeResources(join(root, 'p', 'q'), env, root)
++      expect([spec, item.id, item.status]).toEqual([
++        spec,
++        openCodePlugin(path, 'configured').id,
++        status
++      ])
++    }
++    // 여러 모양으로 적어도 같은 것은 하나다
++    await write('p/q/opencode.json', { plugins: specs })
++    expect(await configuredOpenCodeResources(join(root, 'p', 'q'), env, root)).toHaveLength(3)
++  })
++
+   it('같은 파일은 한 번만 읽고, 상대 경로는 이 폴더에서 찾는다', async () => {
+     env.OPENCODE_CONFIG_DIR = join(root, 'p', 'q')
+     env.OPENCODE_CONFIG = 'mine.json'
+@@ -157,6 +187,24 @@ describe('사용자의 전역 설정', () => {
+     ])
+   })
+ 
++  it('플러그인 폴더에 넣은 것도 보인다', async () => {
++    const at = (path: string): string => join(root, 'config', 'opencode', path)
++    // 설정에 파일로도 적은 것은 폴더에서 찾은 것으로 본다
++    await write('config/opencode/opencode.json', { plugins: ['./two', './plugins/one.js'] })
++    for (const file of ['plugin/a.js', 'plugins/b.ts', 'plugins/c.md', 'plugins/d/index.ts'])
++      await write(`config/opencode/${file}`, '')
++    await write('config/opencode/plugins/one.js', '')
++    await symlink(at('none'), at('plugins/e.ts'), 'junction')
++    const items = await globalOpenCodeResources(env, root)
++    expect(items.map(({ id, status }) => [id, status])).toEqual(
++      ['two', 'plugins/one.js', 'plugin/a.js', 'plugins/b.ts', 'plugins/d'].map((path) => [
++        openCodePlugin(at(path), 'configured').id,
++        'configured'
++      ])
++    )
++    expect(items.every(({ canToggle, canOpen }) => !canToggle && !canOpen)).toBe(true)
++  })
++
+   it('`OPENCODE_CONFIG_DIR`은 전역 폴더를 대신한다', async () => {
+     const at = (folder: string): string[] => [
+       join(folder, 'opencode.json'),
+@@ -230,5 +278,7 @@ it.each([
+   ['?secret', 'Plugin']
+ ])('플러그인 %s는 %s로 보인다', (spec, name) => {
+   expect(openCodePlugin(spec, 'configured')).toMatchObject({ name, enabled: true })
++  expect(openCodePlugin(spec, 'enabled').enabled).toBe(true)
+   expect(openCodePlugin(spec, 'failed').enabled).toBe(false)
++  expect(openCodePlugin(spec, 'needs-migration').enabled).toBe(false)
+ })
+diff --git a/app/src/agent/adapters/opencode/v2/configured-resources.ts b/app/src/agent/adapters/opencode/v2/configured-resources.ts
+index a1ac753..302fcdf 100644
+--- a/app/src/agent/adapters/opencode/v2/configured-resources.ts
++++ b/app/src/agent/adapters/opencode/v2/configured-resources.ts
+@@ -1,9 +1,10 @@
+ // 서버를 띄우지 않고 OpenCode 2.x의 설정 파일에서 MCP와 플러그인을 읽는다.
+ // 파일의 차례는 서버와 같다. 같은 이름의 MCP는 뒤 파일이 이기고, 플러그인은 모두 더한다.
+ import { createHash } from 'node:crypto'
+-import { readFile } from 'node:fs/promises'
++import { readdir, readFile, stat } from 'node:fs/promises'
+ import { homedir } from 'node:os'
+-import { basename, dirname, join, parse, resolve } from 'node:path'
++import { basename, dirname, isAbsolute, join, parse, resolve } from 'node:path'
++import { fileURLToPath } from 'node:url'
+ import type { ProjectResourcePolicy } from '../../../../node/adapters/common/project-resources'
+ import { parseOpenCodeConfig } from '../../../../node/adapters/opencode/config'
+ import type { NativeResource } from '../../../../shared/native-resources'
+@@ -83,12 +84,46 @@ async function declared(files: Iterable<string>): Promise<Declared> {
+     for (const entry of [plugin, plugins].flatMap((list) => (Array.isArray(list) ? list : []))) {
+       const spec = Array.isArray(entry) ? entry[0] : isRecord(entry) ? entry.package : entry
+       // `-이름`과 내장 이름은 끄고 켜는 값이다
+-      if (typeof spec === 'string' && !/^(?:-|opencode\.)/.test(spec)) result.plugins.add(spec)
++      if (typeof spec === 'string' && !/^(?:-|opencode\.)/.test(spec))
++        result.plugins.add(locate(spec, dirname(file)))
+     }
+   }
+   return result
+ }
+ 
++/** 서버와 같은 규칙으로 경로를 푼다. 그래야 서버의 목록에 있는 것과 같은 것이 된다. */
++function locate(spec: string, directory: string): string {
++  try {
++    if (spec.startsWith('file://')) return fileURLToPath(spec)
++  } catch {
++    return spec
++  }
++  return /^\.\.?\//.test(spec) ? resolve(directory, spec) : spec
++}
++
++const isFile = async (path: string): Promise<boolean> =>
++  (await stat(path).catch(() => undefined))?.isFile() ?? false
++
++/** 설정에 적은 플러그인. 2.x는 경로가 폴더일 때만 읽는다. */
++const declaredPlugin = async (spec: string): Promise<NativeResource> =>
++  openCodePlugin(spec, isAbsolute(spec) && (await isFile(spec)) ? 'needs-migration' : 'configured')
++
++/** 설정에 적지 않아도 서버가 찾는 것 */
++async function folderPlugins(root: string): Promise<NativeResource[]> {
++  const paths = await Promise.all(
++    ['plugin', 'plugins'].map(async (name) => {
++      const names = await readdir(join(root, name)).catch(() => [])
++      return names.map((entry) => join(root, name, entry))
++    })
++  )
++  const rows = paths.flat().map(async (path) => {
++    const info = await stat(path).catch(() => undefined)
++    const found = info && (info.isDirectory() || /\.[jt]s$/.test(path))
++    return found ? [openCodePlugin(path, 'configured')] : []
++  })
++  return (await Promise.all(rows)).flat()
++}
++
+ export function openCodePlugin(
+   spec: string,
+   status: NativeResource['status']
+@@ -100,7 +135,7 @@ export function openCodePlugin(
+     name: named ? spec : basename(spec.split(/[?#]/)[0].replaceAll('\\', '/')) || 'Plugin',
+     kind: 'plugin',
+     status,
+-    enabled: status !== 'failed',
++    enabled: status === 'enabled' || status === 'configured',
+     canToggle: false
+   }
+ }
+@@ -137,7 +172,7 @@ export async function configuredOpenCodeResources(
+   )
+   return [
+     ...[...mcp].flatMap(([id, { enabled, broken }]) => (broken ? [] : [row(id, enabled)])),
+-    ...[...plugins].map((spec) => openCodePlugin(spec, 'configured'))
++    ...(await Promise.all([...plugins].map(declaredPlugin)))
+   ]
+ }
+ 
+@@ -146,7 +181,12 @@ export async function globalOpenCodeResources(
+   env: Environment = process.env,
+   home = homedir()
+ ): Promise<NativeResource[]> {
+-  const { mcp, plugins } = await declared(openCodeGlobalConfigFiles(env, home))
++  const files = openCodeGlobalConfigFiles(env, home)
++  const { mcp, plugins } = await declared(files)
++  const listed = [
++    ...(await Promise.all([...plugins].map(declaredPlugin))),
++    ...(await folderPlugins(dirname(files[0])))
++  ]
+   return [
+     ...[...mcp].map(([id, { enabled, broken }]) => ({
+       ...row(id, enabled),
+@@ -154,8 +194,9 @@ export async function globalOpenCodeResources(
+       ...(broken ? { controlReason: '전역 MCP의 실행 대상을 확인할 수 없습니다.' } : {}),
+       canOpen: true
+     })),
+-    ...[...plugins].map((spec) => ({
+-      ...openCodePlugin(spec, 'configured'),
++    // 폴더에서 찾은 것이 설정에 파일로 적은 것을 대신한다
++    ...[...new Map(listed.map((item) => [item.id, item])).values()].map((item) => ({
++      ...item,
+       controlReason: 'OpenCode SDK에서 플러그인 실행 상태를 확인하거나 전환할 수 없습니다.',
+       canOpen: false
+     }))
+diff --git a/app/src/agent/adapters/opencode/v2/events.test.ts b/app/src/agent/adapters/opencode/v2/events.test.ts
+index f25999c..aaed3d0 100644
+--- a/app/src/agent/adapters/opencode/v2/events.test.ts
++++ b/app/src/agent/adapters/opencode/v2/events.test.ts
+@@ -1,3 +1,4 @@
++import { resolve } from 'node:path'
+ import { describe, expect, it, vi } from 'vitest'
+ import type { HarnessEvent } from '../../common/harness-event'
+ import type { OpenCodeEvent } from './client'
+@@ -33,6 +34,7 @@ function open(options: { child?: object; read?: () => object[] } = {}): Opened {
+   const progress = vi.fn()
+   const answer = new OpenCodeAnswer({
+     sessionId: 's1',
++    directory: '/w',
+     child: options.child as never,
+     read: async () => (options.read?.() ?? []) as OpenCodeMessage[],
+     emit: (event, call) => {
+@@ -108,7 +110,7 @@ describe('도구', () => {
+     feed(
+       at,
+       event('tool.input.started', { id: 'c1', name: 'read' }),
+-      event('tool.called', { id: 'c1', input: { path: '/a' } }),
++      event('tool.called', { id: 'c1', input: { path: 'a' } }),
+       event('tool.progress', { id: 'c1', metadata: { lines: 1 } }),
+       event('tool.progress', { id: 'c1', metadata: { more: true } }),
+       success('c1', { metadata: { total: 2 } })
+@@ -120,8 +122,8 @@ describe('도구', () => {
+         nativeMessageId: 'm1',
+         toolRunId: 'c1',
+         toolName: 'Read',
+-        args: { path: '/a', file_path: '/a' },
+-        providerTool: { name: 'read', input: { path: '/a' } }
++        args: { path: 'a', file_path: resolve('/w', 'a') },
++        providerTool: { name: 'read', input: { path: 'a' } }
+       },
+       {
+         type: 'tool.call.completed',
+diff --git a/app/src/agent/adapters/opencode/v2/events.ts b/app/src/agent/adapters/opencode/v2/events.ts
+index caf39a8..2d9314d 100644
+--- a/app/src/agent/adapters/opencode/v2/events.ts
++++ b/app/src/agent/adapters/opencode/v2/events.ts
+@@ -63,6 +63,7 @@ export class OpenCodeAnswer {
+     private readonly deps: {
+       /** 앱에 알리는 세션 */
+       sessionId: string
++      directory: string
+       /** 하위 작업이면 그 세션과 그것을 띄운 도구 호출 */
+       child?: { sessionID: string; runId: string }
+       read(): Promise<readonly OpenCodeMessage[]>
+@@ -239,11 +240,11 @@ export class OpenCodeAnswer {
+   }
+ 
+   private announce(messageID: string): void {
+-    const { sessionId } = this.deps
++    const { sessionId, directory } = this.deps
+     for (const tool of this.tools.values()) {
+       if (tool.messageID !== messageID || tool.announced || !tool.startedAt) continue
+       tool.announced = true
+-      const { name, input } = normalizeOpenCodeTool(tool.name, tool.input)
++      const { name, input } = normalizeOpenCodeTool(tool.name, tool.input, directory)
+       this.emit(
+         {
+           type: 'tool.call.started',
+diff --git a/app/src/agent/adapters/opencode/v2/history.test.ts b/app/src/agent/adapters/opencode/v2/history.test.ts
+index ab14c9c..47337eb 100644
+--- a/app/src/agent/adapters/opencode/v2/history.test.ts
++++ b/app/src/agent/adapters/opencode/v2/history.test.ts
+@@ -1,3 +1,4 @@
++import { resolve } from 'node:path'
+ import { describe, expect, it } from 'vitest'
+ import type { AppMessagePart } from '../../../../shared/ipc'
+ import { projectOpenCodeMessages } from './history'
+@@ -24,11 +25,11 @@ const call: AppMessagePart = {
+   type: 'tool_call',
+   toolRunId: 'call',
+   toolName: 'Read',
+-  args: { path: 'a', file_path: 'a' },
++  args: { path: 'a', file_path: resolve('/w', 'a') },
+   providerTool: { name: 'read', input: { path: 'a' } }
+ }
+ const parts = (...messages: Message[]): AppMessagePart[] =>
+-  projectOpenCodeMessages(messages).flatMap((message) => message.parts)
++  projectOpenCodeMessages(messages, '/w').flatMap((message) => message.parts)
+ 
+ describe('사용자의 메시지', () => {
+   it.each<[string, object, AppMessagePart[]]>([
+@@ -206,7 +207,8 @@ describe('답변', () => {
+       'model-switched',
+       'location-switched'
+     ] as const
+-    expect(projectOpenCodeMessages(types.map((type) => make(type, { text: 'x' })))).toEqual([])
++    const messages = types.map((type) => make(type, { text: 'x' }))
++    expect(projectOpenCodeMessages(messages, '/w')).toEqual([])
+   })
+ })
+ 
+@@ -214,7 +216,7 @@ describe('묶기', () => {
+   const part = (value: string): object => ({ type: 'text', text: value })
+ 
+   it('한 질문에 이어진 답변은 하나다. 끝나면 새 답변이다', () => {
+-    const shown = projectOpenCodeMessages([
++    const messages = [
+       user({ text: '물음', ...at(10) }, 'u1'),
+       answer([part('하나')], at(20), 'a1'),
+       answer([part('둘')], at(30), 'a2'),
+@@ -223,8 +225,8 @@ describe('묶기', () => {
+       answer([part('셋')], at(60), 'a3'),
+       user({ text: '또', ...at(70) }, 'u2'),
+       answer([part('넷')], at(80), 'a4')
+-    ])
+-    expect(shown).toEqual([
++    ]
++    expect(projectOpenCodeMessages(messages, '/w')).toEqual([
+       { id: 'u1', role: 'user', createdAt: 10, parts: [text('물음')] },
+       {
+         id: 'a1',
+@@ -243,7 +245,7 @@ describe('묶기', () => {
+     const auto = (id: string, created = 10): Message =>
+       make('synthetic', { text: id, ...at(created) }, id)
+     const ids = (...messages: Message[]): (string[] | undefined)[] =>
+-      projectOpenCodeMessages(messages).map(({ sourceIds }) => sourceIds)
++      projectOpenCodeMessages(messages, '/w').map(({ sourceIds }) => sourceIds)
+     const asked = user({ text: '물음', ...at(10) }, 'msg_2c64a275d001AAAA')
+     expect(ids(asked, auto('msg_2c64a275d001BBBB'))).toEqual([
+       ['msg_2c64a275d001AAAA', 'msg_2c64a275d001BBBB']
+diff --git a/app/src/agent/adapters/opencode/v2/history.ts b/app/src/agent/adapters/opencode/v2/history.ts
+index 350b152..9162272 100644
+--- a/app/src/agent/adapters/opencode/v2/history.ts
++++ b/app/src/agent/adapters/opencode/v2/history.ts
+@@ -84,7 +84,7 @@ export async function readOpenCodeHistory(
+       cwd,
+       sourceKey,
+       revision,
+-      messages: [...kept, ...projectOpenCodeMessages(rest)],
++      messages: [...kept, ...projectOpenCodeMessages(rest, cwd)],
+       raw: { session, messages: all }
+     }
+   }
+@@ -161,14 +161,15 @@ function keepArchive(
+ 
+ /** 서버의 메시지를 화면의 메시지로 바꾼다. 답변하는 동안 보이던 것과 같고, 이어진 답변은 하나로 합친다. */
+ export function projectOpenCodeMessages(
+-  messages: readonly OpenCodeMessage[]
++  messages: readonly OpenCodeMessage[],
++  cwd: string
+ ): NativeHistoryMessage[] {
+   const shown: NativeHistoryMessage[] = []
+   let answering = false
+   for (const message of messages) {
+     const { id, type, time } = message
+     if (type === 'idle') answering = false
+-    const parts = partsOf(message)
++    const parts = partsOf(message, cwd)
+     if (!parts) continue
+     const previous = shown.at(-1)
+     const role = ['user', 'skill', 'synthetic'].includes(type) ? 'user' : 'assistant'
+@@ -188,7 +189,7 @@ const isSplit = (previous: NativeHistoryMessage, { id, type, time }: OpenCodeMes
+   previous.createdAt === time.created &&
+   previous.id.slice(0, 16) === id.slice(0, 16)
+ 
+-function partsOf(message: OpenCodeMessage): AppMessagePart[] | undefined {
++function partsOf(message: OpenCodeMessage, cwd: string): AppMessagePart[] | undefined {
+   switch (message.type) {
+     case 'user':
+       return userParts(message)
+@@ -197,9 +198,9 @@ function partsOf(message: OpenCodeMessage): AppMessagePart[] | undefined {
+     case 'synthetic':
+       return [{ type: 'text', ...receivedInput(message) }]
+     case 'assistant':
+-      return answerParts(message)
++      return answerParts(message, cwd)
+     case 'shell':
+-      return shellParts(message)
++      return shellParts(message, cwd)
+     case 'compaction':
+       return message.status === 'completed'
+         ? [{ type: 'compact_boundary', trigger: message.reason }]
+@@ -225,12 +226,12 @@ function userParts({ text, files = [], skills = [] }: MessageOf<'user'>): AppMes
+   ]
+ }
+ 
+-function answerParts({ content, error }: OpenCodeAssistantMessage): AppMessagePart[] {
++function answerParts({ content, error }: OpenCodeAssistantMessage, cwd: string): AppMessagePart[] {
+   const parts = content.flatMap((item): AppMessagePart[] => {
+     if (item.type !== 'tool') return item.text ? [{ type: item.type, text: item.text }] : []
+     const { id, name, state, time } = item
+     if (state.status === 'streaming') return []
+-    const call = toolCall(id, name, state.input)
++    const call = toolCall(id, name, state.input, cwd)
+     if (state.status === 'running') return [call]
+     const failed = state.status === 'error'
+     const started = time.ran ?? time.created
+@@ -252,8 +253,11 @@ function answerParts({ content, error }: OpenCodeAssistantMessage): AppMessagePa
+ }
+ 
+ /** 사용자가 터미널에서 직접 실행한 명령 */
+-function shellParts({ shellID, command, status, output }: MessageOf<'shell'>): AppMessagePart[] {
+-  const call = toolCall(shellID, 'shell', { command })
++function shellParts(
++  { shellID, command, status, output }: MessageOf<'shell'>,
++  cwd: string
++): AppMessagePart[] {
++  const call = toolCall(shellID, 'shell', { command }, cwd)
+   if (status === 'running') return [call]
+   const result = output?.output ?? ''
+   return [call, { type: 'tool_result', toolRunId: shellID, result, isError: false }]
+@@ -262,9 +266,10 @@ function shellParts({ shellID, command, status, output }: MessageOf<'shell'>): A
+ function toolCall(
+   toolRunId: string,
+   tool: string,
+-  given: Readonly<Record<string, unknown>>
++  given: Readonly<Record<string, unknown>>,
++  cwd: string
+ ): AppMessagePart {
+-  const { name, input } = normalizeOpenCodeTool(tool, given)
++  const { name, input } = normalizeOpenCodeTool(tool, given, cwd)
+   const providerTool = { name: tool, input: { ...given } }
+   return { type: 'tool_call', toolRunId, toolName: name, args: input, providerTool }
+ }
+diff --git a/app/src/agent/adapters/opencode/v2/session.test.ts b/app/src/agent/adapters/opencode/v2/session.test.ts
+index 00d4f12..29e217e 100644
+--- a/app/src/agent/adapters/opencode/v2/session.test.ts
++++ b/app/src/agent/adapters/opencode/v2/session.test.ts
+@@ -745,7 +745,26 @@ describe('서버가 스스로 넣은 입력', () => {
+   })
+ })
+ 
++/** 명령이 끝나 서버가 넣는 결과 */
++const SHELL_RESULT = {
++  text: `<background-result kind="shell" command="${JOB.command}">\nLAST\n</background-result>`,
++  metadata: { shellID: 'sh1', state: 'completed' }
++}
++/** 앱에 알린 명령의 출력 */
++const printed = (): unknown[] =>
++  outputs
++    .flatMap(({ facts = [] }) => facts)
++    .flatMap((fact) => (fact.type === 'background.call' && fact.result ? [fact.result] : []))
++
+ describe('하위 작업', () => {
++  it('백그라운드 명령의 결과가 오면 마지막 출력을 한 번 알린다', async () => {
++    background()
++    server.synthetic(S, SHELL_RESULT.text, SHELL_RESULT.metadata)
++    server.job({ ...JOB, status: 'completed' })
++    await until(() => ended.mock.calls.length)
++    expect(printed()).toEqual(['LAST'])
++  })
++
+   it('결과가 오면 앱의 작업 목록에서 내린다', async () => {
+     background()
+     spawn()
+@@ -777,6 +796,18 @@ describe('하위 작업', () => {
+     expect(ended).not.toHaveBeenCalled()
+   })
+ 
++  it('하위 작업이 고른 모델만 그 작업의 것으로 알린다', () => {
++    const models = (): unknown[] =>
++      outputs
++        .flatMap(({ facts = [] }) => facts)
++        .flatMap((fact) => (fact.type === 'background.call' && fact.patch?.model) || [])
++    spawn()
++    emit('session.step.started', { ...M, model: MODEL })
++    expect(models()).toEqual([])
++    emit('session.step.started', { ...M, sessionID: 'child', model: { ...MODEL, id: 'glm' } })
++    expect(models()).toEqual(['glm'])
++  })
++
+   it('도는 작업에 이어서 지시한 호출은 그 작업을 가져가지 않고, 끝난 작업이면 가져간다', () => {
+     const owner = (): unknown =>
+       outputs
+@@ -1402,6 +1433,21 @@ describe('끊긴 뒤 다시 읽기', () => {
+     expect(log()).toEqual(['inserted auto', 'running'])
+   })
+ 
++  it('끊긴 사이에 끝난 백그라운드 명령도 마지막 출력을 알린다', async () => {
++    background()
++    server.disconnect()
++    server.jobs.length = 0
++    const time = { created: server.now() + 1 }
++    server.session(S).messages.push({ id: 'auto', type: 'synthetic', ...SHELL_RESULT, time })
++    server.reconnect()
++    await until(() => called('job.list').length)
++    expect(printed()).toEqual(['LAST'])
++    expect(log()).toContain('task notification completed')
++    server.reconnect()
++    await until(() => called('job.list').length === 2)
++    expect(log().filter((line) => line.startsWith('inserted'))).toEqual(['inserted auto'])
++  })
++
+   it('비정상 종료로 끝이 적히지 않은 앞 답변은 읽지 않는다', async () => {
+     const time = { created: Date.now() - 1_000 }
+     server.session(S).messages.push({ id: 'old', type: 'synthetic', text: '옛것', time })
+diff --git a/app/src/agent/adapters/opencode/v2/session.ts b/app/src/agent/adapters/opencode/v2/session.ts
+index 3cd8c9c..9d0be1b 100644
+--- a/app/src/agent/adapters/opencode/v2/session.ts
++++ b/app/src/agent/adapters/opencode/v2/session.ts
+@@ -366,6 +366,7 @@ export class OpenCodeSession {
+     const { deps } = this
+     return new OpenCodeAnswer({
+       sessionId: deps.sessionID,
++      directory: deps.directory,
+       child: runId ? { sessionID: track.sessionID, runId } : undefined,
+       read: () => this.read(track),
+       emit: (event, call) => {
+@@ -380,8 +381,10 @@ export class OpenCodeSession {
+         if (message.type === 'user') {
+           this.claim(message.id)
+           this.enter(message.id)
+-        } else if (message.type === 'synthetic') this.enter(message.id, message)
+-        else if (message.type === 'compaction') {
++        } else if (message.type === 'synthetic') {
++          this.receive(message.id, message)
++          this.enter(message.id)
++        } else if (message.type === 'compaction') {
+           this.compacting = message.time.created
+           if (message.status === 'completed') this.compacted(message.reason)
+         }
+@@ -479,6 +482,8 @@ export class OpenCodeSession {
+         })
+     }
+     if (track === this.root) this.input(event)
++    else if (event.type === 'session.step.started')
++      this.deps.send({ facts: this.background.model(track.sessionID, event.data.model.id) })
+     track.answer.apply(event)
+   }
+ 
+@@ -515,7 +520,7 @@ export class OpenCodeSession {
+   }
+ 
+   private enqueued(id: string, item: InboxItem, created?: number): void {
+-    if (item.type === 'synthetic' && !this.delivered.has(id)) this.received.set(id, item.payload)
++    if (item.type === 'synthetic') this.receive(id, item.payload)
+     else if (item.type === 'user') this.claim(id)
+     const input = this.find(id)
+     if (input) this.markWaiting(input, created)
+@@ -529,10 +534,19 @@ export class OpenCodeSession {
+     if (command) command.id = id
+   }
+ 
++  /** 사용자가 쓰지 않은 입력이 왔다. */
++  private receive(id: string, payload: Synthetic): void {
++    if (this.delivered.has(id)) return
++    this.received.set(id, payload)
++    const { metadata, text } = payload
++    this.deps.send({ facts: this.background.result(String(metadata?.shellID), text) })
++  }
++
+   /** 입력이 답변에 들어갔다. */
+-  private enter(id: string, payload = this.received.get(id)): void {
++  private enter(id: string): void {
+     if (this.delivered.has(id)) return
+     this.delivered.add(id)
++    const payload = this.received.get(id)
+     this.received.delete(id)
+     this.paused.delete(id)
+     const input = this.find(id)
+diff --git a/app/src/agent/adapters/opencode/v2/tools.test.ts b/app/src/agent/adapters/opencode/v2/tools.test.ts
+index 7856413..d0d8b57 100644
+--- a/app/src/agent/adapters/opencode/v2/tools.test.ts
++++ b/app/src/agent/adapters/opencode/v2/tools.test.ts
+@@ -1,9 +1,13 @@
++import { homedir } from 'node:os'
++import { join, resolve } from 'node:path'
+ import { expect, it } from 'vitest'
+ import { normalizeOpenCodeTool } from './tools'
+ 
++const full = resolve('/w', 'a')
++
+ it.each([
+-  ['read', { path: 'a', offset: 1 }, 'Read', { path: 'a', offset: 1, file_path: 'a' }],
+-  ['write', { path: 'a' }, 'Write', { path: 'a', file_path: 'a' }],
++  ['read', { path: 'a', offset: 1 }, 'Read', { path: 'a', offset: 1, file_path: full }],
++  ['write', { path: 'a' }, 'Write', { path: 'a', file_path: full }],
+   [
+     'edit',
+     { path: 'a', oldString: 'b', newString: 'c', replaceAll: false },
+@@ -13,7 +17,7 @@ it.each([
+       oldString: 'b',
+       newString: 'c',
+       replaceAll: false,
+-      file_path: 'a',
++      file_path: full,
+       old_string: 'b',
+       new_string: 'c',
+       replace_all: false
+@@ -22,9 +26,9 @@ it.each([
+   ['subagent', { agent: 'general' }, 'Task', { agent: 'general', subagent_type: 'general' }],
+   ['shell', { command: 'ls' }, 'Bash', { command: 'ls' }],
+   // 1.x에서 옮겨 온 대화의 이름과 칸
+-  ['read', { filePath: 'a' }, 'Read', { filePath: 'a', file_path: 'a' }],
+-  ['write', { filePath: 'a' }, 'Write', { filePath: 'a', file_path: 'a' }],
+-  ['edit', { filePath: 'a' }, 'Edit', { filePath: 'a', file_path: 'a' }],
++  ['read', { filePath: 'a' }, 'Read', { filePath: 'a', file_path: full }],
++  ['write', { filePath: 'a' }, 'Write', { filePath: 'a', file_path: full }],
++  ['edit', { filePath: 'a' }, 'Edit', { filePath: 'a', file_path: full }],
+   ['bash', { command: 'ls' }, 'Bash', { command: 'ls' }],
+   ['task', { subagent_type: 'general' }, 'Task', { subagent_type: 'general' }],
+   ['glob', {}, 'Glob', {}],
+@@ -37,5 +41,23 @@ it.each([
+   ['patch', { patchText: 'p' }, 'patch', { patchText: 'p' }],
+   ['docs_search', { path: 'a' }, 'docs_search', { path: 'a' }]
+ ])('%s', (name, input, expected, mapped) => {
+-  expect(normalizeOpenCodeTool(name, input)).toEqual({ name: expected, input: mapped })
++  expect(normalizeOpenCodeTool(name, input, '/w')).toEqual({ name: expected, input: mapped })
++})
++
++it.each([
++  ['src/a.ts', resolve('/w/src/a.ts')],
++  ['../a.ts', resolve('/a.ts')],
++  [resolve('/x/a.ts'), resolve('/x/a.ts')],
++  // 이미 전체 경로면 적힌 그대로다. Windows의 `C:\work/a.ts`도 그렇다
++  [`${resolve('/x')}/../a.ts`, `${resolve('/x')}/../a.ts`],
++  ['~/a.ts', join(homedir(), 'a.ts')],
++  ['~', homedir()],
++  ['~a.ts', resolve('/w/~a.ts')]
++])('파일은 작업 폴더에서 찾은 전체 경로로 알린다: %s', (path, expected) => {
++  const { input } = normalizeOpenCodeTool('read', { path }, '/w')
++  expect(input).toEqual({ path, file_path: expected })
++})
++
++it('경로가 글이 아니면 그대로 둔다', () => {
++  expect(normalizeOpenCodeTool('read', { path: 1 }, '/w').input).toEqual({ path: 1, file_path: 1 })
+ })
+diff --git a/app/src/agent/adapters/opencode/v2/tools.ts b/app/src/agent/adapters/opencode/v2/tools.ts
+index 5cb2cc3..d7a2d2e 100644
+--- a/app/src/agent/adapters/opencode/v2/tools.ts
++++ b/app/src/agent/adapters/opencode/v2/tools.ts
+@@ -1,3 +1,6 @@
++import { homedir } from 'node:os'
++import { isAbsolute, resolve } from 'node:path'
++
+ /** 화면과 앱이 쓰는 도구 이름. 여기 없는 이름(MCP · `patch`)은 그대로 쓴다. `bash`와 `task`는 1.x의 이름이다. */
+ const NAMES: Readonly<Record<string, string>> = {
+   read: 'Read',
+@@ -30,13 +33,19 @@ const INPUTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+   subagent: { agent: 'subagent_type' }
+ }
+ 
++export const openCodeToolName = (name: string): string => NAMES[name] ?? name
++
+ /** OpenCode 도구를 앱의 이름과 입력 칸으로 옮긴다. 원래 칸도 남긴다. */
+ export function normalizeOpenCodeTool(
+   name: string,
+-  input: Readonly<Record<string, unknown>>
++  input: Readonly<Record<string, unknown>>,
++  cwd: string
+ ): { name: string; input: Record<string, unknown> } {
+   const mapped: Record<string, unknown> = { ...input }
+   for (const [from, to] of Object.entries(INPUTS[name] ?? {}))
+     if (from in input) mapped[to] = input[from]
+-  return { name: NAMES[name] ?? name, input: mapped }
++  // 2.x의 모델은 작업 폴더 기준으로도 적는다. 앱은 전체 경로만 파일로 센다.
++  if (typeof mapped.file_path === 'string' && !isAbsolute(mapped.file_path))
++    mapped.file_path = resolve(cwd, mapped.file_path.replace(/^~(?=$|[\\/])/, homedir()))
++  return { name: openCodeToolName(name), input: mapped }
+ }
+diff --git a/app/src/renderer/src/features/chat/components/rightpanel/entrypoints.interaction.test.ts b/app/src/renderer/src/features/chat/components/rightpanel/entrypoints.interaction.test.ts
+index dc11832..3601a5d 100644
+--- a/app/src/renderer/src/features/chat/components/rightpanel/entrypoints.interaction.test.ts
++++ b/app/src/renderer/src/features/chat/components/rightpanel/entrypoints.interaction.test.ts
+@@ -46,6 +46,7 @@ vi.mock('zustand', async (original) => {
+ })
+ vi.mock('../../../../shared/i18n', () => ({ useI18n: () => ({ tr: (key: string) => key }) }))
+ vi.mock('../../harnesses/common/composer/useGitSnapshot', () => ({ useGitSnapshot: () => {} }))
++vi.mock('../../harnesses/opencode/useActivity', () => ({ useOpenCodeActivity: () => undefined }))
+ 
+ const settings = vi.hoisted(() => ({ setTweak: vi.fn() }))
+ vi.mock('../../../../shared/theme/TweakProvider', () => ({
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/activity.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/activity.test.ts
+new file mode 100644
+index 0000000..b76f0a5
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/activity.test.ts
+@@ -0,0 +1,69 @@
++import { describe, expect, it } from 'vitest'
++import type { BackgroundSessionState } from '../../../../../../shared/background-task'
++import { openCodeActivity } from './activity'
++import { CONNECTED, ended, recorded, RETURNED, STARTED } from './activity.testfixture'
++
++const outcome = (state: BackgroundSessionState): string | undefined =>
++  openCodeActivity('c1', state)?.outcome
++
++describe('도구가 맡긴 일', () => {
++  it('기록이 없으면 없다', () => {
++    expect(openCodeActivity('c1')).toBeUndefined()
++    expect(openCodeActivity('c2', recorded(CONNECTED, STARTED))).toBeUndefined()
++    // 앞에서 도는 명령은 진행만 알린다
++    const foreground = { ...RETURNED, patch: { status: 'completed', mode: 'foreground' } } as const
++    expect(openCodeActivity('c1', recorded(CONNECTED, foreground))).toBeUndefined()
++  })
++
++  it('도구의 결과가 와도 작업이 끝날 때까지 돈다', () => {
++    expect(outcome(recorded(CONNECTED, STARTED))).toBe('running')
++    expect(outcome(recorded(CONNECTED, STARTED, RETURNED))).toBe('running')
++  })
++
++  it.each([
++    ['completed', 'completed'],
++    ['failed', 'failed'],
++    ['stopped', 'aborted'],
++    ['killed', 'aborted']
++  ])('%s로 끝나면 %s', (status, expected) => {
++    expect(outcome(recorded(CONNECTED, STARTED, RETURNED, ended(status)))).toBe(expected)
++  })
++
++  it('끝났다는 기록 없이 연결이 끝나면 중단된 것이다', () => {
++    const terminated = { type: 'background.connection', state: 'terminated' } as const
++    expect(outcome(recorded(CONNECTED, STARTED, terminated))).toBe('aborted')
++  })
++
++  it('출력은 명령이 알린 것이다', () => {
++    const printed = { ...RETURNED, toolName: 'Bash', phase: 'progress', result: '둘째 줄' } as const
++    expect(openCodeActivity('c1', recorded(CONNECTED, STARTED, printed))).toMatchObject({
++      output: '둘째 줄',
++      truncated: false
++    })
++    for (const truncated of [true, false])
++      expect(
++        openCodeActivity('c1', recorded(CONNECTED, STARTED, { ...printed, meta: { truncated } }))
++      ).toMatchObject({ truncated })
++    expect(openCodeActivity('c1', recorded(CONNECTED, STARTED))).toMatchObject({
++      output: '',
++      truncated: false
++    })
++  })
++
++  it('이어진 연결에서 도는 동안에만 멈출 수 있다', () => {
++    const control = (state: 'requested' | 'failed'): Parameters<typeof recorded>[number] => ({
++      type: 'background.control',
++      taskId: 't1',
++      state
++    })
++    const stoppable = (...facts: Parameters<typeof recorded>): boolean | undefined =>
++      openCodeActivity('c1', recorded(...facts))?.stoppable
++    expect(stoppable(CONNECTED, STARTED)).toBe(true)
++    expect(stoppable(CONNECTED, STARTED, control('requested'))).toBe(false)
++    expect(stoppable(CONNECTED, STARTED, control('requested'), control('failed'))).toBe(true)
++    expect(stoppable(CONNECTED, STARTED, ended('completed'))).toBe(false)
++    const state = recorded(CONNECTED, STARTED)
++    expect(openCodeActivity('c1', { ...state, connection: 'disconnected' })?.stoppable).toBe(false)
++    expect(openCodeActivity('c1', { ...state, generation: 'next' })?.stoppable).toBe(false)
++  })
++})
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/activity.testfixture.ts b/app/src/renderer/src/features/chat/harnesses/opencode/activity.testfixture.ts
+new file mode 100644
+index 0000000..aba0a91
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/activity.testfixture.ts
+@@ -0,0 +1,43 @@
++import {
++  applyBackgroundEvent,
++  emptyBackgroundState,
++  type BackgroundFact,
++  type BackgroundSessionState
++} from '../../../../../../shared/background-task'
++
++type Fields<T> = T extends unknown ? Omit<T, 'sessionId' | 'source'> : never
++/** 알린 차례대로 쌓은 백그라운드 기록. 하위 작업 `t1`은 도구 호출 `c1`이 맡겼다. */
++export const recorded = (...facts: Fields<BackgroundFact>[]): BackgroundSessionState =>
++  facts.reduce(
++    (state, fact, index) =>
++      applyBackgroundEvent(state, {
++        ...fact,
++        sessionId: 's1',
++        source: { generation: 'g', sequence: index + 1, receivedAt: index + 1, replay: false }
++      } as BackgroundFact),
++    emptyBackgroundState()
++  )
++export const CONNECTED = { type: 'background.connection', state: 'connected' } as const
++export const STARTED = {
++  type: 'background.task',
++  taskId: 't1',
++  toolUseId: 'c1',
++  phase: 'started',
++  patch: { status: 'running', isBackgrounded: true }
++} as const
++export const ended = (
++  status: string
++): Extract<Fields<BackgroundFact>, { type: 'background.task' }> => ({
++  ...STARTED,
++  phase: 'notification',
++  patch: { status }
++})
++/** 맡긴 도구 호출. 결과는 시작했다는 알림이다. */
++export const RETURNED = {
++  type: 'background.call',
++  toolUseId: 'c1',
++  toolName: 'Task',
++  phase: 'returned',
++  result: '',
++  patch: { status: 'completed', mode: 'background', taskId: 't1' }
++} as const
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/activity.ts b/app/src/renderer/src/features/chat/harnesses/opencode/activity.ts
+new file mode 100644
+index 0000000..c531b20
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/activity.ts
+@@ -0,0 +1,41 @@
++import type {
++  BackgroundSessionState,
++  BackgroundTaskRecord
++} from '../../../../../../shared/background-task'
++import { isRecord } from '../../../../../../shared/obj'
++import { canStopBackgroundTask } from '../../lib/backgroundPresentation'
++import { backgroundTaskDisplay, callForBackgroundTask } from '../../lib/canonicalBackground'
++import type { ToolRunOutcome } from '../../lib/parts'
++
++/** 결과를 먼저 보낸 도구가 그 뒤에 하는 일 */
++export interface OpenCodeActivity {
++  outcome: ToolRunOutcome
++  output: string
++  /** 출력의 앞부분이 잘렸다. */
++  truncated: boolean
++  task: BackgroundTaskRecord
++  stoppable: boolean
++}
++
++/**
++ * OpenCode는 하위 작업과 백그라운드 명령을 시작하자마자 도구의 결과를 보낸다. 끝났는지는 백그라운드 기록이 안다.
++ * 기록이 없으면 도구의 결과가 끝이다.
++ */
++export function openCodeActivity(
++  toolUseId: string,
++  state?: BackgroundSessionState
++): OpenCodeActivity | undefined {
++  const task = state && Object.values(state.tasks).find((item) => item.toolUseId === toolUseId)
++  if (!task) return undefined
++  const { settled, status } = backgroundTaskDisplay(state, task)
++  const { result, meta } = callForBackgroundTask(state, task) ?? {}
++  // 연결이 끝나면 서버가 남은 작업을 멈춘다. 끝났다는 기록이 없으면 멈춘 것이다.
++  const ended = status === 'completed' || status === 'failed' ? status : 'aborted'
++  return {
++    outcome: settled ? ended : 'running',
++    output: typeof result === 'string' ? result : '',
++    truncated: isRecord(meta) && meta.truncated === true,
++    task,
++    stoppable: canStopBackgroundTask(task, state.generation, state.connection)
++  }
++}
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.test.ts
+new file mode 100644
+index 0000000..d2f57e8
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.test.ts
+@@ -0,0 +1,118 @@
++import { createElement } from 'react'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import type { BackgroundSessionState } from '../../../../../../../shared/background-task'
++import { installFakeDom, type FakeDom } from '../../../../../shared/ui/renderHarness.testfixture'
++import { CONNECTED, ended, recorded, RETURNED, STARTED } from '../activity.testfixture'
++import { AgentRow } from './AgentRow'
++import { withOpenCodeActivity } from './model'
++
++vi.mock('react', async (original) => ({
++  ...(await original<typeof import('react')>()),
++  ...(await import('../../../../../shared/ui/renderHarness.testfixture')).fakeHooks
++}))
++vi.mock('../../../../../shared/i18n', async (original) => {
++  const source = await original<typeof import('../../../../../shared/i18n')>()
++  return { ...source, useI18n: () => ({ tr: source.i18n.t.bind(source.i18n), locale: 'ko' }) }
++})
++const stop = vi.hoisted(() => vi.fn())
++vi.mock('../../../../../shared/api/ipc', () => ({ chatApi: { stopBackgroundTask: stop } }))
++vi.mock('../../../store/chatStore', () => ({
++  useChatSession: (select: (state: object) => unknown) => select({ sessionId: 's1' })
++}))
++
++const AGENT = {
++  toolUseId: 'c1',
++  description: '맡긴 일',
++  status: 'completed',
++  createdAtMs: 0,
++  call: { toolUseId: 'c1', name: 'Task', input: {} }
++} as const
++let dom: FakeDom
++const onSelect = vi.fn()
++const show = (state: BackgroundSessionState): void => {
++  const { agents } = withOpenCodeActivity({ agents: [AGENT], processes: [] } as never, state)
++  dom.render(createElement(AgentRow, { agent: agents[0], index: 0, onSelect }))
++}
++const button = (): ReturnType<FakeDom['query']> => dom.query('[aria-label="중단"]')
++const alert = (): string | undefined => dom.query('[role="alert"]')?.textContent
++const flush = async (): Promise<void> => {
++  for (let i = 0; i < 10; i++) await Promise.resolve()
++  dom.act(() => {})
++}
++const control = (state: 'requested' | 'acknowledged' | 'failed' | 'unconfirmed') =>
++  ({ type: 'background.control', taskId: 't1', state }) as const
++
++beforeEach(() => {
++  vi.useFakeTimers()
++  vi.resetAllMocks()
++  dom = installFakeDom({ innerWidth: 800, innerHeight: 600 })
++})
++afterEach(() => {
++  dom.unmount()
++  vi.useRealTimers()
++  vi.unstubAllGlobals()
++})
++
++describe('하위 작업의 줄', () => {
++  it('멈춤을 누르면 그 작업의 것만 요청하고, 상세를 열지 않는다', async () => {
++    let done = (): void => undefined
++    stop.mockReturnValue(new Promise<void>((resolve) => (done = resolve)))
++    show(recorded(CONNECTED, STARTED, RETURNED))
++    expect(dom.body.textContent).toContain('에이전트 실행 중')
++    dom.click(button()!)
++    expect(stop).toHaveBeenCalledExactlyOnceWith({
++      sessionId: 's1',
++      generation: 'g',
++      taskId: 't1'
++    })
++    // 답이 올 때까지 다시 누를 수 없다
++    expect(button()!.props.disabled).toBe(true)
++    done()
++    await flush()
++    expect(button()!.props.disabled).toBe(false)
++    expect(onSelect).not.toHaveBeenCalled()
++    expect(alert()).toBeUndefined()
++  })
++
++  it('요청이 거절되면 알리고 다시 누를 수 있다', async () => {
++    stop.mockRejectedValueOnce(new Error('background-task: current connection is unavailable'))
++    show(recorded(CONNECTED, STARTED, RETURNED))
++    dom.click(button()!)
++    await flush()
++    expect(alert()).toContain('중단 요청 실패')
++    stop.mockResolvedValue(undefined)
++    dom.click(button()!)
++    await flush()
++    expect(stop).toHaveBeenCalledTimes(2)
++    expect(alert()).toBeUndefined()
++  })
++
++  it.each([
++    ['requested', '중단 요청 중', false],
++    ['acknowledged', '종료 확인 중', false],
++    ['unconfirmed', '종료 확인 불가', true]
++  ] as const)('%s이면 "%s"로 보인다', (state, text, stoppable) => {
++    show(recorded(CONNECTED, STARTED, RETURNED, control(state)))
++    expect(dom.body.textContent).toContain(text)
++    expect(!!button()).toBe(stoppable)
++    expect(alert()).toBeUndefined()
++  })
++
++  it('실패했다는 기록을 알리고, 작업이 끝나면 지운다', () => {
++    show(recorded(CONNECTED, STARTED, RETURNED, control('failed')))
++    expect(alert()).toContain('중단 요청 실패')
++    expect(button()).not.toBeNull()
++    show(recorded(CONNECTED, STARTED, RETURNED, control('failed'), ended('completed')))
++    expect(dom.body.textContent).toContain('에이전트 완료')
++    expect(alert()).toBeUndefined()
++    expect(button()).toBeNull()
++  })
++
++  it('기록이 없는 작업에는 멈춤이 없다. 누르면 상세를 연다', () => {
++    show(recorded(CONNECTED))
++    expect(dom.body.textContent).toContain('에이전트 완료')
++    expect(button()).toBeNull()
++    dom.click(dom.query('[type="button"]')!)
++    expect(onSelect).toHaveBeenCalledExactlyOnceWith('c1', expect.anything())
++  })
++})
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.tsx b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.tsx
+new file mode 100644
+index 0000000..00dad20
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.tsx
+@@ -0,0 +1,77 @@
++import { useState } from 'react'
++import { useI18n } from '../../../../../shared/i18n'
++import { formatRelativeTime } from '../../../../../shared/i18n/datetime'
++import { Button } from '../../../../../shared/ui/Button'
++import { requestBackgroundTaskStop } from '../../../lib/canonicalBackground'
++import { useChatSession } from '../../../store/chatStore'
++import { AgentAvatar } from './chrome'
++import type { OpenCodePanelAgent } from './model'
++
++/** 하위 작업 하나. 도는 동안에는 그것만 멈출 수 있다. */
++export function AgentRow({
++  agent,
++  index,
++  onSelect
++}: {
++  agent: OpenCodePanelAgent
++  index: number
++  onSelect: (id: string, origin: HTMLElement) => void
++}): React.JSX.Element {
++  const { tr, locale } = useI18n()
++  const sessionId = useChatSession((state) => state.sessionId)
++  const [asking, setAsking] = useState(false)
++  const [refused, setRefused] = useState(false)
++  const { activity, status } = agent
++  // 요청이 연결에 닿지 못하면 기록이 남지 않는다
++  const request = activity?.task.stop?.state ?? (refused ? 'failed' : undefined)
++  const failed = status === 'running' && request === 'failed'
++  const stop = async (): Promise<void> => {
++    if (!sessionId || !activity) return
++    setAsking(true)
++    setRefused(false)
++    try {
++      await requestBackgroundTaskStop(sessionId, activity.task)
++    } catch {
++      setRefused(true)
++    } finally {
++      setAsking(false)
++    }
++  }
++  return (
++    <div className="flex min-w-0 items-center gap-1">
++      <button
++        type="button"
++        onClick={(event) => onSelect(agent.toolUseId, event.currentTarget)}
++        className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-3 text-left outline-none hover:bg-oc-layer-2 ring-focus"
++      >
++        <AgentAvatar index={index} />
++        <span className="min-w-0 flex-1 truncate text-footnote text-oc-ink">
++          {agent.description}
++        </span>
++        <span
++          role={failed ? 'alert' : undefined}
++          className={`shrink-0 text-right text-caption ${failed ? 'text-oc-bad' : 'text-oc-faint'}`}
++        >
++          {failed
++            ? tr('background.stopFailed')
++            : status === 'running' && request
++              ? tr(`background.${request}`)
++              : tr(`chat.toolMeta.agentStatus.${status}`)}
++          <span className="block">{formatRelativeTime(agent.createdAtMs, locale)}</span>
++        </span>
++      </button>
++      {activity?.stoppable && (
++        <Button
++          iconOnly
++          size="small"
++          leadingIcon="stop"
++          aria-label={tr('common.stop')}
++          title={tr('common.stop')}
++          className="shrink-0"
++          disabled={asking}
++          onClick={() => void stop()}
++        />
++      )}
++    </div>
++  )
++}
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.activity.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.activity.test.ts
+new file mode 100644
+index 0000000..3bd2b5f
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.activity.test.ts
+@@ -0,0 +1,87 @@
++import { load } from 'cheerio'
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { afterEach, describe, expect, it } from 'vitest'
++import type { BackgroundSessionState } from '../../../../../../../shared/background-task'
++import { sessionPanelModel } from '../../../lib/transcriptIndex.legacy.testfixture'
++import type { Message } from '../../../reducer/chatReducer'
++import { useChatStore } from '../../../store/chatStore'
++import { CONNECTED, ended, recorded, RETURNED, STARTED } from '../activity.testfixture'
++import { AgentDetail, AgentList } from './AgentViews'
++import { withOpenCodeActivity } from './model'
++
++// 정적으로 그리면 스토어의 처음 상태를 읽는다
++const chat = useChatStore.getInitialState()
++const entry = chat.sessions[chat.activeKey]
++const before = entry.session
++afterEach(() => {
++  entry.session = before
++})
++const NOTICE = 'The subagent is working in the background.'
++const delegated: Message['parts'] = [
++  {
++    type: 'tool_call',
++    toolRunId: 'c1',
++    toolName: 'Task',
++    args: { description: '맡긴 일', prompt: '찾아 줘' }
++  },
++  {
++    type: 'tool_result',
++    toolRunId: 'c1',
++    result: NOTICE,
++    isError: false,
++    structuredOutput: { sessionID: 'ses1', status: 'running' }
++  }
++]
++const render = (
++  state: BackgroundSessionState,
++  extra: Message['parts'] = []
++): { list: string; detail: string } => {
++  const messages: Message[] = [
++    { id: 'm1', role: 'assistant', createdAt: 1, parts: [...delegated, ...extra] }
++  ]
++  entry.session = { ...before, sessionId: 's1', messages }
++  const { agents } = withOpenCodeActivity(sessionPanelModel(messages), state)
++  const text = (element: Parameters<typeof renderToStaticMarkup>[0]): string =>
++    load(renderToStaticMarkup(element)).text()
++  return {
++    list: text(createElement(AgentList, { agents, onSelect: () => undefined })),
++    detail: text(createElement(AgentDetail, { agent: agents[0] }))
++  }
++}
++
++describe('맡긴 하위 작업', () => {
++  it('결과가 먼저 와도 끝날 때까지 도는 묶음에 있다', () => {
++    const { list, detail } = render(recorded(CONNECTED, STARTED, RETURNED))
++    expect(list).toContain('활성 · 1')
++    expect(list).toContain('완료 · 0')
++    expect(detail).toContain('찾아 줘')
++    expect(detail).toContain('하위 에이전트의 응답을 기다리고 있습니다.')
++    // 모델에게 한 말은 보이지 않는다
++    expect(detail).not.toContain(NOTICE)
++  })
++
++  it('쓰는 글이 보이면 기다린다고 하지 않는다', () => {
++    const said: Message['parts'] = [{ type: 'text', text: '찾았습니다', parentToolRunId: 'c1' }]
++    const { detail } = render(recorded(CONNECTED, STARTED, RETURNED), said)
++    expect(detail).toContain('찾았습니다')
++    expect(detail).not.toContain('기다리고')
++  })
++
++  it.each([
++    ['failed', '에이전트 실패'],
++    ['stopped', '에이전트 중단됨']
++  ])('%s이면 "%s"로 보인다', (status, text) => {
++    const { list, detail } = render(recorded(CONNECTED, STARTED, RETURNED, ended(status)))
++    expect(list).toContain('완료 · 1')
++    expect(list).toContain(text)
++    expect(detail).toContain(text)
++    expect(detail).not.toContain(NOTICE)
++  })
++
++  it('글이 남지 않은 끝난 작업은 기록이 없다고 알린다', () => {
++    const { list, detail } = render(recorded(CONNECTED, STARTED, RETURNED, ended('completed')))
++    expect(list).toContain('에이전트 완료')
++    expect(detail).toContain('이 항목의 기록을 찾을 수 없습니다.')
++  })
++})
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.tsx b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.tsx
+index 1ff904a..be67838 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.tsx
+@@ -1,21 +1,21 @@
+ import { useI18n } from '../../../../../shared/i18n'
+-import { formatRelativeTime } from '../../../../../shared/i18n/datetime'
+ import { memo } from 'react'
+ import { useTranscriptView } from '../../../store/chatStore'
+ import { AssistantMessage } from '../../../components/transcript/AssistantMessage'
+ import { openCodeTranscript } from '../presentation'
++import { isOpenCodeStartNotice } from '../toolPresentation'
+ import { OpenCodeText } from '../transcript/Text'
+-import { AgentAvatar } from './chrome'
+-import type { SessionPanelModel } from './model'
++import { AgentRow } from './AgentRow'
++import type { OpenCodePanelAgent } from './model'
+ 
+ export function AgentList({
+   agents,
+   onSelect
+ }: {
+-  agents: SessionPanelModel['agents']
++  agents: OpenCodePanelAgent[]
+   onSelect: (id: string, origin: HTMLElement) => void
+ }): React.JSX.Element {
+-  const { tr, locale } = useI18n()
++  const { tr } = useI18n()
+   return (
+     <div className="space-y-8 p-5">
+       {(['running', 'completed'] as const).map((group) => {
+@@ -34,21 +34,7 @@ export function AgentList({
+               <p className="text-footnote text-oc-faint">{tr('chat.opencode.panel.noAgents')}</p>
+             )}
+             {items.map((agent, index) => (
+-              <button
+-                key={agent.toolUseId}
+-                type="button"
+-                onClick={(event) => onSelect(agent.toolUseId, event.currentTarget)}
+-                className="flex w-full min-w-0 items-center gap-3 rounded-md px-2 py-3 text-left outline-none hover:bg-oc-layer-2 ring-focus"
+-              >
+-                <AgentAvatar index={index} />
+-                <span className="min-w-0 flex-1 truncate text-footnote text-oc-ink">
+-                  {agent.description}
+-                </span>
+-                <span className="shrink-0 text-right text-caption text-oc-faint">
+-                  {tr(`chat.toolMeta.agentStatus.${agent.status}`)}
+-                  <span className="block">{formatRelativeTime(agent.createdAtMs, locale)}</span>
+-                </span>
+-              </button>
++              <AgentRow key={agent.toolUseId} agent={agent} index={index} onSelect={onSelect} />
+             ))}
+           </section>
+         )
+@@ -58,18 +44,21 @@ export function AgentList({
+ }
+ 
+ export const AgentDetail = memo(
+-  function AgentDetail({
+-    agent
+-  }: {
+-    agent: SessionPanelModel['agents'][number]
+-  }): React.JSX.Element {
++  function AgentDetail({ agent }: { agent: OpenCodePanelAgent }): React.JSX.Element {
+     const { tr } = useI18n()
+     const child = useTranscriptView('childMessage', agent.toolUseId)
+-    const input = agent.call.input
++    const { call, status } = agent
++    const { input } = call
+     const prompt =
+       input && typeof input === 'object' && 'prompt' in input && typeof input.prompt === 'string'
+         ? input.prompt
+         : ''
++    const broken = status === 'failed' || status === 'aborted'
++    const result = !isOpenCodeStartNotice(call)
++      ? call.result
++      : broken
++        ? { isError: true, output: tr(`chat.toolMeta.agentStatus.${status}`) }
++        : undefined
+     return (
+       <div className="space-y-5 p-5">
+         {prompt && (
+@@ -78,24 +67,31 @@ export const AgentDetail = memo(
+           </div>
+         )}
+         {child && <AssistantMessage message={child} transcriptPolicy={openCodeTranscript} />}
+-        {agent.call.result && (
++        {result && (
+           <div
+-            className={`rounded-xl border p-4 ${agent.call.result.isError ? 'border-oc-bad/40 text-oc-bad' : 'border-oc-border'}`}
++            className={`rounded-xl border p-4 ${result.isError ? 'border-oc-bad/40 text-oc-bad' : 'border-oc-border'}`}
+           >
+             <OpenCodeText
+               source={
+-                typeof agent.call.result.output === 'string'
+-                  ? agent.call.result.output
+-                  : (JSON.stringify(agent.call.result.output, null, 2) ?? '')
++                typeof result.output === 'string'
++                  ? result.output
++                  : (JSON.stringify(result.output, null, 2) ?? '')
+               }
+             />
+           </div>
+         )}
+-        {!child && !agent.call.result && (
+-          <p className="text-footnote text-oc-muted">{tr('chat.opencode.panel.waitingAgent')}</p>
++        {!child && !result && (
++          <p className="text-footnote text-oc-muted">
++            {tr(
++              status === 'running'
++                ? 'chat.opencode.panel.waitingAgent'
++                : 'chat.opencode.panel.unavailable'
++            )}
++          </p>
+         )}
+       </div>
+     )
+   },
+-  (before, after) => before.agent.call === after.agent.call
++  (before, after) =>
++    before.agent.call === after.agent.call && before.agent.status === after.agent.status
+ )
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/Panel.interaction.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/Panel.interaction.test.ts
+index 2f0b5c5..7a1c34d 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/Panel.interaction.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/Panel.interaction.test.ts
+@@ -36,6 +36,7 @@ vi.mock('../../../store/chatStore', async (original) => {
+   }
+ })
+ vi.mock('../../../../../shared/i18n', () => ({ useI18n: () => ({ tr: (key: string) => key }) }))
++vi.mock('../useActivity', () => ({ useOpenCodeActivity: () => undefined }))
+ 
+ let dom: FakeDom
+ const initial = useChatStore.getState()
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.test.ts
+index 4e7560c..01e2829 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.test.ts
+@@ -4,7 +4,8 @@ import {
+ } from '../../../lib/transcriptIndex.legacy.testfixture'
+ import { describe, expect, it } from 'vitest'
+ import type { Message } from '../../../reducer/chatReducer'
+-import { activePanelProcesses, hasPanelSources } from './model'
++import { CONNECTED, ended, recorded, RETURNED, STARTED } from '../activity.testfixture'
++import { activePanelProcesses, hasPanelSources, withOpenCodeActivity } from './model'
+ import { taskContextDirectories } from '../../../lib/taskContext'
+ import {
+   applyBackgroundEvent,
+@@ -58,6 +59,42 @@ describe('OpenCode panel projection', () => {
+       expect(counts).toEqual([[0, 0], toolName === 'Task' ? [1, 0] : [0, 1], [0, 0]])
+     }
+   )
++  it('도구의 결과가 와도 맡긴 일이 끝날 때까지 도는 것으로 본다', () => {
++    const returned = (toolRunId: string): Message['parts'][number] => ({
++      type: 'tool_result',
++      toolRunId,
++      result: 'started',
++      isError: false
++    })
++    const model = sessionPanelModel([
++      { ...messages[0], parts: [...messages[0].parts, returned('shell'), returned('agent')] }
++    ])
++    const shell = { toolUseId: 'shell', taskId: 't1' }
++    const agent = { toolUseId: 'agent', taskId: 't2' }
++    const printed = {
++      ...RETURNED,
++      toolUseId: 'shell',
++      result: '출력',
++      meta: { truncated: true }
++    }
++    const both = [CONNECTED, { ...STARTED, ...shell }, printed, { ...STARTED, ...agent }]
++    const running = withOpenCodeActivity(model, recorded(...both))
++    expect(running.processes).toMatchObject([
++      { id: 'shell', status: 'running', output: '출력', truncated: true }
++    ])
++    expect(running.agents).toMatchObject([
++      { toolUseId: 'agent', status: 'running', activity: { task: { taskId: 't2' } } }
++    ])
++    expect(activePanelProcesses(running)).toHaveLength(1)
++    const settled = withOpenCodeActivity(
++      model,
++      recorded(...both, { ...ended('failed'), ...shell }, { ...ended('stopped'), ...agent })
++    )
++    expect(settled.processes[0].status).toBe('failed')
++    expect(settled.agents[0].status).toBe('aborted')
++    // 기록이 없으면 대화에서 읽은 것 그대로다
++    expect(withOpenCodeActivity(model)).toEqual(model)
++  })
+   it('shows received progress, then lets terminal results replace it', () => {
+     const state = applyBackgroundEvent(emptyBackgroundState(), {
+       type: 'background.call',
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.ts b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.ts
+index b3a7bf4..f7067f3 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/model.ts
+@@ -1,8 +1,38 @@
+-import type { TaskContextDirectory, TaskContextSource } from '../../../lib/taskContext'
++import type { BackgroundSessionState } from '../../../../../../../shared/background-task'
+ import type { SessionPanelModel } from '../../../../../../../shared/history-panels/types'
++import type { TaskContextDirectory, TaskContextSource } from '../../../lib/taskContext'
++import { openCodeActivity, type OpenCodeActivity } from '../activity'
+ export type { SessionPanelModel } from '../../../../../../../shared/history-panels/types'
+ 
+-export function activePanelProcesses(model: SessionPanelModel): SessionPanelModel['processes'] {
++export type OpenCodePanelAgent = SessionPanelModel['agents'][number] & {
++  activity?: OpenCodeActivity
++}
++export interface OpenCodePanelModel extends Pick<SessionPanelModel, 'processes'> {
++  agents: OpenCodePanelAgent[]
++}
++
++/** 대화에서 만든 목록에 지금 도는 일을 더한다. */
++export function withOpenCodeActivity(
++  { agents, processes }: SessionPanelModel,
++  state?: BackgroundSessionState
++): OpenCodePanelModel {
++  return {
++    agents: agents.map((agent) => {
++      const activity = openCodeActivity(agent.toolUseId, state)
++      return activity ? { ...agent, activity, status: activity.outcome } : agent
++    }),
++    processes: processes.map((process) => {
++      const activity = openCodeActivity(process.id, state)
++      if (!activity) return process
++      const { outcome, output, truncated } = activity
++      return { ...process, status: outcome, output, truncated }
++    })
++  }
++}
++
++export function activePanelProcesses(
++  model: Pick<SessionPanelModel, 'processes'>
++): SessionPanelModel['processes'] {
+   return model.processes.filter((process) => process.status === 'running')
+ }
+ 
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/tiles.tsx b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/tiles.tsx
+index 8954aed..e39802f 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/tiles.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/tiles.tsx
+@@ -1,3 +1,4 @@
++import { useMemo } from 'react'
+ import { basenameForDisplay } from '../../../../../shared/path-basename'
+ import { useI18n } from '../../../../../shared/i18n'
+ import { useDismissMissingSubagent } from '../../common/rightpanel/panelNavigation'
+@@ -10,22 +11,23 @@ import {
+ } from '../../../store/chatStore'
+ import { AgentDetail, AgentList } from './AgentViews'
+ import { AgentAvatar, PanelRow } from './chrome'
+-import { activePanelProcesses, type SessionPanelModel } from './model'
++import { activePanelProcesses, withOpenCodeActivity, type OpenCodePanelModel } from './model'
+ import { useOpenCodePanelNavigation } from './navigation'
+ import { OpenCodeSources } from './Sources'
+ 
+-function usePanelModel(): SessionPanelModel {
++function usePanelModel(): OpenCodePanelModel {
+   const sessionId = useChatSession((state) => state.sessionId)
+   const background = useBackgroundStore((state) =>
+     sessionId ? state.sessions[sessionId]?.state : undefined
+   )
+-  return useTranscriptView('sessionPanelModel', background)
++  const model = useTranscriptView('sessionPanelModel', background)
++  return useMemo(() => withOpenCodeActivity(model, background), [model, background])
+ }
+ 
+ function useSelectedOpenCodeAgent(): {
+-  model: SessionPanelModel
++  model: OpenCodePanelModel
+   selected: string | null
+-  agent: SessionPanelModel['agents'][number] | undefined
++  agent: OpenCodePanelModel['agents'][number] | undefined
+ } {
+   const model = usePanelModel()
+   const navigation = useOpenCodePanelNavigation()
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/v1/toolPresentation.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts
+similarity index 69%
+rename from app/src/renderer/src/features/chat/harnesses/opencode/v1/toolPresentation.test.ts
+rename to app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts
+index a1c209e..b766c63 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/v1/toolPresentation.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.test.ts
+@@ -1,6 +1,11 @@
+ import { describe, expect, it } from 'vitest'
+-import { describeTool, questionAnswers, readSuccessfulTodos } from '../toolPresentation'
+-import type { ToolCall } from '../../../reducer/chatReducer'
++import type { ToolCall } from '../../reducer/chatReducer'
++import {
++  describeTool,
++  isOpenCodeStartNotice,
++  questionAnswers,
++  readSuccessfulTodos
++} from './toolPresentation'
+ 
+ const call = (name: string, input: unknown = {}, metadata?: unknown): ToolCall => ({
+   toolUseId: 't',
+@@ -9,7 +14,7 @@ const call = (name: string, input: unknown = {}, metadata?: unknown): ToolCall =
+   providerTool: { name, input },
+   ...(metadata ? { result: { output: 'done', isError: false, structuredOutput: metadata } } : {})
+ })
+-describe('OpenCode 1.x tool presentation decoder', () => {
++describe('OpenCode tool presentation decoder', () => {
+   it('only accepts successful root todo results, preferring metadata including an empty clear', () => {
+     const input = { todos: [{ content: 'input', status: 'unknown' }] }
+     const successful = call('todowrite', input, {
+@@ -76,21 +81,26 @@ describe('OpenCode 1.x tool presentation decoder', () => {
+         )
+       ).files
+     ).toEqual([{ path: 'a.ts', before: 'actual before', after: 'actual after', patch: undefined }])
+-    expect(
+-      describeTool(
+-        call(
+-          'patch',
+-          {},
+-          {
+-            files: [
+-              { filePath: 'b.ts', before: 'old', after: 'new' },
+-              { filePath: 'c.ts', diff: '@@ -1 +1 @@\n-old\n+new' },
+-              null
+-            ]
+-          }
+-        )
+-      ).files
+-    ).toHaveLength(2)
++    // 앞의 둘은 1.x, 셋째는 2.x가 적는 모양이다
++    const files = [
++      { filePath: 'b.ts', before: 'old', after: 'new' },
++      { relativePath: 'c.ts', diff: '@@ -1 +1 @@\n-old\n+new' },
++      { file: 'd.ts', patch: '@@ -1 +1 @@\n-a\n+b', status: 'modified' },
++      null
++    ]
++    expect(describeTool(call('patch', {}, { files })).files).toEqual([
++      { path: 'b.ts', before: 'old', after: 'new' },
++      { path: 'c.ts', patch: '@@ -1 +1 @@\n-old\n+new' },
++      { path: 'd.ts', patch: '@@ -1 +1 @@\n-a\n+b' }
++    ])
++  })
++  it('결과가 오기 전에는 입력에 적힌 것을 보이고, 고치는 도구가 아니면 보이지 않는다', () => {
++    const input = { filePath: 'a.ts', oldString: 'old', newString: 'new' }
++    expect(describeTool(call('edit', input)).files).toEqual([
++      { path: 'a.ts', before: 'old', after: 'new' }
++    ])
++    expect(describeTool(call('patch', { patchText: '*** Begin Patch' })).files).toEqual([])
++    expect(describeTool(call('read', { path: 'a.ts' })).files).toEqual([])
+   })
+   it('supports normalized history without native metadata, including MultiEdit and Write', () => {
+     expect(
+@@ -112,6 +122,11 @@ describe('OpenCode 1.x tool presentation decoder', () => {
+       'new'
+     )
+   })
++  it('새로 쓴 파일은 바뀐 줄이 와도 쓴 내용을 보인다', () => {
++    const files = [{ file: 'a.ts', patch: '@@ -0,0 +1 @@\n+new', status: 'added' }]
++    const written = call('write', { path: 'a.ts', content: 'new' }, { files })
++    expect(describeTool(written).files).toEqual([{ path: 'a.ts', before: '', after: 'new' }])
++  })
+   it('keeps errors, filters unsafe URLs and strips ANSI from shell display/copy', () => {
+     const shell = call('bash', { command: 'echo hi' })
+     shell.result = { isError: true, output: '\u001b[31mfailed\u001b[0m' }
+@@ -126,6 +141,18 @@ describe('OpenCode 1.x tool presentation decoder', () => {
+     )
+     expect(describeTool(call('custom', null)).files).toEqual([])
+   })
++  it('맡긴 일이 있으면 그 상태를, 시작 알림이면 그 출력을 보인다', () => {
++    const started = call('Bash', { command: 'npm test' }, { status: 'running', shellID: 'sh1' })
++    started.result!.output = 'The command is running in the background.'
++    const activity = { outcome: 'running', output: '둘째 줄' } as Parameters<typeof describeTool>[1]
++    expect(describeTool(started, activity)).toMatchObject({ outcome: 'running', output: '둘째 줄' })
++    // 기록이 없으면 끝난 것으로 본다. 모델에게 한 말은 보이지 않는다.
++    expect(describeTool(started)).toMatchObject({ outcome: 'completed', output: '' })
++    const other = { ...started, result: { isError: false, output: '모두 통과' } }
++    expect(describeTool(other, activity)).toMatchObject({ outcome: 'running', output: '모두 통과' })
++    expect([started, other].map(isOpenCodeStartNotice)).toEqual([true, false])
++    expect(isOpenCodeStartNotice(call('Bash', {}))).toBe(false)
++  })
+   it('uses metadata todos when returned, falling back to pending input', () => {
+     const input = { todos: [{ content: 'pending', status: 'pending' }] }
+     expect(describeTool(call('todowrite', input)).todos).toEqual([
+@@ -152,6 +179,8 @@ describe('OpenCode 1.x tool presentation decoder', () => {
+       'pattern=audit include=*.md'
+     )
+     expect(describeTool(call('skill', { name: 'audit' })).subtitle).toBe('audit')
++    expect(describeTool(call('skill', { id: 'audit' })).subtitle).toBe('audit')
++    expect(describeTool(call('custom', { name: 'audit', id: '1' })).subtitle).toBe('')
+     expect(
+       describeTool(call('task', { subagent_type: 'explore', description: 'Inspect' }))
+     ).toMatchObject({ agent: 'explore', subtitle: 'Inspect' })
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts
+index a2a64ca..c40bcb6 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/toolPresentation.ts
+@@ -1,10 +1,168 @@
+-// 현재 지원 버전 선택은 이 진입점에서만 한다. 화면은 버전 중립 view를 소비한다.
+-export {
+-  describeTool,
+-  questionAnswers,
+-  questionHasAnswers,
+-  readSuccessfulTodos,
+-  toolKind
+-} from './v1/toolPresentation'
+-export type { OpenCodeTodo } from './toolPresentation.types'
+-export type { OpenCodeFileView, OpenCodeToolView } from './toolPresentation.types'
++// 저장된 1.x 대화와 2.x 대화가 섞이므로 두 모양을 함께 읽는다. 화면은 여기서 만든 view만 본다.
++import { stringify } from '../../format'
++import { toolRunOutcome } from '../../lib/parts'
++import { parseAsk, type ParsedAsk } from '../../lib/ask'
++import type { ToolCall } from '../../reducer/chatReducer'
++import type { OpenCodeActivity } from './activity'
++import type { OpenCodeFileView, OpenCodeTodo, OpenCodeToolView } from './toolPresentation.types'
++export type { OpenCodeFileView, OpenCodeTodo, OpenCodeToolView } from './toolPresentation.types'
++
++const record = (value: unknown): Record<string, unknown> =>
++  typeof value === 'object' && value !== null && !Array.isArray(value)
++    ? (value as Record<string, unknown>)
++    : {}
++const text = (value: unknown): string => (typeof value === 'string' ? value : '')
++const output = (value: unknown): string =>
++  value == null ? '' : typeof value === 'string' ? value : stringify(value)
++const kinds: Record<string, OpenCodeToolView['kind']> = {
++  read: 'read',
++  glob: 'search',
++  grep: 'search',
++  list: 'list',
++  bash: 'shell',
++  powershell: 'shell',
++  shell: 'shell',
++  edit: 'edit',
++  multiedit: 'edit',
++  patch: 'edit',
++  apply_patch: 'edit',
++  write: 'write',
++  webfetch: 'web',
++  websearch: 'web',
++  task: 'task',
++  agent: 'task',
++  todowrite: 'todo'
++}
++function file(value: unknown): OpenCodeFileView | undefined {
++  const data = record(value)
++  const path = text(data.file) || text(data.filePath) || text(data.relativePath)
++  if (!path) return undefined
++  return {
++    path,
++    before: typeof data.before === 'string' ? data.before : undefined,
++    after: typeof data.after === 'string' ? data.after : undefined,
++    patch: text(data.patch) || text(data.diff) || undefined
++  }
++}
++
++export function toolKind(call: ToolCall): OpenCodeToolView['kind'] {
++  return (
++    kinds[(call.providerTool?.name ?? call.name).toLowerCase()] ??
++    kinds[call.name.toLowerCase()] ??
++    'generic'
++  )
++}
++
++/** Question results keep positional answers in the metadata. */
++export function questionAnswers(call: ToolCall): ParsedAsk {
++  const parsed = parseAsk({
++    ...call,
++    input: { ...record(call.providerTool?.input), ...record(call.input) }
++  })
++  const answers = record(call.result?.structuredOutput).answers
++  if (!Array.isArray(answers) || toolRunOutcome(call.result) !== 'completed') return parsed
++  return {
++    ...parsed,
++    items: parsed.items.map((item, index) => ({
++      ...item,
++      answer:
++        item.answer ||
++        (Array.isArray(answers[index])
++          ? answers[index].filter((answer: unknown) => typeof answer === 'string').join(', ')
++          : text(answers[index]))
++    }))
++  }
++}
++
++/** A question row is shown only after it has an answer or a response (0331 D-029 · EP-20 ⑨). */
++export function questionHasAnswers(call: ToolCall): boolean {
++  const { items, response } = questionAnswers(call)
++  return items.length > 0 && (items.some((item) => item.answer) || response != null)
++}
++
++/** Only executed root writes can replace the composer list; an empty list is a valid clear. */
++export function readSuccessfulTodos(call: ToolCall): OpenCodeTodo[] | undefined {
++  if (
++    toolKind(call) !== 'todo' ||
++    call.parentToolRunId !== undefined ||
++    call.result?.parentToolRunId !== undefined ||
++    toolRunOutcome(call.result) !== 'completed'
++  )
++    return undefined
++  const metadata = record(call.result?.structuredOutput)
++  const input = { ...record(call.input), ...record(call.providerTool?.input) }
++  const todos = Array.isArray(metadata.todos)
++    ? metadata.todos
++    : Array.isArray(input.todos)
++      ? input.todos
++      : undefined
++  return todos?.map(record).map((todo) => ({ text: text(todo.content), status: text(todo.status) }))
++}
++
++/** 2.x는 하위 작업과 백그라운드 명령의 결과로 시작했다는 글을 보낸다. 모델에게 쓴 글이라 보이지 않는다. */
++export const isOpenCodeStartNotice = (call: ToolCall): boolean =>
++  record(call.result?.structuredOutput).status === 'running'
++
++export function describeTool(call: ToolCall, activity?: OpenCodeActivity): OpenCodeToolView {
++  const input = { ...record(call.input), ...record(call.providerTool?.input) }
++  const metadata = record(call.result?.structuredOutput)
++  const name = call.providerTool?.name ?? call.name
++  const kind = toolKind(call)
++  const path = text(input.filePath) || text(input.file_path) || text(input.path)
++  // 새로 쓴 파일은 바뀐 줄이 아니라 쓴 내용을 보인다
++  const changed = Array.isArray(metadata.files) ? metadata.files : [metadata.filediff]
++  const files = (kind === 'write' ? [] : changed)
++    .map(file)
++    .filter((item): item is OpenCodeFileView => Boolean(item))
++  if (files.length === 0 && path && (kind === 'edit' || kind === 'write')) {
++    const edits = Array.isArray(input.edits) ? input.edits.map(record) : [input]
++    for (const edit of edits)
++      files.push({
++        path,
++        before: text(edit.oldString ?? edit.old_string),
++        after: kind === 'write' ? text(input.content) : text(edit.newString ?? edit.new_string)
++      })
++  }
++  const command = text(input.command),
++    url = text(input.url)
++  const shown = isOpenCodeStartNotice(call) ? activity?.output : call.result?.output
++  const todos = Array.isArray(metadata.todos)
++    ? metadata.todos
++    : Array.isArray(input.todos)
++      ? input.todos
++      : []
++  return {
++    kind,
++    name,
++    subtitle:
++      (kind === 'shell' ? command : '') ||
++      path ||
++      text(input.description) ||
++      (kind === 'search' ? '' : text(input.pattern)) ||
++      url ||
++      text(input.query) ||
++      (name.toLowerCase() === 'skill' ? text(input.name) || text(input.id) : ''),
++    arguments: [
++      kind === 'search' && input.pattern ? `pattern=${text(input.pattern)}` : '',
++      input.offset != null ? `offset=${input.offset}` : '',
++      input.limit != null ? `limit=${input.limit}` : '',
++      input.include ? `include=${text(input.include)}` : ''
++    ]
++      .filter(Boolean)
++      .join(' '),
++    outcome: activity?.outcome ?? toolRunOutcome(call.result),
++    inputText: kind === 'generic' ? output(call.input) : '',
++    // ANSI CSI를 제거하기 위한 ESC 매칭이다. 제어 문자를 실행하지 않는다.
++    // eslint-disable-next-line no-control-regex
++    output: output(shown).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, ''),
++    command: command || undefined,
++    url: /^https?:\/\//i.test(url) ? url : undefined,
++    path: path || undefined,
++    agent: text(input.subagent_type) || undefined,
++    files,
++    todos: todos
++      .map(record)
++      .map((todo) => ({ text: text(todo.content), status: text(todo.status) })),
++    original: call.providerTool
++  }
++}
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.activity.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.activity.test.ts
+new file mode 100644
+index 0000000..1b7a97c
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.activity.test.ts
+@@ -0,0 +1,50 @@
++import { load } from 'cheerio'
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { afterEach, beforeEach, expect, it } from 'vitest'
++import type { BackgroundSessionState } from '../../../../../../../shared/background-task'
++import type { ToolCall } from '../../../reducer/chatReducer'
++import { useBackgroundStore } from '../../../store/backgroundStore'
++import { useChatStore } from '../../../store/chatStore'
++import { CONNECTED, ended, recorded, RETURNED, STARTED } from '../activity.testfixture'
++import { OpenCodeToolCard } from './ToolCard'
++
++// 정적으로 그리면 스토어의 처음 상태를 읽는다
++const chat = useChatStore.getInitialState()
++const entry = chat.sessions[chat.activeKey]
++const before = entry.session
++const { sessions } = useBackgroundStore.getInitialState()
++beforeEach(() => {
++  entry.session = { ...before, sessionId: 's1' }
++})
++afterEach(() => {
++  entry.session = before
++  delete sessions.s1
++  delete sessions.s2
++})
++const CALL: ToolCall = {
++  toolUseId: 'c1',
++  name: 'Task',
++  input: { subagent_type: 'general', description: '맡긴 일' },
++  result: {
++    output: 'The subagent is working in the background.',
++    isError: false,
++    structuredOutput: { sessionID: 'ses1', status: 'running' }
++  }
++}
++const outcome = (state: BackgroundSessionState, id = 's1'): string | undefined => {
++  sessions[id] = { state, loading: false }
++  const $ = load(renderToStaticMarkup(createElement(OpenCodeToolCard, { call: CALL })))
++  expect($.text()).not.toContain('The subagent')
++  return $('[data-component="opencode-tool"]').attr('data-outcome')
++}
++
++it('맡긴 일이 끝날 때까지 도는 카드로 보인다', () => {
++  expect(outcome(recorded(CONNECTED, STARTED, RETURNED))).toBe('running')
++  expect(outcome(recorded(CONNECTED, STARTED, RETURNED, ended('failed')))).toBe('failed')
++  expect(outcome(recorded(CONNECTED, STARTED, RETURNED, ended('completed')))).toBe('completed')
++})
++
++it('다른 대화의 기록은 보지 않는다', () => {
++  expect(outcome(recorded(CONNECTED, STARTED, RETURNED), 's2')).toBe('completed')
++})
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts
+index 8970d46..4c63ab9 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.interaction.test.ts
+@@ -23,6 +23,7 @@ vi.mock('react', async (original) => ({
+ }))
+ vi.mock('../../../../../shared/i18n', () => ({ useI18n: () => ({ tr: (key: string) => key }) }))
+ vi.mock('../../../hooks/useSmallDiffSyntax', () => ({ useSmallDiffSyntax: () => new Map() }))
++vi.mock('../useActivity', () => ({ useOpenCodeActivity: () => undefined }))
+ let dom: FakeDom
+ const copy = vi.fn(async () => {})
+ const nodes = (root: FakeNode): FakeNode[] => [root, ...root.children.flatMap(nodes)]
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.tsx b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.tsx
+index aaa0d60..5f9349a 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.tsx
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolCard.tsx
+@@ -4,6 +4,7 @@ import { OpenCodeIcon } from '../Icon'
+ import { useI18n } from '../../../../../shared/i18n'
+ import type { ToolCall } from '../../../reducer/chatReducer'
+ import { describeTool } from '../toolPresentation'
++import { useOpenCodeActivity } from '../useActivity'
+ import { OpenCodeSpinner } from '../Spinner'
+ import { ToolBody } from './ToolBody'
+ import { chatActions } from '../../../store/chatStore'
+@@ -19,7 +20,8 @@ export const OpenCodeToolCard = memo(function OpenCodeToolCard({
+   partKey?: string
+ }): React.JSX.Element {
+   const { tr } = useI18n()
+-  const view = useMemo(() => describeTool(call), [call])
++  const activity = useOpenCodeActivity(call.toolUseId)
++  const view = useMemo(() => describeTool(call, activity), [call, activity])
+   const sources = useMemo(() => fileDiffSources(view.files), [view.files])
+   const changes = useDiffStat(sources)
+   const [open, setOpen] = useToolDisclosure(`tool:${call.toolUseId}`, false)
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolGroup.collapse.test.ts b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolGroup.collapse.test.ts
+index 90de82a..95b220a 100644
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolGroup.collapse.test.ts
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/transcript/ToolGroup.collapse.test.ts
+@@ -18,6 +18,7 @@ vi.mock('react', async (original) => ({
+ }))
+ vi.mock('../../../../../shared/i18n', () => ({ useI18n: () => ({ tr: (key: string) => key }) }))
+ vi.mock('../../../hooks/useSmallDiffSyntax', () => ({ useSmallDiffSyntax: () => new Map() }))
++vi.mock('../useActivity', () => ({ useOpenCodeActivity: () => undefined }))
+ 
+ let dom: FakeDom
+ const nodes = (root: FakeNode): FakeNode[] => [root, ...root.children.flatMap(nodes)]
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/useActivity.ts b/app/src/renderer/src/features/chat/harnesses/opencode/useActivity.ts
+new file mode 100644
+index 0000000..e5c07a5
+--- /dev/null
++++ b/app/src/renderer/src/features/chat/harnesses/opencode/useActivity.ts
+@@ -0,0 +1,12 @@
++import { useShallow } from 'zustand/react/shallow'
++import { useBackgroundStore } from '../../store/backgroundStore'
++import { useChatSession } from '../../store/chatStore'
++import { openCodeActivity, type OpenCodeActivity } from './activity'
++
++/** 도구 호출 하나의 것이 바뀔 때만 다시 그린다. */
++export function useOpenCodeActivity(toolUseId: string): OpenCodeActivity | undefined {
++  const sessionId = useChatSession((session) => session.sessionId)
++  return useBackgroundStore(
++    useShallow(({ sessions }) => openCodeActivity(toolUseId, sessions[sessionId ?? '']?.state))
++  )
++}
+diff --git a/app/src/renderer/src/features/chat/harnesses/opencode/v1/toolPresentation.ts b/app/src/renderer/src/features/chat/harnesses/opencode/v1/toolPresentation.ts
+deleted file mode 100644
+index e578859..0000000
+--- a/app/src/renderer/src/features/chat/harnesses/opencode/v1/toolPresentation.ts
++++ /dev/null
+@@ -1,159 +0,0 @@
+-import { stringify } from '../../../format'
+-import { toolRunOutcome } from '../../../lib/parts'
+-import { parseAsk, type ParsedAsk } from '../../../lib/ask'
+-import type { ToolCall } from '../../../reducer/chatReducer'
+-import type { OpenCodeFileView, OpenCodeTodo, OpenCodeToolView } from '../toolPresentation.types'
+-
+-const record = (value: unknown): Record<string, unknown> =>
+-  typeof value === 'object' && value !== null && !Array.isArray(value)
+-    ? (value as Record<string, unknown>)
+-    : {}
+-const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+-const output = (value: unknown): string =>
+-  value == null ? '' : typeof value === 'string' ? value : stringify(value)
+-const kinds: Record<string, OpenCodeToolView['kind']> = {
+-  read: 'read',
+-  glob: 'search',
+-  grep: 'search',
+-  list: 'list',
+-  bash: 'shell',
+-  powershell: 'shell',
+-  shell: 'shell',
+-  edit: 'edit',
+-  multiedit: 'edit',
+-  patch: 'edit',
+-  apply_patch: 'edit',
+-  write: 'write',
+-  webfetch: 'web',
+-  websearch: 'web',
+-  task: 'task',
+-  agent: 'task',
+-  todowrite: 'todo'
+-}
+-function file(value: unknown): OpenCodeFileView | undefined {
+-  const data = record(value)
+-  const path = text(data.file) || text(data.filePath) || text(data.relativePath)
+-  if (!path) return undefined
+-  return {
+-    path,
+-    before: typeof data.before === 'string' ? data.before : undefined,
+-    after: typeof data.after === 'string' ? data.after : undefined,
+-    patch: text(data.patch) || text(data.diff) || undefined
+-  }
+-}
+-
+-export function toolKind(call: ToolCall): OpenCodeToolView['kind'] {
+-  return (
+-    kinds[(call.providerTool?.name ?? call.name).toLowerCase()] ??
+-    kinds[call.name.toLowerCase()] ??
+-    'generic'
+-  )
+-}
+-
+-/** Native 1.x question results keep positional answers in state.metadata. */
+-export function questionAnswers(call: ToolCall): ParsedAsk {
+-  const parsed = parseAsk({
+-    ...call,
+-    input: { ...record(call.providerTool?.input), ...record(call.input) }
+-  })
+-  const answers = record(call.result?.structuredOutput).answers
+-  if (!Array.isArray(answers) || toolRunOutcome(call.result) !== 'completed') return parsed
+-  return {
+-    ...parsed,
+-    items: parsed.items.map((item, index) => ({
+-      ...item,
+-      answer:
+-        item.answer ||
+-        (Array.isArray(answers[index])
+-          ? answers[index].filter((answer: unknown) => typeof answer === 'string').join(', ')
+-          : text(answers[index]))
+-    }))
+-  }
+-}
+-
+-/** A question row is shown only after it has an answer or a response (0331 D-029 · EP-20 ⑨). */
+-export function questionHasAnswers(call: ToolCall): boolean {
+-  const { items, response } = questionAnswers(call)
+-  return items.length > 0 && (items.some((item) => item.answer) || response != null)
+-}
+-
+-/** Only executed root writes can replace the composer list; an empty list is a valid clear. */
+-export function readSuccessfulTodos(call: ToolCall): OpenCodeTodo[] | undefined {
+-  if (
+-    toolKind(call) !== 'todo' ||
+-    call.parentToolRunId !== undefined ||
+-    call.result?.parentToolRunId !== undefined ||
+-    toolRunOutcome(call.result) !== 'completed'
+-  )
+-    return undefined
+-  const metadata = record(call.result?.structuredOutput)
+-  const input = { ...record(call.input), ...record(call.providerTool?.input) }
+-  const todos = Array.isArray(metadata.todos)
+-    ? metadata.todos
+-    : Array.isArray(input.todos)
+-      ? input.todos
+-      : undefined
+-  return todos?.map(record).map((todo) => ({ text: text(todo.content), status: text(todo.status) }))
+-}
+-
+-// OpenCode 1.x state.metadata(file diff, patch files, todos)와 native input 해석.
+-export function describeTool(call: ToolCall): OpenCodeToolView {
+-  const input = { ...record(call.input), ...record(call.providerTool?.input) }
+-  const metadata = record(call.result?.structuredOutput)
+-  const name = call.providerTool?.name ?? call.name
+-  const kind = toolKind(call)
+-  const path = text(input.filePath) || text(input.file_path) || text(input.path)
+-  const files = (Array.isArray(metadata.files) ? metadata.files : [metadata.filediff])
+-    .map(file)
+-    .filter((item): item is OpenCodeFileView => Boolean(item))
+-  if (files.length === 0 && path && (kind === 'edit' || kind === 'write')) {
+-    const edits = Array.isArray(input.edits) ? input.edits.map(record) : [input]
+-    for (const edit of edits)
+-      files.push({
+-        path,
+-        before: kind === 'write' ? '' : text(edit.oldString ?? edit.old_string),
+-        after: kind === 'write' ? text(input.content) : text(edit.newString ?? edit.new_string)
+-      })
+-  }
+-  const command = text(input.command),
+-    url = text(input.url)
+-  const todos = Array.isArray(metadata.todos)
+-    ? metadata.todos
+-    : Array.isArray(input.todos)
+-      ? input.todos
+-      : []
+-  return {
+-    kind,
+-    name,
+-    subtitle:
+-      (kind === 'shell' ? command : '') ||
+-      path ||
+-      text(input.description) ||
+-      (kind === 'search' ? '' : text(input.pattern)) ||
+-      url ||
+-      text(input.query) ||
+-      (name.toLowerCase() === 'skill' ? text(input.name) : ''),
+-    arguments: [
+-      kind === 'search' && input.pattern ? `pattern=${text(input.pattern)}` : '',
+-      input.offset != null ? `offset=${input.offset}` : '',
+-      input.limit != null ? `limit=${input.limit}` : '',
+-      input.include ? `include=${text(input.include)}` : ''
+-    ]
+-      .filter(Boolean)
+-      .join(' '),
+-    outcome: toolRunOutcome(call.result),
+-    inputText: kind === 'generic' ? output(call.input) : '',
+-    // ANSI CSI를 제거하기 위한 ESC 매칭이다. 제어 문자를 실행하지 않는다.
+-    // eslint-disable-next-line no-control-regex
+-    output: output(call.result?.output).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, ''),
+-    command: command || undefined,
+-    url: /^https?:\/\//i.test(url) ? url : undefined,
+-    path: path || undefined,
+-    agent: text(input.subagent_type) || undefined,
+-    files,
+-    todos: todos
+-      .map(record)
+-      .map((todo) => ({ text: text(todo.content), status: text(todo.status) })),
+-    original: call.providerTool
+-  }
+-}
+diff --git a/app/src/renderer/src/features/skills/lib/connectionTone.test.ts b/app/src/renderer/src/features/skills/lib/connectionTone.test.ts
+index 8140545..b01d953 100644
+--- a/app/src/renderer/src/features/skills/lib/connectionTone.test.ts
++++ b/app/src/renderer/src/features/skills/lib/connectionTone.test.ts
+@@ -13,10 +13,11 @@ it('maps every status to its colour', () => {
+         'failed',
+         'disabled',
+         'configured',
+-        'installed'
++        'installed',
++        'needs-migration'
+       ] as const
+     ).map(statusTone)
+-  ).toEqual(['green', 'green', 'amber', 'amber', 'red', 'slate', 'slate', 'slate'])
++  ).toEqual(['green', 'green', 'amber', 'amber', 'red', 'slate', 'slate', 'slate', 'amber'])
+ })
+ 
+ it('lets a failed or pending session observation win over the item status', () => {
+@@ -53,6 +54,17 @@ it.each([
+   [{ status: 'needs-auth', enabled: true }, 'amber', 'needs-auth'],
+   [{ status: 'connected', enabled: true }, 'green', 'connected'],
+   [{ status: 'configured', selected: true, enabled: false }, 'green', 'enabled'],
++  // 켜고 끌 수 없어도 실행되지 않는 까닭을 보인다
++  [{ status: 'needs-migration', enabled: false }, 'amber', 'needs-migration'],
++  [
++    {
++      status: 'configured',
++      enabled: false,
++      observations: [{ sessionId: 's', status: 'needs-migration' as const }]
++    },
++    'amber',
++    'needs-migration'
++  ],
+   [
+     {
+       status: 'installed',
+diff --git a/app/src/renderer/src/features/skills/lib/connectionTone.ts b/app/src/renderer/src/features/skills/lib/connectionTone.ts
+index e6df464..287aa06 100644
+--- a/app/src/renderer/src/features/skills/lib/connectionTone.ts
++++ b/app/src/renderer/src/features/skills/lib/connectionTone.ts
+@@ -9,6 +9,7 @@ const TONES: Record<Status, StatusTone> = {
+   enabled: 'green',
+   pending: 'amber',
+   'needs-auth': 'amber',
++  'needs-migration': 'amber',
+   failed: 'red',
+   disabled: 'slate',
+   configured: 'slate',
+@@ -31,11 +32,16 @@ export function connectionTone(
+ 
+ /**
+  * 상세 보조 줄의 점·글 — 토글과 같은 상태를 말한다(0332 D-032). 꺼짐 → 회색 ‘비활성화’, 켜짐 →
+- * 연결 실패·인증 필요·연결 중이면 그 색·글, 그 밖이면 초록 + 연결됨/활성화.
++ * 연결 실패·인증 필요·연결 중이면 그 색·글, 그 밖이면 초록 + 연결됨/활성화. 켜도 실행되지 않는 1.x
++ * 플러그인은 꺼짐보다 먼저 알린다.
+  */
+ export function toggleConnection(
+   resource: Pick<NativeResource, 'status' | 'observations' | 'selected' | 'enabled'>
+ ): { tone: StatusTone; status: Status } {
++  if (
++    [resource, ...(resource.observations ?? [])].some((item) => item.status === 'needs-migration')
++  )
++    return { tone: 'amber', status: 'needs-migration' }
+   if (!(resource.selected ?? resource.enabled)) return { tone: 'slate', status: 'disabled' }
+   const tone = connectionTone(resource)
+   if (tone === 'red' || tone === 'amber') {
+diff --git a/app/src/renderer/src/shared/i18n/resources/en.ts b/app/src/renderer/src/shared/i18n/resources/en.ts
+index 5a2a06c..c986d4d 100644
+--- a/app/src/renderer/src/shared/i18n/resources/en.ts
++++ b/app/src/renderer/src/shared/i18n/resources/en.ts
+@@ -720,6 +720,7 @@ export const en: typeof ko = {
+       disabled: 'Disabled',
+       failed: 'Connection failed',
+       'needs-auth': 'Authentication required',
++      'needs-migration': 'Needs migration · does not run in OpenCode 2.x',
+       pending: 'Connecting'
+     },
+     opencode: {
+diff --git a/app/src/renderer/src/shared/i18n/resources/ko.ts b/app/src/renderer/src/shared/i18n/resources/ko.ts
+index cd387fd..b33dfc9 100644
+--- a/app/src/renderer/src/shared/i18n/resources/ko.ts
++++ b/app/src/renderer/src/shared/i18n/resources/ko.ts
+@@ -724,6 +724,7 @@ export const ko = {
+       disabled: '비활성화',
+       failed: '연결 실패',
+       'needs-auth': '인증 필요',
++      'needs-migration': '이전 필요 · OpenCode 2.x에서 실행되지 않음',
+       pending: '연결 중'
+     },
+     opencode: {
+diff --git a/app/src/shared/native-resources.ts b/app/src/shared/native-resources.ts
+index 6c48fa0..31272c5 100644
+--- a/app/src/shared/native-resources.ts
++++ b/app/src/shared/native-resources.ts
+@@ -15,6 +15,7 @@ export interface NativeResource {
+     | 'pending'
+     | 'configured'
+     | 'installed'
++    | 'needs-migration'
+   enabled: boolean
+   /** Persisted preference, independent of live observations. */
+   selected?: boolean
+diff --git a/docs/IPC_CONTRACT.md b/docs/IPC_CONTRACT.md
+index 79afc77..2bf2ff8 100644
+--- a/docs/IPC_CONTRACT.md
++++ b/docs/IPC_CONTRACT.md
+@@ -270,7 +270,7 @@ MCP의 session-native 목록은 선택적인 `managedSource: { kind: 'builtin' |
+ | `oo:session:delete` | R→M (invoke) | `DeleteSessionRequest` = `{ sessionId: string }` | `Promise<DeleteSessionResult>` | 실행·승인·대기 입력을 정리하고 Orcinus orca 목록에서만 숨긴다. native 세션·작업 폴더·보관 DB 행·게시 참조는 보존한다. 선택 중인 세션이면 lastSessionId를 해제한다. |
+ | `oo:session:rename`     | R→M (invoke) | `RenameSessionRequest` = `{ sessionId: string; title: string }` | `Promise<void>`         | title 덮어쓰기 + `updatedAt` 갱신. title 길이 1–120 자. 사용자 rename 으로 간주해 DB `title_source='user'` 로 표기한다.                                                                                                                                                                                                                                                                                                                                  |
+ | `oo:session:setPinned`  | R→M (invoke) | `SetSessionPinnedSchema` = `{ sessionId: string; pinned: boolean }` | `Promise<void>`    | 0129 — 세션 고정 토글. `pinned=true` 면 `pinned_at=Date.now()`(정렬 키 겸용), false 면 `null`. 좌측 nav "고정됨" 섹션이 `SessionListItem.pinnedAt` 로 파생.                                                                                                                                                                                                                                                                                            |
+-| `oo:session:native-resources` | R→M (invoke) | `{ sessionId: string }` 또는 `{ backend; cwd: string\|null; projectId: string\|null }` | `NativeResources` | 저장 세션은 DB의 backend/cwd로, 초안은 main이 해석한 backend/cwd/projectId로 구성 목록과 명령을 조회한다. Claude는 scoped installed_plugins.json의 모든 설치와 현재 실행 상태를 합친다. user는 항상, project는 projectPath 자신/하위, local은 cwd와 projectPath가 일치할 때 표시한다. 성공한 설치 조회는 pluginsAuthoritative=true이며 삭제된 설치를 live/이전 관측에서 복원하지 않는다. 현재 실행 상태가 있는 설치의 상태는 live가 우선한다. 채널 없으면 disconnected이지만 구성 항목은 표시한다(`configured`: 설정 활성, `installed`: 설치만 확인). 구성 항목은 읽기 전용. live·구성 읽기는 각각 3초로 제한하며 부분 성공은 `partial: true`와 성공한 목록, 사용 가능한 원천이 없거나 세대가 바뀌면 reject한다. 구성 목록 실패로 reject하는 메시지는 고정 문구와 원래 원인을 함께 담는다(`하네스 목록을 불러오지 못했습니다(<원인>). …`). 선택적 `commands`는 하네스 관측 또는 활성 설치 스킬에서 얻은 name·description·argumentHint·source(mcp/plugin/harness)와 선택적 skill 판정을 담는다. OpenCode는 SDK skill location이 자체 루트/설치 plugin에 속하는지 판정하며 일반 command·다른 도구의 발견 스킬은 skill=false다. Orcinus orca 주입 MCP의 실제 관측은 origin=Orcinus orca이며 SDK 내부 서버는 제외한다. 성공한 명령 조회는 빈 배열도 반환하고, live 명령 조회 실패는 설치 스킬로 보완하며 partial로 구분한다. main은 metadata 조회 실패 시 같은 살아 있는 provider generation의 마지막 관측을 partial로 유지한다. OpenCode 파일 설정은 초안/nav discovery에만 사용하여 재개 후 SDK 관측을 제한하지 않는다. renderer는 연결 이벤트에서 재조회하고 창 수명의 session/backend별 상태와 진행 작업을 nav 이동·같은 generation의 부분 실패에도 보존한다. 갱신 안내·부분 실패 토스트는 없으며 terminated 이벤트에서 해당 generation의 연결 상태를 폐기한다. 쓰기 권한은 main이 매 요청 검증한다. 원문 설정·인증값·플러그인 경로·명령 template은 노출하지 않는다. |
++| `oo:session:native-resources` | R→M (invoke) | `{ sessionId: string }` 또는 `{ backend; cwd: string\|null; projectId: string\|null }` | `NativeResources` | 저장 세션은 DB의 backend/cwd로, 초안은 main이 해석한 backend/cwd/projectId로 구성 목록과 명령을 조회한다. Claude는 scoped installed_plugins.json의 모든 설치와 현재 실행 상태를 합친다. user는 항상, project는 projectPath 자신/하위, local은 cwd와 projectPath가 일치할 때 표시한다. 성공한 설치 조회는 pluginsAuthoritative=true이며 삭제된 설치를 live/이전 관측에서 복원하지 않는다. 현재 실행 상태가 있는 설치의 상태는 live가 우선한다. 채널 없으면 disconnected이지만 구성 항목은 표시한다(`configured`: 설정 활성, `installed`: 설치만 확인, `needs-migration`: 켜 두어도 OpenCode 2.x가 실행하지 못하는 1.x 플러그인). 구성 항목은 읽기 전용. live·구성 읽기는 각각 3초로 제한하며 부분 성공은 `partial: true`와 성공한 목록, 사용 가능한 원천이 없거나 세대가 바뀌면 reject한다. 구성 목록 실패로 reject하는 메시지는 고정 문구와 원래 원인을 함께 담는다(`하네스 목록을 불러오지 못했습니다(<원인>). …`). 선택적 `commands`는 하네스 관측 또는 활성 설치 스킬에서 얻은 name·description·argumentHint·source(mcp/plugin/harness)와 선택적 skill 판정을 담는다. OpenCode는 SDK skill location이 자체 루트/설치 plugin에 속하는지 판정하며 일반 command·다른 도구의 발견 스킬은 skill=false다. Orcinus orca 주입 MCP의 실제 관측은 origin=Orcinus orca이며 SDK 내부 서버는 제외한다. 성공한 명령 조회는 빈 배열도 반환하고, live 명령 조회 실패는 설치 스킬로 보완하며 partial로 구분한다. main은 metadata 조회 실패 시 같은 살아 있는 provider generation의 마지막 관측을 partial로 유지한다. OpenCode 파일 설정은 초안/nav discovery에만 사용하여 재개 후 SDK 관측을 제한하지 않는다. renderer는 연결 이벤트에서 재조회하고 창 수명의 session/backend별 상태와 진행 작업을 nav 이동·같은 generation의 부분 실패에도 보존한다. 갱신 안내·부분 실패 토스트는 없으며 terminated 이벤트에서 해당 generation의 연결 상태를 폐기한다. 쓰기 권한은 main이 매 요청 검증한다. 원문 설정·인증값·플러그인 경로·명령 template은 노출하지 않는다. |
+ | `oo:session:native-resources-changed` | M→R (send) | `NativeResourcesChanged` = `{ sessionId?; scope?; resources: NativeResources }` | — | 프로젝트 공유 제어·외부 설정 변경의 조회 결과를 통지한다. sessionId 또는 요청 창의 초안 scope를 식별자로 사용하며 설정 파일 경로·원문은 포함하지 않는다. renderer는 해당 세션의 열린/닫힌 popup 캐시를 갱신하고 이 통지 이전의 조회/쓰기 응답 및 종료된 generation을 폐기한다. |
+ | `oo:session:addDirectory` | R→M (invoke) | `AddSessionDirectoryRequest` = `{ sessionId: string; directory: string }` | `AddSessionDirectoryResult` | Claude Work 또는 OpenCode Code 세션의 허용 폴더 추가. 실제 디렉터리·canonical 경로·루트 금지·중복·상한을 검사한다. 준비/실행/listening 중이면 `busy`. 비동기 검사 후 세션과 busy 상태를 다시 읽고 DB에 추가만 저장한다. 성공 `{ ok:true, extraDirs }`, 실패 `{ ok:false, reason }`(`busy`·`not-found`·`invalid-directory`·`not-work`·`limit`·`failed`). 성공한 canonical 목록은 재로드로 복원하고 다음 요청부터 적용한다. Claude는 SDK additionalDirectories와 호스트 도구 범위에, OpenCode는 system 컨텍스트 목록에 전달하며 native 승인을 유지한다. cwd 변경·허용 폴더 제거는 제공하지 않는다. |
+ | `oo:session:titleEvent` | M→R (send)   | `SessionTitleEvent` = `{ sessionId: string; title: string }`    | —                       | 새 세션 첫 턴 종료 후 main 이 자동 요약 제목을 영속화하면 모든 창에 push 한다. renderer 는 사이드바 목록과 활성 세션 헤더를 새로고침 없이 갱신한다.                                                                                                                                                                                                                                                                                                      |
+diff --git a/docs/arch/backend/background-tasks.md b/docs/arch/backend/background-tasks.md
+index 8919298..7f3990c 100644
+--- a/docs/arch/backend/background-tasks.md
++++ b/docs/arch/backend/background-tasks.md
+@@ -26,7 +26,7 @@ task patch의 누락 필드는 기존 값을 유지하고 false·0·빈 문자
+ 
+ `BackgroundController`는 세션·generation·taskId를 검증한 후 실제 `stopTask`를 호출한다. 요청·ACK·오류·종료 미확인을 작업 종료와 분리한다.
+ 
+-Code 패널은 개별 중단만 제공한다.
++Code 패널은 개별 중단만 제공한다. OpenCode 패널은 하위 작업만 하나씩 중단하고, 백그라운드 명령은 읽기 전용이다.
+ 
+ SDK 요청 응답과 ACK 이후 종료 확인은 각각 제한 시간을 가지며, 시간이 지나면 재시도 가능한 미확인 상태가 된다.
+ 
+diff --git a/docs/arch/frontend/design-components.md b/docs/arch/frontend/design-components.md
+index 3b19d6c..ab6351e 100644
+--- a/docs/arch/frontend/design-components.md
++++ b/docs/arch/frontend/design-components.md
+@@ -289,6 +289,7 @@ Orcinus orca 공통 팔레트와 기존 Claude 활자·카드·메뉴를 따른
+ | [features/chat/harnesses/opencode/composer/TodoDock.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/composer/TodoDock.tsx) — `OpenCodeTodoDock` | 단계 진행·펼친 목록/한 줄 요약·완료 퇴장과 요청 우선순위를 유지한다. |
+ | [features/chat/harnesses/opencode/composer/ToolApproval.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/composer/ToolApproval.tsx) — `ToolApprovalBody` | 도구명·입력·승인/거부·세션 정책·진행 상태를 명확히 구별한다. |
+ | [features/chat/harnesses/opencode/landing/Brand.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/landing/Brand.tsx) — `LandingBrand` | OpenCode landing 브랜드의 wordmark·간격·하네스 스코프를 유지한다. |
++| [features/chat/harnesses/opencode/rightpanel/AgentRow.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentRow.tsx) — `AgentRow` | 하위 작업 하나의 이름·상태·시각을 여는 버튼과, 도는 동안 그것만 멈추는 아이콘 버튼을 나란히 둔다. 멈추지 못하면 상태 자리에 실패를 알린다. |
+ | [features/chat/harnesses/opencode/rightpanel/AgentViews.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/AgentViews.tsx) — `AgentList`, `AgentDetail` | agent 목록·avatar·진행·상세를 OpenCode 패널 행으로 표시한다. |
+ | [features/chat/harnesses/opencode/rightpanel/OpenCodePanelScreen.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/OpenCodePanelScreen.tsx) — `OpenCodePanelScreen` | OpenCode의 요약과 상세에 해당 층의 선택·탐색을 제공한다. |
+ | [features/chat/harnesses/opencode/rightpanel/Sources.tsx](../../../app/src/renderer/src/features/chat/harnesses/opencode/rightpanel/Sources.tsx) — `OpenCodeSources` | 소스 종류·이름·경로·진입 동작을 동일한 패널 행으로 표시한다. |
+diff --git a/docs/arch/frontend/rendering.md b/docs/arch/frontend/rendering.md
+index e90608d..5fe2144 100644
+--- a/docs/arch/frontend/rendering.md
++++ b/docs/arch/frontend/rendering.md
+@@ -12,7 +12,9 @@
+ 
+ OpenCode는 연속한 read/search/list만 탐색 그룹으로 묶고 셸·편집 전후의 순서를 유지한다. 파일 편집/쓰기는 파일명과 변경량을 한 줄로 표시하고 사용자가 펼친다. 탐색은 종류별 개수와 들여쓴 도구 목록을, 성공 웹 가져오기는 직접 링크를 표시한다. 완료 질문은 접을 수 있는 질문·답변으로 표시한다. 셸 출력은 명령과 결과를 복사할 수 있는 스크롤 패널, 파일 변경은 파일별 diff, 작업 행을 누르면 우측 하위 에이전트 상세를 연다. 실패·중단·거부·취소·미실행은 성공 완료와 구분한다. reasoning은 원본 이력에 보존하되 기본 transcript에서 숨기며, 라이브와 확정 텍스트는 Claude와 같은 공통 문단·코드·heading 활자와 OpenCode 색을 쓴다. transcript 배경은 두 하네스 모두 `bg-bg`다.
+ 
+-OpenCode native metadata는 `harnesses/opencode/v1/toolPresentation.ts`에서 중립 view로 해석하고 `toolPresentation.ts`가 현재 버전을 선택한다. 화면 컴포넌트는 이 진입점을 사용하며 버전 구현을 직접 import할 수 없다. 엔진의 native 설정 편집도 해당 feature의 `harnesses/opencode/v1/`에 둔다. 새 버전은 버전별 해석만 추가하고 정규화된 UI·store·파트 순서는 재사용할 수 있다.
++OpenCode native metadata는 `harnesses/opencode/toolPresentation.ts` 하나가 중립 view로 해석한다. 저장된 대화에는 1.x와 2.x의 도구 결과가 섞이므로 버전으로 나누지 않고 두 모양을 함께 읽으며, 화면 컴포넌트는 그 view만 본다. 엔진의 native 설정 편집은 해당 feature의 `harnesses/opencode/v1/`에 둔다.
++
++OpenCode는 하위 작업과 백그라운드 명령을 시작하자마자 도구의 결과를 보낼 수 있다. 그래서 백그라운드 기록이 있는 호출은 도구의 결과 대신 그 기록으로 상태와 출력을 보인다(`harnesses/opencode/activity.ts`) — 카드와 우측 패널이 같은 규칙을 쓴다. 시작했다는 결과 글은 모델에게 쓴 것이라 보이지 않는다. 우측 패널의 하위 작업 줄에는 그 작업만 멈추는 버튼이 있고, 멈추지 못하면 그 줄에 실패를 알린다. 백그라운드 명령에는 멈추는 버튼이 없다.
+ 
+ ### 백그라운드 작업 패널
+ 
