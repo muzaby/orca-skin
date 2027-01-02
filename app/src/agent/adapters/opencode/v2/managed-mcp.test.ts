@@ -14,6 +14,8 @@ interface State {
   leases: number
   released: number[]
   endpoint: boolean
+  /** 통로가 열리기까지 */
+  opening?: Promise<void>
   snapshot?: ManagedMcpSnapshot
 }
 function setup(): {
@@ -42,6 +44,7 @@ function setup(): {
       snapshot: () => state.snapshot,
       acquire: async () => {
         const lease = ++state.leases
+        await state.opening
         const endpoint = { url: `http://bridge/${lease}`, token: `t${lease}` }
         return {
           endpoints: new Map(state.endpoint ? [['wiki', endpoint]] : []),
@@ -191,6 +194,21 @@ describe('다시 읽는다', () => {
     next({})
     await managed.refresh()
     expect(state.released).toEqual([2, 1, 3, 4])
+  })
+
+  it('늦게 끝난 앞의 읽기는 쓰지 않고 통로를 돌려준다', async () => {
+    const { managed, state, next } = setup()
+    const { promise, resolve } = Promise.withResolvers<void>()
+    state.opening = promise
+    const first = managed.refresh()
+    state.opening = undefined
+    next({ users: {} })
+    await managed.refresh()
+    resolve()
+    await first
+    expect([...managed.wanted([]).keys()]).toEqual([WIKI])
+    expect(managed.stale).toBe(false)
+    expect(state.released).toEqual([1])
   })
 
   it('앱이 정의를 주지 않으면 아무것도 하지 않는다', async () => {

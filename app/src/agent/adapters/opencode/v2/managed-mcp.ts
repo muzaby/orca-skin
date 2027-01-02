@@ -36,6 +36,9 @@ export class OpenCodeManagedMcp {
   version?: number
   private definitions = new Map<string, Definition>()
   private released = false
+  /** 읽기 시작한 차례와, 지금 쓰는 것을 읽은 차례 */
+  private turn = 0
+  private applied = 0
 
   constructor(
     private readonly runtime: ManagedMcpRuntime,
@@ -50,7 +53,10 @@ export class OpenCodeManagedMcp {
   async refresh(): Promise<void> {
     const snapshot = this.stale ? this.runtime.snapshot() : undefined
     if (!snapshot) return
+    const turn = ++this.turn
     const bridge = await this.runtime.acquire(snapshot)
+    if (turn < this.applied) return bridge.release()
+    this.applied = turn
     const next = new Map<string, Definition>()
     const add = (identity: ManagedMcpIdentity, value: Omit<Definition, 'identity'>): void => {
       const alias = managedMcpAlias(identity.kind, identity.sourceId)

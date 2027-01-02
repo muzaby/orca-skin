@@ -2,6 +2,7 @@ import { homedir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TurnRequest } from '../../common/turn'
 import { OpenCodeAdapter } from './adapter'
+import { untilAborted } from './client'
 import { converse } from './conversation.testfixture'
 import { FakeOpenCode, refusal } from './fake-server.testfixture'
 
@@ -261,6 +262,15 @@ describe('대화가 아닌 일', () => {
     ])
     await expect(adapter.listProviderModels('none', { signal: wait })).rejects.toThrow("'none'")
     expect(server.released).toBe(2)
+  })
+
+  it('멈추면 서버를 기다리던 일도 그만둔다', async () => {
+    server.servers.acquire = (_request, signal) =>
+      untilAborted(new Promise<never>(() => undefined), signal!)
+    const stop = new AbortController()
+    const models = adapter.listProviderModels('mock', { signal: stop.signal })
+    stop.abort(new Error('멈춤'))
+    await expect(models).rejects.toThrow('멈춤')
   })
 
   it('제목도 대화와 같은 지시문으로 서버를 잡는다', async () => {

@@ -52,7 +52,7 @@ export interface OpenCodeMcp {
   knownServers(): Iterable<string>
   read(signal: AbortSignal): Promise<NativeResource[]>
   /** 바꾼 것 가운데 아직 적용하지 못한 것이 있는지 */
-  pending(): Promise<boolean>
+  pending(signal?: AbortSignal): Promise<boolean>
 }
 
 /** 대화 하나가 쓰는 서버와 폴더 */
@@ -337,7 +337,7 @@ export function openCodeChannel(
       }
       waitPhase.admitting()
       const { delivered } = mcp
-        ? await mcp.submit(control.signal, dispatch, pluginMentionIds(main.input.text))
+        ? await mcp.submit(signal, dispatch, pluginMentionIds(main.input.text))
         : await dispatch([])
       waitPhase.accepted()
       const ids = await delivered
@@ -412,7 +412,7 @@ export function openCodeChannel(
         composer.then(([agents, models]) => ({ agents, models })),
         shown.composer
       ),
-      read(mcp?.pending(), false)
+      read(mcp?.pending(signal), false)
     ])
     if (!live()) return disconnected
     shown = { items: [...servers, ...plugins], commands, composer: choices }

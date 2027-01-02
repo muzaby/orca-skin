@@ -1099,6 +1099,20 @@ git apply docs/handoff/0372-opencode-v2-catalog/prototype-dv1.patch
 - CI: 로컬 대응 실행 완료 — `eslint`(변경/신규 38파일 0 error / 0 warning) · `typecheck`(node/web/test 모두 통과) · `check-ui-thread`(OK) · `check-test-budgets`(OK) · `check-doc-inventory --check`(OK) · 0370/0371/0378 실제 CLI 시험 7파일(`server` · `port` · `permission` · `lifecycle` · `subtask` · `instructions` · `waiting`) 7/7 files, 110/110 passed (178.37s). GitHub Actions(`ci.yml`)는 push 후 확인.
 - 대상 커밋: `(r1 구현 — 좌표는 INDEX)`
 
+## [구현자 기입] 구현 보고 (r2)
+
+| 필드 | 내용 |
+|---|---|
+| 구현 보고 | ΔV1 보호 시험 원본 4개(AT-03 · ST-02 · ST-03 · ST-04)를 사본 위치에 바이트 그대로 복사해 첫 커밋(`9ad0b75`)으로 두고, `prototype-dv1.patch`를 수정 없이 적용했다. 생산 5파일(`v2/{mcp,managed-mcp,server,adapter,channel}.ts`), UT 3파일(`v2/{mcp,managed-mcp,adapter}.test.ts`), 배치 규칙 1파일(`app/scripts/ui-thread-rules.mjs`). |
+| 게이트 결과 | [`evidence/gate/r2.md`](evidence/gate/r2.md) **PASS** — 315s / 600s · 보호 22/22 동일 · pair 10/10 통과 · 변이 230개(red 199 · green 0 · SKIP 31) · 등록 변이 M1~M40 **40/40 red** · 찾은 것 없음.<br>작업별 게이트: T2 PASS(96s / 245s · 74/74 red) · T1 PASS(21s / 40s · 10/10 red) · T4 PASS(48s / 130s · 12/12 red) · T3 PASS(7s / 20s · 3/3 red) · T5 PASS(38s / 165s · pair 3/3).<br>전체 pair: VP-06(49) · VP-07(45) · VP-08(62) · VP-09(98) · VP-03(2) · VP-05(node --test fail 0) · VP-02(55) · VP-11(5) · VP-10(68 passed, 1 skipped) · VP-01(23 passed, 23 skipped — 2.4.6 필터). |
+| 설계 대비 차이 | 없음 — `prototype-dv1.patch`를 수정 없이 적용했다. |
+| Product/UX 파생 검토 | `staged` 등록으로 앱에 연결하지 않으므로(D-101) 현재 앱 화면·동작 변화는 없다. ΔV1에서 새 UI 문자열이나 상태 표시를 추가하지 않았으며(§5-A · §6), 답 없는 요청이 다음 질문을 묶지 않고 멈춤 시 즉시 풀리는 동작만 계약 시험으로 잠갔다. |
+| 발견 | 없음 — verify 1의 D1 ~ D3와 통신 연결 상한(AC24)이 ΔV1 설계·보호 시험·구현으로 닫혔다. `eslint --fix`가 건드린 무관 테스트 11개는 되돌렸다. |
+
+- 테스트 파일 규칙: 변경된 UT 3파일(`v2/{mcp,managed-mcp,adapter}.test.ts`)과 새 보호 시험 4파일 모두 `eslint` 0 error / 0 warning · `check-test-budgets` (`18 real-git suites ok · all budget sites scaled`) · `check-ui-thread` OK 통과.
+- CI / §19 그 밖의 gate: `npm run lint`(0 error, 20 warning — 변경 파일 0) · `npm run typecheck`(node/web/test 통과) · `check-ui-thread`(OK) · `check-test-budgets`(OK) · `check-doc-inventory --check`(OK) · `check-product-naming`(OK, 3375파일 · 허용 7항목) · `node scripts/opencode-cli.mjs scripts/e2e/opencode-v2-` **12/12 files, 156/156 passed**(두 버전, 155.02s) · `vitest run src/agent/adapters/opencode src/agent/app src/node/adapters` 240/241 files, 2,280/2,288 passed(유일한 실패 1파일 7건은 `npm ci --ignore-scripts` 환경의 `better_sqlite3.node` 미빌드로 인한 `v1/native-cursor.test.ts`). GitHub Actions(`ci.yml` · `handoff.yml` · `opencode-2x-windows.yml`)는 push 후 확인.
+- 대상 커밋: `(r2 구현 — 검증자 기입)`
+
 ---
 
 ## [검증자 기입] 파생 이슈

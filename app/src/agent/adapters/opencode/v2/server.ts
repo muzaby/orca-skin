@@ -25,6 +25,8 @@ import type { OpenCodePolicySource } from './policy'
 
 const ARGUMENTS = ['serve', '--stdio', '--hostname', '127.0.0.1', '--port', '0']
 const START_MS = 15_000
+/** 부른 쪽이 멈출 수 없을 때 모델 목록을 기다리는 시간 */
+const CHECK_MS = 10_000
 /** 셸은 에이전트 호스트를 3초 뒤에 강제로 끝낸다. 대화를 끝내는 시간(`END_MS`)까지 합해 그보다 짧아야 한다. */
 const CLOSE_MS = 800
 const KILL_MS = 1_000
@@ -77,8 +79,8 @@ interface Entry {
   ended: AbortController
   child?: ChildProcess
   ready?: Promise<OpenCodeServer>
-  /** 앱이 값을 채운 모델 가운데 채우면 안 되는 것이 있었다. */
-  mistaken?: Promise<boolean>
+  /** 앱이 값을 채운 모델 가운데 채우면 안 되는 것이 있었는지. 확인한 것만 적는다. */
+  mistaken?: boolean
   stopping?: Promise<void>
 }
 
@@ -143,8 +145,11 @@ export class OpenCodeServers {
   }
 
   /** 채우면 안 되는 모델을 알게 되면 채우지 않은 서버로 한 번 바꾼다. */
-  async acquire(request: OpenCodeServerRequest): Promise<OpenCodeServerLease> {
-    const { lease, mistaken } = await this.lease(request)
+  async acquire(
+    request: OpenCodeServerRequest,
+    signal?: AbortSignal
+  ): Promise<OpenCodeServerLease> {
+    const { lease, mistaken } = await this.lease(request, signal)
     try {
       if (!(await mistaken())) return lease
     } catch (error) {
@@ -152,11 +157,12 @@ export class OpenCodeServers {
       throw error
     }
     lease.release()
-    return (await this.lease(request)).lease
+    return (await this.lease(request, signal)).lease
   }
 
   private async lease(
-    request: OpenCodeServerRequest
+    request: OpenCodeServerRequest,
+    signal?: AbortSignal
   ): Promise<{ lease: OpenCodeServerLease; mistaken(): Promise<boolean> }> {
     const cli = await this.cli()
     if (this.closed) throw new Error('OpenCode 서버 관리자가 종료되었습니다.')
@@ -189,10 +195,10 @@ export class OpenCodeServers {
       entry.owners--
       this.settle(entry)
     }
-    // 폴더 없이 빌리면 확인할 자리가 없다
+    // 저마다 제 폴더에서 확인한다. 함께 기다리면 없어진 폴더 하나나 답 없는 요청 하나가 모두를 막는다
     const { cwd } = request
     const mistaken = async (): Promise<boolean> =>
-      !!cwd && (await (entry.mistaken ??= recognize(server, engine.filled, cwd, known)))
+      !!cwd && (entry.mistaken ??= await recognize(server, engine.filled, cwd, known, signal))
     return { lease: { ...server, release }, mistaken }
   }
 
@@ -355,12 +361,15 @@ async function recognize(
   { client, folders }: OpenCodeServer,
   filled: readonly string[],
   directory: string,
-  known: Set<string>
+  known: Set<string>,
+  signal?: AbortSignal
 ): Promise<boolean> {
   if (!filled.length) return false
-  const folder = await folders.acquire(directory)
+  const folder = await folders.acquire(directory, signal)
   try {
-    const { data } = await client.model.list({ location: { directory: folder.directory } })
+    const location = { directory: folder.directory }
+    const limit = signal ?? AbortSignal.timeout(CHECK_MS)
+    const { data } = await client.model.list({ location }, { signal: limit })
     const released = data.filter(({ time }) => time.released > 0)
     const names = released.map(({ providerID, id }) => `${providerID}/${id}`)
     const found = names.filter((name) => filled.includes(name))

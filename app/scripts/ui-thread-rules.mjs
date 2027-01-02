@@ -1169,6 +1169,10 @@ export const ALLOWED = {
         reason: '실제 OpenCode 2.x CLI 통합 — 답하지 않는 MCP와 늦은 실패 실측(0372 AT-01)'
       },
       {
+        file: 'scripts/e2e/opencode-v2-stuck.cli.integration.test.ts',
+        reason: '실제 OpenCode 2.x CLI 통합 — 답하지 않는 MCP·요청과 지운 폴더 실측(0372 AT-03)'
+      },
+      {
         file: 'scripts/e2e/opencode-v2-catalog.cli.integration.test.ts',
         reason:
           '실제 OpenCode 2.x CLI 통합 — 입력란의 목록·엔진 설정·모델 한도·이미지·제목 실측(0372 AT-02)'
@@ -1180,7 +1184,7 @@ export const ALLOWED = {
       },
       {
         file: 'scripts/e2e/opencode-v2-catalog.testfixture.ts',
-        reason: '위 네 시험이 함께 쓰는 실제 어댑터와 가짜 MCP(0372)'
+        reason: '위 다섯 시험이 함께 쓰는 실제 어댑터와 가짜 MCP(0372)'
       },
       {
         file: 'scripts/e2e/claude-context-window.cli.integration.test.ts',

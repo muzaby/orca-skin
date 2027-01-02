@@ -7,7 +7,7 @@ import type {
 import { reportError } from '../../../../node/infra/error-report'
 import type { NativeResource } from '../../../../shared/native-resources'
 import type { OpenCodeMcp } from './channel'
-import type { OpenCodeClient } from './client'
+import { untilAborted, type OpenCodeClient } from './client'
 import type { OpenCodeEventHub } from './event-hub'
 import { OpenCodeManagedMcp } from './managed-mcp'
 import type { OpenCodePolicySource } from './policy'
@@ -37,16 +37,50 @@ export interface OpenCodeMcpSettings {
   managed?: ManagedMcpRuntime
 }
 
+/** 연결 한 번 */
 interface Attempt {
-  pending: boolean
-  task: Promise<void>
+  readonly started: number
+  /** 서버가 받았다. 그 전에 본 상태는 앞의 것이다. */
+  taken: boolean
+  ended: boolean
+  /** 끝나면 풀린다. */
+  readonly done: PromiseWithResolvers<void>
   /** 서버가 질문을 잡아 두는 시간(2초)을 넘겼다. */
   slow?: boolean
-  /** 연결하는 동안 바뀐 것이 있다. 서버는 그 시도가 끝나야 같은 이름의 다른 요청을 받는다. */
+  /** 연결하는 동안 다시 맞추려 했다. 서버는 그 시도가 끝나야 같은 이름의 다른 요청을 받는다. */
   again?: boolean
 }
-/** 실패한 연결을 다시 시도할지 */
+const attemptNow = (taken: boolean): Attempt => ({
+  started: performance.now(),
+  taken,
+  ended: false,
+  done: Promise.withResolvers()
+})
+/** 끝난 연결을 다시 할지 */
 type Retry = (name: string, attempt: Attempt) => boolean
+
+/** 등록 · 연결 시작 · 해제를 한 번 맞추는 일. 끊기면 나중 것이 나머지까지 하고, 그것과 함께 끝난다. */
+interface Change {
+  readonly cut: AbortController
+  /** 기다리는 이가 없어지면 풀린다. 이어서 하다가 다음 것이 오면 바로 끊긴다. */
+  readonly left: PromiseWithResolvers<void>
+  /** 켠 것을 모두 등록하고 연결을 시작했다. */
+  readonly started: Promise<void>
+  /** 끄고 지우는 것까지 했다. */
+  readonly done: Promise<void>
+}
+
+/** 앱이 등록하는 MCP 하나 */
+interface Registration {
+  readonly name: string
+  /** 등록한 정의. 답을 받지 못했으면 무엇이 등록됐는지 모른다. */
+  config?: OpenCodeMcpConfig
+  /** 없으면 서버에 없다. */
+  status?: Status
+  /** `status`를 안 차례 */
+  at: number
+  attempt?: Attempt
+}
 
 /**
  * 서버가 읽은 설정에서 MCP를 모은다. 규칙은 서버와 같다. 같은 이름은 뒤 문서가 이기고, 시간 제한은 문서들의 기본값 위에 얹는다.
@@ -80,6 +114,11 @@ export function openCodeMcpDefinitions(
 
 /** 서버가 연결 중인 MCP를 두고 질문을 잡아 두는 시간. 연결을 시작한 때부터 잰다. */
 const HELD_MS = 2_000
+/** 질문이 아닌 일이 답을 기다리는 시간 */
+const LIMIT_MS = 10_000
+/** 서버는 보통 이 안에 답한다. 지나면 앞의 고치기를 끊고, 연결을 받았는지 그만 보고, 연결이 끝났는지 다시 본다. */
+const LOOK_MS = 1_000
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 const off = (config: OpenCodeMcpConfig): OpenCodeMcpConfig => ({ ...config, disabled: true })
 
@@ -90,14 +129,27 @@ const off = (config: OpenCodeMcpConfig): OpenCodeMcpConfig => ({ ...config, disa
 export class OpenCodeFolderMcp implements OpenCodeMcp {
   private active = false
   private wanted = new Map<string, OpenCodeWantedMcp>()
-  /** 서버에 등록한 정의 */
-  private readonly registered = new Map<string, OpenCodeMcpConfig>()
-  private readonly attempts = new Map<string, Attempt>()
+  /** 있어야 할 것과 등록한 것. 앱이 등록하지 않은 것은 건드리지 않는다. */
+  private readonly servers = new Map<string, Registration>()
   private readonly answering = new Set<() => boolean>()
   private readonly managed?: OpenCodeManagedMcp
   private readonly location: { location: { directory: string } }
   private readonly unsubscribe: () => void
-  private last: Promise<unknown> = Promise.resolve()
+  private readonly closed = new AbortController()
+  /** 폴더를 닫았거나 서버가 끝났다. */
+  private readonly end: AbortSignal
+  /** 묻거나 바꾼 차례. 먼저 물은 답이 나중에 안 것을 덮지 않게 한다. */
+  private turn = 0
+  /** `wanted`를 물은 차례 */
+  private defined = 0
+  /** 마지막 고치기와, 그것까지의 줄 */
+  private last?: Change
+  private line: Promise<unknown> = Promise.resolve()
+  private updating?: AbortController
+  private updated: Promise<void> = Promise.resolve()
+  private watching = false
+  /** 상태가 바뀌면 풀린다. */
+  private news = Promise.withResolvers<void>()
 
   constructor(
     private readonly deps: OpenCodeMcpSettings & {
@@ -110,20 +162,26 @@ export class OpenCodeFolderMcp implements OpenCodeMcp {
       reported: Set<string>
     }
   ) {
-    const { directory, events, managed, control } = deps
+    const { directory, events, managed, control, signal } = deps
     this.location = { location: { directory } }
     this.managed = managed && new OpenCodeManagedMcp(managed, control)
+    this.end = AbortSignal.any([signal, this.closed.signal])
     const folder = openCodePathKey(directory)
     this.unsubscribe = events.subscribe(
       ({ type, location }) =>
-        type === 'config.updated' && (!location || openCodePathKey(location.directory) === folder),
-      () => void this.reconcile()
+        (type === 'config.updated' || type === 'mcp.status.changed') &&
+        (!location || openCodePathKey(location.directory) === folder),
+      (item) => {
+        if (item.type === 'event' && item.event.type === 'mcp.status.changed') this.news.resolve()
+        else void this.reconcile()
+      }
     )
-    deps.signal.addEventListener('abort', () => this.close(), { once: true })
+    signal.addEventListener('abort', () => this.close(), { once: true })
   }
 
   close(): void {
     this.unsubscribe()
+    this.closed.abort()
     void this.managed?.release().catch(() => undefined)
   }
 
@@ -140,9 +198,15 @@ export class OpenCodeFolderMcp implements OpenCodeMcp {
     void this.reconcile()
   }
 
-  /** 켜고 끈 값이나 설정이 바뀌었다. */
+  /** 켜고 끈 값이나 설정이 바뀌었다. 늘 나중 것 하나만 기다린다. */
   async reconcile(): Promise<void> {
-    if (this.active) await this.apply(() => false).catch(() => undefined)
+    if (!this.active) return
+    this.updating?.abort()
+    const own = (this.updating = new AbortController())
+    const stop = AbortSignal.any([this.end, own.signal, AbortSignal.timeout(LIMIT_MS)])
+    const done = this.apply(() => false, stop).catch(() => undefined)
+    this.updated = done.then(() => (own.signal.aborted ? this.updated : undefined))
+    await this.updated
   }
 
   async submit<T>(
@@ -151,7 +215,7 @@ export class OpenCodeFolderMcp implements OpenCodeMcp {
     mentioned: readonly string[]
   ): Promise<T> {
     this.active = true
-    const stop = AbortSignal.any([signal, this.deps.signal])
+    const stop = AbortSignal.any([signal, this.end])
     const needed = (name: string): boolean => {
       const references = this.references()
       const names = mentioned.map((id) => references[id] ?? id)
@@ -159,24 +223,36 @@ export class OpenCodeFolderMcp implements OpenCodeMcp {
     }
     let excluded: string[]
     try {
-      // 늦게 실패한 것을 다시 연결하면 서버가 질문마다 2초를 기다린다
-      const retry: Retry = (name, { slow }) => !slow || needed(name)
-      await waitFor(this.apply(retry), stop)
-      const attempts = [...this.attempts].filter(([name]) => needed(name))
-      await waitFor(Promise.all(attempts.map(([, { task }]) => task)), stop)
-      const statuses = await this.statuses()
-      excluded = this.knownServers().filter((name) => {
-        const status = statuses.get(name)
-        return this.wanted.get(name)?.enabled
-          ? needed(name) && status !== 'connected'
-          : status !== 'disabled'
-      })
+      if (!(await this.attempt(needed, stop))) await this.attempt(needed, stop)
+      excluded = [...this.servers.values()]
+        .filter(({ name, status, attempt }) =>
+          this.isOn(name)
+            ? needed(name) && status !== 'connected'
+            : status !== 'disabled' || attempt?.ended === false
+        )
+        .map(({ name }) => name)
     } catch {
       stop.throwIfAborted()
       // 상태를 모른다. MCP 없이 답한다.
       excluded = this.knownServers()
     }
     return dispatch(excluded)
+  }
+
+  /**
+   * 등록하고 연결을 시작한다. `needed`인 것은 연결되거나 실패할 때까지 기다린다.
+   * 그 가운데 서버가 해 보지 않았거나 고치기 전의 정의로 한 것이 있으면 거짓이다.
+   */
+  private async attempt(needed: (name: string) => boolean, stop: AbortSignal): Promise<boolean> {
+    // 늦게 실패한 것을 다시 연결하면 서버가 질문마다 2초를 기다린다
+    await this.apply((name, { slow }) => !slow || needed(name), stop, LOOK_MS)
+    const waited = [...this.servers.values()].filter(({ name }) => this.isOn(name) && needed(name))
+    await untilAborted(Promise.all(waited.map(({ attempt }) => attempt?.done.promise)), stop)
+    return waited.every(({ name, status, attempt, config }) => {
+      const want = this.wanted.get(name)
+      if (want && !isDeepStrictEqual(config, off(want.config))) return false
+      return status === 'connected' || attempt
+    })
   }
 
   references(): Record<string, string> {
@@ -188,17 +264,17 @@ export class OpenCodeFolderMcp implements OpenCodeMcp {
   }
 
   knownServers(): string[] {
-    return [...new Set([...this.wanted.keys(), ...this.registered.keys()])]
+    return [...this.servers.keys()]
   }
 
   async read(signal: AbortSignal, refresh = false): Promise<NativeResource[]> {
     if (!this.active) return []
-    const stop = AbortSignal.any([signal, this.deps.signal])
-    await waitFor(refresh ? this.apply(() => true) : this.last, stop)
-    const statuses = await this.statuses()
+    const stop = AbortSignal.any([signal, this.end, AbortSignal.timeout(LIMIT_MS)])
+    await (refresh ? this.apply(() => true, stop) : untilAborted(this.updated, stop))
+    await this.list(stop)
     return [...this.wanted].map(([name, { enabled, restricted, managed }]): NativeResource => {
-      const status = statuses.get(name)
-      const connecting = enabled && this.attempts.get(name)?.pending
+      const { status, attempt } = this.servers.get(name) ?? {}
+      const connecting = enabled && attempt?.ended === false
       const reason = restricted ? RESTRICTED : !status ? UNREGISTERED : undefined
       return {
         id: name,
@@ -222,43 +298,51 @@ export class OpenCodeFolderMcp implements OpenCodeMcp {
   }
 
   /** 끄거나 고친 것 가운데 답변이 끝나기를 기다리는 것이 있는지 */
-  async pending(): Promise<boolean> {
+  async pending(signal = this.end): Promise<boolean> {
     if (!this.active) return false
-    const statuses = await this.statuses()
+    await this.list(AbortSignal.any([signal, this.end]))
     return (
       this.managed?.stale === true ||
       [...this.wanted].some(([name, { enabled, required }]) => {
-        const status = statuses.get(name) ?? 'disabled'
+        const status = this.servers.get(name)?.status ?? 'disabled'
         return enabled ? required && status !== 'connected' : status !== 'disabled'
       })
     )
   }
 
-  /** 등록·해제는 폴더마다 하나씩 한다. 연결은 기다리지 않는다. */
-  private apply(retry: Retry): Promise<void> {
-    const next = this.last.then(() => this.converge(retry))
-    this.last = next.catch(() => undefined)
-    return next
+  private get idle(): boolean {
+    return ![...this.answering].some((answering) => answering())
   }
 
-  private async converge(retry: Retry): Promise<void> {
-    const idle = ![...this.answering].some((answering) => answering())
-    if (idle) await this.managed?.refresh()
-    this.wanted = await this.desired()
-    const statuses = await this.statuses()
-    const names = new Set([...this.registered.keys(), ...this.wanted.keys()])
-    await Promise.all(
-      [...names].map(async (name) => {
-        const attempt = this.attempts.get(name)
-        if (attempt?.pending) attempt.again = true
-        else await this.fit(name, statuses.get(name), { idle, retry })
-      })
-    )
+  private isOn(name: string): boolean {
+    return this.wanted.get(name)?.enabled === true
   }
 
-  private async desired(): Promise<Map<string, OpenCodeWantedMcp>> {
-    const { client, control, policy, signal } = this.deps
-    const entries = await client.config.get(this.location, { signal })
+  /**
+   * 설정과 상태를 새로 물어 다른 것만 고친다. 끄고 지우는 것은 `patience`까지만 기다린다.
+   * 다 끄기 전에 보낸 질문에서는 그것을 막는다.
+   */
+  private async apply(retry: Retry, stop: AbortSignal, patience = LIMIT_MS): Promise<void> {
+    if (this.idle && this.managed) await untilAborted(this.managed.refresh(), stop)
+    await this.define(stop)
+    await this.list(stop)
+    for (const server of this.servers.values())
+      if (server.attempt?.ended && retry(server.name, server.attempt)) server.attempt = undefined
+    const change = this.change()
+    try {
+      await untilAborted(change.started, stop)
+      await untilAborted(Promise.race([change.done, pause(patience)]), stop)
+    } finally {
+      change.left.resolve()
+    }
+  }
+
+  private async define(stop: AbortSignal): Promise<void> {
+    const { client, control, policy } = this.deps
+    const asked = ++this.turn
+    const entries = await client.config.get(this.location, { signal: stop })
+    if (asked < this.defined) return
+    this.defined = asked
     const { all, shared } = openCodeMcpDefinitions(entries, policy)
     const choices = control?.global('opencode') ?? {}
     const wanted = new Map<string, OpenCodeWantedMcp>()
@@ -275,74 +359,160 @@ export class OpenCodeFolderMcp implements OpenCodeMcp {
       })
     }
     for (const [alias, value] of this.managed?.wanted(all.keys()) ?? []) wanted.set(alias, value)
-    return wanted
+    this.wanted = wanted
+    for (const name of wanted.keys())
+      if (!this.servers.has(name)) this.servers.set(name, { name, at: 0 })
   }
 
-  /** MCP 하나를 원하는 상태에 맞춘다. 하나가 실패해도 다른 것은 계속한다. */
-  private async fit(
-    name: string,
-    status: Status | undefined,
-    { idle, retry }: { idle: boolean; retry: Retry }
-  ): Promise<void> {
+  private async list(stop: AbortSignal): Promise<void> {
+    const asked = ++this.turn
+    const { data } = await this.deps.client.mcp.list(this.location, { signal: stop })
+    const statuses = new Map(data.map(({ name, status }) => [name, status.status]))
+    for (const server of this.servers.values())
+      if (server.at < asked) this.learn(server, statuses.get(server.name), asked)
+  }
+
+  /**
+   * 앞의 고치기가 끝난 뒤에 한다. 앞의 것이 답을 받지 못하고 있으면 끊고 나머지까지 한다.
+   * 끊어도 서버는 받은 것을 처리하고, 같은 것을 다시 보내도 결과가 같다.
+   */
+  private change(): Change {
+    const ahead = this.last
+    const takeOver = (): void => ahead?.cut.abort()
+    const timer = setTimeout(takeOver, LOOK_MS)
+    void ahead?.left.promise.then(takeOver)
+    const cut = new AbortController()
+    const signal = AbortSignal.any([this.end, cut.signal])
+    // 하나가 실패해도 다른 것은 계속한다. 상태 목록에 그대로 보이고, 끄지 못한 것은 이번 질문에서 뺀다
+    const fitAll = async (on: boolean): Promise<void> => {
+      for (const server of [...this.servers.values()])
+        if (this.isOn(server.name) === on && !signal.aborted)
+          await this.fit(server, signal).catch(() => undefined)
+    }
+    const started = this.line.then(() => {
+      clearTimeout(timer)
+      return fitAll(true)
+    })
+    // 켜는 것은 끄는 것을 기다리지 않는다. 끄라는 신호를 듣지 않는 MCP는 몇 초가 걸린다
+    const done = (this.line = Promise.all([started, this.line.then(() => fitAll(false))]))
+    return (this.last = {
+      cut,
+      left: Promise.withResolvers(),
+      started: started.then(() => (cut.signal.aborted ? this.last!.started : undefined)),
+      done: done.then(() => (cut.signal.aborted ? this.last!.done : undefined))
+    })
+  }
+
+  /** MCP 하나를 원하는 상태에 맞춘다. */
+  private async fit(server: Registration, signal: AbortSignal): Promise<void> {
     const { mcp } = this.deps.client.experimental
-    const server = { ...this.location, server: name }
-    const options = { signal: this.deps.signal }
+    const { name, attempt } = server
+    if (attempt?.ended === false) return void (attempt.again = true)
+    const target = { ...this.location, server: name }
     const want = this.wanted.get(name)
-    try {
-      if (!want) {
-        if (status) await mcp.remove(server, options)
-        this.registered.delete(name)
-        this.attempts.delete(name)
-        return
-      }
-      const config = off(want.config)
-      // 서버가 폴더를 닫았다 열면 등록한 것이 없어진다
-      if (!status || !isDeepStrictEqual(this.registered.get(name), config)) {
-        await mcp.add({ ...server, config }, options)
-        this.registered.set(name, config)
-        this.attempts.delete(name)
-        status = 'disabled'
-      }
-      if (want.enabled) {
-        const failed = this.attempts.get(name)
-        if (status !== 'connected' && (!failed || retry(name, failed))) this.connect(name)
-      } else if (status !== 'disabled' && idle) {
-        await mcp.disconnect(server, options)
-        this.attempts.delete(name)
-      }
-    } catch {
-      // 상태 목록에 그대로 보이고, 끄지 못한 것은 이번 질문에서 뺀다
+    if (!want) {
+      if (server.status) await mcp.remove(target, { signal })
+      this.servers.delete(name)
+      // 지우는 사이에 다시 적었으면 그것을 본 고치기가 뒤에서 등록한다
+      if (this.wanted.has(name)) this.servers.set(name, { name, at: 0 })
+      return
+    }
+    const config = off(want.config)
+    // 서버가 폴더를 닫았다 열면 등록한 것이 없어진다
+    if (!server.status || !isDeepStrictEqual(server.config, config)) {
+      server.config = undefined
+      await mcp.add({ ...target, config }, { signal })
+      server.config = config
+      this.stopped(server)
+    }
+    if (want.enabled) {
+      if (server.status !== 'connected' && !server.attempt) await this.connect(server, signal)
+    } else if (server.status !== 'disabled' && this.idle) {
+      await mcp.disconnect(target, { signal })
+      this.stopped(server)
     }
   }
 
-  private connect(name: string): void {
-    const { client, signal } = this.deps
-    const attempt: Attempt = { pending: true, task: Promise.resolve() }
-    const started = performance.now()
-    this.attempts.set(name, attempt)
-    const connected = client.experimental.mcp.connect(
-      { ...this.location, server: name },
-      { signal }
-    )
-    // 결과는 상태 목록에 있다
-    attempt.task = connected
+  /** 등록하거나 해제한 뒤에는 늘 꺼져 있다. 앞의 연결은 없던 것이 된다. */
+  private stopped(server: Registration): void {
+    this.learn(server, 'disabled', ++this.turn)
+    server.attempt = undefined
+  }
+
+  /**
+   * 연결을 시작한다. 답은 연결이 끝나야 온다. 앱은 한 서버에 연결을 여섯 개까지만 이으므로, 서버가 받은 것을 확인하면 요청을 끊는다.
+   * 끊어도 서버는 하던 연결을 계속한다.
+   */
+  private async connect(server: Registration, signal: AbortSignal): Promise<void> {
+    const attempt = (server.attempt = attemptNow(false))
+    server.at = ++this.turn
+    const request = new AbortController()
+    const limit = AbortSignal.any([signal, AbortSignal.timeout(LOOK_MS)])
+    let answered = false
+    void this.deps.client.experimental.mcp
+      .connect(
+        { ...this.location, server: server.name },
+        { signal: AbortSignal.any([this.end, request.signal]) }
+      )
+      .then(() => this.news.resolve())
       .catch(() => undefined)
-      .then(() => {
-        attempt.pending = false
-        attempt.slow = performance.now() - started > HELD_MS
-        if (attempt.again) void this.reconcile()
-        return this.report(name)
-      })
+      .then(() => void (answered = true))
+    for (let wait = 5; !limit.aborted; wait *= 2) {
+      await this.list(limit).catch(() => undefined)
+      if (answered || attempt.taken) break
+      await untilAborted(pause(wait), limit).catch(() => undefined)
+    }
+    request.abort()
+    if (!attempt.taken) {
+      attempt.taken = true
+      server.at = ++this.turn
+      // 벌써 끝났다. 다른 연결을 보던 `watch`는 그 답을 이미 지나쳤을 수 있다
+      if (answered) this.news.resolve()
+    }
+    void this.watch()
+  }
+
+  /** 연결이 끝날 때까지 상태를 읽는다. 바뀌었다는 알림이 오면 바로 읽는다. */
+  private async watch(): Promise<void> {
+    if (this.watching) return
+    this.watching = true
+    const connecting = ({ attempt }: Registration): boolean => attempt?.ended === false
+    while (!this.end.aborted && [...this.servers.values()].some(connecting)) {
+      await Promise.race([this.news.promise, pause(LOOK_MS)])
+      this.news = Promise.withResolvers()
+      const limit = AbortSignal.any([this.end, AbortSignal.timeout(LIMIT_MS)])
+      await this.list(limit).catch(() => undefined)
+    }
+    this.watching = false
+  }
+
+  /** `at`번째 차례에 안 상태 */
+  private learn(server: Registration, status: Status | undefined, at: number): void {
+    Object.assign(server, { status, at })
+    const { attempt } = server
+    const live = attempt?.ended === false
+    if (live && (status === 'pending' || status === 'connected')) attempt.taken = true
+    if (status === 'pending') {
+      // 앱이 시작한 줄 모르는 연결이거나, 답을 기다리지 않은 해제다
+      if (!live) server.attempt = attemptNow(true)
+      void this.watch()
+    } else if (live && attempt.taken) {
+      attempt.ended = true
+      attempt.slow = performance.now() - attempt.started > HELD_MS
+      // 서버가 해 보지 않았으면 없던 것이 된다
+      if (!status || status === 'disabled') server.attempt = undefined
+      attempt.done.resolve()
+      this.report(server)
+      if (attempt.again) void this.reconcile()
+    }
   }
 
   /** 앱이 관리하는 MCP가 연결되지 않으면 한 번 알린다. */
-  private async report(name: string): Promise<void> {
+  private report({ name, status }: Registration): void {
     const managed = this.wanted.get(name)?.managed
-    if (!managed || this.deps.signal.aborted) return
-    const status = (await this.statuses().catch(() => undefined))?.get(name)
     const key = `${this.managed?.version}:${name}:${status}`
     const { reported } = this.deps
-    if ((status !== 'failed' && status !== 'needs_auth') || reported.has(key)) return
+    if (!managed || (status !== 'failed' && status !== 'needs_auth') || reported.has(key)) return
     reported.add(key)
     reportError({
       event: 'managed-mcp.connection.failed',
@@ -352,12 +522,6 @@ export class OpenCodeFolderMcp implements OpenCodeMcp {
       detail: '일부 MCP 연결을 완료하지 못했습니다. 플러그인 설정을 확인해 주세요.',
       data: { sourceId: managed.sourceId }
     })
-  }
-
-  private async statuses(): Promise<Map<string, Status>> {
-    const { client, signal } = this.deps
-    const { data } = await client.mcp.list(this.location, { signal })
-    return new Map(data.map(({ name, status }) => [name, status.status]))
   }
 }
 
@@ -369,14 +533,4 @@ const STATUSES: Record<Status, NativeResource['status']> = {
   disabled: 'disabled',
   failed: 'failed',
   needs_auth: 'needs-auth'
-}
-
-/** 기다리기를 그만두어도 하던 작업은 멈추지 않는다. */
-function waitFor<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
-  task.catch(() => undefined)
-  const cancelled = new Promise<never>((_, reject) => {
-    if (signal.aborted) reject(signal.reason)
-    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
-  })
-  return Promise.race([task, cancelled])
 }

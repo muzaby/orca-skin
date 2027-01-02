@@ -190,14 +190,17 @@ export class OpenCodeAdapter implements SessionAdapter {
     signal?: AbortSignal,
     onStarting?: () => void
   ): Promise<Connection> {
-    const server = await this.servers.acquire({
-      engine: providerSettings?.providerKey ?? '',
-      config: providerSettings?.settings,
-      env,
-      cwd,
-      instructions,
-      onStarting
-    })
+    const server = await this.servers.acquire(
+      {
+        engine: providerSettings?.providerKey ?? '',
+        config: providerSettings?.settings,
+        env,
+        cwd,
+        instructions,
+        onStarting
+      },
+      signal
+    )
     try {
       const folder = await server.folders.acquire(cwd, signal)
       return {
